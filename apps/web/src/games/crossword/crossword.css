@@ -40,7 +40,7 @@
 }
 
 .cw__grid {
-  --u: min(calc((100vw - 2 * var(--gutter)) / var(--cols)), calc((100dvh - 440px) / var(--rows)), 48px);
+  --u: min(calc((100vw - 2 * var(--gutter) - 6px) / var(--cols)), calc((100dvh - 420px) / var(--rows)), 54px);
   display: grid;
   gap: 2px;
 }
@@ -141,28 +141,61 @@
   height: 46px;
 }
 
-/* תשחץ: clues live in the squares, with an arrow towards the answer. */
+/* תשחץ, printed style: one ruled grid where every square is a letter or a clue. */
+.cw__grid {
+  gap: 1px;
+  padding: 1px;
+  border: 2px solid var(--chocolate-strong);
+  border-radius: 4px;
+  background: rgba(94, 66, 59, 0.55);
+}
+
+.cw__cell,
+.cw__clues,
+.cw__spare {
+  border-radius: 0;
+}
+
+.cw__cell {
+  background: #fff;
+  box-shadow: none;
+}
+
+.cw__cell.is-word {
+  background: #fbeef0;
+}
+
+.cw__spare {
+  background: repeating-linear-gradient(45deg, #efe3dd 0 3px, #e6d6cf 3px 6px);
+}
+
 .cw__clues {
   display: grid;
   grid-template-rows: 1fr;
-  gap: 1px;
-  border-radius: 5px;
-  overflow: hidden;
-  background: rgba(118, 86, 78, 0.25);
+  background: #fffaf7;
 }
 
 .cw__clues.is-two {
   grid-template-rows: 1fr 1fr;
 }
 
+.cw__clues.is-two .cw__def + .cw__def {
+  border-top: 1px dashed rgba(94, 66, 59, 0.55);
+}
+
 .cw__def {
-  position: relative;
+  position: static;
   display: grid;
   place-items: center;
-  padding: 1px 2px;
-  background: var(--beige);
+  padding: 1px 3px;
   color: var(--chocolate-strong);
-  overflow: hidden;
+  overflow: visible;
+}
+
+/* Clue squares sit above their neighbours so arrows can reach into the answer square. */
+.cw__clues {
+  position: relative;
+  z-index: 2;
 }
 
 .cw__def.is-on {
@@ -174,38 +207,41 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: max(7px, calc(var(--u) * 0.2));
-  font-weight: 600;
-  line-height: 1.12;
+  font-size: max(7.5px, calc(var(--u) * 0.2));
+  font-weight: 500;
+  line-height: 1.1;
   text-align: center;
   word-break: break-word;
 }
 
 .cw__clues.is-two .cw__def-text {
   -webkit-line-clamp: 2;
-  font-size: max(6.5px, calc(var(--u) * 0.17));
+  font-size: max(7px, calc(var(--u) * 0.175));
 }
 
 .cw__arrow {
   position: absolute;
-  font-size: max(8px, calc(var(--u) * 0.24));
-  line-height: 1;
+  width: max(9px, calc(var(--u) * 0.3));
+  height: max(9px, calc(var(--u) * 0.3));
+  pointer-events: none;
+  fill: none;
+  stroke: var(--chocolate-strong);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Arrows sit on the clue square's edge, their tips inside the answer's first square. */
+.cw__arrow.at-w { left: calc(var(--u) * -0.2); top: 50%; transform: translateY(-50%); }
+.cw__arrow.at-w.is-top { top: 25%; }
+.cw__arrow.at-w.is-bottom { top: 75%; }
+.cw__arrow.at-s { bottom: calc(var(--u) * -0.22); left: 50%; transform: translateX(-50%); }
+.cw__arrow.at-sw { bottom: calc(var(--u) * -0.22); left: calc(var(--u) * 0.08); }
+.cw__arrow.at-nw { top: calc(var(--u) * -0.22); left: calc(var(--u) * 0.08); }
+.cw__arrow.at-ws { left: calc(var(--u) * -0.2); bottom: calc(var(--u) * 0.06); }
+.cw__arrow.at-es { right: calc(var(--u) * -0.2); bottom: calc(var(--u) * 0.06); }
+
+.cw__grid.is-solved .cw__cell {
+  background: #fff;
   color: var(--rose-ink);
-}
-
-.cw__def.is-across .cw__arrow {
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.cw__def.is-down .cw__arrow {
-  bottom: -1px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.cw__block {
-  border-radius: 5px;
-  background: rgba(239, 227, 221, 0.45);
 }

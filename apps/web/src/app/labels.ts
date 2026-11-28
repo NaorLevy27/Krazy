@@ -2,6 +2,7 @@ import type { Difficulty, GameCategory } from '@krazy/game-sdk';
 
 export const CATEGORY_LABEL: Record<GameCategory, string> = {
   challenges: 'אתגרים',
+  geography: 'גאוגרפיה',
   logic: 'לוגיקה',
   spatial: 'מרחב',
   words: 'מילים',

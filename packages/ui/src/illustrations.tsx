@@ -60,7 +60,7 @@ export function SudokuIllustration({ size = 150 }: { size?: number }) {
   );
 }
 
-export type CategoryArt = 'challenges' | 'logic' | 'spatial' | 'words' | 'numbers' | 'memory';
+export type CategoryArt = 'challenges' | 'logic' | 'spatial' | 'words' | 'numbers' | 'geography' | 'memory';
 
 /** Small square art for category cards. */
 export function CategoryIllustration({ category, size = 56 }: { category: CategoryArt; size?: number }) {
@@ -75,6 +75,14 @@ export function CategoryIllustration({ category, size = 56 }: { category: Catego
           <g transform="translate(40 7)">
             <Sparkle size={10} color={C.roseInk} />
           </g>
+        </g>
+      )}
+      {category === 'geography' && (
+        <g>
+          <circle cx="28" cy="28" r="19" fill={C.white} stroke={C.rose} strokeWidth="2" />
+          <path d="M16 22c4-2 7 1 9 4s0 6 3 8 6 0 8 3M30 12c-1 4 2 6 5 6s6 2 6 5" fill="none" stroke={C.choc} strokeWidth="2" strokeLinecap="round" />
+          <path d="M9 28h38M28 9c-6 6-6 32 0 38M28 9c6 6 6 32 0 38" fill="none" stroke={C.blush} strokeWidth="1.3" />
+          <circle cx="40" cy="16" r="4" fill={C.rose} />
         </g>
       )}
       {category === 'logic' && (

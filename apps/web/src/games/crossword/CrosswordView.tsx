@@ -1,5 +1,6 @@
 import {
   endsAllWords,
+  type Arrow,
   type CrosswordMove,
   type CrosswordPuzzle,
   type CrosswordState,
@@ -153,32 +154,19 @@ export function CrosswordView({
           {puzzle.solution.map((ch, cell) => {
             if (!ch) {
               const here = clueAt.get(cell);
-              if (!here) return <div key={cell} className="cw__block" />;
+              if (!here) return <div key={cell} className="cw__spare" />;
               return (
-                <div
-                  key={cell}
-                  className={`cw__clues ${here.length > 1 ? "is-two" : ""}`}
-                >
-                  {here.map((i) => {
+                <div key={cell} className={`cw__clues ${here.length > 1 ? 'is-two' : ''}`}>
+                  {here.map((i, slot) => {
                     const e = entries[i]!;
                     return (
                       <button
                         key={i}
-                        className={`cw__def is-${e.dir} ${e === active ? "is-on" : ""}`}
-                        onClick={() =>
-                          !disabled &&
-                          setCursor({
-                            cell:
-                              e.cells.find((c) => !state.letters[c]) ??
-                              e.cells[0]!,
-                            dir: e.dir,
-                          })
-                        }
+                        className={`cw__def ${e === active ? 'is-on' : ''}`}
+                        onClick={() => !disabled && setCursor({ cell: e.cells.find((c) => !state.letters[c]) ?? e.cells[0]!, dir: e.dir })}
                       >
                         <span className="cw__def-text">{e.short}</span>
-                        <span className="cw__arrow" aria-hidden="true">
-                          {e.dir === "across" ? "◂" : "▾"}
-                        </span>
+                        <ArrowMark arrow={e.arrow} slot={here.length > 1 ? slot : -1} />
                       </button>
                     );
                   })}
@@ -255,5 +243,32 @@ export function CrosswordView({
         </ToolButton>
       </GameTools>
     </div>
+  );
+}
+
+/** Straight and bent arrows from a clue square into its answer, as in a printed תשחץ. */
+const ARROW_PATH: Record<Arrow, string> = {
+  w: 'M11 6H2.5',
+  s: 'M6 1V9.5',
+  sw: 'M9 1V8H2.5',
+  nw: 'M9 11V4H2.5',
+  ws: 'M11 3H4V10.5',
+  es: 'M1 3H8V10.5',
+};
+const ARROW_HEAD: Record<Arrow, string> = {
+  w: 'M5 3.5L2 6l3 2.5',
+  s: 'M3.5 7L6 10l2.5-3',
+  sw: 'M5 5.5L2 8l3 2.5',
+  nw: 'M5 1.5L2 4l3 2.5',
+  ws: 'M1.5 8L4 11l2.5-3',
+  es: 'M5.5 8L8 11l2.5-3',
+};
+
+function ArrowMark({ arrow, slot }: { arrow: Arrow; slot: number }) {
+  return (
+    <svg className={`cw__arrow at-${arrow} ${slot === 0 ? 'is-top' : slot === 1 ? 'is-bottom' : ''}`} viewBox="0 0 12 12" aria-hidden="true">
+      <path d={ARROW_PATH[arrow]} />
+      <path d={ARROW_HEAD[arrow]} />
+    </svg>
   );
 }

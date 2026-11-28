@@ -54,7 +54,7 @@ export const worldle: GameModule<WorldlePuzzle, WorldleState, WorldleMove> = {
       'רמז חושף עוד אות משם המדינה.',
     ],
     daily: true,
-    category: 'words',
+    category: 'geography',
     minutes: 2,
     parMs: { 1: 40_000, 2: 60_000, 3: 80_000, 4: 100_000, 5: 120_000 },
   },

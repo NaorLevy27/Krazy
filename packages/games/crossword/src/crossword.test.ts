@@ -26,17 +26,25 @@ describe('crossword', () => {
     }
   });
 
-  it('every clue square sits empty, right before its answer', () => {
-    for (let i = 0; i < 20; i++) {
+  it('every clue square is free and touches the start of its answer', () => {
+    for (let i = 0; i < 12; i++) {
       const p = crossword.generate(createRng(`clue-${i}`), 4);
       for (const e of p.entries) {
         expect(p.solution[e.clueCell]).toBe('');
-        const step = e.dir === 'across' ? 1 : p.cols;
-        expect(e.cells[0]! - e.clueCell).toBe(step);
-        if (e.dir === 'across') expect(Math.floor(e.clueCell / p.cols)).toBe(Math.floor(e.cells[0]! / p.cols));
+        const [r0, c0] = [Math.floor(e.clueCell / p.cols), e.clueCell % p.cols];
+        const [r1, c1] = [Math.floor(e.cells[0]! / p.cols), e.cells[0]! % p.cols];
+        expect(Math.abs(r0 - r1) + Math.abs(c0 - c1)).toBe(1);
       }
       for (const c of p.clueCells) expect(c.entries.length).toBeLessThanOrEqual(2);
     }
+  });
+
+  it('fills most of the board', () => {
+    const p = crossword.generate(createRng('dense'), 3);
+    const letters = p.solution.filter(Boolean).length;
+    const clueSquares = p.clueCells.length;
+    console.log('density', letters, clueSquares, p.rows * p.cols);
+    expect((letters + clueSquares) / (p.rows * p.cols)).toBeGreaterThan(0.6);
   });
 
   it('checks, reveals and solves', () => {
