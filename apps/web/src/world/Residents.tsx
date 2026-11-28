@@ -1,6 +1,7 @@
 import { districtTiles, terrainAt } from '@krazy/economy';
 import { isoTile } from '@krazy/ui';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lineFor, nameOf, type ChatterContext } from './chatter';
 
 /*
  * The people of the city, walking the roads of the open districts. Each step goes to a
@@ -34,8 +35,28 @@ export interface ResidentSprite {
   node: JSX.Element;
 }
 
-/** Walkers as depth-tagged sprites, to be drawn among the buildings. */
-export function useResidents(open: ReadonlySet<number>, count: number): ResidentSprite[] {
+interface Speech {
+  text: string;
+  until: number;
+}
+
+const SAY_MS = 3800;
+
+/** Splits a line in two near the middle, so bubbles stay narrow. */
+function wrap(text: string): string[] {
+  if (text.length <= 20) return [text];
+  const mid = Math.floor(text.length / 2);
+  let cut = text.lastIndexOf(' ', mid + 4);
+  if (cut < 6) cut = text.indexOf(' ', mid);
+  return cut > 0 ? [text.slice(0, cut), text.slice(cut + 1)] : [text];
+}
+
+/** Walkers as depth-tagged sprites among the buildings, their speech bubbles on top. */
+export function useResidents(
+  open: ReadonlySet<number>,
+  count: number,
+  context: ChatterContext,
+): { sprites: ResidentSprite[]; bubbles: JSX.Element[]; speakNear(c: number, r: number): boolean } {
   const roads = useMemo(() => {
     const list = [...open].flatMap((k) => districtTiles(k)).filter((t) => terrainAt(t.c, t.r) === 'road');
     return { list, set: new Set(list.map((t) => `${t.c},${t.r}`)) };
@@ -80,7 +101,44 @@ export function useResidents(open: ReadonlySet<number>, count: number): Resident
     return () => window.clearInterval(timer);
   }, [walkers.length, roads]);
 
-  return walkers.map((w, i) => {
+  const [speech, setSpeech] = useState<Map<number, Speech>>(new Map());
+  const ctxRef = useRef(context);
+  ctxRef.current = context;
+
+  const say = useCallback((index: number) => {
+    const text = lineFor(ctxRef.current, Math.random);
+    setSpeech((now) => new Map(now).set(index, { text, until: Date.now() + SAY_MS }));
+  }, []);
+
+  // Someone speaks up every few seconds, and old bubbles fade out.
+  useEffect(() => {
+    if (!walkers.length) return;
+    const talk = window.setInterval(() => {
+      setSpeech((now) => {
+        const live = new Map([...now].filter(([, s]) => s.until > Date.now()));
+        return live.size === now.size ? now : live;
+      });
+      if (Math.random() < 0.7) say(Math.floor(Math.random() * walkers.length));
+    }, 4200);
+    return () => window.clearInterval(talk);
+  }, [walkers.length, say]);
+
+  // A tap near a resident makes them say something.
+  const speakNear = useCallback(
+    (c: number, r: number) => {
+      let best = -1, bestD = 2.2;
+      walkers.forEach((w, i) => {
+        const d = Math.hypot(w.c - c, w.r - r);
+        if (d < bestD) (bestD = d), (best = i);
+      });
+      if (best < 0) return false;
+      say(best);
+      return true;
+    },
+    [walkers, say],
+  );
+
+  const sprites = walkers.map((w, i) => {
     const { x, y } = isoTile(w.c, w.r);
     // Face the way they walk.
     const flip = w.c - w.pc - (w.r - w.pr) < 0 ? -1 : 1;
@@ -100,4 +158,35 @@ export function useResidents(open: ReadonlySet<number>, count: number): Resident
       ),
     };
   });
+
+  const bubbles = [...speech].flatMap(([i, s]) => {
+    const w = walkers[i];
+    if (!w || s.until < Date.now()) return [];
+    const { x, y } = isoTile(w.c, w.r);
+    const lines = wrap(s.text);
+    const width = Math.min(190, Math.max(...lines.map((l) => l.length)) * 6.4 + 26);
+    const height = 20 + lines.length * 14;
+    return [
+      <g key={`say-${i}`} className="city__bubble" style={{ transform: `translate(${x + w.ox}px, ${y + w.oy - 22}px)` }}>
+        <g className="city__bubble-pop">
+          <path
+            d={`M${-width / 2} ${-height} h${width} a8 8 0 0 1 8 8 v${height - 16} a8 8 0 0 1 -8 8 h${-width / 2 + 8} l-6 7 l-2 -7 h${-width / 2 + 2} a8 8 0 0 1 -8 -8 v${-(height - 16)} a8 8 0 0 1 8 -8z`}
+            fill="#FFFFFF"
+            stroke="#E2CFC7"
+            strokeWidth={1}
+          />
+          <text x={width / 2 - 8} y={-height + 13} fontSize={9} fontWeight={700} fill="#B86E7B" fontFamily="Rubik Variable, sans-serif" direction="rtl" textAnchor="start">
+            {nameOf(i)}
+          </text>
+          {lines.map((line, k) => (
+            <text key={k} x={0} y={-height + 27 + k * 14} fontSize={11} fill="#5E423B" fontFamily="Rubik Variable, sans-serif" direction="rtl" textAnchor="middle">
+              {line}
+            </text>
+          ))}
+        </g>
+      </g>,
+    ];
+  });
+
+  return { sprites, bubbles, speakNear };
 }

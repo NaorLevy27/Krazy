@@ -1,0 +1,70 @@
+import { CITY_LINES } from '../app/personal';
+
+/*
+ * What the residents say. Lines react to the city and to her day: what's built, the time,
+ * the day's puzzles, the streak, the stars in the bank. Addressed to her (את).
+ */
+
+export interface ChatterContext {
+  readonly hour: number;
+  readonly population: number;
+  readonly owned: ReadonlySet<string>;
+  readonly districts: number;
+  readonly stars: number;
+  readonly nextLandPrice: number | null;
+  readonly streak: number;
+  readonly dailyLeft: number;
+}
+
+const NAMES = ['נועה', 'יובל', 'מאיה', 'איתי', 'שירה', 'עומר', 'תמר', 'רון', 'ליה', 'אורי', 'הדס', 'גיל', 'יעל', 'עידו', 'רוני', 'אלון'];
+
+const ALWAYS = [
+  'איזה יום יפה לטייל',
+  'מישהו ראה את החתול שלי?',
+  'שמעתי שעוד מעט נפתחת פה שכונה חדשה',
+  'הייתי פותר עוד תשחץ, אבל הקפה נגמר',
+  'אני גר פה רק שבוע וכבר התאהבתי בעיר',
+  'מי בנתה את העיר הזאת? כל הכבוד לה',
+  'אפשר עוד ספסל פה? הרגליים עייפות',
+  'אני מתאמנת לטורניר זוגות',
+  'ראיתי מישהו פותר סודוקו בשתי דקות!',
+  'תגידי, מה זה ״___ טרויאני״?',
+  'יש לך שנייה? אני תקוע בסולם מילים',
+  'הוורדל של היום היה קשה, לא?',
+  'אני הולך לגלות את חדר הבריחה החדש',
+  'בעיר הזאת אף פעם לא משעמם',
+  'חייבים עוד פנס ברחוב הזה',
+  'שמעת? בגלובל של היום כמעט ניחשתי בראשון',
+];
+
+/** A resident's name, fixed per walker so the same person keeps the same name. */
+export const nameOf = (index: number) => NAMES[index % NAMES.length]!;
+
+export function lineFor(ctx: ChatterContext, rand: () => number): string {
+  if (CITY_LINES.length && rand() < 0.22) return CITY_LINES[Math.floor(rand() * CITY_LINES.length)]!;
+  const lines: string[] = [...ALWAYS];
+  const has = (id: string) => ctx.owned.has(id);
+  const h = ctx.hour;
+  if (h >= 5 && h < 11) lines.push('בוקר טוב! כבר פתרת את התשחץ של היום?', 'בוקר! מתחילה את היום עם פאזל?');
+  else if (h >= 18 && h < 23) lines.push('ערב נעים. עוד שלב אחד לפני שינה?', 'השקיעה מהרחוב הזה מושלמת');
+  else if (h >= 23 || h < 5) lines.push('עוד ערה? גם אני. עוד שלב אחד ודי', 'כולם ישנים, רק אנחנו פה');
+  if (ctx.dailyLeft > 0) lines.push(`נשארו לך עוד ${ctx.dailyLeft} אתגרים להיום`, 'האתגר היומי מחכה לך');
+  else lines.push('סיימת את כל אתגרי היום? אלופה!', 'שמעתי שסגרת את כל היומיים היום 👏');
+  if (ctx.streak >= 3) lines.push(`${ctx.streak} ימים ברצף! לא עוצרים עכשיו`);
+  if (ctx.nextLandPrice !== null && ctx.stars >= ctx.nextLandPrice) lines.push('יש לך מספיק כוכבים לשכונה חדשה 👀', 'פותחים שכונה? אני כבר אורז');
+  if (ctx.population > 0) lines.push(`ידעת שגרים פה כבר ${ctx.population} תושבים?`);
+  if (ctx.population >= 30) lines.push('העיר גדלה, צריך עוד בתים');
+  if (ctx.districts >= 3) lines.push('הלכתי לאיבוד בין כל השכונות');
+  if (has('cafe')) lines.push('הקפה פה הכי טוב בעולם הקטן', 'נפגשים בבית הקפה?');
+  if (has('bakery')) lines.push('איזה ריח של קרואסונים מהמאפייה');
+  if (has('library')) lines.push('לקחתי ספר מהספרייה ועוד לא החזרתי 🤫');
+  if (has('fountain')) lines.push('זרקתי מטבע למזרקה וביקשתי משאלה');
+  if (has('ice-cream')) lines.push('גלידת תות או וניל? למה לא שתיהן');
+  if (has('flower-shop')) lines.push('קניתי זר פרחים למישהי מיוחדת');
+  if (has('lighthouse')) lines.push('בלילה המגדלור מאיר את כל החוף');
+  if (has('beach-house')) lines.push('עוברים לגור ליד הים!');
+  if (has('clock-tower')) lines.push('מגדל השעון אומר שהגיע זמן לפאזל');
+  if (has('tree-house')) lines.push('מישהו מכיר את הסיסמה לבית העץ?');
+  if (has('hill-house')) lines.push('ראית את הבית על הגבעה? מדהים');
+  return lines[Math.floor(rand() * lines.length)]!;
+}

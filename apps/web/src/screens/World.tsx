@@ -3,12 +3,25 @@ import { CurrencyIndicator, Heart, IconShop, IsoThumb, PrimaryButton, SecondaryB
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
+import { dailyGames } from '../app/daily';
+import { DAILY_DIFFICULTY } from '../app/labels';
+import { store } from '../app/store';
+import { dailySeed } from '@krazy/game-sdk';
+import { streak } from '@krazy/storage';
+import type { ChatterContext } from '../world/chatter';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
 
 const THEME_LABEL: Record<Theme, string> = {
-  street: 'רחוב', square: 'כיכר', garden: 'גן', beach: 'חוף', meadow: 'אחו', forest: 'יער', lake: 'אגם', market: 'שוק',
+  street: 'רחוב',
+  square: 'כיכר',
+  garden: 'גן',
+  beach: 'חוף',
+  meadow: 'אחו',
+  forest: 'יער',
+  lake: 'אגם',
+  market: 'שוק',
 };
 
 function lockLabel(index: number): string {
@@ -38,15 +51,27 @@ export function World() {
   const [lit, setLit] = useState(false);
 
   const complete = wallet.owned.has(FINALE);
+
+  // What the residents know about her day.
+  const [day, setDay] = useState({ streak: 0, dailyLeft: 0 });
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const results = await store.results();
+      const games = dailyGames();
+      const saved = await Promise.all(games.map((g) => store.loadGame(dailySeed(g.meta.id, DAILY_DIFFICULTY))));
+      if (alive) setDay({ streak: streak(results), dailyLeft: saved.filter((s) => !s?.solved).length });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
   const visible = useMemo(() => visibleDistricts(wallet.open), [wallet.open]);
   const [landOpen, setLandOpen] = useState(false);
   const selected = wallet.layout.find((p) => p.id === selectedId);
   const selectedItem = selected ? itemById(selected.itemId) : undefined;
 
-  const locks = useMemo(
-    () => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d) })),
-    [visible, wallet.open],
-  );
+  const locks = useMemo(() => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d) })), [visible, wallet.open]);
 
   const say = (text: string) => {
     setToast(text);
@@ -121,6 +146,18 @@ export function World() {
     <div className={`world-city ${mode.kind !== 'view' ? 'is-editing' : ''} ${selected && mode.kind === 'view' ? 'has-tools' : ''}`}>
       <CityMap
         ref={map}
+        chatter={
+          {
+            hour: new Date().getHours(),
+            population: population(wallet.layout),
+            owned: wallet.owned,
+            districts: wallet.open.size,
+            stars: wallet.stars,
+            nextLandPrice: wallet.nextLand !== null ? landPrice(wallet.nextLand) : null,
+            streak: day.streak,
+            dailyLeft: day.dailyLeft,
+          } satisfies ChatterContext
+        }
         layout={wallet.layout}
         open={wallet.open}
         visible={visible}
@@ -237,48 +274,49 @@ export function World() {
       </Sheet>
 
       <Sheet open={landOpen} onClose={() => setLandOpen(false)} label="הרחבת העיר">
-        {wallet.nextLand !== null && (() => {
-          const k = wallet.nextLand;
-          const price = landPrice(k);
-          const theme = THEME_LABEL[district(k).theme];
-          const missing = price - wallet.stars;
-          return (
-            <div className="build">
-              <p className="build__chapter">רובע מספר {k + 1}</p>
-              <h2 className="build__name">{theme}</h2>
-              <p className="build__blurb">עוד 36 משבצות לבנות עליהן. ואחריו מחכה עוד אחד.</p>
-              {missing <= 0 ? (
-                <PrimaryButton
-                  block
-                  onClick={async () => {
-                    const r = await wallet.buyLand(k);
-                    if (r.ok) {
-                      setLandOpen(false);
-                      const d = district(k);
-                      map.current?.focusTile(d.cx * 7 + 2.5, d.cy * 7 + 2.5, 0.9);
-                      say(`נפתח רובע חדש: ${theme}`);
-                    }
-                  }}
-                >
-                  להרחיב ב-{price} ★
-                </PrimaryButton>
-              ) : (
-                <>
-                  <div className="build__need">
-                    <span>יש לך {wallet.stars} ★</span>
-                    <span>חסרים עוד {missing}</span>
-                  </div>
-                  <PrimaryButton block onClick={() => navigate('/')}>
-                    לשחק ולהרוויח כוכבים
+        {wallet.nextLand !== null &&
+          (() => {
+            const k = wallet.nextLand;
+            const price = landPrice(k);
+            const theme = THEME_LABEL[district(k).theme];
+            const missing = price - wallet.stars;
+            return (
+              <div className="build">
+                <p className="build__chapter">רובע מספר {k + 1}</p>
+                <h2 className="build__name">{theme}</h2>
+                <p className="build__blurb">עוד 36 משבצות לבנות עליהן. ואחריו מחכה עוד אחד.</p>
+                {missing <= 0 ? (
+                  <PrimaryButton
+                    block
+                    onClick={async () => {
+                      const r = await wallet.buyLand(k);
+                      if (r.ok) {
+                        setLandOpen(false);
+                        const d = district(k);
+                        map.current?.focusTile(d.cx * 7 + 2.5, d.cy * 7 + 2.5, 0.9);
+                        say(`נפתח רובע חדש: ${theme}`);
+                      }
+                    }}
+                  >
+                    להרחיב ב-{price} ★
                   </PrimaryButton>
-                </>
-              )}
-              <SecondaryButton block onClick={() => setLandOpen(false)} className="build__close">
-                אחר כך
-              </SecondaryButton>
-            </div>
-          );
-        })()}
+                ) : (
+                  <>
+                    <div className="build__need">
+                      <span>יש לך {wallet.stars} ★</span>
+                      <span>חסרים עוד {missing}</span>
+                    </div>
+                    <PrimaryButton block onClick={() => navigate('/')}>
+                      לשחק ולהרוויח כוכבים
+                    </PrimaryButton>
+                  </>
+                )}
+                <SecondaryButton block onClick={() => setLandOpen(false)} className="build__close">
+                  אחר כך
+                </SecondaryButton>
+              </div>
+            );
+          })()}
       </Sheet>
 
       <Sheet open={celebrate} onClose={() => setCelebrate(false)} label="העולם הושלם">

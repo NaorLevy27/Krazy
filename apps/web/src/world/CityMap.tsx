@@ -1,5 +1,6 @@
 import { depthSorted, district, districtTiles, itemById, occupancy, population, terrainAt, type Layout } from '@krazy/economy';
 import { IsoEdge, IsoFootprint, IsoItem, IsoTile, isoTile, TH, tileAt, TW } from '@krazy/ui';
+import type { ChatterContext } from './chatter';
 import { useResidents } from './Residents';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 
@@ -34,6 +35,8 @@ interface Props {
   lit: boolean;
   freshId: string | null;
   onTap(tile: { c: number; r: number }, hitId: string | null): void;
+  /** What the residents know about her day, for what they say. */
+  chatter: ChatterContext;
   onDrag(id: string, tile: { c: number; r: number }, phase: 'start' | 'move' | 'end'): void;
 }
 
@@ -60,7 +63,7 @@ interface View {
 }
 
 export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
-  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag },
+  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -221,7 +224,9 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
         lastTap.current = { t: now, x: e.clientX, y: e.clientY };
         const m = toMap(e.clientX, e.clientY);
         const t = tileAt(m.x, m.y);
-        onTap(t, hitAt(t.c, t.r));
+        const hit = hitAt(t.c, t.r);
+        // An empty spot near a resident is a chance to hear what they have to say.
+        if (hit || !people.speakNear(t.c, t.r)) onTap(t, hit);
       }
     }
     gesture.current = null;
@@ -247,7 +252,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
   const selected = layout.find((p) => p.id === selectedId);
   const sorted = depthSorted(layout);
   // A walker for every few residents, capped so older phones keep up.
-  const people = useResidents(open, Math.min(36, Math.ceil(population(layout) / 2)));
+  const people = useResidents(open, Math.min(36, Math.ceil(population(layout) / 2)), chatter);
 
   return (
     <div
@@ -295,7 +300,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                   ),
                 };
               }),
-            ...people,
+            ...people.sprites,
           ]
             .sort((a, b) => a.depth - b.depth)
             .map((s) => s.node)}
@@ -309,6 +314,8 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
               </g>
             );
           })()}
+
+          {people.bubbles}
 
           {locks.map((lock) => {
             const [c0, c1, r0, r1] = bounds(lock.district);
