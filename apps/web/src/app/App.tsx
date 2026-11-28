@@ -8,11 +8,13 @@ import { Play } from '../screens/Play';
 import { Shop } from '../screens/Shop';
 import { World } from '../screens/World';
 import { WalletProvider } from './wallet';
+import { UpdatePrompt } from '../components/UpdatePrompt';
 
 /** Hash routing: works on any static host and inside the installed PWA without rewrites. */
 export function App() {
   return (
     <WalletProvider>
+    <UpdatePrompt />
     <HashRouter>
       <Routes>
         <Route path="/" element={<Home />} />

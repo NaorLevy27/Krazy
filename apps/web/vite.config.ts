@@ -8,7 +8,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits until she taps "refresh" in the update card, so a puzzle is never cut short.
+      registerType: 'prompt',
       includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon-32.png', 'brand/logo.webp', 'brand/icon.webp'],
       manifest: {
         name: 'Krazy',

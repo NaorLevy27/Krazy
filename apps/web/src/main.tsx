@@ -8,17 +8,11 @@ import './styles/app.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { registerSW } from 'virtual:pwa-register';
 import { App } from './app/App';
+import { startUpdates } from './app/update';
 
-// Offline support for the installed app. Skipped inside the preview frame, which allows no service worker.
-if (!import.meta.env.VITE_PREVIEW && 'serviceWorker' in navigator) {
-  try {
-    registerSW({ immediate: true });
-  } catch {
-    /* offline cache unavailable; the app still runs */
-  }
-}
+// Offline support and update checks for the installed app (none inside the preview frame).
+startUpdates();
 
 // Ask the browser to keep Krazy's data even when the phone is low on space.
 void navigator.storage?.persist?.().catch(() => undefined);
