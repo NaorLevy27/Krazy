@@ -5,6 +5,7 @@ import { ConnectionsView } from '../games/connections/ConnectionsView';
 import { CrosswordView } from '../games/crossword/CrosswordView';
 import { FlowView } from '../games/flow/FlowView';
 import { LoopsView } from '../games/loops/LoopsView';
+import { MagicSquareView } from '../games/magic-square/MagicSquareView';
 import { NonogramView } from '../games/nonogram/NonogramView';
 import { WaterSortView } from '../games/water-sort/WaterSortView';
 import { WordleView } from '../games/wordle/WordleView';
@@ -44,4 +45,5 @@ export const views: Record<GameId, AnyView> = {
   loops: LoopsView,
   'water-sort': WaterSortView,
   nonogram: NonogramView,
+  'magic-square': MagicSquareView,
 };

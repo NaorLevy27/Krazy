@@ -4,6 +4,7 @@ import { connections } from '@krazy/game-connections';
 import { crossword } from '@krazy/game-crossword';
 import { flow } from '@krazy/game-flow';
 import { loops } from '@krazy/game-loops';
+import { magicSquare } from '@krazy/game-magic-square';
 import { nonogram } from '@krazy/game-nonogram';
 import { wordLadder } from '@krazy/game-word-ladder';
 import { wordSearch } from '@krazy/game-word-search';
@@ -23,4 +24,5 @@ export const registry = new GameRegistry()
   .register(flow)
   .register(loops)
   .register(waterSort)
-  .register(nonogram);
+  .register(nonogram)
+  .register(magicSquare);

@@ -44,6 +44,9 @@ importers:
       '@krazy/game-loops':
         specifier: workspace:*
         version: link:../../packages/games/loops
+      '@krazy/game-magic-square':
+        specifier: workspace:*
+        version: link:../../packages/games/magic-square
       '@krazy/game-nonogram':
         specifier: workspace:*
         version: link:../../packages/games/nonogram
@@ -149,6 +152,12 @@ importers:
       '@krazy/grid-kit':
         specifier: workspace:*
         version: link:../../grid-kit
+
+  packages/games/magic-square:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
 
   packages/games/nonogram:
     dependencies:

@@ -1,0 +1,110 @@
+.ms {
+  gap: var(--s-3);
+}
+
+.ms__target {
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+
+.ms__target b {
+  font-family: var(--font-digits);
+  font-size: 20px;
+  color: var(--chocolate-strong);
+}
+
+.ms__frame {
+  --u: min(calc((100vw - 2 * var(--gutter)) / (var(--n) + 1.4)), calc((100dvh - 420px) / (var(--n) + 1.4)), 76px);
+  display: grid;
+  grid-template-columns: calc(var(--u) * 0.7) repeat(var(--n), var(--u)) calc(var(--u) * 0.7);
+  gap: 6px;
+  font-family: var(--font-digits);
+}
+
+.ms__line {
+  display: contents;
+}
+
+.ms__cell {
+  height: var(--u);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font-size: calc(var(--u) * 0.42);
+  font-weight: 700;
+  color: var(--rose-ink);
+  transition: background var(--dur) var(--ease);
+}
+
+.ms__cell.is-given {
+  background: var(--beige);
+  color: var(--chocolate-strong);
+  box-shadow: none;
+}
+
+.ms__cell.is-sel {
+  box-shadow: inset 0 0 0 3px var(--dusty-rose);
+}
+
+.ms__sum {
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--u) * 0.6);
+  font-size: calc(var(--u) * 0.26);
+  font-weight: 700;
+  color: var(--ink-2);
+  opacity: 0.8;
+}
+
+.ms__sum--d {
+  font-size: calc(var(--u) * 0.22);
+}
+
+.ms__sum.is-ok {
+  color: #5a8a4f;
+  opacity: 1;
+}
+
+.ms__sum.is-bad {
+  color: #c0392b;
+  opacity: 1;
+}
+
+.ms__frame.is-solved .ms__cell {
+  background: var(--chocolate);
+  color: var(--white, #fff);
+  animation: pz-done 700ms var(--ease-spring);
+}
+
+.ms__pool {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.ms__num {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font-family: var(--font-digits);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--chocolate-strong);
+}
+
+.ms__num.is-used {
+  opacity: 0.35;
+  box-shadow: none;
+}
+
+.ms__num.is-clear {
+  background: var(--beige);
+  font-size: 17px;
+}

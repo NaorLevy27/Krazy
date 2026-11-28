@@ -19,6 +19,7 @@
     "@krazy/game-crossword": "workspace:*",
     "@krazy/game-flow": "workspace:*",
     "@krazy/game-loops": "workspace:*",
+    "@krazy/game-magic-square": "workspace:*",
     "@krazy/game-nonogram": "workspace:*",
     "@krazy/game-sdk": "workspace:*",
     "@krazy/game-sudoku": "workspace:*",
