@@ -1,10 +1,10 @@
-import { randomSeed, type AnyGameModule, type Difficulty, type GameCategory } from '@krazy/game-sdk';
+import { dailySeed, randomSeed, type AnyGameModule, type Difficulty, type GameCategory } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { CategoryIllustration, formatClock, Heart, IconChevron, IconPlay } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { registry } from '../app/games';
-import { CATEGORY_LABEL, DIFFICULTY_LABEL } from '../app/labels';
+import { CATEGORY_LABEL, DAILY_DIFFICULTY, DIFFICULTY_LABEL } from '../app/labels';
 import { store } from '../app/store';
 import { DifficultySheet } from '../components/DifficultySheet';
 import { TabBar } from '../components/TabBar';
@@ -118,6 +118,11 @@ export function Library() {
       <DifficultySheet
         game={picking}
         onClose={() => setPicking(null)}
+        onDaily={() => {
+          if (!picking) return;
+          navigate(playPath(picking.meta.id, dailySeed(picking.meta.id, DAILY_DIFFICULTY), DAILY_DIFFICULTY));
+          setPicking(null);
+        }}
         onPick={(d) => {
           if (!picking) return;
           navigate(playPath(picking.meta.id, randomSeed(picking.meta.id), d));
@@ -139,6 +144,7 @@ function GameRow({ game, favorite, onToggle, onOpen }: { game: AnyGameModule; fa
         <span className="game-row__body">
           <span className="game-row__name">{game.meta.name}</span>
           <span className="game-row__tag">
+            {game.meta.daily && <b className="game-row__daily">יומי</b>}
             {game.meta.tagline} · כ-{game.meta.minutes} דק׳
           </span>
         </span>

@@ -206,6 +206,7 @@ export const crossword: GameModule<CrosswordPuzzle, CrosswordState, CrosswordMov
       'מקלידים במקלדת. אות סופית ורגילה נחשבות אותו דבר.',
       '״בדיקה״ מסמנת אותיות שגויות ונחשבת טעות אחת. ״אות״ חושפת את האות במשבצת שבחרת.',
     ],
+    daily: true,
     category: 'words',
     minutes: 6,
     parMs: { 1: 120_000, 2: 200_000, 3: 300_000, 4: 420_000, 5: 600_000 },

@@ -125,6 +125,7 @@ export const wordLadder: GameModule<LadderPuzzle, LadderState, LadderMove> = {
       'אותיות סופיות נחשבות כמו רגילות.',
       'כל דרך שמגיעה ליעד טובה. ״יעד״ אומר כמה צעדים צריך לפחות.',
     ],
+    daily: true,
     category: 'words',
     minutes: 3,
     parMs: { 1: 60_000, 2: 100_000, 3: 150_000, 4: 210_000, 5: 280_000 },

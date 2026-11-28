@@ -124,6 +124,7 @@ export const wordle: GameModule<WordlePuzzle, WordleState, WordleMove> = {
       'בז׳ בהיר: האות לא במילה.',
       'אותיות סופיות נחשבות כמו רגילות. אם לא מצליחים, המילה תתגלה בסוף.',
     ],
+    daily: true,
     category: 'words',
     minutes: 4,
   },

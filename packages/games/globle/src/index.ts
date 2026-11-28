@@ -36,6 +36,7 @@ export const globle: GameModule<GloblePuzzle, GlobleState, GlobleMove> = {
       'אין הגבלה על ניחושים. המטרה: כמה שפחות.',
       'גוררים כדי לסובב את הגלובוס. רמז צובע מדינה קרובה.',
     ],
+    daily: true,
     category: 'words',
     minutes: 3,
     parMs: { 1: 60_000, 2: 90_000, 3: 120_000, 4: 150_000, 5: 180_000 },

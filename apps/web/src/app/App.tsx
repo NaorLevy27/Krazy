@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Home } from '../screens/Home';
+import { Daily } from '../screens/Daily';
 import { Library } from '../screens/Library';
 import { Play } from '../screens/Play';
 import { Shop } from '../screens/Shop';
@@ -14,6 +15,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<Library />} />
+        <Route path="/daily" element={<Daily />} />
         <Route path="/play/:gameId" element={<Play />} />
         <Route path="/world" element={<World />} />
         <Route path="/shop" element={<Shop />} />

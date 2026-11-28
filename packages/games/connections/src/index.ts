@@ -102,6 +102,7 @@ export const connections: GameModule<ConnectionsPuzzle, ConnectionsState, Connec
       'הקבוצות מהקלה (צהוב) ועד הערמומית (סגול). יש מילים שנראות כאילו הן שייכות לשתי קבוצות. רק חלוקה אחת עובדת.',
       'מותר לטעות ארבע פעמים. ״כמעט!״ אומר שחסרה מילה אחת.',
     ],
+    daily: true,
     category: 'words',
     minutes: 4,
     parMs: { 1: 90_000, 2: 140_000, 3: 200_000, 4: 260_000, 5: 320_000 },

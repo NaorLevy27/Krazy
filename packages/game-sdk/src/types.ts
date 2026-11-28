@@ -17,6 +17,8 @@ export interface GameMeta {
   readonly category: GameCategory;
   /** How to play, one short sentence per line, shown from the "?" button and on first play. */
   readonly howTo: readonly string[];
+  /** A once-a-day game first (Worldle, the crossword...): opening it goes to today's puzzle. */
+  readonly daily?: boolean;
   /** Rough minutes for a medium puzzle, shown on cards. */
   readonly minutes: number;
   /** Target time per level for timed games: beat it for three stars. */
