@@ -10,7 +10,7 @@ export function LoopsView({ puzzle, state, onMove, disabled, solved, controls }:
 
   return (
     <div className="pz">
-      <p className="pz__rule">נגיעה מסובבת אריח. כל קו צריך לפגוש קו</p>
+      <p className="pz__rule">נגיעה מסובבת אריח. כל קו צריך להמשיך לאריח שלידו, ושום קו לא יוצא מהלוח</p>
       <div className="pz__stage">
         <div
           className={`pz__board lp ${solved ? 'is-solved' : ''}`}
@@ -24,6 +24,7 @@ export function LoopsView({ puzzle, state, onMove, disabled, solved, controls }:
               onClick={() => !disabled && onMove({ kind: 'rotate', cell: i })}
               aria-label={`אריח ${i + 1}`}
             >
+              <span className="lp__bg" aria-hidden="true" />
               <svg className="lp__tile" viewBox="0 0 40 40" style={{ transform: `rotate(${state.turns[i]! * 90}deg)` }} aria-hidden="true">
                 <Tile mask={mask} />
               </svg>
@@ -36,17 +37,22 @@ export function LoopsView({ puzzle, state, onMove, disabled, solved, controls }:
   );
 }
 
+const MID: Record<number, string> = { [N]: '20 0', [E]: '40 20', [S]: '20 40', [W]: '0 20' };
+
+/** One tile: caps get a ring, corners curve, straights and junctions run through the middle. */
 function Tile({ mask }: { mask: number }) {
-  const arms: string[] = [];
-  if (mask & N) arms.push('M20 20V0');
-  if (mask & E) arms.push('M20 20H40');
-  if (mask & S) arms.push('M20 20V40');
-  if (mask & W) arms.push('M20 20H0');
-  const degree = arms.length;
+  const dirs = [N, E, S, W].filter((d) => mask & d);
+  let d = '';
+  if (dirs.length === 2 && (dirs[0]! | dirs[1]!) !== (N | S) && (dirs[0]! | dirs[1]!) !== (E | W)) {
+    d = `M${MID[dirs[0]!]} Q20 20 ${MID[dirs[1]!]}`;
+  } else {
+    d = dirs.map((dir) => `M20 20L${MID[dir]}`).join('');
+  }
   return (
     <g className="lp__lines">
-      <path d={arms.join('')} strokeWidth={7} strokeLinecap="round" fill="none" />
-      {degree === 1 ? <circle cx={20} cy={20} r={8} className="lp__node" /> : <circle cx={20} cy={20} r={3.5} className="lp__joint" />}
+      <path d={d} strokeWidth={8} strokeLinecap="round" fill="none" />
+      {dirs.length === 1 && <circle cx={20} cy={20} r={8.5} className="lp__node" />}
+      {dirs.length >= 3 && <circle cx={20} cy={20} r={5.5} className="lp__joint" />}
     </g>
   );
 }

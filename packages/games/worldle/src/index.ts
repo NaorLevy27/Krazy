@@ -24,7 +24,7 @@ export type WorldleMove = { readonly kind: 'guess'; readonly id: string } | { re
 export const MAX_GUESSES = 6;
 
 /** Smaller countries open up as levels rise. */
-const MIN_AREA: Record<Difficulty, number> = { 1: 600_000, 2: 200_000, 3: 60_000, 4: 15_000, 5: 0 };
+const MIN_AREA: Record<Difficulty, number> = { 1: 300_000, 2: 100_000, 3: 30_000, 4: 8_000, 5: 0 };
 
 export interface Feedback {
   readonly country: Country;

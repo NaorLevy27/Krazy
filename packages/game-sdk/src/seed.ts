@@ -21,3 +21,22 @@ export function randomSeed(gameId: GameId): Seed {
   crypto.getRandomValues(bytes);
   return `free:${gameId}:${bytes[0]!.toString(36)}${bytes[1]!.toString(36)}`;
 }
+
+/** Stages: a fixed path of puzzles per game, the same for everyone, getting harder as it goes. */
+export const STAGE_COUNT = 150;
+export const STAGES_PER_LEVEL = 30;
+
+export function stageSeed(gameId: GameId, stage: number): Seed {
+  return `stage:${gameId}:${stage}`;
+}
+
+/** Stage 1–30 easy, 31–60 medium, and so on up to Krazy. */
+export function stageDifficulty(stage: number): Difficulty {
+  return Math.min(5, 1 + Math.floor((stage - 1) / STAGES_PER_LEVEL)) as Difficulty;
+}
+
+/** The stage number a seed belongs to, if it is a stage seed. */
+export function stageOf(seed: Seed): number | null {
+  const m = /^stage:[^:]+:(\d+)$/.exec(seed);
+  return m ? Number(m[1]) : null;
+}

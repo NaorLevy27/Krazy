@@ -118,6 +118,11 @@ export function Library() {
       <DifficultySheet
         game={picking}
         onClose={() => setPicking(null)}
+        onStages={() => {
+          if (!picking) return;
+          navigate(`/stages/${picking.meta.id}`);
+          setPicking(null);
+        }}
         onDaily={() => {
           if (!picking) return;
           navigate(playPath(picking.meta.id, dailySeed(picking.meta.id, DAILY_DIFFICULTY), DAILY_DIFFICULTY));

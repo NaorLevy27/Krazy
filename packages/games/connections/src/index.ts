@@ -34,10 +34,10 @@ export const MAX_MISTAKES = 4;
 
 /** Which tiers a level draws, easiest first. */
 const TIERS: Record<Difficulty, readonly Group['tier'][]> = {
-  1: [1, 1, 1, 2],
-  2: [1, 1, 2, 3],
-  3: [1, 2, 3, 3],
-  4: [1, 2, 3, 4],
+  1: [1, 1, 2, 3],
+  2: [1, 2, 3, 3],
+  3: [1, 2, 3, 4],
+  4: [2, 3, 3, 4],
   5: [2, 3, 4, 4],
 };
 

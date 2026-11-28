@@ -4,7 +4,7 @@ import { countSolutions, randomFullGrid } from './solver';
 import type { SudokuPuzzle } from './types';
 
 /** Target number of givens per level. Fewer givens = harder. */
-const TARGET_GIVENS: Record<Difficulty, number> = { 1: 40, 2: 34, 3: 30, 4: 27, 5: 24 };
+const TARGET_GIVENS: Record<Difficulty, number> = { 1: 36, 2: 32, 3: 30, 4: 27, 5: 24 };
 
 /**
  * Starts from a random full grid and removes cells in symmetric pairs, keeping a removal only

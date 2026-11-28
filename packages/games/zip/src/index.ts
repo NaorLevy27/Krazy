@@ -24,11 +24,11 @@ export interface ZipState {
 export type ZipMove = { readonly kind: 'to'; readonly cell: number } | { readonly kind: 'reset' } | { readonly kind: 'hint' };
 
 const SHAPE: Record<Difficulty, { size: number; dots: number }> = {
-  1: { size: 5, dots: 9 },
-  2: { size: 6, dots: 10 },
-  3: { size: 6, dots: 7 },
-  4: { size: 7, dots: 8 },
-  5: { size: 8, dots: 8 },
+  1: { size: 6, dots: 10 },
+  2: { size: 6, dots: 7 },
+  3: { size: 7, dots: 8 },
+  4: { size: 8, dots: 8 },
+  5: { size: 9, dots: 9 },
 };
 
 function generate(rng: Rng, difficulty: Difficulty): ZipPuzzle {

@@ -10,6 +10,8 @@ export interface MagicPuzzle {
   readonly target: number;
   /** The numbers to place, ascending. */
   readonly values: readonly number[];
+  /** Told to the player when the answer depends on it ("1 to 9, each once"); otherwise the sums alone decide. */
+  readonly range: readonly [number, number] | null;
   readonly givens: readonly (number | null)[];
   readonly solution: readonly number[];
   readonly difficulty: Difficulty;
@@ -25,7 +27,7 @@ export type MagicMove = { readonly kind: 'place'; readonly cell: number; readonl
 
 const LO_SHU = [2, 7, 6, 9, 5, 1, 4, 3, 8];
 /** How many givens each level keeps; 0 means as few as uniqueness allows. */
-const KEEP: Record<Difficulty, number> = { 1: 4, 2: 3, 3: 9, 4: 7, 5: 0 };
+const KEEP: Record<Difficulty, number> = { 1: 3, 2: 3, 3: 8, 4: 6, 5: 0 };
 
 /** The rows, columns and diagonals of an n×n square, as cell lists. */
 export function lines(n: number): number[][] {
@@ -36,6 +38,30 @@ export function lines(n: number): number[][] {
   out.push(Array.from({ length: n }, (_, k) => idx(k, k)));
   out.push(Array.from({ length: n }, (_, k) => idx(k, n - 1 - k)));
   return out;
+}
+
+/** Whether the line sums alone pin down every empty cell (linear system of full rank). */
+export function linearUnique(n: number, target: number, cells: readonly (number | null)[]): boolean {
+  const vars = cells.map((v, i) => (v === null ? i : -1)).filter((i) => i >= 0);
+  const rows = lines(n).map((line) => {
+    const row: number[] = vars.map((v) => (line.includes(v) ? 1 : 0));
+    return row;
+  });
+  // Gaussian elimination to find the rank.
+  let rank = 0;
+  for (let col = 0; col < vars.length && rank < rows.length; col++) {
+    const pivot = rows.findIndex((r, i) => i >= rank && Math.abs(r[col]!) > 1e-9);
+    if (pivot < 0) continue;
+    [rows[rank], rows[pivot]] = [rows[pivot]!, rows[rank]!];
+    for (let i = 0; i < rows.length; i++) {
+      if (i === rank) continue;
+      const f = rows[i]![col]! / rows[rank]![col]!;
+      if (f) rows[i] = rows[i]!.map((x, k) => x - f * rows[rank]![k]!);
+    }
+    rank++;
+  }
+  void target;
+  return rank === vars.length;
 }
 
 /** Counts completions of `cells` up to `limit`; with `first`, the first one found is written there. */
@@ -103,15 +129,18 @@ function generate(rng: Rng, difficulty: Difficulty): MagicPuzzle {
   }
   const target = solution.slice(0, n).reduce((a, b) => a + b, 0);
 
+  // Level 2 hides which numbers are used, so the sums alone must decide; the others say the range.
+  const range: [number, number] | null = difficulty === 2 ? null : [values[0]!, values[values.length - 1]!];
+  const unique = (g: (number | null)[]) => (range ? countSolutions(n, values, target, g) === 1 : linearUnique(n, target, g));
   const givens: (number | null)[] = solution.slice();
   const keep = KEEP[difficulty];
   for (const cell of rng.shuffle(Array.from({ length: n * n }, (_, i) => i))) {
     if (keep && givens.filter((v) => v !== null).length <= keep) break;
     const saved = givens[cell]!;
     givens[cell] = null;
-    if (countSolutions(n, values, target, givens) !== 1) givens[cell] = saved;
+    if (!unique(givens)) givens[cell] = saved;
   }
-  return { n, target, values, givens, solution, difficulty };
+  return { n, target, values, range, givens, solution, difficulty };
 }
 
 const isSolved = (p: MagicPuzzle, s: MagicState) =>
@@ -127,7 +156,7 @@ function applyMove(p: MagicPuzzle, s: MagicState, move: MagicMove): MagicState {
     return { ...s, cells, moves: s.moves + 1, hintsUsed: s.hintsUsed + 1 };
   }
   if (p.givens[move.cell] !== null) return s;
-  const cells = s.cells.map((v) => (move.value !== null && v === move.value ? null : v));
+  const cells = s.cells.slice();
   cells[move.cell] = move.value;
   return { ...s, cells, moves: s.moves + 1 };
 }
@@ -135,13 +164,13 @@ function applyMove(p: MagicPuzzle, s: MagicState, move: MagicMove): MagicState {
 export const magicSquare: GameModule<MagicPuzzle, MagicState, MagicMove> = {
   meta: {
     id: 'magic-square',
-    name: 'ריבוע קסם',
+    name: 'ריבוע קסם מספרי',
     tagline: 'כל שורה, טור ואלכסון באותו סכום',
     howTo: [
-      'משבצים את המספרים מלמטה בריבוע, כל מספר פעם אחת.',
+      'ממלאים את המשבצות הריקות במספרים, כל מספר פעם אחת.',
       'כל שורה, כל טור ושני האלכסונים צריכים להגיע לאותו סכום, שכתוב למעלה.',
-      'בוחרים משבצת ואז מספר. ליד כל שורה וטור רואים את הסכום הנוכחי.',
-      'יש פתרון אחד בלבד.',
+      'בוחרים משבצת ומקלידים מספר במקלדת. ליד כל שורה וטור רואים את הסכום הנוכחי.',
+      'יש פתרון אחד בלבד. לפעמים כתוב באיזה טווח המספרים, ולפעמים צריך לגלות לבד.',
     ],
     category: 'numbers',
     minutes: 4,

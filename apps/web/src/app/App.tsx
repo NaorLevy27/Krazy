@@ -3,6 +3,7 @@ import { Home } from '../screens/Home';
 import { Achievements } from '../screens/Achievements';
 import { Daily } from '../screens/Daily';
 import { Library } from '../screens/Library';
+import { Stages } from '../screens/Stages';
 import { Play } from '../screens/Play';
 import { Shop } from '../screens/Shop';
 import { World } from '../screens/World';
@@ -17,6 +18,7 @@ export function App() {
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<Library />} />
         <Route path="/daily" element={<Daily />} />
+        <Route path="/stages/:gameId" element={<Stages />} />
         <Route path="/achievements" element={<Achievements />} />
         <Route path="/play/:gameId" element={<Play />} />
         <Route path="/world" element={<World />} />

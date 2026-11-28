@@ -29,17 +29,17 @@ export interface WordSearchState {
 
 export type WordSearchMove = { readonly kind: 'select'; readonly from: number; readonly to: number } | { readonly kind: 'hint' };
 
-const SIZE: Record<Difficulty, number> = { 1: 7, 2: 8, 3: 9, 4: 10, 5: 11 };
-const COUNT: Record<Difficulty, number> = { 1: 6, 2: 7, 3: 9, 4: 11, 5: 13 };
+const SIZE: Record<Difficulty, number> = { 1: 8, 2: 9, 3: 10, 4: 11, 5: 12 };
+const COUNT: Record<Difficulty, number> = { 1: 8, 2: 10, 3: 12, 4: 14, 5: 16 };
 
 type Dir = readonly [number, number];
 const FORWARD: Dir = [0, 1];
 const DOWN: Dir = [1, 0];
 const ALL: readonly Dir[] = [[0, 1], [1, 0], [1, 1], [1, -1], [0, -1], [-1, 0], [-1, -1], [-1, 1]];
 const DIRS: Record<Difficulty, readonly Dir[]> = {
-  1: [FORWARD, DOWN],
-  2: [FORWARD, DOWN, [1, 1]],
-  3: [FORWARD, DOWN, [1, 1], [1, -1], [0, -1]],
+  1: [FORWARD, DOWN, [1, 1]],
+  2: [FORWARD, DOWN, [1, 1], [1, -1], [0, -1]],
+  3: ALL,
   4: ALL,
   5: ALL,
 };
@@ -141,7 +141,7 @@ export const wordSearch: GameModule<WordSearchPuzzle, WordSearchState, WordSearc
     howTo: [
       'כל המילים ברשימה מסתתרות בלוח, לפי הנושא שלמעלה.',
       'גוררים את האצבע מהאות הראשונה של מילה ועד האחרונה, בקו ישר.',
-      'בקלה המילים נקראות מימין לשמאל או מלמעלה למטה. ברמות גבוהות יש גם אלכסונים ומילים הפוכות.',
+      'מילים נקראות מימין לשמאל, מלמעלה למטה ובאלכסון. מהרמה הבינונית יש גם מילים הפוכות.',
       'רמז מסמן את האות הראשונה של מילה. רמז נוסף כשכולן כבר מסומנות חושף מילה שלמה.',
     ],
     category: 'words',

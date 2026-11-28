@@ -33,7 +33,7 @@ const LENGTH = 5;
 const MAX_GUESSES = 6;
 
 /** How deep into the frequency list each level may reach. */
-const BAND: Record<Difficulty, number> = { 1: 300, 2: 800, 3: 1500, 4: 2200, 5: Number.POSITIVE_INFINITY };
+const BAND: Record<Difficulty, number> = { 1: 600, 2: 1200, 3: 1800, 4: 2300, 5: Number.POSITIVE_INFINITY };
 
 /** Standard two-pass scoring, correct with repeated letters. */
 export function evaluate(guess: string, answer: string): Mark[] {

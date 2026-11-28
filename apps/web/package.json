@@ -28,6 +28,7 @@
     "@krazy/game-water-sort": "workspace:*",
     "@krazy/game-word-ladder": "workspace:*",
     "@krazy/game-word-search": "workspace:*",
+    "@krazy/game-word-square": "workspace:*",
     "@krazy/game-wordle": "workspace:*",
     "@krazy/game-worldle": "workspace:*",
     "@krazy/game-zip": "workspace:*",

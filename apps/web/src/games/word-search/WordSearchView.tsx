@@ -35,7 +35,7 @@ export function WordSearchView({ puzzle, state, onMove, disabled, solved, contro
   const center = (cell: number) => ({ x: n - 1 - (cell % n) + 0.5, y: Math.floor(cell / n) + 0.5 });
 
   return (
-    <div className="pz ws">
+    <div className="pz ws" style={{ '--chips': Math.ceil(puzzle.words.length / 4) } as CSSProperties}>
       <p className="ws__theme">
         <span className="ws__eyebrow">נושא</span> {puzzle.theme}
       </p>

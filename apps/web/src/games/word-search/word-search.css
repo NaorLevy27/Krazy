@@ -18,13 +18,13 @@
 }
 
 .ws__board {
-  width: min(100%, 440px, calc(100dvh - 345px));
+  width: min(100%, 440px, calc(100dvh - 270px - var(--chips, 3) * 34px));
 }
 
 .ws__cell {
   position: relative;
   z-index: 1;
-  font-size: calc(min(100vw, 440px, 100dvh - 345px) / var(--n) * 0.5);
+  font-size: calc(min(100vw, 440px, 100dvh - 270px - var(--chips, 3) * 34px) / var(--n) * 0.5);
   font-weight: 600;
   color: var(--chocolate-strong);
 }

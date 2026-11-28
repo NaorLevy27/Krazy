@@ -19,7 +19,7 @@ export interface GlobleState {
 
 export type GlobleMove = { readonly kind: 'guess'; readonly id: string } | { readonly kind: 'hint' };
 
-const MIN_AREA: Record<Difficulty, number> = { 1: 500_000, 2: 150_000, 3: 50_000, 4: 10_000, 5: 0 };
+const MIN_AREA: Record<Difficulty, number> = { 1: 250_000, 2: 80_000, 3: 25_000, 4: 5_000, 5: 0 };
 
 export const closenessKm = (p: GloblePuzzle, id: string) => borderKm(byId.get(id)!, byId.get(p.answer)!);
 

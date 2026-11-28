@@ -16,11 +16,13 @@ interface Props {
   puzzle: any;
   rival: GameResult | null;
   onAgain(): void;
+  /** Button text for onAgain, e.g. the next stage. */
+  againLabel?: string;
   onHome(): void;
   onClose(): void;
 }
 
-export function CompletionSheet({ open, game, seed, difficulty, result, reward, puzzle, rival, onAgain, onHome, onClose }: Props) {
+export function CompletionSheet({ open, game, seed, difficulty, result, reward, puzzle, rival, onAgain, againLabel, onHome, onClose }: Props) {
   const [copied, setCopied] = useState(false);
   const verdict = rival ? game.competition.compare(result, rival) : null;
   const byAttempts = result.attempts !== undefined;
@@ -118,7 +120,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
           </button>
           <div className="done__row">
             <button className="k-btn k-btn--ghost" onClick={onAgain}>
-              עוד אחד
+              {againLabel ?? 'עוד אחד'}
             </button>
             <button className="k-btn k-btn--ghost" onClick={onHome}>
               לדף הבית

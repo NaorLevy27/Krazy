@@ -27,11 +27,11 @@ export interface LoopsState {
 export type LoopsMove = { readonly kind: 'rotate'; readonly cell: number } | { readonly kind: 'hint' };
 
 const SHAPE: Record<Difficulty, { rows: number; cols: number }> = {
-  1: { rows: 5, cols: 4 },
-  2: { rows: 6, cols: 5 },
-  3: { rows: 7, cols: 5 },
-  4: { rows: 8, cols: 6 },
-  5: { rows: 9, cols: 7 },
+  1: { rows: 6, cols: 5 },
+  2: { rows: 7, cols: 6 },
+  3: { rows: 8, cols: 6 },
+  4: { rows: 9, cols: 7 },
+  5: { rows: 10, cols: 8 },
 };
 
 /** Rotate a mask clockwise by `q` quarter turns. */
@@ -53,8 +53,9 @@ function generate(rng: Rng, difficulty: Difficulty): LoopsPuzzle {
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++) {
       const i = r * cols + c;
-      if (c < cols - 1 && rng.next() < 0.55) link(i, i + 1, E, W);
-      if (r < rows - 1 && rng.next() < 0.55) link(i, i + cols, S, N);
+      // Fewer junctions read better: links stop once a tile already has three.
+      if (c < cols - 1 && rng.next() < 0.5 && bits(tiles[i]!) < 3 && bits(tiles[i + 1]!) < 3) link(i, i + 1, E, W);
+      if (r < rows - 1 && rng.next() < 0.5 && bits(tiles[i]!) < 3 && bits(tiles[i + cols]!) < 3) link(i, i + cols, S, N);
     }
   // No blank tiles: give each a link to a random neighbour.
   tiles.forEach((m, i) => {
@@ -118,7 +119,7 @@ export const loops: GameModule<LoopsPuzzle, LoopsState, LoopsMove> = {
     name: 'לולאות',
     tagline: 'לסובב אריחים עד שכל הקווים מתחברים',
     howTo: [
-      'כל נגיעה מסובבת אריח ברבע סיבוב.',
+      'כל אריח הוא חלק נפרד, ונגיעה מסובבת אותו ברבע סיבוב.',
       'המטרה: שכל קו ייפגש עם קו של האריח השכן.',
       'שום קו לא מסתיים באוויר או מול קצה הלוח.',
       'כשהכל מחובר, הלוח נסגר לצורה אחת.',

@@ -14,6 +14,7 @@ import { WaterSortView } from '../games/water-sort/WaterSortView';
 import { WordleView } from '../games/wordle/WordleView';
 import { WordLadderView } from '../games/word-ladder/WordLadderView';
 import { WordSearchView } from '../games/word-search/WordSearchView';
+import { WordSquareView } from '../games/word-square/WordSquareView';
 import { ZipView } from '../games/zip/ZipView';
 
 export interface GameControls {
@@ -49,6 +50,7 @@ export const views: Record<GameId, AnyView> = {
   'water-sort': WaterSortView,
   nonogram: NonogramView,
   'magic-square': MagicSquareView,
+  'word-square': WordSquareView,
   worldle: WorldleView,
   globle: GlobleView,
   'escape-room': EscapeRoomView,

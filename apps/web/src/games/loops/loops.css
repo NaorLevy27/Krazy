@@ -1,11 +1,36 @@
 .lp {
   width: min(100%, 440px, calc((100dvh - 330px) * 0.8));
   gap: 0;
+  padding: 6px;
   background: var(--surface);
 }
 
 .lp__cell {
+  position: relative;
   aspect-ratio: 1;
+  background: transparent;
+}
+
+/* Each tile shows as its own soft square, so it is clear what turns. */
+.lp__bg {
+  position: absolute;
+  inset: 2px;
+  border-radius: 9px;
+  background: var(--beige);
+  opacity: 0.55;
+  transition: opacity var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+
+.lp__cell:active .lp__bg {
+  opacity: 1;
+}
+
+.lp__cell.is-linked .lp__bg {
+  background: #f6e3e4;
+}
+
+.lp__tile {
+  position: relative;
 }
 
 .lp__tile {
@@ -27,7 +52,11 @@
 .lp__node {
   fill: var(--surface) !important;
   stroke: var(--dusty-rose);
-  stroke-width: 4;
+  stroke-width: 4.5;
+}
+
+.lp__cell.is-linked .lp__node {
+  stroke: var(--chocolate);
 }
 
 .lp__cell.is-linked .lp__lines path {

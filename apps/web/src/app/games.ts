@@ -11,6 +11,7 @@ import { nonogram } from '@krazy/game-nonogram';
 import { worldle } from '@krazy/game-worldle';
 import { wordLadder } from '@krazy/game-word-ladder';
 import { wordSearch } from '@krazy/game-word-search';
+import { wordSquare } from '@krazy/game-word-square';
 import { waterSort } from '@krazy/game-water-sort';
 import { wordle } from '@krazy/game-wordle';
 import { zip } from '@krazy/game-zip';
@@ -29,6 +30,7 @@ export const registry = new GameRegistry()
   .register(waterSort)
   .register(nonogram)
   .register(magicSquare)
+  .register(wordSquare)
   .register(worldle)
   .register(globle)
   .register(escapeRoom);

@@ -71,6 +71,9 @@ importers:
       '@krazy/game-word-search':
         specifier: workspace:*
         version: link:../../packages/games/word-search
+      '@krazy/game-word-square':
+        specifier: workspace:*
+        version: link:../../packages/games/word-square
       '@krazy/game-wordle':
         specifier: workspace:*
         version: link:../../packages/games/wordle
@@ -227,6 +230,18 @@ importers:
 
   packages/games/word-search:
     dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/lexicon':
+        specifier: workspace:*
+        version: link:../../lexicon
+
+  packages/games/word-square:
+    dependencies:
+      '@krazy/game-crossword':
+        specifier: workspace:*
+        version: link:../crossword
       '@krazy/game-sdk':
         specifier: workspace:*
         version: link:../../game-sdk

@@ -32,7 +32,7 @@ export interface NonoState {
 export type NonoMove = { readonly kind: 'set'; readonly cell: number; readonly value: Cell } | { readonly kind: 'hint' };
 
 /** Board sizes per level; a level may mix two so hand-drawn pictures fit in. */
-const SIZES: Record<Difficulty, readonly number[]> = { 1: [5, 7], 2: [8, 9], 3: [10], 4: [12], 5: [12, 13] };
+const SIZES: Record<Difficulty, readonly number[]> = { 1: [7, 8], 2: [9, 10], 3: [10, 12], 4: [12, 13], 5: [13, 14] };
 
 export function cluesOf(line: readonly number[]): number[] {
   const out: number[] = [];

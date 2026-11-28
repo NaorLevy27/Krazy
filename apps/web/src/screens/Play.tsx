@@ -1,4 +1,4 @@
-import { randomSeed, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
+import { randomSeed, stageDifficulty, stageOf, stageSeed, STAGE_COUNT, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
 import { formatClock, IconBack, IconHelp } from '@krazy/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -49,6 +49,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
   }, [wallet]);
   const session = useGameSession(game, seed, difficulty, onRecorded, rulesOpen);
   const rival = useMemo(() => decodeResult(vs), [vs]);
+  const stage = stageOf(seed);
   const [sheetOpen, setSheetOpen] = useState(false);
   const View = views[game.meta.id]!;
 
@@ -80,7 +81,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
         </button>
         <div className="playbar__title">
           <span className="playbar__name">{game.meta.name}</span>
-          <span className="playbar__level">{DIFFICULTY_LABEL[difficulty]}</span>
+          <span className="playbar__level">{stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
         </div>
         <div className="playbar__end">
           <span className="playbar__clock" aria-label="זמן">
@@ -148,7 +149,16 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
           rival={rival}
           onClose={() => setSheetOpen(false)}
           onHome={() => navigate('/')}
-          onAgain={() => navigate(playPath(game.meta.id, randomSeed(game.meta.id), difficulty), { replace: true })}
+          againLabel={stage !== null && session.result.solved && stage < STAGE_COUNT ? `לשלב ${stage + 1}` : undefined}
+          onAgain={() => {
+            // From a stage, "again" is the next stage once this one is solved.
+            if (stage !== null) {
+              const next = session.result?.solved ? Math.min(stage + 1, STAGE_COUNT) : stage;
+              if (next !== stage) return navigate(playPath(game.meta.id, stageSeed(game.meta.id, next), stageDifficulty(next)), { replace: true });
+              return navigate(`/stages/${game.meta.id}`);
+            }
+            navigate(playPath(game.meta.id, randomSeed(game.meta.id), difficulty), { replace: true });
+          }}
         />
       )}
     </div>

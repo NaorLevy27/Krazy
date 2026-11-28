@@ -25,7 +25,7 @@ export interface WaterState {
 
 export type WaterMove = { readonly kind: 'pour'; readonly from: number; readonly to: number } | { readonly kind: 'hint' };
 
-const COLORS: Record<Difficulty, number> = { 1: 4, 2: 5, 3: 6, 4: 8, 5: 9 };
+const COLORS: Record<Difficulty, number> = { 1: 5, 2: 6, 3: 8, 4: 9, 5: 10 };
 const EMPTY_TUBES = 2;
 
 type Tubes = readonly (readonly number[])[];

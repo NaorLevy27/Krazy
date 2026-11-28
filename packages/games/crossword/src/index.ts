@@ -13,7 +13,12 @@ export interface Entry {
   readonly dir: 'across' | 'down';
   readonly cells: readonly number[];
   readonly answer: string;
+  /** The full clue, shown in the bar. */
   readonly clue: string;
+  /** A word or two, written in the grid square before the answer, as in a תשחץ. */
+  readonly short: string;
+  /** The square holding the short clue, with an arrow into the answer. */
+  readonly clueCell: number;
 }
 
 export interface CrosswordPuzzle {
@@ -22,6 +27,8 @@ export interface CrosswordPuzzle {
   /** The normalised letter of each cell, or '' for a block. */
   readonly solution: readonly string[];
   readonly entries: readonly Entry[];
+  /** Squares holding clues: one or two entry indices each. */
+  readonly clueCells: readonly { readonly cell: number; readonly entries: readonly number[] }[];
   readonly difficulty: Difficulty;
 }
 
@@ -41,12 +48,13 @@ export type CrosswordMove =
   | { readonly kind: 'check' }
   | { readonly kind: 'reveal'; readonly cell?: number };
 
-const SIZE: Record<Difficulty, number> = { 1: 7, 2: 8, 3: 9, 4: 10, 5: 11 };
-const TARGET: Record<Difficulty, number> = { 1: 6, 2: 8, 3: 10, 4: 12, 5: 15 };
+const SIZE: Record<Difficulty, number> = { 1: 7, 2: 7, 3: 8, 4: 8, 5: 9 };
+const TARGET: Record<Difficulty, number> = { 1: 7, 2: 8, 3: 10, 4: 12, 5: 14 };
 
 interface Placed {
   word: string;
   clue: string;
+  short: string;
   r: number;
   c: number;
   dir: 'across' | 'down';
@@ -58,7 +66,7 @@ function build(rng: Rng, n: number, target: number): Placed[] {
   const key = (r: number, c: number) => `${r},${c}`;
   const at = (r: number, c: number) => grid.get(key(r, c));
   const placed: Placed[] = [];
-  const pool = rng.shuffle(BANK.filter(([w]) => w.length <= n).map(([w, clue]) => ({ word: normalize(w), clue })));
+  const pool = rng.shuffle(BANK.filter(([w]) => w.length <= n).map(([w, short, clue]) => ({ word: normalize(w), short, clue })));
   const used = new Set<string>();
 
   const fits = (word: string, r: number, c: number, dir: 'across' | 'down'): number => {
@@ -126,37 +134,52 @@ function build(rng: Rng, n: number, target: number): Placed[] {
   return placed;
 }
 
+function layout(placed: Placed[], difficulty: Difficulty): CrosswordPuzzle | null {
+  const cellsOf = (p: Placed) => [...p.word].map((_, k) => [p.r + (p.dir === 'down' ? k : 0), p.c + (p.dir === 'across' ? k : 0)] as const);
+  // Each clue sits in the square just before its answer, so the bounds include those squares.
+  const before = (p: Placed) => [p.r - (p.dir === 'down' ? 1 : 0), p.c - (p.dir === 'across' ? 1 : 0)] as const;
+  const all = [...placed.flatMap(cellsOf), ...placed.map(before)];
+  const r0 = Math.min(...all.map(([r]) => r)), c0 = Math.min(...all.map(([, c]) => c));
+  const rows = Math.max(...all.map(([r]) => r)) - r0 + 1, cols = Math.max(...all.map(([, c]) => c)) - c0 + 1;
+  const at = (r: number, c: number) => (r - r0) * cols + c - c0;
+  const solution = new Array<string>(rows * cols).fill('');
+  for (const p of placed) cellsOf(p).forEach(([r, c], k) => (solution[at(r, c)] = p.word[k]!));
+
+  // Number word starts in reading order.
+  const starts = placed.map((p) => ({ p, cell: at(p.r, p.c) })).sort((a, b) => a.cell - b.cell || (a.p.dir === 'across' ? -1 : 1));
+  const numberOf = new Map<number, number>();
+  for (const { cell } of starts) if (!numberOf.has(cell)) numberOf.set(cell, numberOf.size + 1);
+  const entries: Entry[] = starts.map(({ p, cell }) => {
+    const [br, bc] = before(p);
+    return {
+      number: numberOf.get(cell)!,
+      dir: p.dir,
+      cells: cellsOf(p).map(([r, c]) => at(r, c)),
+      answer: p.word,
+      clue: p.clue,
+      short: p.short,
+      clueCell: at(br, bc),
+    };
+  });
+  const byCell = new Map<number, number[]>();
+  entries.forEach((e, i) => byCell.set(e.clueCell, [...(byCell.get(e.clueCell) ?? []), i]));
+  // A square fits two clues at most.
+  if ([...byCell.values()].some((list) => list.length > 2)) return null;
+  const clueCells = [...byCell].map(([cell, list]) => ({ cell, entries: list }));
+  return { rows, cols, solution, entries, clueCells, difficulty };
+}
+
 function generate(rng: Rng, difficulty: Difficulty): CrosswordPuzzle {
   const n = SIZE[difficulty];
   const target = TARGET[difficulty];
-  let bestTry: Placed[] = [];
-  for (let attempt = 0; attempt < 12; attempt++) {
+  let best: CrosswordPuzzle | null = null;
+  for (let attempt = 0; attempt < 16; attempt++) {
     const placed = build(rng.fork(`x${attempt}`), n, target);
-    if (placed.length > bestTry.length) bestTry = placed;
-    if (placed.length >= target) break;
+    const puzzle = layout(placed, difficulty);
+    if (puzzle && (!best || puzzle.entries.length > best.entries.length)) best = puzzle;
+    if (best && best.entries.length >= target) break;
   }
-  // Crop to the used area.
-  const cellsOf = (p: Placed) => [...p.word].map((_, k) => [p.r + (p.dir === 'down' ? k : 0), p.c + (p.dir === 'across' ? k : 0)] as const);
-  const all = bestTry.flatMap(cellsOf);
-  const r0 = Math.min(...all.map(([r]) => r)), c0 = Math.min(...all.map(([, c]) => c));
-  const rows = Math.max(...all.map(([r]) => r)) - r0 + 1, cols = Math.max(...all.map(([, c]) => c)) - c0 + 1;
-  const solution = new Array<string>(rows * cols).fill('');
-  for (const p of bestTry) cellsOf(p).forEach(([r, c], k) => (solution[(r - r0) * cols + c - c0] = p.word[k]!));
-
-  // Number word starts in reading order.
-  const starts = bestTry
-    .map((p) => ({ p, cell: (p.r - r0) * cols + p.c - c0 }))
-    .sort((a, b) => a.cell - b.cell || (a.p.dir === 'across' ? -1 : 1));
-  const numberOf = new Map<number, number>();
-  for (const { cell } of starts) if (!numberOf.has(cell)) numberOf.set(cell, numberOf.size + 1);
-  const entries: Entry[] = starts.map(({ p, cell }) => ({
-    number: numberOf.get(cell)!,
-    dir: p.dir,
-    cells: cellsOf(p).map(([r, c]) => (r - r0) * cols + c - c0),
-    answer: p.word,
-    clue: p.clue,
-  }));
-  return { rows, cols, solution, entries, difficulty };
+  return best!;
 }
 
 const isSolved = (p: CrosswordPuzzle, s: CrosswordState) => p.solution.every((ch, i) => ch === '' || s.letters[i] === ch);
@@ -198,13 +221,13 @@ function applyMove(p: CrosswordPuzzle, s: CrosswordState, move: CrosswordMove): 
 export const crossword: GameModule<CrosswordPuzzle, CrosswordState, CrosswordMove> = {
   meta: {
     id: 'crossword',
-    name: 'תשבץ',
-    tagline: 'תשבץ עברי עם הגדרות',
+    name: 'תשחץ',
+    tagline: 'הגדרות בתוך המשבצות, חצים לתשובות',
     howTo: [
-      'נוגעים במשבצת, וההגדרה שלה מופיעה למעלה.',
-      'נגיעה נוספת באותה משבצת מחליפה בין מאוזן למאונך.',
+      'כמו בתשחץ של העיתון: ההגדרה כתובה במשבצת, והחץ מראה לאן התשובה הולכת.',
+      'נוגעים בהגדרה או במשבצת. ההגדרה המלאה מופיעה למעלה, ונגיעה נוספת מחליפה בין מאוזן למאונך.',
       'מקלידים במקלדת. אות סופית ורגילה נחשבות אותו דבר.',
-      '״בדיקה״ מסמנת אותיות שגויות ונחשבת טעות אחת. ״אות״ חושפת את האות במשבצת שבחרת.',
+      '״בדיקה״ מסמנת אותיות שגויות ונחשבת טעות אחת. רמז חושף את האות במשבצת שבחרת.',
     ],
     daily: true,
     category: 'words',
@@ -236,3 +259,4 @@ export function endsAllWords(p: CrosswordPuzzle, cell: number): boolean {
   const through = p.entries.filter((e) => e.cells.includes(cell));
   return through.length > 0 && through.every((e) => e.cells[e.cells.length - 1] === cell);
 }
+export { BANK };

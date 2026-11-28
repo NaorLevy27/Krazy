@@ -26,6 +26,19 @@ describe('crossword', () => {
     }
   });
 
+  it('every clue square sits empty, right before its answer', () => {
+    for (let i = 0; i < 20; i++) {
+      const p = crossword.generate(createRng(`clue-${i}`), 4);
+      for (const e of p.entries) {
+        expect(p.solution[e.clueCell]).toBe('');
+        const step = e.dir === 'across' ? 1 : p.cols;
+        expect(e.cells[0]! - e.clueCell).toBe(step);
+        if (e.dir === 'across') expect(Math.floor(e.clueCell / p.cols)).toBe(Math.floor(e.cells[0]! / p.cols));
+      }
+      for (const c of p.clueCells) expect(c.entries.length).toBeLessThanOrEqual(2);
+    }
+  });
+
   it('checks, reveals and solves', () => {
     const p = crossword.generate(createRng('solve'), 2);
     let s = crossword.createState(p);

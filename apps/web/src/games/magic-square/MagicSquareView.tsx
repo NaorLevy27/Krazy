@@ -11,15 +11,22 @@ export function MagicSquareView({ puzzle, state, onMove, disabled, solved, contr
   const sum = (line: number[]) => line.reduce((a, i) => a + (state.cells[i] ?? 0), 0);
   const full = (line: number[]) => line.every((i) => state.cells[i] !== null);
   const status = (line: number[]) => (full(line) ? (sum(line) === target ? 'is-ok' : 'is-bad') : '');
-  const placed = new Set(state.cells.filter((v, i) => v !== null && puzzle.givens[i] === null));
-  const pool = puzzle.values.filter((v) => !puzzle.givens.includes(v));
+  const maxDigits = String(Math.max(...puzzle.solution)).length;
 
-  const place = (value: number | null) => {
+  // Digits build the number in the chosen cell; ⌫ takes the last one off.
+  const key = (k: string) => {
     if (disabled || sel === null || puzzle.givens[sel] !== null) return;
-    onMove({ kind: 'place', cell: sel, value });
-    // Move on to the next empty cell, if there is one.
-    const next = state.cells.findIndex((v, i) => i !== sel && v === null && puzzle.givens[i] === null);
-    if (value !== null && next >= 0) setSel(next);
+    const now = state.cells[sel] ?? null;
+    if (k === 'back') return onMove({ kind: 'place', cell: sel, value: now === null || now < 10 ? null : Math.floor(now / 10) });
+    if (k === 'next') {
+      const order = state.cells.map((_, i) => i).filter((i) => puzzle.givens[i] === null);
+      const after = [...order.filter((i) => i > sel), ...order.filter((i) => i < sel)];
+      const nextOpen = after.find((i) => state.cells[i] === null) ?? after[0];
+      if (nextOpen !== undefined) setSel(nextOpen);
+      return;
+    }
+    const typed = now !== null && String(now).length < maxDigits ? now * 10 + Number(k) : Number(k);
+    onMove({ kind: 'place', cell: sel, value: typed });
   };
 
   const rows = all.slice(0, n), cols = all.slice(n, 2 * n), [d1, d2] = [all[2 * n]!, all[2 * n + 1]!];
@@ -28,6 +35,11 @@ export function MagicSquareView({ puzzle, state, onMove, disabled, solved, contr
     <div className="pz ms">
       <p className="ms__target">
         כל שורה, טור ואלכסון <b>= {target}</b>
+        {puzzle.range && (
+          <span className="ms__range">
+            המספרים {puzzle.range[0]} עד {puzzle.range[1]}, כל אחד פעם אחת
+          </span>
+        )}
       </p>
       <div className="pz__stage">
         <div className={`ms__frame ${solved ? 'is-solved' : ''}`} style={{ '--n': n } as CSSProperties} dir="ltr">
@@ -65,15 +77,12 @@ export function MagicSquareView({ puzzle, state, onMove, disabled, solved, contr
         </div>
       </div>
       {!solved && (
-        <div className="ms__pool" dir="ltr">
-          {pool.map((v) => (
-            <button key={v} className={`ms__num ${placed.has(v) ? 'is-used' : ''}`} onClick={() => place(v)} disabled={disabled}>
-              {v}
+        <div className="ms__pad" dir="ltr">
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0', 'next'].map((k) => (
+            <button key={k} className={`ms__key ${k.length > 1 ? 'is-fn' : ''}`} onClick={() => key(k)} disabled={disabled} aria-label={k === 'back' ? 'מחיקה' : k === 'next' ? 'למשבצת הבאה' : k}>
+              {k === 'back' ? '⌫' : k === 'next' ? 'הבאה ←' : k}
             </button>
           ))}
-          <button className="ms__num is-clear" onClick={() => place(null)} disabled={disabled} aria-label="ניקוי">
-            ⌫
-          </button>
         </div>
       )}
       <GameTools controls={controls} />

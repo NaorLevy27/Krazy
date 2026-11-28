@@ -40,7 +40,7 @@
 }
 
 .cw__grid {
-  --u: min(calc((100vw - 2 * var(--gutter)) / var(--cols)), calc((100dvh - 450px) / var(--rows)), 44px);
+  --u: min(calc((100vw - 2 * var(--gutter)) / var(--cols)), calc((100dvh - 440px) / var(--rows)), 48px);
   display: grid;
   gap: 2px;
 }
@@ -139,4 +139,73 @@
 .cw .gt__icon {
   width: 46px;
   height: 46px;
+}
+
+/* תשחץ: clues live in the squares, with an arrow towards the answer. */
+.cw__clues {
+  display: grid;
+  grid-template-rows: 1fr;
+  gap: 1px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: rgba(118, 86, 78, 0.25);
+}
+
+.cw__clues.is-two {
+  grid-template-rows: 1fr 1fr;
+}
+
+.cw__def {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 1px 2px;
+  background: var(--beige);
+  color: var(--chocolate-strong);
+  overflow: hidden;
+}
+
+.cw__def.is-on {
+  background: var(--blush);
+}
+
+.cw__def-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: max(7px, calc(var(--u) * 0.2));
+  font-weight: 600;
+  line-height: 1.12;
+  text-align: center;
+  word-break: break-word;
+}
+
+.cw__clues.is-two .cw__def-text {
+  -webkit-line-clamp: 2;
+  font-size: max(6.5px, calc(var(--u) * 0.17));
+}
+
+.cw__arrow {
+  position: absolute;
+  font-size: max(8px, calc(var(--u) * 0.24));
+  line-height: 1;
+  color: var(--rose-ink);
+}
+
+.cw__def.is-across .cw__arrow {
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.cw__def.is-down .cw__arrow {
+  bottom: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.cw__block {
+  border-radius: 5px;
+  background: rgba(239, 227, 221, 0.45);
 }

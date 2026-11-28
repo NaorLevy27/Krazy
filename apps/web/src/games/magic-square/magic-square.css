@@ -78,33 +78,38 @@
   animation: pz-done 700ms var(--ease-spring);
 }
 
-.ms__pool {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+.ms__range {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ms__pad {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
   gap: 7px;
-  max-width: 420px;
+  width: min(100%, 400px);
   margin-inline: auto;
 }
 
-.ms__num {
-  width: 44px;
-  height: 44px;
+.ms__key {
+  height: 46px;
   border-radius: 12px;
   background: var(--surface);
   box-shadow: var(--shadow-1);
   font-family: var(--font-digits);
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--chocolate-strong);
 }
 
-.ms__num.is-used {
-  opacity: 0.35;
-  box-shadow: none;
+.ms__key:active {
+  background: var(--blush);
 }
 
-.ms__num.is-clear {
+.ms__key.is-fn {
   background: var(--beige);
-  font-size: 17px;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 15px;
 }

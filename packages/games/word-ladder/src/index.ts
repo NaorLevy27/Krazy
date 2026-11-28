@@ -25,7 +25,7 @@ export interface LadderState {
 
 export type LadderMove = { readonly kind: 'word'; readonly word: string } | { readonly kind: 'hint' };
 
-const STEPS: Record<Difficulty, number> = { 1: 3, 2: 4, 3: 5, 4: 6, 5: 7 };
+const STEPS: Record<Difficulty, number> = { 1: 4, 2: 5, 3: 6, 4: 7, 5: 8 };
 
 let endsCache: string[] | null = null;
 /** Ladder ends: four-letter words from the themed lists, so every puzzle starts and ends on something real. */

@@ -28,11 +28,11 @@ export type FlowMove =
   | { readonly kind: 'hint' };
 
 const SHAPE: Record<Difficulty, { size: number; colors: number }> = {
-  1: { size: 5, colors: 4 },
-  2: { size: 6, colors: 5 },
-  3: { size: 7, colors: 6 },
-  4: { size: 8, colors: 7 },
-  5: { size: 9, colors: 8 },
+  1: { size: 6, colors: 5 },
+  2: { size: 7, colors: 6 },
+  3: { size: 8, colors: 7 },
+  4: { size: 9, colors: 8 },
+  5: { size: 10, colors: 9 },
 };
 
 const MIN_PIPE = 3;

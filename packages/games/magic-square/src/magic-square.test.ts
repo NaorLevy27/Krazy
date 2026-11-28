@@ -1,6 +1,6 @@
 import { createRng, DIFFICULTIES } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
-import { countSolutions, lines, magicSquare } from './index';
+import { countSolutions, linearUnique, lines, magicSquare } from './index';
 
 describe('magic square', () => {
   it.each(DIFFICULTIES)('level %i: a real magic square with one answer', (d) => {
@@ -8,18 +8,19 @@ describe('magic square', () => {
       const p = magicSquare.generate(createRng(`ms-${d}-${i}`), d);
       for (const l of lines(p.n)) expect(l.reduce((a, c) => a + p.solution[c]!, 0)).toBe(p.target);
       expect(new Set(p.solution).size).toBe(p.n * p.n);
-      expect(countSolutions(p.n, p.values, p.target, p.givens)).toBe(1);
+      if (p.range) expect(countSolutions(p.n, p.values, p.target, p.givens)).toBe(1);
+      else expect(linearUnique(p.n, p.target, p.givens)).toBe(true);
     }
   });
 
-  it('solves by hints and moves a number when placed twice', () => {
+  it('typed numbers stay put, and hints solve it', () => {
     const p = magicSquare.generate(createRng('h'), 3);
     let s = magicSquare.createState(p);
     const open = p.givens.map((v, i) => (v === null ? i : -1)).filter((i) => i >= 0);
-    const free = p.values.find((v) => !p.givens.includes(v))!;
-    s = magicSquare.applyMove(p, s, { kind: 'place', cell: open[0]!, value: free });
-    s = magicSquare.applyMove(p, s, { kind: 'place', cell: open[1]!, value: free });
-    expect(s.cells[open[0]!]).toBeNull();
+    s = magicSquare.applyMove(p, s, { kind: 'place', cell: open[0]!, value: 12 });
+    s = magicSquare.applyMove(p, s, { kind: 'place', cell: open[1]!, value: 12 });
+    expect(s.cells[open[0]!]).toBe(12);
+    expect(magicSquare.isSolved(p, s)).toBe(false);
     for (let m = magicSquare.hint!(p, s); m; m = magicSquare.hint!(p, s)) s = magicSquare.applyMove(p, s, m);
     expect(magicSquare.isSolved(p, s)).toBe(true);
   });

@@ -7,21 +7,30 @@ interface Props {
   onPick(difficulty: Difficulty): void;
   /** For once-a-day games: open today's puzzle. */
   onDaily?(): void;
+  /** Open the game's stage map. */
+  onStages?(): void;
   onClose(): void;
 }
 
-export function DifficultySheet({ game, onPick, onDaily, onClose }: Props) {
+export function DifficultySheet({ game, onPick, onDaily, onStages, onClose }: Props) {
   return (
     <Sheet open={game !== null} onClose={onClose} label="בחירת רמה">
       {game && (
         <div className="levels">
           <h2 className="levels__title">{game.meta.name}</h2>
-          {game.meta.daily && onDaily && (
-            <button className="k-btn k-btn--primary levels__daily" onClick={onDaily}>
-              האתגר של היום
-            </button>
-          )}
-          <p className="levels__sub">{game.meta.daily ? 'או סתם לשחק, באיזו רמה?' : 'באיזו רמה?'}</p>
+          <div className="levels__modes">
+            {onStages && (
+              <button className="k-btn k-btn--primary" onClick={onStages}>
+                שלבים
+              </button>
+            )}
+            {game.meta.daily && onDaily && (
+              <button className="k-btn k-btn--secondary" onClick={onDaily}>
+                האתגר של היום
+              </button>
+            )}
+          </div>
+          <p className="levels__sub">או משחק חופשי, באיזו רמה?</p>
           <div className="levels__list">
             {DIFFICULTIES.map((d) => (
               <button key={d} className="level" onClick={() => onPick(d)}>
