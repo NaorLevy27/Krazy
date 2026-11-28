@@ -1,0 +1,74 @@
+.gl {
+  gap: var(--s-2);
+}
+
+.gl__globe {
+  width: min(100%, 330px, calc(100dvh - 450px));
+  aspect-ratio: 1;
+  touch-action: none;
+  cursor: grab;
+}
+
+.gl__sea {
+  fill: #eef2f3;
+  stroke: rgba(118, 86, 78, 0.25);
+}
+
+.gl__grid {
+  fill: none;
+  stroke: rgba(118, 86, 78, 0.08);
+}
+
+.gl__land {
+  fill: var(--beige);
+  stroke: var(--surface);
+  stroke-width: 0.5;
+  transition: fill 400ms var(--ease);
+}
+
+.gl__list {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 128px;
+  overflow-y: auto;
+  margin: 0 auto;
+  padding: 0;
+  width: min(100%, 420px);
+  list-style: none;
+}
+
+.gl__list li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 14.5px;
+  color: var(--chocolate-strong);
+}
+
+.gl__list li.is-right {
+  background: var(--blush);
+}
+
+.gl__list i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.gl__list b {
+  font-family: var(--font-digits);
+  font-size: 13.5px;
+}
+
+.gl__list .gl__empty {
+  display: block;
+  background: transparent;
+  text-align: center;
+  color: var(--ink-2);
+}

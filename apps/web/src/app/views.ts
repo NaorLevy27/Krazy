@@ -4,6 +4,8 @@ import { SudokuView } from '../games/sudoku/SudokuView';
 import { ConnectionsView } from '../games/connections/ConnectionsView';
 import { CrosswordView } from '../games/crossword/CrosswordView';
 import { FlowView } from '../games/flow/FlowView';
+import { GlobleView } from '../games/globle/GlobleView';
+import { WorldleView } from '../games/worldle/WorldleView';
 import { LoopsView } from '../games/loops/LoopsView';
 import { MagicSquareView } from '../games/magic-square/MagicSquareView';
 import { NonogramView } from '../games/nonogram/NonogramView';
@@ -46,4 +48,6 @@ export const views: Record<GameId, AnyView> = {
   'water-sort': WaterSortView,
   nonogram: NonogramView,
   'magic-square': MagicSquareView,
+  worldle: WorldleView,
+  globle: GlobleView,
 };

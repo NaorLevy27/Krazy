@@ -18,6 +18,7 @@
     "@krazy/game-connections": "workspace:*",
     "@krazy/game-crossword": "workspace:*",
     "@krazy/game-flow": "workspace:*",
+    "@krazy/game-globle": "workspace:*",
     "@krazy/game-loops": "workspace:*",
     "@krazy/game-magic-square": "workspace:*",
     "@krazy/game-nonogram": "workspace:*",
@@ -27,11 +28,14 @@
     "@krazy/game-word-ladder": "workspace:*",
     "@krazy/game-word-search": "workspace:*",
     "@krazy/game-wordle": "workspace:*",
+    "@krazy/game-worldle": "workspace:*",
     "@krazy/game-zip": "workspace:*",
+    "@krazy/geo": "workspace:*",
     "@krazy/lexicon": "workspace:*",
     "@krazy/storage": "workspace:*",
     "@krazy/ui": "workspace:*",
     "comlink": "^4.4.2",
+    "d3-geo": "^3.1.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.28.0"
@@ -42,6 +46,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "vite": "^5.4.11",
     "vite-plugin-pwa": "^0.21.1",
-    "workbox-window": "^7.4.1"
+    "workbox-window": "^7.4.1",
+    "@types/d3-geo": "^3.1.0"
   }
 }

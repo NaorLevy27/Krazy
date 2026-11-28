@@ -3,9 +3,11 @@ import { sudoku } from '@krazy/game-sudoku';
 import { connections } from '@krazy/game-connections';
 import { crossword } from '@krazy/game-crossword';
 import { flow } from '@krazy/game-flow';
+import { globle } from '@krazy/game-globle';
 import { loops } from '@krazy/game-loops';
 import { magicSquare } from '@krazy/game-magic-square';
 import { nonogram } from '@krazy/game-nonogram';
+import { worldle } from '@krazy/game-worldle';
 import { wordLadder } from '@krazy/game-word-ladder';
 import { wordSearch } from '@krazy/game-word-search';
 import { waterSort } from '@krazy/game-water-sort';
@@ -25,4 +27,6 @@ export const registry = new GameRegistry()
   .register(loops)
   .register(waterSort)
   .register(nonogram)
-  .register(magicSquare);
+  .register(magicSquare)
+  .register(worldle)
+  .register(globle);
