@@ -1,0 +1,36 @@
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icons/apple-touch-icon.png'],
+      manifest: {
+        name: 'Krazy',
+        short_name: 'Krazy',
+        description: 'עולם קטן של אתגרים',
+        lang: 'he',
+        dir: 'rtl',
+        display: 'standalone',
+        orientation: 'portrait',
+        start_url: '/',
+        background_color: '#f8f3ef',
+        theme_color: '#f8f3ef',
+        icons: [
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg,json}'],
+      },
+    }),
+  ],
+  worker: {
+    format: 'es',
+  },
+});

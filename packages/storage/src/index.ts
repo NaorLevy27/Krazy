@@ -1,0 +1,119 @@
+import type { GameId, GameResult, Seed } from '@krazy/game-sdk';
+import { createStore, del, get, set, values, type UseStore } from 'idb-keyval';
+
+export interface SavedGame {
+  readonly gameId: GameId;
+  readonly seed: Seed;
+  readonly difficulty: number;
+  readonly puzzle: string;
+  readonly state: string;
+  readonly elapsedMs: number;
+  readonly solved: boolean;
+  readonly updatedAt: number;
+}
+
+export interface ResultRecord {
+  readonly gameId: GameId;
+  readonly seed: Seed;
+  readonly difficulty: number;
+  readonly result: GameResult;
+  /** Stars paid out at solve time, frozen so later tuning never changes a balance. */
+  readonly stars: number;
+  readonly finishedAt: number;
+}
+
+export interface Purchase {
+  readonly itemId: string;
+  readonly price: number;
+  readonly at: number;
+}
+
+/** What the app needs from persistence. The shell depends on this, never on IndexedDB. */
+export interface ProgressStore {
+  loadGame(seed: Seed): Promise<SavedGame | undefined>;
+  saveGame(game: SavedGame): Promise<void>;
+  clearGame(seed: Seed): Promise<void>;
+  addResult(record: ResultRecord): Promise<void>;
+  results(gameId?: GameId): Promise<ResultRecord[]>;
+  purchases(): Promise<Purchase[]>;
+  /** Appends once per item; a repeat purchase of the same item is ignored. */
+  addPurchase(purchase: Purchase): Promise<void>;
+  favorites(): Promise<GameId[]>;
+  setFavorite(gameId: GameId, on: boolean): Promise<GameId[]>;
+  /** Most recently played first. */
+  recentGames(limit?: number): Promise<SavedGame[]>;
+}
+
+export class IdbProgressStore implements ProgressStore {
+  private readonly games: UseStore;
+  private readonly meta: UseStore;
+
+  constructor() {
+    this.games = createStore('krazy-games', 'games');
+    this.meta = createStore('krazy-meta', 'meta');
+  }
+
+  loadGame(seed: Seed) {
+    return get<SavedGame>(seed, this.games);
+  }
+
+  saveGame(game: SavedGame) {
+    return set(game.seed, game, this.games);
+  }
+
+  clearGame(seed: Seed) {
+    return del(seed, this.games);
+  }
+
+  async addResult(record: ResultRecord) {
+    const all = (await get<ResultRecord[]>('results', this.meta)) ?? [];
+    if (all.some((r) => r.seed === record.seed)) return;
+    await set('results', [...all, record], this.meta);
+  }
+
+  async results(gameId?: GameId) {
+    const all = (await get<ResultRecord[]>('results', this.meta)) ?? [];
+    return gameId ? all.filter((r) => r.gameId === gameId) : all;
+  }
+
+  async purchases() {
+    return (await get<Purchase[]>('purchases', this.meta)) ?? [];
+  }
+
+  async addPurchase(purchase: Purchase) {
+    const all = await this.purchases();
+    if (all.some((p) => p.itemId === purchase.itemId)) return;
+    await set('purchases', [...all, purchase], this.meta);
+  }
+
+  async favorites() {
+    return (await get<GameId[]>('favorites', this.meta)) ?? [];
+  }
+
+  async setFavorite(gameId: GameId, on: boolean) {
+    const all = (await this.favorites()).filter((id) => id !== gameId);
+    const next = on ? [gameId, ...all] : all;
+    await set('favorites', next, this.meta);
+    return next;
+  }
+
+  async recentGames(limit = 6) {
+    const all = await values<SavedGame>(this.games);
+    return all.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit);
+  }
+}
+
+/** Consecutive local days, ending today or yesterday, with at least one solved puzzle. */
+export function streak(records: readonly ResultRecord[], today = new Date()): number {
+  const days = new Set(records.filter((r) => r.result.solved).map((r) => dayKey(new Date(r.finishedAt))));
+  const cursor = new Date(today);
+  if (!days.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+  let count = 0;
+  while (days.has(dayKey(cursor))) {
+    count++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return count;
+}
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;

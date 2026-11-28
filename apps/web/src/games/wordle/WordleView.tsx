@@ -1,0 +1,174 @@
+import { keyboardMarks, type Mark, type WordleMove, type WordlePuzzle, type WordleState } from '@krazy/game-wordle';
+import { displayLetter, normalize } from '@krazy/lexicon';
+import { IconBulb } from '@krazy/ui';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import type { GameViewProps } from '../../app/views';
+import './wordle.css';
+
+const LENGTH = 5;
+
+/** Physical Israeli layout without final letters (they are typed as regular letters). */
+const ROWS: string[][] = [
+  ['ק', 'ר', 'א', 'ט', 'ו', 'פ', 'back'],
+  ['ש', 'ד', 'ג', 'כ', 'ע', 'י', 'ח', 'ל'],
+  ['ז', 'ס', 'ב', 'ה', 'נ', 'מ', 'צ', 'ת', 'enter'],
+];
+
+const PRAISE = ['גאוני', 'מדהים', 'מצוין', 'יפה מאוד', 'יש!', 'בדיוק בזמן'];
+
+export function WordleView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<WordlePuzzle, WordleState, WordleMove>) {
+  const [toast, setToast] = useState<string | null>(null);
+  const seenGuesses = useRef(state.guesses.length);
+  const [revealRow, setRevealRow] = useState(-1);
+  const lost = !solved && state.guesses.length >= puzzle.maxGuesses;
+
+  // Flip only rows submitted in this session, never rows restored from storage.
+  useEffect(() => {
+    if (state.guesses.length > seenGuesses.current) setRevealRow(state.guesses.length - 1);
+    seenGuesses.current = state.guesses.length;
+  }, [state.guesses.length]);
+
+  useEffect(() => {
+    if (!state.error) return;
+    setToast(state.error === 'short' ? 'חסרות אותיות' : 'המילה לא במילון');
+    const t = window.setTimeout(() => setToast(null), 1500);
+    return () => window.clearTimeout(t);
+  }, [state.errorSeq, state.error]);
+
+  useEffect(() => {
+    if (!solved && !lost) return;
+    const delay = revealRow >= 0 ? 1700 : 0;
+    const t = window.setTimeout(() => setToast(solved ? PRAISE[state.guesses.length - 1] ?? 'יש!' : `המילה: ${displayWordFor(puzzle.answer)}`), delay);
+    return () => window.clearTimeout(t);
+  }, [solved, lost, puzzle.answer, state.guesses.length, revealRow]);
+
+  const press = (key: string) => {
+    if (disabled) return;
+    if (key === 'back') onMove({ kind: 'back' });
+    else if (key === 'enter') onMove({ kind: 'submit' });
+    else onMove({ kind: 'type', letter: key });
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey) return;
+      if (e.key === 'Backspace') press('back');
+      else if (e.key === 'Enter') press('enter');
+      else if (/^[א-ת]$/.test(e.key)) press(normalize(e.key));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const keys = keyboardMarks(state);
+  const activeRow = state.guesses.length;
+
+  return (
+    <div className="wdl">
+      <div className="wdl-stage">
+        {toast && (
+          <div className={`wdl-toast ${solved ? 'is-win' : ''}`} role="status">
+            {toast}
+          </div>
+        )}
+        <div className="wdl-board" role="grid" aria-label="לוח וורדל">
+          {Array.from({ length: puzzle.maxGuesses }, (_, row) => {
+            const guess = state.guesses[row];
+            const marks = state.marks[row];
+            const isActive = row === activeRow && !solved && !lost;
+            const letters = guess ?? (isActive ? state.current : '');
+            return (
+              <div
+                key={isActive ? `active-${state.errorSeq}` : row}
+                className={`wdl-row ${isActive && state.error ? 'is-shake' : ''} ${solved && row === activeRow - 1 && revealRow === row ? 'is-win' : ''}`}
+                role="row"
+              >
+                {Array.from({ length: LENGTH }, (_, i) => {
+                  const ch = letters[i];
+                  const mark = marks?.[i];
+                  const hinted = isActive && !ch && state.revealed.includes(i);
+                  return (
+                    <Tile
+                      key={i}
+                      letter={ch ? displayLetter(ch, i === LENGTH - 1) : hinted ? displayLetter(puzzle.answer[i]!, i === LENGTH - 1) : ''}
+                      mark={mark}
+                      hinted={hinted}
+                      filled={Boolean(ch)}
+                      reveal={revealRow === row}
+                      index={i}
+                    />
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="wdl-bar">
+        <span className="wdl-count">
+          ניסיון {Math.min(activeRow + 1, puzzle.maxGuesses)} מתוך {puzzle.maxGuesses}
+        </span>
+        <button className="wdl-hint" onClick={controls.hint} disabled={!controls.canHint}>
+          <IconBulb size={18} />
+          רמז
+        </button>
+      </div>
+
+      <div className="wdl-keys" dir="ltr">
+        {ROWS.map((row, r) => (
+          <div className="wdl-keyrow" key={r}>
+            {row.map((key) => {
+              const mark = keys.get(key);
+              const wide = key === 'back' || key === 'enter';
+              return (
+                <button
+                  key={key}
+                  className={`wdl-key ${wide ? 'is-wide' : ''} ${mark ? `is-${mark}` : ''}`}
+                  onClick={() => press(key)}
+                  disabled={disabled}
+                  aria-label={key === 'back' ? 'מחיקה' : key === 'enter' ? 'אישור' : key}
+                >
+                  {key === 'back' ? <BackIcon /> : key === 'enter' ? 'אישור' : key}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function displayWordFor(answer: string): string {
+  return [...answer].map((ch, i) => displayLetter(ch, i === answer.length - 1)).join('');
+}
+
+interface TileProps {
+  letter: string;
+  mark?: Mark;
+  hinted: boolean;
+  filled: boolean;
+  reveal: boolean;
+  index: number;
+}
+
+function Tile({ letter, mark, hinted, filled, reveal, index }: TileProps) {
+  const cls = ['wdl-tile', filled && !mark ? 'is-filled' : '', mark ? `is-${mark}` : '', hinted ? 'is-hinted' : '', reveal && mark ? 'is-reveal' : '']
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <div className={cls} style={{ '--i': index } as CSSProperties} role="gridcell">
+      <span>{letter}</span>
+    </div>
+  );
+}
+
+function BackIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 5h10a2 2 0 012 2v10a2 2 0 01-2 2H9l-6-7 6-7z" />
+      <path d="M12.5 9.5l5 5M17.5 9.5l-5 5" />
+    </svg>
+  );
+}

@@ -1,0 +1,98 @@
+/*
+ * Krazy design tokens: "structured aesthetic + playful details".
+ * Off-white base, blush pink for action, soft chocolate for identity and text.
+ * Every screen and every game reads only these variables.
+ */
+:root {
+  /* ---- typography ----
+   * Nunito Sans / DM Sans / Plus Jakarta Sans have no Hebrew glyphs, so Hebrew UI text uses
+   * Rubik (rounded, mature, full Hebrew). Numbers on boards and clocks use Nunito, the
+   * logo uses Fredoka. */
+  --font-sans: 'Rubik Variable', system-ui, -apple-system, sans-serif;
+  --font-digits: 'Nunito Variable', 'Rubik Variable', ui-rounded, system-ui, sans-serif;
+  --font-logo: 'Fredoka Variable', 'Rubik Variable', ui-rounded, sans-serif;
+
+  --text-display: 600 34px/1.1 var(--font-sans);
+  --text-h1: 600 26px/1.2 var(--font-sans);
+  --text-h2: 600 19px/1.3 var(--font-sans);
+  --text-card: 600 17px/1.3 var(--font-sans);
+  --text-body: 400 15px/1.5 var(--font-sans);
+  --text-label: 500 13px/1.35 var(--font-sans);
+  --text-micro: 500 11px/1.3 var(--font-sans);
+  --text-button: 600 16px/1 var(--font-sans);
+
+  /* ---- palette (official) ---- */
+  --off-white: #f8f3ef;
+  --blush: #e9bfc2;
+  --dusty-rose: #d99da5;
+  --chocolate: #76564e;
+  --beige: #efe3dd;
+  --white: #ffffff;
+
+  /* Derived shades of the same family, for text contrast and tints. */
+  --chocolate-strong: #5e423b; /* text on blush: 5.6:1 */
+  --chocolate-soft: #8c7068; /* secondary text: 4.6:1 on off-white */
+  --chocolate-mute: #b9a49c; /* placeholders, disabled */
+  --rose-ink: #b86e7b; /* rose that is legible as text and digits */
+  --blush-50: #fbeeee;
+  --blush-100: #f6dfe0;
+
+  /* ---- semantic tokens ---- */
+  --bg: var(--off-white);
+  --surface: var(--white);
+  --surface-2: var(--beige);
+  --ink: var(--chocolate);
+  --ink-strong: var(--chocolate-strong);
+  --ink-2: var(--chocolate-soft);
+  --ink-3: var(--chocolate-mute);
+  --line: #eadbd4;
+  --line-strong: var(--chocolate);
+
+  --primary: var(--blush);
+  --primary-strong: var(--dusty-rose);
+  --on-primary: var(--chocolate-strong);
+  --accent: var(--rose-ink);
+  --accent-ink: var(--chocolate-strong);
+  --accent-soft: rgba(217, 157, 165, 0.24);
+  --accent-softer: rgba(233, 191, 194, 0.2);
+
+  /* Small game accents, kept inside the warm family. */
+  --success: #6f9a7f;
+  --success-soft: rgba(111, 154, 127, 0.16);
+  --warning: #d6a65c;
+  --danger: #c2594f;
+  --danger-soft: rgba(194, 89, 79, 0.1);
+
+  /* ---- shape ---- */
+  --r-sm: 11px;
+  --r-btn: 16px;
+  --r-md: 20px;
+  --r-lg: 24px;
+  --r-pill: 999px;
+
+  /* ---- spacing ---- */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --gutter: 20px;
+
+  /* ---- depth ---- */
+  --shadow-color: rgba(118, 86, 78, 0.09);
+  --shadow-1: 0 1px 2px rgba(118, 86, 78, 0.06), 0 4px 14px rgba(118, 86, 78, 0.07);
+  --shadow-2: 0 10px 30px rgba(118, 86, 78, 0.14);
+  --shadow-btn: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 4px 12px rgba(217, 157, 165, 0.35);
+
+  /* ---- motion ---- */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 360ms;
+
+  --page-max: 480px;
+  color-scheme: light;
+}

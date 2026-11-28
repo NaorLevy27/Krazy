@@ -1,0 +1,47 @@
+import type { Rng } from './rng';
+import type { Competition } from './competition';
+
+export type GameId = string;
+export type Difficulty = 1 | 2 | 3 | 4 | 5;
+
+export const DIFFICULTIES: readonly Difficulty[] = [1, 2, 3, 4, 5];
+
+export type GameCategory = 'logic' | 'spatial' | 'words' | 'numbers' | 'memory';
+
+export interface GameMeta {
+  readonly id: GameId;
+  /** Display name in Hebrew. */
+  readonly name: string;
+  /** One short line shown on the game card. */
+  readonly tagline: string;
+  readonly category: GameCategory;
+  /** Rough minutes for a medium puzzle, shown on cards. */
+  readonly minutes: number;
+  /** Target time per level for timed games: beat it for three stars. */
+  readonly parMs?: Readonly<Record<Difficulty, number>>;
+}
+
+/**
+ * The single contract every game implements. The app knows nothing about any specific game:
+ * adding a game means writing a module, never touching the shell (Open/Closed).
+ *
+ * `applyMove` must be pure, so undo/redo, replays and live races come for free.
+ */
+export interface GameModule<TPuzzle, TState, TMove> {
+  readonly meta: GameMeta;
+  readonly competition: Competition<TPuzzle, TState>;
+  generate(rng: Rng, difficulty: Difficulty): TPuzzle;
+  createState(puzzle: TPuzzle): TState;
+  applyMove(puzzle: TPuzzle, state: TState, move: TMove): TState;
+  isSolved(puzzle: TPuzzle, state: TState): boolean;
+  /** For games that can be lost (out of guesses): finished without a solve. */
+  isOver?(puzzle: TPuzzle, state: TState): boolean;
+  hint?(puzzle: TPuzzle, state: TState): TMove | null;
+  serializePuzzle(puzzle: TPuzzle): string;
+  deserializePuzzle(raw: string): TPuzzle;
+  serializeState(state: TState): string;
+  deserializeState(raw: string): TState;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyGameModule = GameModule<any, any, any>;

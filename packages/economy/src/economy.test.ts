@@ -1,0 +1,86 @@
+import type { GameResult } from '@krazy/game-sdk';
+import { describe, expect, it } from 'vitest';
+import {
+  balance,
+  canBuy,
+  CHAPTERS,
+  dailyBonus,
+  isChapterOpen,
+  ITEMS,
+  itemsIn,
+  ratingFor,
+  starsEarned,
+  totalWorldPrice,
+} from './index';
+
+const r = (over: Partial<GameResult> = {}): GameResult => ({ solved: true, timeMs: 60_000, moves: 30, mistakes: 0, hintsUsed: 0, ...over });
+const MIN = 60_000;
+
+describe('stars', () => {
+  it('rates timed games against par, penalties included', () => {
+    expect(ratingFor('first-to-solve', r({ timeMs: 10 * MIN }), 12 * MIN)).toBe(3);
+    expect(ratingFor('first-to-solve', r({ timeMs: 11 * MIN, hintsUsed: 3 }), 12 * MIN)).toBe(2);
+    expect(ratingFor('first-to-solve', r({ timeMs: 30 * MIN }), 12 * MIN)).toBe(1);
+    expect(ratingFor('first-to-solve', r({ solved: false }), 12 * MIN)).toBe(0);
+  });
+
+  it('rates guessing games by attempts', () => {
+    expect(ratingFor('fewest-attempts', r({ attempts: 3 }))).toBe(3);
+    expect(ratingFor('fewest-attempts', r({ attempts: 5 }))).toBe(2);
+    expect(ratingFor('fewest-attempts', r({ attempts: 6 }))).toBe(1);
+  });
+
+  it('multiplies by level', () => {
+    expect(starsEarned(3, 1)).toBe(3);
+    expect(starsEarned(3, 5)).toBe(9);
+    expect(starsEarned(0, 5)).toBe(0);
+  });
+});
+
+describe('wallet', () => {
+  const recs = [
+    { seed: 'daily:2026-12-01:sudoku:3', gameId: 'sudoku', solved: true, stars: 6 },
+    { seed: 'daily:2026-12-01:wordle:3', gameId: 'wordle', solved: true, stars: 4 },
+    { seed: 'daily:2026-12-02:sudoku:3', gameId: 'sudoku', solved: true, stars: 2 },
+    { seed: 'free:sudoku:x', gameId: 'sudoku', solved: true, stars: 3 },
+  ];
+
+  it('pays the daily bonus only on days where every daily is solved', () => {
+    expect(dailyBonus(recs, 2)).toBe(5);
+  });
+
+  it('balance = earned + bonus − spent', () => {
+    expect(balance(recs, [{ itemId: 'tree', price: 6, at: 1 }], 2)).toBe(6 + 4 + 2 + 3 + 5 - 6);
+  });
+});
+
+describe('world', () => {
+  it('has four chapters of five plus the finale', () => {
+    for (const c of ['street', 'square', 'garden', 'beach'] as const) expect(itemsIn(c)).toHaveLength(5);
+    expect(itemsIn('home')).toHaveLength(1);
+    expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
+  });
+
+  it('opens chapters in order and the finale last', () => {
+    const square = CHAPTERS.find((c) => c.id === 'square')!;
+    const home = CHAPTERS.find((c) => c.id === 'home')!;
+    expect(isChapterOpen(square, new Set(['pink-house', 'tree']))).toBe(false);
+    expect(isChapterOpen(square, new Set(['pink-house', 'tree', 'lamp']))).toBe(true);
+    const allButHome = new Set(ITEMS.filter((i) => i.chapter !== 'home').map((i) => i.id));
+    expect(isChapterOpen(home, allButHome)).toBe(true);
+    allButHome.delete('pier');
+    expect(isChapterOpen(home, allButHome)).toBe(false);
+  });
+
+  it('checks stars, ownership and locks before buying', () => {
+    expect(canBuy('cafe', new Set(), 20)).toEqual({ ok: true });
+    expect(canBuy('cafe', new Set(), 10)).toEqual({ ok: false, reason: 'stars', missing: 4 });
+    expect(canBuy('cafe', new Set(['cafe']), 99)).toEqual({ ok: false, reason: 'owned' });
+    expect(canBuy('bakery', new Set(), 99)).toEqual({ ok: false, reason: 'locked' });
+  });
+
+  it('costs a few weeks of play, not a few days', () => {
+    expect(totalWorldPrice()).toBeGreaterThan(350);
+    expect(totalWorldPrice()).toBeLessThan(500);
+  });
+});

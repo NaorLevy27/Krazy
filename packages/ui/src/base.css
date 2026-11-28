@@ -1,0 +1,122 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--text-body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+  overflow-x: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--primary-strong);
+  outline-offset: 3px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* ---- buttons (PrimaryButton / SecondaryButton share these) ---- */
+
+.k-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: 52px;
+  padding: 0 var(--s-5);
+  border-radius: var(--r-btn);
+  font: var(--text-button);
+  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+
+.k-btn:active {
+  transform: scale(0.97) translateY(1px);
+}
+
+.k-btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.k-btn--primary,
+.k-btn--accent {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-btn);
+}
+
+.k-btn--primary:active,
+.k-btn--accent:active {
+  background: var(--primary-strong);
+  box-shadow: 0 2px 6px rgba(217, 157, 165, 0.3);
+}
+
+.k-btn--ghost,
+.k-btn--secondary {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.k-btn--ghost:active,
+.k-btn--secondary:active {
+  background: var(--blush-100);
+}
+
+.k-btn--block {
+  width: 100%;
+}
+
+.k-btn--sm {
+  height: 40px;
+  padding: 0 var(--s-4);
+  font-size: 14px;
+  border-radius: var(--r-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

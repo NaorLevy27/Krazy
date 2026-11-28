@@ -1,0 +1,125 @@
+import { effectiveTime, type AnyGameModule, type Difficulty, type GameResult, type Seed } from '@krazy/game-sdk';
+import { formatClock, formatDuration, Heart, IconShare, IconStar, Sparkle } from '@krazy/ui';
+import type { Reward } from '../app/rewards';
+import { useState } from 'react';
+import { challengeUrl } from '../session/challenge';
+import { Sheet } from './Sheet';
+
+interface Props {
+  open: boolean;
+  game: AnyGameModule;
+  seed: Seed;
+  difficulty: Difficulty;
+  result: GameResult;
+  reward: Reward | null;
+  rival: GameResult | null;
+  onAgain(): void;
+  onHome(): void;
+  onClose(): void;
+}
+
+export function CompletionSheet({ open, game, seed, difficulty, result, reward, rival, onAgain, onHome, onClose }: Props) {
+  const [copied, setCopied] = useState(false);
+  const verdict = rival ? game.competition.compare(result, rival) : null;
+  const byAttempts = result.attempts !== undefined;
+  const timed = game.competition.rule === 'first-to-solve';
+
+  const share = async () => {
+    const url = challengeUrl({ gameId: game.meta.id, seed, difficulty, result });
+    const text = byAttempts
+      ? result.solved
+        ? `פתרתי ${game.meta.name} ב-${result.attempts} ניסיונות. נראה אותך.`
+        : `הפעם ${game.meta.name} ניצח אותי. נראה אותך.`
+      : `פתרתי ${game.meta.name} ב-${formatClock(result.timeMs)}. נראה אותך.`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Krazy', text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* the user closed the share sheet */
+    }
+  };
+
+  return (
+    <Sheet open={open} onClose={onClose} label="סיום המשחק">
+      <div className="done">
+        {reward && reward.rating > 0 && (
+          <div className="done__reward" aria-label={`${reward.rating} מתוך 3 כוכבים, ${reward.stars} כוכבים נוספו`}>
+            <Sparkle size={12} className="done__spark done__spark--a" />
+            <Heart size={12} filled color="var(--blush)" className="done__spark done__spark--b" />
+            <div className="done__stars">
+              {[1, 2, 3].map((i) => (
+                <IconStar key={i} size={i === 2 ? 40 : 32} filled={i <= reward.rating} className={`done__star ${i <= reward.rating ? 'is-on' : ''}`} style={{ animationDelay: `${i * 140}ms` }} />
+              ))}
+            </div>
+            <p className="done__gain">+{reward.stars} כוכבים</p>
+            {reward.parMs && <p className="done__par">זמן יעד לשלושה כוכבים: {formatClock(reward.parMs)}</p>}
+          </div>
+        )}
+        <p className="done__eyebrow">{verdictTitle(verdict, result.solved)}</p>
+        <p className="done__time">{byAttempts ? (result.solved ? `${result.attempts}/6` : 'X/6') : formatClock(result.timeMs)}</p>
+
+        {rival && verdict !== null && (
+          <p className={`done__versus ${verdict === -1 ? 'is-win' : ''}`}>
+            {verdict === -1 && (byAttempts ? 'פחות ניסיונות מהאתגר' : `ניצחת ב-${formatDuration(effectiveTime(rival) - effectiveTime(result))}`)}
+            {verdict === 1 && (byAttempts ? `האתגר: ${rival.attempts} ניסיונות` : `הזמן לנצח, כולל קנסות: ${formatClock(effectiveTime(rival))}`)}
+            {verdict === 0 && 'שוויון מושלם'}
+          </p>
+        )}
+        {timed && (result.hintsUsed > 0 || result.mistakes > 0) && (
+          <p className="done__penalty">
+            בתחרות: {formatClock(effectiveTime(result))}, כולל 30 שנ׳ לרמז ו-10 שנ׳ לטעות
+          </p>
+        )}
+
+        <dl className="done__stats">
+          {byAttempts ? (
+            <div>
+              <dt>זמן</dt>
+              <dd>{formatClock(result.timeMs)}</dd>
+            </div>
+          ) : (
+            <div>
+              <dt>טעויות</dt>
+              <dd>{result.mistakes}</dd>
+            </div>
+          )}
+          <div>
+            <dt>רמזים</dt>
+            <dd>{result.hintsUsed}</dd>
+          </div>
+          <div>
+            <dt>{byAttempts ? 'ניחושים' : 'מהלכים'}</dt>
+            <dd>{result.moves}</dd>
+          </div>
+        </dl>
+
+        <div className="done__actions">
+          <button className="k-btn k-btn--accent k-btn--block" onClick={share}>
+            <IconShare size={20} />
+            {copied ? 'הלינק הועתק' : 'שליחת אתגר על אותו פאזל'}
+          </button>
+          <div className="done__row">
+            <button className="k-btn k-btn--ghost" onClick={onAgain}>
+              עוד אחד
+            </button>
+            <button className="k-btn k-btn--ghost" onClick={onHome}>
+              לדף הבית
+            </button>
+          </div>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+function verdictTitle(verdict: -1 | 0 | 1 | null, solved: boolean): string {
+  if (verdict === -1) return 'ניצחת את האתגר';
+  if (verdict === 1) return 'הפעם האתגר ניצח';
+  if (verdict === 0) return 'תיקו';
+  return solved ? 'פתרת' : 'הפעם לא, מחר יש עוד אחד';
+}

@@ -1,0 +1,156 @@
+import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { LETTERS, normalize, wordleLexicon } from '@krazy/lexicon';
+
+export type Mark = 'correct' | 'present' | 'absent';
+
+export interface WordlePuzzle {
+  /** Normalized: final letters stored as regular letters. */
+  readonly answer: string;
+  readonly maxGuesses: number;
+  readonly difficulty: Difficulty;
+}
+
+export interface WordleState {
+  readonly guesses: readonly string[];
+  readonly marks: readonly (readonly Mark[])[];
+  readonly current: string;
+  /** Positions revealed by hints. */
+  readonly revealed: readonly number[];
+  readonly error: 'short' | 'unknown' | null;
+  /** Bumps on every rejected submit, so the view can replay its shake. */
+  readonly errorSeq: number;
+  readonly moves: number;
+  readonly hintsUsed: number;
+}
+
+export type WordleMove =
+  | { readonly kind: 'type'; readonly letter: string }
+  | { readonly kind: 'back' }
+  | { readonly kind: 'submit' }
+  | { readonly kind: 'reveal' };
+
+const LENGTH = 5;
+const MAX_GUESSES = 6;
+
+/** How deep into the frequency list each level may reach. */
+const BAND: Record<Difficulty, number> = { 1: 300, 2: 800, 3: 1500, 4: 2200, 5: Number.POSITIVE_INFINITY };
+
+/** Standard two-pass scoring, correct with repeated letters. */
+export function evaluate(guess: string, answer: string): Mark[] {
+  const marks: Mark[] = new Array<Mark>(guess.length).fill('absent');
+  const left = new Map<string, number>();
+  for (let i = 0; i < answer.length; i++) {
+    if (guess[i] === answer[i]) marks[i] = 'correct';
+    else left.set(answer[i]!, (left.get(answer[i]!) ?? 0) + 1);
+  }
+  for (let i = 0; i < guess.length; i++) {
+    if (marks[i] === 'correct') continue;
+    const n = left.get(guess[i]!) ?? 0;
+    if (n > 0) {
+      marks[i] = 'present';
+      left.set(guess[i]!, n - 1);
+    }
+  }
+  return marks;
+}
+
+const RANK: Record<Mark, number> = { absent: 0, present: 1, correct: 2 };
+
+/** Best-known mark per letter, for coloring the keyboard. */
+export function keyboardMarks(state: WordleState): Map<string, Mark> {
+  const out = new Map<string, Mark>();
+  state.guesses.forEach((g, row) => {
+    [...g].forEach((ch, i) => {
+      const mark = state.marks[row]![i]!;
+      const prev = out.get(ch);
+      if (!prev || RANK[mark] > RANK[prev]) out.set(ch, mark);
+    });
+  });
+  return out;
+}
+
+const solved = (p: WordlePuzzle, s: WordleState) => s.guesses.at(-1) === p.answer;
+const over = (p: WordlePuzzle, s: WordleState) => solved(p, s) || s.guesses.length >= p.maxGuesses;
+
+function generate(rng: Rng, difficulty: Difficulty): WordlePuzzle {
+  const { answers } = wordleLexicon();
+  const band = Math.min(answers.length, BAND[difficulty]);
+  return { answer: answers[rng.int(0, band - 1)]!, maxGuesses: MAX_GUESSES, difficulty };
+}
+
+function applyMove(puzzle: WordlePuzzle, state: WordleState, move: WordleMove): WordleState {
+  if (over(puzzle, state)) return state;
+  switch (move.kind) {
+    case 'type': {
+      const letter = normalize(move.letter);
+      if (state.current.length >= LENGTH || !LETTERS.includes(letter) || letter.length !== 1) return state;
+      return { ...state, current: state.current + letter, error: null };
+    }
+    case 'back': {
+      if (state.current.length === 0) return state;
+      return { ...state, current: state.current.slice(0, -1), error: null };
+    }
+    case 'submit': {
+      if (state.current.length < LENGTH) return { ...state, error: 'short', errorSeq: state.errorSeq + 1 };
+      if (!wordleLexicon().isValidGuess(state.current)) return { ...state, error: 'unknown', errorSeq: state.errorSeq + 1 };
+      return {
+        ...state,
+        guesses: [...state.guesses, state.current],
+        marks: [...state.marks, evaluate(state.current, puzzle.answer)],
+        current: '',
+        error: null,
+        moves: state.moves + 1,
+      };
+    }
+    case 'reveal': {
+      const known = new Set(state.revealed);
+      state.marks.forEach((row) => row.forEach((m, i) => m === 'correct' && known.add(i)));
+      const next = [...Array(LENGTH).keys()].find((i) => !known.has(i));
+      if (next === undefined) return state;
+      return { ...state, revealed: [...state.revealed, next], hintsUsed: state.hintsUsed + 1 };
+    }
+  }
+}
+
+export const wordle: GameModule<WordlePuzzle, WordleState, WordleMove> = {
+  meta: {
+    id: 'wordle',
+    name: 'וורדל',
+    tagline: 'מילה בת חמש אותיות, שש הזדמנויות',
+    category: 'words',
+    minutes: 4,
+  },
+
+  competition: {
+    rule: 'fewest-attempts',
+    progress(puzzle, state) {
+      if (solved(puzzle, state)) return 1;
+      const best = Math.max(0, ...state.marks.map((row) => row.filter((m) => m === 'correct').length));
+      return best / LENGTH;
+    },
+    result(puzzle, state, timeMs) {
+      const won = solved(puzzle, state);
+      return {
+        solved: won,
+        timeMs,
+        moves: state.moves,
+        mistakes: 0,
+        hintsUsed: state.hintsUsed,
+        // A hint costs one guess; a loss ranks below six guesses.
+        attempts: (won ? state.guesses.length : puzzle.maxGuesses + 1) + state.hintsUsed,
+      };
+    },
+    compare: compareBy['fewest-attempts'],
+  },
+
+  generate,
+  createState: () => ({ guesses: [], marks: [], current: '', revealed: [], error: null, errorSeq: 0, moves: 0, hintsUsed: 0 }),
+  applyMove,
+  isSolved: solved,
+  isOver: over,
+  hint: (puzzle, state) => (over(puzzle, state) ? null : { kind: 'reveal' }),
+  serializePuzzle: (p) => JSON.stringify(p),
+  deserializePuzzle: (raw) => JSON.parse(raw) as WordlePuzzle,
+  serializeState: (s) => JSON.stringify(s),
+  deserializeState: (raw) => JSON.parse(raw) as WordleState,
+};

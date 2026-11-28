@@ -1,0 +1,25 @@
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Home } from '../screens/Home';
+import { Library } from '../screens/Library';
+import { Play } from '../screens/Play';
+import { Shop } from '../screens/Shop';
+import { World } from '../screens/World';
+import { WalletProvider } from './wallet';
+
+/** Hash routing: works on any static host and inside the installed PWA without rewrites. */
+export function App() {
+  return (
+    <WalletProvider>
+    <HashRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/games" element={<Library />} />
+        <Route path="/play/:gameId" element={<Play />} />
+        <Route path="/world" element={<World />} />
+        <Route path="/shop" element={<Shop />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </HashRouter>
+    </WalletProvider>
+  );
+}
