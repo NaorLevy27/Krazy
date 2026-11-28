@@ -15,6 +15,8 @@ export interface GameMeta {
   /** One short line shown on the game card. */
   readonly tagline: string;
   readonly category: GameCategory;
+  /** How to play, one short sentence per line, shown from the "?" button and on first play. */
+  readonly howTo: readonly string[];
   /** Rough minutes for a medium puzzle, shown on cards. */
   readonly minutes: number;
   /** Target time per level for timed games: beat it for three stars. */

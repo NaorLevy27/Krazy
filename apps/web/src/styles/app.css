@@ -460,7 +460,7 @@
 
 .playbar {
   display: grid;
-  grid-template-columns: 48px 1fr 72px;
+  grid-template-columns: 104px 1fr 104px;
   align-items: center;
   padding: 0 var(--s-2);
 }
@@ -495,9 +495,19 @@
   color: var(--ink-2);
 }
 
-.playbar__clock {
+.playbar__end {
   justify-self: end;
-  padding-inline-end: var(--s-2);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.playbar__end .icon-btn {
+  color: var(--rose-ink);
+}
+
+.playbar__clock {
+  padding-inline-end: 2px;
   font-size: 17px;
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
@@ -1544,4 +1554,75 @@
   .home .today__item {
     padding: 6px 4px;
   }
+}
+
+/* How to play */
+.howto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4) var(--s-4);
+}
+
+.howto__eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rose-ink);
+  text-align: center;
+}
+
+.howto__title {
+  margin: -6px 0 0;
+  font-size: 24px;
+  text-align: center;
+  color: var(--chocolate-strong);
+}
+
+.howto__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 46dvh;
+  overflow-y: auto;
+}
+
+.howto__item {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.howto__num {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--blush);
+  color: var(--chocolate-strong);
+  font-family: var(--font-digits, Nunito), sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.howto__note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md, 14px);
+  background: var(--beige);
+  font-size: 13px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.howto__go {
+  width: 100%;
 }

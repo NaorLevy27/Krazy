@@ -54,6 +54,9 @@ export interface ProgressStore {
   setFavorite(gameId: GameId, on: boolean): Promise<GameId[]>;
   /** Most recently played first. */
   recentGames(limit?: number): Promise<SavedGame[]>;
+  /** One-time moments, like a game's rules shown on first play. */
+  seen(key: string): Promise<boolean>;
+  markSeen(key: string): Promise<void>;
 }
 
 export class IdbProgressStore implements ProgressStore {
@@ -115,6 +118,15 @@ export class IdbProgressStore implements ProgressStore {
     const next = on ? [gameId, ...all] : all;
     await set('favorites', next, this.meta);
     return next;
+  }
+
+  async seen(key: string) {
+    return ((await get<string[]>('seen', this.meta)) ?? []).includes(key);
+  }
+
+  async markSeen(key: string) {
+    const all = (await get<string[]>('seen', this.meta)) ?? [];
+    if (!all.includes(key)) await set('seen', [...all, key], this.meta);
   }
 
   async recentGames(limit = 6) {

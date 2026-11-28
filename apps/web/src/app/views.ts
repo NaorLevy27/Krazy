@@ -3,6 +3,8 @@ import type { ComponentType } from 'react';
 import { SudokuView } from '../games/sudoku/SudokuView';
 import { FlowView } from '../games/flow/FlowView';
 import { LoopsView } from '../games/loops/LoopsView';
+import { NerdleView } from '../games/nerdle/NerdleView';
+import { NonogramView } from '../games/nonogram/NonogramView';
 import { QueensView } from '../games/queens/QueensView';
 import { TangoView } from '../games/tango/TangoView';
 import { WaterSortView } from '../games/water-sort/WaterSortView';
@@ -38,4 +40,6 @@ export const views: Record<GameId, AnyView> = {
   flow: FlowView,
   loops: LoopsView,
   'water-sort': WaterSortView,
+  nerdle: NerdleView,
+  nonogram: NonogramView,
 };

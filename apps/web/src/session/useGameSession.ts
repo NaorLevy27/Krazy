@@ -21,6 +21,8 @@ export function useGameSession<P, S, M>(
   seed: Seed,
   difficulty: Difficulty,
   onRecorded?: () => void,
+  /** Stops the clock without leaving play, e.g. while the rules are open. */
+  paused = false,
 ) {
   const [puzzle, setPuzzle] = useState<P | null>(null);
   const [history, setHistory] = useState<History<S>>({ stack: [], index: -1 });
@@ -31,7 +33,7 @@ export function useGameSession<P, S, M>(
   // Undo must never erase a mistake or a hint from the scoreboard.
   const peak = useRef({ mistakes: 0, hintsUsed: 0 });
 
-  const clock = useClock(phase === 'playing', initialMs);
+  const clock = useClock(phase === 'playing' && !paused, initialMs);
   const state = history.index >= 0 ? (history.stack[history.index] as S) : null;
 
   useEffect(() => {

@@ -1,11 +1,13 @@
 import { randomSeed, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
-import { formatClock, IconBack } from '@krazy/ui';
+import { formatClock, IconBack, IconHelp } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { views } from '../app/views';
 import { CompletionSheet } from '../components/CompletionSheet';
+import { HowToSheet } from '../components/HowToSheet';
+import { store } from '../app/store';
 import { decodeResult, playPath } from '../session/challenge';
 import { useGameSession } from '../session/useGameSession';
 import { useWallet } from '../app/wallet';
@@ -33,10 +35,25 @@ interface SessionProps {
 function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
   const navigate = useNavigate();
   const wallet = useWallet();
-  const session = useGameSession(game, seed, difficulty, wallet.refresh);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const session = useGameSession(game, seed, difficulty, wallet.refresh, rulesOpen);
   const rival = useMemo(() => decodeResult(vs), [vs]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const View = views[game.meta.id]!;
+
+  // First time with a game: show its rules before the clock starts counting.
+  useEffect(() => {
+    let live = true;
+    const key = `howto:${game.meta.id}`;
+    void store.seen(key).then((seen) => {
+      if (!live || seen) return;
+      setRulesOpen(true);
+      void store.markSeen(key);
+    });
+    return () => {
+      live = false;
+    };
+  }, [game.meta.id]);
 
   useEffect(() => {
     if (session.phase !== 'solved') return;
@@ -54,9 +71,14 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
           <span className="playbar__name">{game.meta.name}</span>
           <span className="playbar__level">{DIFFICULTY_LABEL[difficulty]}</span>
         </div>
-        <span className="playbar__clock" aria-label="זמן">
-          {formatClock(session.elapsedMs)}
-        </span>
+        <div className="playbar__end">
+          <span className="playbar__clock" aria-label="זמן">
+            {formatClock(session.elapsedMs)}
+          </span>
+          <button className="icon-btn" onClick={() => setRulesOpen(true)} aria-label="איך משחקים">
+            <IconHelp />
+          </button>
+        </div>
       </header>
 
       {rival && (
@@ -90,6 +112,8 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
           פתרת ב-{formatClock(session.result.timeMs)}
         </button>
       )}
+
+      <HowToSheet open={rulesOpen} meta={game.meta} onClose={() => setRulesOpen(false)} />
 
       {session.result && (
         <CompletionSheet

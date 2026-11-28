@@ -17,6 +17,8 @@
     "@krazy/economy": "workspace:*",
     "@krazy/game-flow": "workspace:*",
     "@krazy/game-loops": "workspace:*",
+    "@krazy/game-nerdle": "workspace:*",
+    "@krazy/game-nonogram": "workspace:*",
     "@krazy/game-queens": "workspace:*",
     "@krazy/game-sdk": "workspace:*",
     "@krazy/game-sudoku": "workspace:*",

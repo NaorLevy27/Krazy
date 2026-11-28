@@ -2,6 +2,8 @@ import { GameRegistry } from '@krazy/game-sdk';
 import { sudoku } from '@krazy/game-sudoku';
 import { flow } from '@krazy/game-flow';
 import { loops } from '@krazy/game-loops';
+import { nerdle } from '@krazy/game-nerdle';
+import { nonogram } from '@krazy/game-nonogram';
 import { queens } from '@krazy/game-queens';
 import { tango } from '@krazy/game-tango';
 import { waterSort } from '@krazy/game-water-sort';
@@ -17,4 +19,6 @@ export const registry = new GameRegistry()
   .register(zip)
   .register(flow)
   .register(loops)
-  .register(waterSort);
+  .register(waterSort)
+  .register(nerdle)
+  .register(nonogram);

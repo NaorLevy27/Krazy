@@ -1,0 +1,119 @@
+/*
+ * Clues take 0.62 of a cell each, so the whole figure is sized from one unit that fits
+ * both the screen width and the height left between the bar and the tools.
+ */
+.nono {
+  --clue: 0.62;
+  --u: min(
+    calc((100vw - 2 * var(--gutter)) / (var(--n) + var(--kr) * var(--clue))),
+    calc((100dvh - 300px) / (var(--m) + var(--kc) * var(--clue))),
+    calc(440px / (var(--n) + var(--kr) * var(--clue)))
+  );
+  display: grid;
+  grid-template-columns: calc(var(--kr) * var(--clue) * var(--u)) calc(var(--n) * var(--u));
+  grid-template-rows: calc(var(--kc) * var(--clue) * var(--u)) calc(var(--m) * var(--u));
+  font-family: var(--font-digits);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.nono__cols {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+}
+
+.nono__rows {
+  display: grid;
+  grid-template-rows: repeat(var(--m), 1fr);
+}
+
+.nono__clue {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(var(--u) * 0.12);
+  font-size: clamp(10px, calc(var(--u) * 0.44), 16px);
+  line-height: 1;
+  font-weight: 700;
+  color: var(--chocolate);
+  transition: color var(--dur) var(--ease), opacity var(--dur) var(--ease);
+}
+
+.nono__clue--col {
+  flex-direction: column;
+  padding-bottom: 3px;
+  gap: calc(var(--u) * 0.16);
+}
+
+.nono__clue--col:nth-child(odd) {
+  background: rgba(233, 191, 194, 0.18);
+  border-radius: 8px 8px 0 0;
+}
+
+.nono__clue--row {
+  padding-right: 6px;
+}
+
+.nono__clue--row:nth-child(odd) {
+  background: rgba(233, 191, 194, 0.18);
+  border-radius: 8px 0 0 8px;
+}
+
+.nono__clue.is-done {
+  color: var(--chocolate-mute, #b9a39c);
+  opacity: 0.55;
+}
+
+.nono__board {
+  display: grid;
+  background: var(--surface);
+  border: 2px solid var(--chocolate);
+  border-radius: 6px;
+  overflow: hidden;
+  touch-action: none;
+  box-shadow: var(--shadow-1);
+}
+
+.nono__cell {
+  display: grid;
+  place-items: center;
+  border-right: 1px solid rgba(118, 86, 78, 0.14);
+  border-bottom: 1px solid rgba(118, 86, 78, 0.14);
+  color: var(--dusty-rose, #d99da5);
+  transition: background-color 120ms var(--ease);
+}
+
+.nono__cell.edge-r {
+  border-right: 1.5px solid rgba(118, 86, 78, 0.55);
+}
+
+.nono__cell.edge-b {
+  border-bottom: 1.5px solid rgba(118, 86, 78, 0.55);
+}
+
+.nono__cell.is-on {
+  background: var(--chocolate);
+  animation: nono-pop 160ms var(--ease-spring);
+}
+
+.nono__cell svg {
+  width: 70%;
+  height: 70%;
+}
+
+@keyframes nono-pop {
+  0% { transform: scale(0.7); }
+  100% { transform: scale(1); }
+}
+
+.nono.is-solved .nono__cell svg {
+  opacity: 0;
+}
+
+.nono.is-solved .nono__cell.is-on {
+  background: var(--rose-ink);
+}
+
+.nono.is-solved .nono__clue {
+  opacity: 0.25;
+}
