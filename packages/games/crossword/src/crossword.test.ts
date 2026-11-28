@@ -1,6 +1,6 @@
 import { createRng, DIFFICULTIES } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
-import { crossword } from './index';
+import { BANK, crossword } from './index';
 
 describe('crossword', () => {
   it.each(DIFFICULTIES)('level %i: a connected grid where every run of letters is a real entry', (d) => {
@@ -70,15 +70,15 @@ describe('crossword', () => {
 });
 
 describe('variants', () => {
-  it('logic and English grids use only their own clues', async () => {
-    const { logicCrossword, englishCrossword } = await import('./index');
-    const { HARD } = await import('./hard');
+  it('the main grid uses plain definitions and the English grid only English ones', async () => {
+    const { englishCrossword } = await import('./index');
     const { ENGLISH } = await import('./english');
-    const hard = new Set(Object.values(HARD));
+    const plain = new Set(BANK.map((e) => e[1]));
     const english = new Set(Object.values(ENGLISH));
     for (const d of [1, 3, 5] as const) {
-      const a = logicCrossword.generate(createRng(`lg${d}`), d);
-      expect(a.entries.every((e) => hard.has(e.clue))).toBe(true);
+      const a = crossword.generate(createRng(`pl${d}`), d);
+      expect(a.entries.every((e) => !e.short.includes('___'))).toBe(true);
+      expect(a.entries.filter((e) => plain.has(e.short)).length).toBeGreaterThan(0);
       const b = englishCrossword.generate(createRng(`en${d}`), d);
       expect(b.entries.every((e) => english.has(e.clue))).toBe(true);
       expect(b.entries.length).toBeGreaterThan(8);

@@ -3,10 +3,9 @@ import { normalize } from '@krazy/lexicon';
 import { BANK } from './bank';
 import { EXTRA } from './extra';
 import { ENGLISH } from './english';
-import { HARD } from './hard';
 
 /** Where clues come from: mixed (plain, clever higher up), clever only, or English clues for Hebrew answers. */
-export type ClueMode = 'mixed' | 'logic' | 'english';
+export type ClueMode = 'mixed' | 'english';
 
 /*
  * Arrowword (תשחץ) layout. Every square of a fixed grid is a letter, a clue square, or a
@@ -22,7 +21,6 @@ export interface Word {
   readonly short: string;
   readonly clue: string;
   /** A clever clue for the upper levels, if one was written. */
-  readonly hard?: string;
   /** The English word, for the תרחץ. */
   readonly english?: string;
 }
@@ -36,7 +34,7 @@ export function allWords(): Word[] {
     const word = normalize(w);
     if (seen.has(word)) continue;
     seen.add(word);
-    wordsCache.push({ word, short, clue, hard: HARD[w], english: ENGLISH[w] });
+    wordsCache.push({ word, short, clue, english: ENGLISH[w] });
   }
   return wordsCache;
 }
@@ -66,22 +64,12 @@ function clueSpots(r: number, c: number, dir: 'across' | 'down'): [number, numbe
       ];
 }
 
-/** Clues for a level: plain on the way in, clever higher up; the top levels lean on clever words. */
-function levelWords(rng: Rng, difficulty: Difficulty, max: number, mode: ClueMode): Word[] {
+/** Clues for a level: ordinary arrowword definitions (synonyms and short descriptions) at every level. */
+function levelWords(rng: Rng, _difficulty: Difficulty, max: number, mode: ClueMode): Word[] {
   if (mode === 'english') {
     return rng.shuffle(allWords().filter((w) => w.english && w.word.length <= max)).map((w) => ({ ...w, short: w.english!, clue: w.english! }));
   }
-  if (mode === 'logic') {
-    return rng.shuffle(allWords().filter((w) => w.hard && w.word.length <= max)).map((w) => ({ ...w, short: w.hard!, clue: w.hard! }));
-  }
-  const pick = (w: Word): Word => {
-    const clever = w.hard && (difficulty >= 4 || (difficulty === 3 && rng.next() < 0.5));
-    return clever ? { ...w, short: w.hard!, clue: w.hard! } : w;
-  };
-  const all = allWords().filter((w) => w.word.length <= max);
-  // From level 4, words with a clever clue come first; the rest fill the gaps.
-  const ordered = difficulty >= 4 ? [...rng.shuffle(all.filter((w) => w.hard)), ...rng.shuffle(all.filter((w) => !w.hard))] : rng.shuffle(all);
-  return ordered.map(pick);
+  return rng.shuffle(allWords().filter((w) => w.word.length <= max));
 }
 
 function attempt(rng: Rng, rows: number, cols: number, difficulty: Difficulty, mode: ClueMode): Placed[] {

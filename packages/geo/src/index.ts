@@ -20,6 +20,8 @@ export interface Country {
   readonly answer: boolean;
   /** Present on the 1:110m globe. */
   readonly globe: boolean;
+  /** Ids of the countries it shares a land border with. */
+  readonly neighbors: readonly string[];
 }
 
 export const COUNTRIES = countriesData as readonly Country[];
