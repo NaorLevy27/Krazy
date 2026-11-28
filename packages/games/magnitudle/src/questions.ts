@@ -2,7 +2,9 @@
  * Estimation questions with well-established answers (rounded to what the sources support).
  * [question, answer, unit]. Scored on orders of magnitude, so the rounding never decides a game.
  */
-export const QUESTIONS: readonly (readonly [string, number, string])[] = [
+import { MORE_QUESTIONS } from './questions2';
+
+const FIRST: readonly (readonly [string, number, string])[] = [
   ['כמה עצמות יש בגוף של אדם בוגר?', 206, 'עצמות'],
   ['מה המרחק הממוצע מכדור הארץ לירח?', 384_400, 'ק״מ'],
   ['מה גובהו של הר האוורסט?', 8_849, 'מטר'],
@@ -72,3 +74,5 @@ export const QUESTIONS: readonly (readonly [string, number, string])[] = [
   ['מה אוכלוסיית ירושלים?', 1_000_000, 'בני אדם'],
   ['כמה עמודים יש בתלמוד הבבלי (דפים כפול שניים)?', 5_422, 'עמודים'],
 ];
+
+export const QUESTIONS: readonly (readonly [string, number, string])[] = [...FIRST, ...MORE_QUESTIONS];

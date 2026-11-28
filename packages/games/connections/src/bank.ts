@@ -8,7 +8,9 @@ export interface Group {
   readonly members: readonly string[];
 }
 
-export const GROUPS: readonly Group[] = [
+import { MORE_GROUPS } from './bank2';
+
+const FIRST_GROUPS: readonly Group[] = [
   // Tier 1: plain categories
   { tier: 1, name: 'פירות', members: ['תפוח', 'בננה', 'תפוז', 'ענבים', 'אבטיח', 'תות', 'אגס', 'מנגו', 'אננס', 'לימון', 'רימון', 'אבוקדו', 'מלון'] },
   { tier: 1, name: 'ירקות', members: ['עגבנייה', 'מלפפון', 'גזר', 'בצל', 'חסה', 'פלפל', 'חציל', 'כרוב', 'תירס', 'קישוא'] },
@@ -86,3 +88,5 @@ export const GROUPS: readonly Group[] = [
   { tier: 4, name: '___ זהב', members: ['דג', 'תפוח', 'שלב', 'חוף', 'מכרה', 'ידיים', 'תור'] },
   { tier: 4, name: 'מילים שהן גם פעלים בעבר', members: ['ספר', 'דבר', 'שבר', 'זכר', 'חלב', 'לחם', 'עבר', 'מלך'] },
 ];
+
+export const GROUPS: readonly Group[] = [...FIRST_GROUPS, ...MORE_GROUPS];

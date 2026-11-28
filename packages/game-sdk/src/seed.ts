@@ -23,7 +23,8 @@ export function randomSeed(gameId: GameId): Seed {
 }
 
 /** Stages: a fixed path of puzzles per game, the same for everyone, getting harder as it goes. */
-export const STAGE_COUNT = 150;
+/** Stages per game: thirty for each of the first four levels, and the rest at Krazy. */
+export const STAGE_COUNT = 999;
 export const STAGES_PER_LEVEL = 30;
 
 export function stageSeed(gameId: GameId, stage: number): Seed {

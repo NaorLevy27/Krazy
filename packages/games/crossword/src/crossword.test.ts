@@ -74,7 +74,8 @@ describe('variants', () => {
   it('the English grid uses only English clues', async () => {
     const { englishCrossword } = await import('./index');
     const { ENGLISH } = await import('./english');
-    const english = new Set(Object.values(ENGLISH));
+    const { ENGLISH_MORE } = await import('./english2');
+    const english = new Set([...Object.values(ENGLISH), ...Object.values(ENGLISH_MORE)]);
     for (const d of [1, 3, 5] as const) {
       const b = englishCrossword.generate(createRng(`en${d}`), d);
       expect(b.entries.every((e) => english.has(e.clue))).toBe(true);

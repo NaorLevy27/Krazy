@@ -68,10 +68,10 @@ export function Stages() {
         {DIFFICULTIES.map((d) => (
           <section key={d} className="stages__level">
             <h2 className="section__title">
-              {DIFFICULTY_LABEL[d]} · {(d - 1) * STAGES_PER_LEVEL + 1}–{d * STAGES_PER_LEVEL}
+              {DIFFICULTY_LABEL[d]} · {(d - 1) * STAGES_PER_LEVEL + 1}–{d === 5 ? STAGE_COUNT : d * STAGES_PER_LEVEL}
             </h2>
             <div className="stages__grid">
-              {Array.from({ length: STAGES_PER_LEVEL }, (_, i) => {
+              {Array.from({ length: d === 5 ? Math.min(STAGE_COUNT - 4 * STAGES_PER_LEVEL, Math.max(next - 4 * STAGES_PER_LEVEL + 60, STAGES_PER_LEVEL)) : STAGES_PER_LEVEL }, (_, i) => {
                 const n = (d - 1) * STAGES_PER_LEVEL + i + 1;
                 const rating = ratings?.get(n);
                 const locked = n > next;

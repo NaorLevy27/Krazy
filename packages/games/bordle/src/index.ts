@@ -26,8 +26,8 @@ export const LIVES: Record<Difficulty, number> = { 1: 5, 2: 4, 3: 4, 4: 3, 5: 3 
 
 /** Neighbour counts by level: a handful at first, the crowded crossroads of the world at the top. */
 const RANGE: Record<Difficulty, readonly [number, number, number]> = {
-  1: [3, 5, 250_000],
-  2: [3, 6, 80_000],
+  1: [3, 6, 120_000],
+  2: [3, 7, 40_000],
   3: [4, 8, 20_000],
   4: [5, 16, 0],
   5: [6, 16, 0],

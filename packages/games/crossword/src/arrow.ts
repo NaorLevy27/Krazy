@@ -3,7 +3,8 @@ import { normalize } from '@krazy/lexicon';
 import { BANK } from './bank';
 import { EXTRA } from './extra';
 import { ENGLISH } from './english';
-import { assignClues, cluesByAnswer, mixError, MIX, subjectSpread, SUBJECT_CAP, TIERS, type Clue, type Tier } from './editorial';
+import { ENGLISH_MORE } from './english2';
+import { assignClues, cluesByAnswer, editorial, mixError, MIX, subjectSpread, SUBJECT_CAP, TIERS, type Clue, type Tier } from './editorial';
 import { LIBRARY, type LibraryWord } from './library';
 
 /** Where clues come from: mixed (plain, clever higher up), clever only, or English clues for Hebrew answers. */
@@ -56,7 +57,13 @@ export function allWords(): Word[] {
     const word = normalize(w);
     if (seen.has(word)) continue;
     seen.add(word);
-    wordsCache.push({ word, short, clue, english: ENGLISH[w] });
+    wordsCache.push({ word, short, clue, english: ENGLISH[w] ?? ENGLISH_MORE[w] });
+  }
+  // Editorial answers that only the English grid knows how to clue.
+  for (const c of editorial().clues) {
+    if (seen.has(c.answer) || !ENGLISH_MORE[c.written]) continue;
+    seen.add(c.answer);
+    wordsCache.push({ word: c.answer, short: c.clue, clue: c.clue, english: ENGLISH_MORE[c.written] });
   }
   return wordsCache;
 }
@@ -214,7 +221,7 @@ function quality(placed: Placed[], level: Difficulty): number {
   if (clues.length < placed.length) return letters - 3 * repeats;
   const spread = subjectSpread(clues);
   const crowd = Math.max(0, spread.share - SUBJECT_CAP) * clues.length;
-  return letters - 6 * mixError(clues.map((c) => c.tier), level) - 8 * crowd - 3 * repeats;
+  return letters - 10 * mixError(clues.map((c) => c.tier), level) - 8 * crowd - 3 * repeats;
 }
 
 /** A library grid as placed words, optionally transposed (rows become columns). */
@@ -259,7 +266,7 @@ export function buildArrowword(rng: Rng, difficulty: Difficulty, mode: ClueMode 
   if (shelves.length) {
     let best: { rows: number; cols: number; placed: Placed[] } | null = null;
     let bestScore = -Infinity;
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < (difficulty >= 4 ? 56 : 28); i++) {
       const lib = shelves[i % shelves.length]!;
       const flip = rng.next() < 0.5;
       const raw = fromLibrary(lib.grids[rng.int(0, lib.grids.length - 1)]!, flip, mode);

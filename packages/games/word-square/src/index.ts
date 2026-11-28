@@ -1,4 +1,4 @@
-import { BANK } from '@krazy/game-crossword';
+import { BANK, editorial } from '@krazy/game-crossword';
 import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
 import { normalize } from '@krazy/lexicon';
 
@@ -43,6 +43,8 @@ function words() {
     const n = normalize(w);
     if (n.length === N && !clue.has(n)) clue.set(n, full);
   }
+  // The newspaper bank adds hundreds more three-letter words, each with an adult clue.
+  for (const c of editorial().clues) if (c.answer.length === N && !clue.has(c.answer)) clue.set(c.answer, c.clue);
   wordsCache = { words: [...clue.keys()], clue };
   return wordsCache;
 }
