@@ -259,7 +259,7 @@ export function buildArrowword(rng: Rng, difficulty: Difficulty, mode: ClueMode 
   if (shelves.length) {
     let best: { rows: number; cols: number; placed: Placed[] } | null = null;
     let bestScore = -Infinity;
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 28; i++) {
       const lib = shelves[i % shelves.length]!;
       const flip = rng.next() < 0.5;
       const raw = fromLibrary(lib.grids[rng.int(0, lib.grids.length - 1)]!, flip, mode);
