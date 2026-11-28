@@ -1,7 +1,7 @@
 import { lineDone, type Cell, type NonoMove, type NonoPuzzle, type NonoState } from '@krazy/game-nonogram';
 import { useRef, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
-import { GameTools, ToolButton } from '../shared/GameTools';
+import { GameTools } from '../shared/GameTools';
 import { usePointerCells } from '../shared/usePointerCells';
 import './nonogram.css';
 
@@ -92,19 +92,25 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved, controls
           </div>
         </div>
       </div>
-      <GameTools controls={controls}>
-        <ToolButton label={mode === 'fill' ? 'צביעה' : 'איקס'} onClick={() => setMode((m) => (m === 'fill' ? 'cross' : 'fill'))}>
-          {mode === 'fill' ? (
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      {solved ? (
+        <p className="nono__title">ציירת: {puzzle.title}</p>
+      ) : (
+        <div className="nono__modes" role="radiogroup" aria-label="מה לסמן">
+          <button role="radio" aria-checked={mode === 'fill'} className={`nono__mode ${mode === 'fill' ? 'is-on' : ''}`} onClick={() => setMode('fill')}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
               <rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" />
             </svg>
-          ) : (
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-              <path d="M7 7l10 10M17 7L7 17" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            צביעה
+          </button>
+          <button role="radio" aria-checked={mode === 'cross'} className={`nono__mode ${mode === 'cross' ? 'is-on' : ''}`} onClick={() => setMode('cross')}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M7 7l10 10M17 7L7 17" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
             </svg>
-          )}
-        </ToolButton>
-      </GameTools>
+            איקס
+          </button>
+        </div>
+      )}
+      <GameTools controls={controls} />
     </div>
   );
 }

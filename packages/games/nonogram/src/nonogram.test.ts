@@ -1,6 +1,6 @@
 import { createRng, DIFFICULTIES } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
-import { cluesOf, lineSolve, nonogram } from './index';
+import { cluesOf, lineSolve, nonogram, PICTURES } from './index';
 
 describe('nonogram', () => {
   it('reads clues from a line', () => {
@@ -8,11 +8,34 @@ describe('nonogram', () => {
     expect(cluesOf([0, 0, 0])).toEqual([0]);
   });
 
+  it('every drawing is square and solvable by line logic', () => {
+    for (const pic of PICTURES) {
+      const n = pic.rows.length;
+      expect(pic.rows.every((r) => r.length === n)).toBe(true);
+      const sol = pic.rows.flatMap((r) => [...r].map((ch) => (ch === '#' ? 1 : 0)));
+      const rows = Array.from({ length: n }, (_, r) => cluesOf(sol.slice(r * n, r * n + n)));
+      const cols = Array.from({ length: n }, (_, c) => cluesOf(Array.from({ length: n }, (_, r) => sol[r * n + c]!)));
+      expect(lineSolve(n, n, rows, cols), pic.name).toEqual(sol);
+    }
+  });
+
   it.each(DIFFICULTIES)('level %i: line logic alone recovers the image', (d) => {
     for (let i = 0; i < 4; i++) {
       const p = nonogram.generate(createRng(`nono-${d}-${i}`), d);
       expect(lineSolve(p.rows, p.cols, p.rowClues, p.colClues)).toEqual([...p.solution]);
     }
+  });
+
+  it('draws something new almost every time', () => {
+    const titles = new Set<string>();
+    const boards = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      const p = nonogram.generate(createRng(`variety-${i}`), 4);
+      titles.add(p.title);
+      boards.add(p.solution.join(''));
+    }
+    expect(titles.size).toBeGreaterThan(12);
+    expect(boards.size).toBeGreaterThan(50);
   });
 
   it('turns a wrong shade into a cross and counts it', () => {

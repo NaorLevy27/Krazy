@@ -1,8 +1,12 @@
 import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { PICTURES } from './pictures';
+import { drawScene } from './scenes';
+
+export { PICTURES };
 
 /*
- * Nonogram: shade cells so each row and column shows its runs. Images are only accepted when
- * pure line logic solves them, so every puzzle has one answer and never needs a guess.
+ * Nonogram: shade cells so each row and column shows its runs, revealing a drawing. Every
+ * drawing is checked to be solvable by line logic alone: one answer, never a guess.
  */
 
 export type Cell = 0 | 1 | 2; // unknown, filled, crossed
@@ -14,6 +18,8 @@ export interface NonoPuzzle {
   readonly rowClues: readonly (readonly number[])[];
   readonly colClues: readonly (readonly number[])[];
   readonly difficulty: Difficulty;
+  /** What the drawing shows, revealed on solving. */
+  readonly title: string;
 }
 
 export interface NonoState {
@@ -25,7 +31,8 @@ export interface NonoState {
 
 export type NonoMove = { readonly kind: 'set'; readonly cell: number; readonly value: Cell } | { readonly kind: 'hint' };
 
-const SIZE: Record<Difficulty, number> = { 1: 5, 2: 7, 3: 8, 4: 10, 5: 12 };
+/** Board sizes per level; a level may mix two so hand-drawn pictures fit in. */
+const SIZES: Record<Difficulty, readonly number[]> = { 1: [5, 7], 2: [8, 9], 3: [10], 4: [12], 5: [12, 13] };
 
 export function cluesOf(line: readonly number[]): number[] {
   const out: number[] = [];
@@ -100,29 +107,29 @@ export function lineSolve(rows: number, cols: number, rowClues: readonly (readon
 }
 
 function generate(rng: Rng, difficulty: Difficulty): NonoPuzzle {
-  const n = SIZE[difficulty];
   for (let attempt = 0; ; attempt++) {
-    const sub = rng.fork(`n${attempt}`);
-    // Noise smoothed once by majority, so images read as shapes rather than static.
-    const noise = Array.from({ length: n * n }, () => (sub.next() < 0.56 ? 1 : 0));
-    const solution = noise.map((v, i) => {
-      const r = Math.floor(i / n), c = i % n;
-      let on = 0, all = 0;
-      for (let dr = -1; dr <= 1; dr++)
-        for (let dc = -1; dc <= 1; dc++) {
-          const rr = r + dr, cc = c + dc;
-          if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
-          all++;
-          on += noise[rr * n + cc]!;
-        }
-      return (on * 2 > all ? 1 : on * 2 === all ? v : 0) as 0 | 1;
-    });
+    const sub = rng.fork(`p${attempt}`);
+    const n = sub.pick(SIZES[difficulty]);
+    const hand = PICTURES.filter((p) => p.rows.length === n);
+    // Hand-drawn pictures when the size has them, otherwise an endless generated drawing.
+    let title: string, cells: (0 | 1)[];
+    if (hand.length && (n === 5 || sub.next() < 0.25)) {
+      const pic = sub.pick(hand);
+      title = pic.name;
+      cells = pic.rows.flatMap((row) => [...row].map((ch) => (ch === '#' ? 1 : 0) as 0 | 1));
+    } else {
+      const drawing = drawScene(sub, n);
+      if (!drawing) continue;
+      ({ name: title, cells } = drawing);
+    }
+    // A mirrored drawing reads just as well and doubles the variety.
+    const solution = sub.next() < 0.5 ? cells : cells.map((_, i) => cells[Math.floor(i / n) * n + (n - 1 - (i % n))]!);
     const filled = solution.filter(Boolean).length;
-    if (filled < n * n * 0.35 || filled > n * n * 0.75) continue;
+    if (filled < n * n * 0.18) continue;
     const rowClues = Array.from({ length: n }, (_, r) => cluesOf(solution.slice(r * n, r * n + n)));
     const colClues = Array.from({ length: n }, (_, c) => cluesOf(Array.from({ length: n }, (_, r) => solution[r * n + c]!)));
     const solved = lineSolve(n, n, rowClues, colClues);
-    if (solved && solved.every((v, i) => v === solution[i])) return { rows: n, cols: n, solution, rowClues, colClues, difficulty };
+    if (solved && solved.every((v, i) => v === solution[i])) return { rows: n, cols: n, solution, rowClues, colClues, difficulty, title };
   }
 }
 
@@ -162,9 +169,9 @@ export const nonogram: GameModule<NonoPuzzle, NonoState, NonoMove> = {
     howTo: [
       'המספרים ליד כל שורה וטור מראים רצפים של משבצות צבועות, לפי הסדר.',
       'מספר 3 הוא רצף של שלוש משבצות צמודות. כמה מספרים יחד הם כמה רצפים, עם לפחות משבצת ריקה ביניהם.',
-      'מצב ״צביעה״ צובע, מצב ״איקס״ מסמן משבצת שבטוח ריקה. אפשר לגרור.',
+      'בוחרים למטה ״צביעה״ או ״איקס״. איקס מסמן משבצת שבטוח ריקה. אפשר לגרור על כמה משבצות.',
       'צביעה במקום שצריך להישאר ריק הופכת לאיקס ונחשבת טעות.',
-      'בסוף מתגלה ציור, ותמיד אפשר לפתור בלי לנחש.',
+      'בסוף מתגלה ציור אמיתי, ותמיד אפשר לפתור בלי לנחש.',
     ],
     category: 'logic',
     minutes: 5,

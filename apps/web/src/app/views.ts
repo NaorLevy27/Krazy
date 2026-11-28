@@ -3,12 +3,10 @@ import type { ComponentType } from 'react';
 import { SudokuView } from '../games/sudoku/SudokuView';
 import { FlowView } from '../games/flow/FlowView';
 import { LoopsView } from '../games/loops/LoopsView';
-import { NerdleView } from '../games/nerdle/NerdleView';
 import { NonogramView } from '../games/nonogram/NonogramView';
-import { QueensView } from '../games/queens/QueensView';
-import { TangoView } from '../games/tango/TangoView';
 import { WaterSortView } from '../games/water-sort/WaterSortView';
 import { WordleView } from '../games/wordle/WordleView';
+import { WordSearchView } from '../games/word-search/WordSearchView';
 import { ZipView } from '../games/zip/ZipView';
 
 export interface GameControls {
@@ -34,12 +32,10 @@ type AnyView = ComponentType<GameViewProps<any, any, any>>;
 export const views: Record<GameId, AnyView> = {
   sudoku: SudokuView,
   wordle: WordleView,
-  queens: QueensView,
-  tango: TangoView,
+  'word-search': WordSearchView,
   zip: ZipView,
   flow: FlowView,
   loops: LoopsView,
   'water-sort': WaterSortView,
-  nerdle: NerdleView,
   nonogram: NonogramView,
 };

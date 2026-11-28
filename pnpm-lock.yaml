@@ -38,27 +38,21 @@ importers:
       '@krazy/game-loops':
         specifier: workspace:*
         version: link:../../packages/games/loops
-      '@krazy/game-nerdle':
-        specifier: workspace:*
-        version: link:../../packages/games/nerdle
       '@krazy/game-nonogram':
         specifier: workspace:*
         version: link:../../packages/games/nonogram
-      '@krazy/game-queens':
-        specifier: workspace:*
-        version: link:../../packages/games/queens
       '@krazy/game-sdk':
         specifier: workspace:*
         version: link:../../packages/game-sdk
       '@krazy/game-sudoku':
         specifier: workspace:*
         version: link:../../packages/games/sudoku
-      '@krazy/game-tango':
-        specifier: workspace:*
-        version: link:../../packages/games/tango
       '@krazy/game-water-sort':
         specifier: workspace:*
         version: link:../../packages/games/water-sort
+      '@krazy/game-word-search':
+        specifier: workspace:*
+        version: link:../../packages/games/word-search
       '@krazy/game-wordle':
         specifier: workspace:*
         version: link:../../packages/games/wordle
@@ -132,41 +126,17 @@ importers:
         specifier: workspace:*
         version: link:../../grid-kit
 
-  packages/games/nerdle:
-    dependencies:
-      '@krazy/game-sdk':
-        specifier: workspace:*
-        version: link:../../game-sdk
-
   packages/games/nonogram:
     dependencies:
       '@krazy/game-sdk':
         specifier: workspace:*
         version: link:../../game-sdk
 
-  packages/games/queens:
-    dependencies:
-      '@krazy/game-sdk':
-        specifier: workspace:*
-        version: link:../../game-sdk
-      '@krazy/grid-kit':
-        specifier: workspace:*
-        version: link:../../grid-kit
-
   packages/games/sudoku:
     dependencies:
       '@krazy/game-sdk':
         specifier: workspace:*
         version: link:../../game-sdk
-
-  packages/games/tango:
-    dependencies:
-      '@krazy/game-sdk':
-        specifier: workspace:*
-        version: link:../../game-sdk
-      '@krazy/grid-kit':
-        specifier: workspace:*
-        version: link:../../grid-kit
 
   packages/games/water-sort:
     dependencies:
@@ -176,6 +146,15 @@ importers:
       '@krazy/grid-kit':
         specifier: workspace:*
         version: link:../../grid-kit
+
+  packages/games/word-search:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/lexicon':
+        specifier: workspace:*
+        version: link:../../lexicon
 
   packages/games/wordle:
     dependencies:

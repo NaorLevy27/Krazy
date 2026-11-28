@@ -1,0 +1,103 @@
+.ws {
+  gap: var(--s-3);
+}
+
+.ws__theme {
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--chocolate-strong);
+}
+
+.ws__eyebrow {
+  margin-inline-end: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--rose-ink);
+}
+
+.ws__board {
+  width: min(100%, 440px, calc(100dvh - 345px));
+}
+
+.ws__cell {
+  position: relative;
+  z-index: 1;
+  font-size: calc(min(100vw, 440px, 100dvh - 345px) / var(--n) * 0.5);
+  font-weight: 600;
+  color: var(--chocolate-strong);
+}
+
+.ws__cell.is-sel {
+  color: var(--white, #fff);
+}
+
+.ws__cell.is-hint {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--rose-ink);
+  animation: ws-pulse 1.4s var(--ease) infinite;
+}
+
+@keyframes ws-pulse {
+  50% { box-shadow: inset 0 0 0 2px transparent; }
+}
+
+.ws__marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ws__marks line {
+  stroke-width: 0.78;
+  stroke-linecap: round;
+}
+
+.ws__found {
+  opacity: 0.45;
+  animation: ws-draw 260ms var(--ease-spring);
+}
+
+.ws__drag {
+  stroke: var(--rose-ink);
+  opacity: 0.85;
+}
+
+@keyframes ws-draw {
+  from { opacity: 0; }
+}
+
+.ws__words {
+  flex: none;
+  align-content: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws__word {
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink);
+  transition: all var(--dur) var(--ease);
+}
+
+.ws__word.is-found {
+  background: color-mix(in srgb, var(--c) 30%, transparent);
+  box-shadow: none;
+  color: var(--ink-2);
+  text-decoration: line-through;
+  text-decoration-color: var(--c);
+  text-decoration-thickness: 2px;
+}

@@ -53,3 +53,5 @@ export function wordleLexicon(): WordleLexicon {
   };
   return cached;
 }
+
+export { THEMES, type Theme } from './themes';
