@@ -40,28 +40,28 @@ export const CHAPTERS: readonly Chapter[] = [
 ];
 
 export const ITEMS: readonly WorldItem[] = [
-  { id: 'pink-house', name: 'הבית הוורוד', blurb: 'הבית הראשון ברחוב', chapter: 'street', price: 8, size: 1 },
+  { id: 'pink-house', name: 'הבית הוורוד', blurb: 'הבית הראשון ברחוב', chapter: 'street', price: 8, size: 1, repeatable: true },
   { id: 'tree', name: 'עץ צל', blurb: 'למנוחה בצהריים', chapter: 'street', price: 6, size: 1, repeatable: true },
-  { id: 'cafe', name: 'בית הקפה', blurb: 'קפה ועוגה בכל בוקר', chapter: 'street', price: 14, size: 1 },
+  { id: 'cafe', name: 'בית הקפה', blurb: 'קפה ועוגה בכל בוקר', chapter: 'street', price: 14, size: 1, repeatable: true },
   { id: 'lamp', name: 'פנס רחוב', blurb: 'אור חמים בערב', chapter: 'street', price: 5, size: 1, repeatable: true },
-  { id: 'flower-shop', name: 'חנות הפרחים', blurb: 'זר חדש כל יום', chapter: 'street', price: 16, size: 1 },
+  { id: 'flower-shop', name: 'חנות הפרחים', blurb: 'זר חדש כל יום', chapter: 'street', price: 16, size: 1, repeatable: true },
 
-  { id: 'bakery', name: 'המאפייה', blurb: 'קרואסונים חמים', chapter: 'square', price: 18, size: 1 },
-  { id: 'fountain', name: 'המזרקה', blurb: 'משאלה במטבע אחד', chapter: 'square', price: 16, size: 1 },
+  { id: 'bakery', name: 'המאפייה', blurb: 'קרואסונים חמים', chapter: 'square', price: 18, size: 1, repeatable: true },
+  { id: 'fountain', name: 'המזרקה', blurb: 'משאלה במטבע אחד', chapter: 'square', price: 16, size: 1, repeatable: true },
   { id: 'library', landmark: true, name: 'הספרייה', blurb: 'אלף סיפורים על המדף', chapter: 'square', price: 24, size: 1 },
-  { id: 'ice-cream', name: 'עגלת גלידה', blurb: 'וניל, תות או שניהם', chapter: 'square', price: 12, size: 1 },
+  { id: 'ice-cream', name: 'עגלת גלידה', blurb: 'וניל, תות או שניהם', chapter: 'square', price: 12, size: 1, repeatable: true },
   { id: 'clock-tower', landmark: true, name: 'מגדל השעון', blurb: 'תמיד בזמן', chapter: 'square', price: 20, size: 1 },
 
-  { id: 'greenhouse', name: 'החממה', blurb: 'צמחים מכל העולם', chapter: 'garden', price: 22, size: 1 },
-  { id: 'pond', name: 'הבריכה', blurb: 'עם שושנות מים', chapter: 'garden', price: 18, size: 1 },
+  { id: 'greenhouse', name: 'החממה', blurb: 'צמחים מכל העולם', chapter: 'garden', price: 22, size: 1, repeatable: true },
+  { id: 'pond', name: 'הבריכה', blurb: 'עם שושנות מים', chapter: 'garden', price: 18, size: 1, repeatable: true },
   { id: 'flower-bed', name: 'ערוגת פרחים', blurb: 'צבעים לכל עונה', chapter: 'garden', price: 12, size: 1, repeatable: true },
-  { id: 'swing', name: 'נדנדה', blurb: 'גבוה, עוד יותר גבוה', chapter: 'garden', price: 14, size: 1 },
+  { id: 'swing', name: 'נדנדה', blurb: 'גבוה, עוד יותר גבוה', chapter: 'garden', price: 14, size: 1, repeatable: true },
   { id: 'tree-house', landmark: true, name: 'בית העץ', blurb: 'מקום סודי למעלה', chapter: 'garden', price: 30, size: 1 },
 
-  { id: 'beach-house', name: 'בית החוף', blurb: 'חלונות אל הים', chapter: 'beach', price: 26, size: 1 },
+  { id: 'beach-house', name: 'בית החוף', blurb: 'חלונות אל הים', chapter: 'beach', price: 26, size: 1, repeatable: true },
   { id: 'parasol', name: 'שמשייה', blurb: 'צל וספר טוב', chapter: 'beach', price: 12, size: 1, repeatable: true },
-  { id: 'boat', name: 'סירת מפרש', blurb: 'יוצאת עם הרוח', chapter: 'beach', price: 18, size: 1, onWater: true },
-  { id: 'pier', name: 'המזח', blurb: 'לשבת עם הרגליים במים', chapter: 'beach', price: 20, size: 1, onWater: true },
+  { id: 'boat', name: 'סירת מפרש', blurb: 'יוצאת עם הרוח', chapter: 'beach', price: 18, size: 1, onWater: true, repeatable: true },
+  { id: 'pier', name: 'המזח', blurb: 'לשבת עם הרגליים במים', chapter: 'beach', price: 20, size: 1, onWater: true, repeatable: true },
   { id: 'lighthouse', landmark: true, name: 'המגדלור', blurb: 'תמיד מוצא את הדרך הביתה', chapter: 'beach', price: 36, size: 1 },
 
   { id: 'hill-house', landmark: true, name: 'הבית על הגבעה', blurb: 'הבניין האחרון, והעולם שלם', chapter: 'home', price: 60, size: 2 },

@@ -1,5 +1,6 @@
-import { depthSorted, district, districtTiles, itemById, occupancy, terrainAt, type Layout } from '@krazy/economy';
+import { depthSorted, district, districtTiles, itemById, occupancy, population, terrainAt, type Layout } from '@krazy/economy';
 import { IsoEdge, IsoFootprint, IsoItem, IsoTile, isoTile, TH, tileAt, TW } from '@krazy/ui';
+import { useResidents } from './Residents';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 
 export interface CityMapHandle {
@@ -245,6 +246,8 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
 
   const selected = layout.find((p) => p.id === selectedId);
   const sorted = depthSorted(layout);
+  // A walker for every few residents, capped so older phones keep up.
+  const people = useResidents(open, Math.min(36, Math.ceil(population(layout) / 2)));
 
   return (
     <div
@@ -276,15 +279,26 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
           {selected && !draggingId && <IsoFootprint c={selected.c} r={selected.r} size={sizeOf(selected.itemId)} tone="select" />}
           {ghost && <IsoFootprint c={ghost.c} r={ghost.r} size={sizeOf(ghost.itemId)} tone={ghost.ok ? 'ok' : 'bad'} />}
 
-          {sorted.map((p) => {
-            if (p.id === draggingId) return null;
-            const { x, y } = centerOf(p.itemId, p.c, p.r);
-            return (
-              <g key={p.id} className={`city__item ${p.id === selectedId ? 'is-selected' : ''} ${p.id === freshId ? 'is-fresh' : ''}`}>
-                <IsoItem id={p.itemId} x={x} y={y} flip={p.flip} lit={lit} />
-              </g>
-            );
-          })}
+          {[
+            ...sorted
+              .filter((p) => p.id !== draggingId)
+              .map((p) => {
+                const { x, y } = centerOf(p.itemId, p.c, p.r);
+                const size = sizeOf(p.itemId);
+                return {
+                  key: p.id,
+                  depth: p.c + p.r + (size - 1),
+                  node: (
+                    <g key={p.id} className={`city__item ${p.id === selectedId ? 'is-selected' : ''} ${p.id === freshId ? 'is-fresh' : ''}`}>
+                      <IsoItem id={p.itemId} x={x} y={y} flip={p.flip} lit={lit} />
+                    </g>
+                  ),
+                };
+              }),
+            ...people,
+          ]
+            .sort((a, b) => a.depth - b.depth)
+            .map((s) => s.node)}
 
           {ghost && (() => {
             const { x, y } = centerOf(ghost.itemId, ghost.c, ghost.r);

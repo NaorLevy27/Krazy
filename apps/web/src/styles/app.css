@@ -1918,3 +1918,44 @@
 .stage__stars .on {
   color: var(--rose-ink);
 }
+
+/* Brand logo artwork */
+.logo:has(.logo__img) {
+  display: block;
+  margin: 0;
+  line-height: 0;
+}
+
+.logo__img {
+  display: block;
+  width: auto;
+  height: clamp(74px, 13dvh, 128px);
+  max-width: 78%;
+  margin-inline: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(118, 86, 78, 0.12));
+}
+
+.home__brand:has(.logo__img) .home__tagline {
+  justify-content: center;
+  margin-top: 2px;
+}
+
+/* Residents walking the streets */
+.city__walker {
+  transition: transform 1500ms linear;
+  pointer-events: none;
+}
+
+.city__legs {
+  animation: walker-step 500ms steps(2) infinite;
+}
+
+@keyframes walker-step {
+  50% { transform: scaleX(-1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city__walker { transition: none; }
+  .city__legs { animation: none; }
+}

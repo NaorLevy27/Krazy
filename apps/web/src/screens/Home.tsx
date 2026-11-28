@@ -78,8 +78,7 @@ export function Home() {
 
       <section className="home__brand">
         <h1 className="logo">
-          Krazy
-          <Sparkle size={16} className="logo__spark" />
+          <img className="logo__img" src={`${import.meta.env.BASE_URL}brand/logo.webp`} alt="Krazy" width={960} height={475} decoding="async" />
         </h1>
         <p className="home__tagline">
           עולם קטן של אתגרים

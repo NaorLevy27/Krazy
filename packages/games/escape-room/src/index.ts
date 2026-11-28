@@ -7,7 +7,7 @@ import { LETTERS, normalize, THEMES } from '@krazy/lexicon';
  * from clues. Every room is generated, and each lock has exactly one answer.
  */
 
-export type LockKind = 'cipher' | 'anagram' | 'sequence' | 'symbols' | 'code';
+export type LockKind = 'cipher' | 'anagram' | 'sequence' | 'symbols' | 'riddle' | 'code';
 
 export interface Lock {
   readonly kind: LockKind;
@@ -17,6 +17,8 @@ export interface Lock {
   /** Lines of puzzle content: a cipher, terms of a sequence, equations, clues. */
   readonly lines: readonly string[];
   readonly answer: string;
+  /** Other answers that also open the lock (riddles can have more than one). */
+  readonly also?: readonly string[];
   readonly input: 'letters' | 'digits';
 }
 
@@ -57,29 +59,45 @@ const SCENES: Record<LockKind, readonly string[]> = {
   anagram: ['על המגנטים במקרר אותיות מבולגנות', 'קוביות עם אותיות מפוזרות על השטיח', 'מכונת כתיבה הקלידה אותיות בערבוביה'],
   sequence: ['על הלוח כתובים מספרים, ואחד חסר', 'כספת קטנה עם סדרת מספרים', 'השעון מצלצל במספרים קבועים'],
   symbols: ['על השולחן ציור משונה של משוואות', 'בתחתית הקופסה מצויר חידון', 'על הדלת של הארון חרוטות משוואות'],
-  code: ['ליד היציאה מנעול של שלוש ספרות', 'על הדלת לוח קוד עם שלוש ספרות', 'מנעול ברזל עם שלושה גלגלים'],
+  riddle: ['על המראה כתובה חידה בשפתון', 'קול מוקלט מתנגן מהרמקול', 'פתק מקופל מתחת לכרית'],
+  code: ['ליד היציאה מנעול קוד', 'על הדלת לוח מקשים', 'מנעול ברזל עם גלגלי ספרות'],
 };
 
 const words = (min: number, max: number) =>
   THEMES.flatMap((t) => t.words.map((w) => ({ word: normalize(w), theme: t.name }))).filter((w) => w.word.length >= min && w.word.length <= max);
 
 function cipher(rng: Rng, d: Difficulty): Lock {
-  const { word } = rng.pick(words(3, d <= 2 ? 4 : 6));
-  const shift = d <= 2 ? 1 : rng.int(1, 3);
+  const { word } = rng.pick(words(d <= 2 ? 3 : d <= 3 ? 4 : 5, d <= 2 ? 4 : d <= 3 ? 6 : 8));
+  // From level 5 the cipher is אתב״ש (א↔ת, ב↔ש...), named but not explained.
+  if (d >= 5 && rng.next() < 0.5) {
+    const enc = [...word].map((ch) => LETTERS[LETTERS.length - 1 - LETTERS.indexOf(ch)]!).join('');
+    return { kind: 'cipher', scene: rng.pick(SCENES.cipher), prompt: 'צופן אתב״ש. מה המילה המקורית?', lines: [enc], answer: word, input: 'letters' };
+  }
+  const shift = d <= 2 ? 1 : rng.int(2, d >= 4 ? 7 : 3);
   const enc = [...word].map((ch) => LETTERS[(LETTERS.indexOf(ch) + shift) % LETTERS.length]!).join('');
-  const key = d <= 3 ? `כל אות הוחלפה באות שבאה ${shift === 1 ? 'מיד אחריה' : `${shift} מקומות אחריה`} באלף־בית.` : `רמז: א הפכה ל־${LETTERS[shift]}.`;
+  const key =
+    d <= 2
+      ? 'כל אות הוחלפה באות שבאה מיד אחריה באלף־בית.'
+      : d === 3
+        ? `כל אות הוחלפה באות שבאה ${shift} מקומות אחריה באלף־בית.`
+        : d === 4
+          ? `רמז: א הפכה ל־${LETTERS[shift]}.`
+          : 'כל האותיות זזו באותו מספר מקומות. כמה? את זה צריך לגלות.';
   return { kind: 'cipher', scene: rng.pick(SCENES.cipher), prompt: key, lines: [enc], answer: word, input: 'letters' };
 }
 
 function anagram(rng: Rng, d: Difficulty): Lock {
-  const { word, theme } = rng.pick(words(d <= 2 ? 4 : 5, d <= 2 ? 5 : 8).filter((w) => new Set(w.word).size > 2));
+  const { word, theme } = rng.pick(words(d <= 2 ? 4 : d <= 3 ? 5 : 7, d <= 2 ? 5 : d <= 3 ? 7 : 8).filter((w) => new Set(w.word).size > 3));
   let mixed = word;
   for (let i = 0; i < 20 && mixed === word; i++) mixed = rng.shuffle([...word]).join('');
-  return { kind: 'anagram', scene: rng.pick(SCENES.anagram), prompt: `סדרי את האותיות למילה מהנושא ״${theme}״.`, lines: [[...mixed].join(' ')], answer: word, input: 'letters' };
+  // The top level gives no topic.
+  const prompt = d >= 5 ? 'סדרי את האותיות למילה אחת.' : `סדרי את האותיות למילה מהנושא ״${theme}״.`;
+  return { kind: 'anagram', scene: rng.pick(SCENES.anagram), prompt, lines: [[...mixed].join(' ')], answer: word, input: 'letters' };
 }
 
 function sequence(rng: Rng, d: Difficulty): Lock {
-  const kinds = d <= 1 ? ['add'] : d <= 2 ? ['add', 'mul'] : ['add', 'mul', 'square', 'fib', 'alt', 'grow'];
+  const kinds =
+    d <= 1 ? ['add', 'mul'] : d <= 2 ? ['add', 'mul', 'square', 'fib'] : d <= 3 ? ['square', 'fib', 'alt', 'grow'] : ['grow2', 'double', 'mix', 'prime', 'trib', 'alt'];
   const kind = rng.pick(kinds);
   let terms: number[];
   if (kind === 'add') {
@@ -99,6 +117,28 @@ function sequence(rng: Rng, d: Difficulty): Lock {
     const a = rng.int(10, 30), up = rng.int(3, 9), down = rng.int(1, up - 1);
     terms = [a];
     while (terms.length < 6) terms.push(terms[terms.length - 1]! + (terms.length % 2 ? up : -down));
+  } else if (kind === 'grow2') {
+    // Differences that themselves grow by a step bigger than one.
+    const a = rng.int(2, 12), first = rng.int(1, 5), step = rng.int(2, 4);
+    terms = [a];
+    while (terms.length < 6) terms.push(terms[terms.length - 1]! + first + step * (terms.length - 1));
+  } else if (kind === 'double') {
+    // Times two, plus a constant.
+    const a = rng.int(1, 5), c = rng.pick([-1, 1, 2, 3]);
+    terms = [a];
+    while (terms.length < 6) terms.push(terms[terms.length - 1]! * 2 + c);
+  } else if (kind === 'mix') {
+    // Two sequences taking turns.
+    const a = rng.int(1, 9), b = rng.int(20, 40), s1 = rng.int(2, 5), s2 = rng.int(2, 6);
+    terms = Array.from({ length: 6 }, (_, i) => (i % 2 === 0 ? a + s1 * (i / 2) : b - s2 * ((i - 1) / 2)));
+  } else if (kind === 'prime') {
+    const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43];
+    const at = rng.int(0, primes.length - 6);
+    terms = primes.slice(at, at + 6);
+  } else if (kind === 'trib') {
+    // Each term is the sum of the three before it.
+    terms = [rng.int(0, 2), rng.int(1, 3), rng.int(1, 4)];
+    while (terms.length < 6) terms.push(terms[terms.length - 1]! + terms[terms.length - 2]! + terms[terms.length - 3]!);
   } else {
     // Differences that grow by one each time.
     const a = rng.int(1, 10), first = rng.int(1, 4);
@@ -118,17 +158,60 @@ function sequence(rng: Rng, d: Difficulty): Lock {
 const SYMBOLS = ['🍎', '🍌', '🍇', '🍓', '⭐', '🌙', '🎈', '🌸'];
 
 function symbols(rng: Rng, d: Difficulty): Lock {
-  const [a, b, c] = rng.shuffle(SYMBOLS).slice(0, 3) as [string, string, string];
-  const va = rng.int(2, 9), vb = rng.int(2, 9), vc = rng.int(1, vb - 1);
-  const lines = [`${a} + ${a} + ${a} = ${3 * va}`, `${a} + ${b} + ${b} = ${va + 2 * vb}`, `${b} − ${c} = ${vb - vc}`];
-  const ask = d <= 2 ? { text: `${c} + ${a} = ?`, value: vc + va } : { text: `${c} + ${a} × ${b} = ?`, value: vc + va * vb };
-  return { kind: 'symbols', scene: rng.pick(SCENES.symbols), prompt: 'כל ציור הוא מספר. כמה יוצא?', lines: [...lines, ask.text], answer: String(ask.value), input: 'digits' };
+  const [a, b, c, e] = rng.shuffle(SYMBOLS).slice(0, 4) as [string, string, string, string];
+  const va = rng.int(2, 9), vb = rng.int(2, 9), vc = rng.int(1, vb - 1), ve = rng.int(2, 6);
+  if (d <= 2) {
+    const lines = [`${a} + ${a} + ${a} = ${3 * va}`, `${a} + ${b} + ${b} = ${va + 2 * vb}`, `${b} − ${c} = ${vb - vc}`, `${c} + ${a} = ?`];
+    return { kind: 'symbols', scene: rng.pick(SCENES.symbols), prompt: 'כל ציור הוא מספר. כמה יוצא?', lines, answer: String(vc + va), input: 'digits' };
+  }
+  if (d <= 3) {
+    const lines = [`${a} + ${a} + ${a} = ${3 * va}`, `${a} + ${b} + ${b} = ${va + 2 * vb}`, `${b} − ${c} = ${vb - vc}`, `${c} + ${a} × ${b} = ?`];
+    return { kind: 'symbols', scene: rng.pick(SCENES.symbols), prompt: 'כל ציור הוא מספר. זוכרים: כפל לפני חיבור.', lines, answer: String(vc + va * vb), input: 'digits' };
+  }
+  // Four symbols, no single-symbol equation to start from.
+  const lines = [
+    `${a} + ${b} = ${va + vb}`,
+    `${a} × ${b} = ${va * vb}`,
+    `${b} + ${c} + ${c} = ${vb + 2 * vc}`,
+    `${e} × ${e} − ${c} = ${ve * ve - vc}`,
+    `${a} × ${c} + ${e} − ${b} = ?`,
+  ];
+  // a and b swap freely in the first two lines, so they must be told apart by the third.
+  const unique = va !== vb;
+  if (!unique) return symbols(rng.fork('again'), d);
+  return { kind: 'symbols', scene: rng.pick(SCENES.symbols), prompt: 'ארבעה ציורים, ארבעה מספרים שלמים וחיוביים. כמה יוצא?', lines, answer: String(va * vc + ve - vb), input: 'digits' };
+}
+
+const RIDDLES: readonly { q: string; a: string; also?: string[] }[] = [
+  { q: 'מה נעשה רטוב יותר ככל שהוא מייבש?', a: 'מגבת' },
+  { q: 'יש לו צוואר, אבל אין לו ראש.', a: 'בקבוק' },
+  { q: 'יש לו שיניים, והוא אף פעם לא נושך.', a: 'מסרק', also: ['מזלג'] },
+  { q: 'מה מלא חורים ובכל זאת מחזיק מים?', a: 'ספוג' },
+  { q: 'צריך לשבור אותה לפני שמשתמשים בה.', a: 'ביצה' },
+  { q: 'ככל שלוקחים ממנו יותר, הוא נעשה גדול יותר.', a: 'בור' },
+  { q: 'שייך לך, אבל אחרים משתמשים בו הרבה יותר ממך.', a: 'שם' },
+  { q: 'יש לו ראש וזנב, אבל אין לו גוף.', a: 'מטבע' },
+  { q: 'רץ כל הזמן, ואין לו רגליים.', a: 'נהר', also: ['מים', 'זמן'] },
+  { q: 'תמיד לפנייך, ואי אפשר לראות אותו.', a: 'עתיד' },
+  { q: 'מספיק להגיד את השם שלו, והוא נשבר.', a: 'שקט' },
+  { q: 'קלה כנוצה, ואפילו החזק ביותר לא יחזיק אותה יותר מכמה דקות.', a: 'נשימה' },
+  { q: 'עולה ואף פעם לא יורד.', a: 'גיל' },
+  { q: 'יש לו מיטה, ואף פעם הוא לא ישן.', a: 'נהר' },
+  { q: 'הולך כל היום ולא זז ממקומו.', a: 'שעון' },
+  { q: 'יש בה ערים בלי בתים, יערות בלי עצים וימים בלי מים.', a: 'מפה' },
+  { q: 'אפשר לתפוס אותו, אבל לא לזרוק אותו.', a: 'הצטננות', also: ['שפעת', 'נזלת'] },
+  { q: 'מה יש לו הרבה מפתחות ולא פותח אף דלת?', a: 'מקלדת', also: ['פסנתר'] },
+];
+
+function riddle(rng: Rng): Lock {
+  const r = rng.pick(RIDDLES);
+  return { kind: 'riddle', scene: rng.pick(SCENES.riddle), prompt: 'מה התשובה? מילה אחת.', lines: [r.q], answer: normalize(r.a), also: r.also?.map(normalize), input: 'letters' };
 }
 
 /** Right digits in the right place, and right digits elsewhere. */
 function score(code: string, guess: string): [number, number] {
   let place = 0, other = 0;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < code.length; i++) {
     if (guess[i] === code[i]) place++;
     else if (code.includes(guess[i]!)) other++;
   }
@@ -143,21 +226,28 @@ function describe([place, other]: [number, number]): string {
   return parts.join(', ');
 }
 
-const ALL_CODES = (() => {
+const codesCache = new Map<number, string[]>();
+function allCodes(digits: number): string[] {
+  const hit = codesCache.get(digits);
+  if (hit) return hit;
   const out: string[] = [];
-  for (let n = 0; n < 1000; n++) {
-    const s = String(n).padStart(3, '0');
-    if (new Set(s).size === 3) out.push(s);
+  for (let n = 0; n < 10 ** digits; n++) {
+    const s = String(n).padStart(digits, '0');
+    if (new Set(s).size === digits) out.push(s);
   }
+  codesCache.set(digits, out);
   return out;
-})();
+}
 
-function code(rng: Rng): Lock {
+function code(rng: Rng, d: Difficulty): Lock {
+  const digits = d >= 5 ? 4 : 3;
+  const ALL_CODES = allCodes(digits);
+  const maxClues = digits === 4 ? 7 : 5;
   for (;;) {
     const secret = rng.pick(ALL_CODES);
     const clues: [string, [number, number]][] = [];
     let left = ALL_CODES;
-    for (let k = 0; k < 6 && left.length > 1; k++) {
+    for (let k = 0; k < maxClues + 1 && left.length > 1; k++) {
       // Pick the guess that narrows the field most, from a few random ones, so clues stay few.
       const tries = Array.from({ length: 12 }, () => rng.pick(ALL_CODES)).filter((g) => g !== secret);
       let best = tries[0]!, bestLeft = left;
@@ -169,11 +259,11 @@ function code(rng: Rng): Lock {
       clues.push([best, score(secret, best)]);
       left = bestLeft;
     }
-    if (left.length !== 1 || clues.length > 5) continue;
+    if (left.length !== 1 || clues.length > maxClues) continue;
     return {
       kind: 'code',
       scene: rng.pick(SCENES.code),
-      prompt: 'כל ספרה מופיעה פעם אחת. מה הקוד?',
+      prompt: `קוד של ${digits} ספרות שונות. מה הקוד?`,
       lines: clues.map(([g, fb]) => `${g}  ·  ${describe(fb)}`),
       answer: secret,
       input: 'digits',
@@ -183,8 +273,13 @@ function code(rng: Rng): Lock {
 
 function generate(rng: Rng, difficulty: Difficulty): EscapePuzzle {
   const room = rng.pick(ROOMS);
-  const middle = rng.shuffle([cipher, anagram, sequence, symbols]);
-  const locks = [...middle.map((make, i) => make(rng.fork(`lock${i}`), difficulty)), code(rng.fork('door'))];
+  // Harder rooms have more locks: riddles join from level 3, and the top level doubles up.
+  const kinds: ((r: Rng, d: Difficulty) => Lock)[] = [cipher, anagram, sequence, symbols];
+  if (difficulty >= 3) kinds.push((r) => riddle(r));
+  if (difficulty >= 5) kinds.push(sequence, cipher);
+  const count = { 1: 3, 2: 4, 3: 4, 4: 5, 5: 6 }[difficulty];
+  const middle = rng.shuffle(kinds).slice(0, count);
+  const locks = [...middle.map((make, i) => make(rng.fork(`lock${i}`), difficulty)), code(rng.fork('door'), difficulty)];
   return { room: room.name, intro: room.intro, outro: room.outro, locks, difficulty };
 }
 
@@ -199,7 +294,7 @@ function applyMove(p: EscapePuzzle, s: EscapeState, move: EscapeMove): EscapeSta
   }
   const text = lock.input === 'letters' ? normalize(move.text.replace(/\s/g, '')) : move.text.replace(/\D/g, '');
   if (!text) return s;
-  if (text === lock.answer) return { ...s, at: s.at + 1, revealed: 0, wrong: false, moves: s.moves + 1 };
+  if (text === lock.answer || lock.also?.includes(text)) return { ...s, at: s.at + 1, revealed: 0, wrong: false, moves: s.moves + 1 };
   return { ...s, wrong: true, moves: s.moves + 1, mistakes: s.mistakes + 1 };
 }
 
@@ -207,10 +302,10 @@ export const escapeRoom: GameModule<EscapePuzzle, EscapeState, EscapeMove> = {
   meta: {
     id: 'escape-room',
     name: 'חדר בריחה',
-    tagline: 'חמישה מנעולים בין הדלת לחופש',
+    tagline: 'מנעול אחרי מנעול, עד החופש',
     howTo: [
-      'נכנסת לחדר נעול. כדי לצאת צריך לפתוח חמישה מנעולים, אחד אחרי השני.',
-      'בכל מנעול יש חידה: צופן, אותיות מבולגנות, סדרת מספרים, משוואות בציורים, ובסוף קוד של שלוש ספרות.',
+      'נכנסת לחדר נעול. כדי לצאת צריך לפתוח את כל המנעולים, אחד אחרי השני. ככל שהרמה קשה יותר, יש יותר מנעולים.',
+      'בכל מנעול יש חידה: צופן, אותיות מבולגנות, סדרת מספרים, משוואות בציורים, חידות מילים, ובסוף קוד ליציאה.',
       'מקלידים את התשובה ולוחצים ״לפתוח״. תשובה שגויה נחשבת טעות.',
       'רמז חושף עוד תו מהתשובה של המנעול הנוכחי.',
     ],

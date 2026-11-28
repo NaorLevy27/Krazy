@@ -1,74 +1,44 @@
-import {
-  endsAllWords,
-  type Arrow,
-  type CrosswordMove,
-  type CrosswordPuzzle,
-  type CrosswordState,
-  type Entry,
-} from "@krazy/game-crossword";
-import { displayLetter } from "@krazy/lexicon";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type CSSProperties,
-} from "react";
-import type { GameViewProps } from "../../app/views";
-import { GameTools, ToolButton } from "../shared/GameTools";
-import "./crossword.css";
+import { endsAllWords, type Arrow, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
+import { displayLetter } from '@krazy/lexicon';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import type { GameViewProps } from '../../app/views';
+import { GameTools, ToolButton } from '../shared/GameTools';
+import { useFit } from '../shared/useFit';
+import './crossword.css';
 
 const KEYS: string[][] = [
-  ["ק", "ר", "א", "ט", "ו", "פ", "back"],
-  ["ש", "ד", "ג", "כ", "ע", "י", "ח", "ל"],
-  ["ז", "ס", "ב", "ה", "נ", "מ", "צ", "ת"],
+  ['ק', 'ר', 'א', 'ט', 'ו', 'פ', 'back'],
+  ['ש', 'ד', 'ג', 'כ', 'ע', 'י', 'ח', 'ל'],
+  ['ז', 'ס', 'ב', 'ה', 'נ', 'מ', 'צ', 'ת'],
 ];
 
-const DIR_LABEL = { across: "מאוזן", down: "מאונך" } as const;
+const DIR_LABEL = { across: 'מאוזן', down: 'מאונך' } as const;
 
-export function CrosswordView({
-  puzzle,
-  state,
-  onMove,
-  disabled,
-  solved,
-  controls,
-}: GameViewProps<CrosswordPuzzle, CrosswordState, CrosswordMove>) {
+export function CrosswordView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<CrosswordPuzzle, CrosswordState, CrosswordMove>) {
   const { rows, cols, entries } = puzzle;
+  // The grid takes exactly the room left between the clue bar and the keyboard.
+  const fit = useFit<HTMLDivElement>(cols, rows, 54, 1);
   const [cursor, setCursor] = useState(() => ({
     cell: entries[0]!.cells[0]!,
     dir: entries[0]!.dir,
   }));
 
-  const entryAt = useCallback(
-    (cell: number, dir: Entry["dir"]) =>
-      entries.find((e) => e.dir === dir && e.cells.includes(cell)),
-    [entries],
-  );
-  const active =
-    entryAt(cursor.cell, cursor.dir) ??
-    entries.find((e) => e.cells.includes(cursor.cell))!;
-  const clueAt = useMemo(
-    () => new Map(puzzle.clueCells.map((c) => [c.cell, c.entries])),
-    [puzzle.clueCells],
-  );
+  const entryAt = useCallback((cell: number, dir: Entry['dir']) => entries.find((e) => e.dir === dir && e.cells.includes(cell)), [entries]);
+  const active = entryAt(cursor.cell, cursor.dir) ?? entries.find((e) => e.cells.includes(cursor.cell))!;
+  const clueAt = useMemo(() => new Map(puzzle.clueCells.map((c) => [c.cell, c.entries])), [puzzle.clueCells]);
   const wrong = useMemo(() => new Set(state.wrong), [state.wrong]);
   const revealed = useMemo(() => new Set(state.revealed), [state.revealed]);
 
   const tap = (cell: number) => {
     if (disabled || !puzzle.solution[cell]) return;
     if (cell === cursor.cell) {
-      const other = cursor.dir === "across" ? "down" : "across";
+      const other = cursor.dir === 'across' ? 'down' : 'across';
       if (entryAt(cell, other)) setCursor({ cell, dir: other });
       return;
     }
     setCursor({
       cell,
-      dir: entryAt(cell, cursor.dir)
-        ? cursor.dir
-        : cursor.dir === "across"
-          ? "down"
-          : "across",
+      dir: entryAt(cell, cursor.dir) ? cursor.dir : cursor.dir === 'across' ? 'down' : 'across',
     });
   };
 
@@ -83,34 +53,30 @@ export function CrosswordView({
     (key: string) => {
       if (disabled) return;
       const k = active.cells.indexOf(cursor.cell);
-      if (key === "back") {
-        if (state.letters[cursor.cell] && !revealed.has(cursor.cell))
-          onMove({ kind: "clear", cell: cursor.cell });
+      if (key === 'back') {
+        if (state.letters[cursor.cell] && !revealed.has(cursor.cell)) onMove({ kind: 'clear', cell: cursor.cell });
         else if (k > 0) {
           const prev = active.cells[k - 1]!;
-          onMove({ kind: "clear", cell: prev });
+          onMove({ kind: 'clear', cell: prev });
           setCursor({ cell: prev, dir: active.dir });
         }
         return;
       }
-      onMove({ kind: "type", cell: cursor.cell, letter: key });
+      onMove({ kind: 'type', cell: cursor.cell, letter: key });
       // Move on to the next open cell of the word; at its end, stay put.
-      const nextOpen =
-        active.cells.slice(k + 1).find((c) => !state.letters[c]) ??
-        active.cells[k + 1];
-      if (nextOpen !== undefined)
-        setCursor({ cell: nextOpen, dir: active.dir });
+      const nextOpen = active.cells.slice(k + 1).find((c) => !state.letters[c]) ?? active.cells[k + 1];
+      if (nextOpen !== undefined) setCursor({ cell: nextOpen, dir: active.dir });
     },
     [active, cursor.cell, disabled, onMove, revealed, state.letters],
   );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Backspace") press("back");
+      if (e.key === 'Backspace') press('back');
       else if (/^[א-ת]$/.test(e.key)) press(e.key);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [press]);
 
   const inActive = new Set(active.cells);
@@ -118,35 +84,28 @@ export function CrosswordView({
   return (
     <div className="pz cw">
       <div className="cw__clue">
-        <button
-          className="cw__nav"
-          onClick={() => goEntry(-1)}
-          aria-label="ההגדרה הקודמת"
-        >
+        <button className="cw__nav" onClick={() => goEntry(-1)} aria-label="ההגדרה הקודמת">
           ‹
         </button>
         <p className="cw__text">
           <span className="cw__num">{DIR_LABEL[active.dir]}</span>
           {active.clue} <span className="cw__len">({active.cells.length})</span>
         </p>
-        <button
-          className="cw__nav"
-          onClick={() => goEntry(1)}
-          aria-label="ההגדרה הבאה"
-        >
+        <button className="cw__nav" onClick={() => goEntry(1)} aria-label="ההגדרה הבאה">
           ›
         </button>
       </div>
 
-      <div className="pz__stage">
+      <div className="pz__stage cw__stage" ref={fit.ref}>
         <div
-          className={`cw__grid ${solved ? "is-solved" : ""}`}
+          className={`cw__grid ${solved ? 'is-solved' : ''}`}
           style={
             {
               gridTemplateColumns: `repeat(${cols}, var(--u))`,
               gridTemplateRows: `repeat(${rows}, var(--u))`,
-              "--cols": cols,
-              "--rows": rows,
+              '--cols': cols,
+              '--rows': rows,
+              ...(fit.u ? { '--u': `${fit.u}px` } : {}),
             } as CSSProperties
           }
           dir="rtl"
@@ -175,22 +134,15 @@ export function CrosswordView({
             }
             const letter = state.letters[cell];
             const cls = [
-              "cw__cell",
-              inActive.has(cell) ? "is-word" : "",
-              cell === cursor.cell ? "is-cursor" : "",
-              wrong.has(cell) ? "is-wrong" : "",
-              revealed.has(cell) ? "is-revealed" : "",
-            ].join(" ");
+              'cw__cell',
+              inActive.has(cell) ? 'is-word' : '',
+              cell === cursor.cell ? 'is-cursor' : '',
+              wrong.has(cell) ? 'is-wrong' : '',
+              revealed.has(cell) ? 'is-revealed' : '',
+            ].join(' ');
             return (
-              <button
-                key={cell}
-                className={cls}
-                onClick={() => tap(cell)}
-                aria-label={`משבצת ${cell}`}
-              >
-                {letter
-                  ? displayLetter(letter, endsAllWords(puzzle, cell))
-                  : ""}
+              <button key={cell} className={cls} onClick={() => tap(cell)} aria-label={`משבצת ${cell}`}>
+                {letter ? displayLetter(letter, endsAllWords(puzzle, cell)) : ''}
               </button>
             );
           })}
@@ -202,13 +154,8 @@ export function CrosswordView({
           {KEYS.map((row, r) => (
             <div key={r} className="cw__row">
               {row.map((k) => (
-                <button
-                  key={k}
-                  className={`cw__key ${k === "back" ? "is-wide" : ""}`}
-                  onClick={() => press(k)}
-                  aria-label={k === "back" ? "מחיקה" : k}
-                >
-                  {k === "back" ? "⌫" : k}
+                <button key={k} className={`cw__key ${k === 'back' ? 'is-wide' : ''}`} onClick={() => press(k)} aria-label={k === 'back' ? 'מחיקה' : k}>
+                  {k === 'back' ? '⌫' : k}
                 </button>
               ))}
             </div>
@@ -219,14 +166,10 @@ export function CrosswordView({
       <GameTools
         controls={{
           ...controls,
-          hint: () => onMove({ kind: "reveal", cell: cursor.cell }),
+          hint: () => onMove({ kind: 'reveal', cell: cursor.cell }),
         }}
       >
-        <ToolButton
-          label="בדיקה"
-          onClick={() => onMove({ kind: "check" })}
-          disabled={disabled}
-        >
+        <ToolButton label="בדיקה" onClick={() => onMove({ kind: 'check' })} disabled={disabled}>
           <svg
             viewBox="0 0 24 24"
             width="24"

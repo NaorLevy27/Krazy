@@ -2,6 +2,7 @@ import type { Difficulty, Rng } from '@krazy/game-sdk';
 import { normalize } from '@krazy/lexicon';
 import { BANK } from './bank';
 import { EXTRA } from './extra';
+import { HARD } from './hard';
 
 /*
  * Arrowword (תשחץ) layout. Every square of a fixed grid is a letter, a clue square, or a
@@ -16,6 +17,8 @@ export interface Word {
   readonly word: string;
   readonly short: string;
   readonly clue: string;
+  /** A clever clue for the upper levels, if one was written. */
+  readonly hard?: string;
 }
 
 let wordsCache: Word[] | null = null;
@@ -27,7 +30,7 @@ export function allWords(): Word[] {
     const word = normalize(w);
     if (seen.has(word)) continue;
     seen.add(word);
-    wordsCache.push({ word, short, clue });
+    wordsCache.push({ word, short, clue, hard: HARD[w] });
   }
   return wordsCache;
 }
@@ -40,7 +43,7 @@ export interface Placed extends Word {
   readonly arrow: Arrow;
 }
 
-const GRID: Record<Difficulty, readonly [number, number]> = { 1: [8, 7], 2: [9, 7], 3: [9, 8], 4: [10, 8], 5: [11, 8] };
+const GRID: Record<Difficulty, readonly [number, number]> = { 1: [8, 7], 2: [8, 7], 3: [9, 8], 4: [9, 8], 5: [10, 8] };
 
 /** Where a clue for a word starting at (r, c) may sit, best first, with the arrow it needs. */
 function clueSpots(r: number, c: number, dir: 'across' | 'down'): [number, number, Arrow][] {
@@ -57,7 +60,19 @@ function clueSpots(r: number, c: number, dir: 'across' | 'down'): [number, numbe
       ];
 }
 
-function attempt(rng: Rng, rows: number, cols: number): Placed[] {
+/** Clues for a level: plain on the way in, clever higher up; the top levels lean on clever words. */
+function levelWords(rng: Rng, difficulty: Difficulty, max: number): Word[] {
+  const pick = (w: Word): Word => {
+    const clever = w.hard && (difficulty >= 4 || (difficulty === 3 && rng.next() < 0.5));
+    return clever ? { ...w, short: w.hard!, clue: w.hard! } : w;
+  };
+  const all = allWords().filter((w) => w.word.length <= max);
+  // From level 4, words with a clever clue come first; the rest fill the gaps.
+  const ordered = difficulty >= 4 ? [...rng.shuffle(all.filter((w) => w.hard)), ...rng.shuffle(all.filter((w) => !w.hard))] : rng.shuffle(all);
+  return ordered.map(pick);
+}
+
+function attempt(rng: Rng, rows: number, cols: number, difficulty: Difficulty): Placed[] {
   const letter = new Map<string, string>();
   const dirs = new Map<string, Set<string>>();
   const clues = new Map<string, number>();
@@ -65,7 +80,7 @@ function attempt(rng: Rng, rows: number, cols: number): Placed[] {
   const inside = (r: number, c: number) => r >= 0 && c >= 0 && r < rows && c < cols;
   const placed: Placed[] = [];
   const used = new Set<string>();
-  const pool = rng.shuffle(allWords().filter((w) => w.word.length <= Math.max(rows, cols)));
+  const pool = levelWords(rng, difficulty, Math.max(rows, cols));
 
   const fits = (word: string, r: number, c: number, dir: 'across' | 'down'): number => {
     const dr = dir === 'down' ? 1 : 0, dc = dir === 'across' ? 1 : 0;
@@ -152,7 +167,7 @@ export function buildArrowword(rng: Rng, difficulty: Difficulty): { rows: number
   let best: Placed[] = [];
   let bestLetters = 0;
   for (let i = 0; i < 10; i++) {
-    const placed = attempt(rng.fork(`a${i}`), rows, cols);
+    const placed = attempt(rng.fork(`a${i}`), rows, cols, difficulty);
     const letters = new Set(placed.flatMap((p) => [...p.word].map((_, k) => `${p.r + (p.dir === 'down' ? k : 0)},${p.c + (p.dir === 'across' ? k : 0)}`))).size;
     if (letters > bestLetters) (bestLetters = letters), (best = placed);
   }

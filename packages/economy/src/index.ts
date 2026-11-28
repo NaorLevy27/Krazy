@@ -3,3 +3,4 @@ export * from './world';
 export * from './wallet';
 export * from './city';
 export * from './achievements';
+export * from './residents';

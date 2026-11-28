@@ -1,4 +1,4 @@
-import { CHAPTERS, district, districtAt, FINALE, itemById, landPrice, visibleDistricts, type Theme } from '@krazy/economy';
+import { CHAPTERS, district, districtAt, FINALE, itemById, landPrice, population, visibleDistricts, type Theme } from '@krazy/economy';
 import { CurrencyIndicator, Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -140,7 +140,7 @@ export function World() {
             <div className="city-hud__title">
               <h1>העולם שלי</h1>
               <p>
-                {wallet.open.size} רובעים · {wallet.layout.length} בניינים
+                {wallet.open.size} רובעים · {population(wallet.layout)} תושבים
               </p>
             </div>
             <CurrencyIndicator amount={wallet.stars} />

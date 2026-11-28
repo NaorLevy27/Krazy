@@ -120,7 +120,8 @@ export const LAND_PREFIX = 'land:';
 export const landId = (index: number) => `${LAND_PREFIX}${index}`;
 
 /** 40, 50, 62, 78, 98… stars: each new district a little dearer. */
-export const landPrice = (index: number) => Math.round(40 * 1.25 ** (index - STORY.length));
+/** Each new district costs a little more than the last, gently, so the city can keep growing. */
+export const landPrice = (index: number) => 40 + 12 * Math.max(0, index - STORY.length);
 
 export function openDistricts(owned: ReadonlySet<string>): Set<number> {
   const open = new Set<number>();

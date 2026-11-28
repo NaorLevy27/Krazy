@@ -1,21 +1,18 @@
 import { createRng, DIFFICULTIES } from '@krazy/game-sdk';
-import { LETTERS } from '@krazy/lexicon';
 import { describe, expect, it } from 'vitest';
 import { escapeRoom } from './index';
 
 describe('escape room', () => {
-  it.each(DIFFICULTIES)('level %i: five locks, the code last, each answer consistent', (d) => {
+  it.each(DIFFICULTIES)('level %i: more locks as it gets harder, the code last, each answer consistent', (d) => {
     for (let i = 0; i < 10; i++) {
       const p = escapeRoom.generate(createRng(`er-${d}-${i}`), d);
-      expect(p.locks).toHaveLength(5);
-      expect(p.locks[4]!.kind).toBe('code');
+      expect(p.locks).toHaveLength({ 1: 4, 2: 5, 3: 5, 4: 6, 5: 7 }[d]);
+      expect(p.locks[p.locks.length - 1]!.kind).toBe('code');
+      expect(p.locks[p.locks.length - 1]!.answer).toHaveLength(d >= 5 ? 4 : 3);
       for (const lock of p.locks) {
-        if (lock.kind === 'cipher') {
-          const shiftBack = (LETTERS.indexOf(lock.lines[0]![0]!) - LETTERS.indexOf(lock.answer[0]!) + 22) % 22;
-          expect(shiftBack).toBeGreaterThan(0);
-        }
+        if (lock.kind === 'cipher') expect(lock.lines[0]).not.toBe(lock.answer);
         if (lock.kind === 'anagram') expect([...lock.lines[0]!.replace(/ /g, '')].sort().join('')).toBe([...lock.answer].sort().join(''));
-        if (lock.kind === 'code') expect(new Set(lock.answer).size).toBe(3);
+        if (lock.kind === 'code') expect(new Set(lock.answer).size).toBe(lock.answer.length);
       }
     }
   });
