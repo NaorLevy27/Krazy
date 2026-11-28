@@ -4,10 +4,13 @@ import { connections } from '@krazy/game-connections';
 import { crossword } from '@krazy/game-crossword';
 import { escapeRoom } from '@krazy/game-escape-room';
 import { flow } from '@krazy/game-flow';
+import { glance } from '@krazy/game-glance';
 import { globle } from '@krazy/game-globle';
 import { loops } from '@krazy/game-loops';
 import { magicSquare } from '@krazy/game-magic-square';
 import { nonogram } from '@krazy/game-nonogram';
+import { pairs } from '@krazy/game-pairs';
+import { sequence } from '@krazy/game-sequence';
 import { worldle } from '@krazy/game-worldle';
 import { wordLadder } from '@krazy/game-word-ladder';
 import { wordSearch } from '@krazy/game-word-search';
@@ -33,4 +36,7 @@ export const registry = new GameRegistry()
   .register(wordSquare)
   .register(worldle)
   .register(globle)
-  .register(escapeRoom);
+  .register(escapeRoom)
+  .register(pairs)
+  .register(glance)
+  .register(sequence);

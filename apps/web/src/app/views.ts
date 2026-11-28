@@ -5,7 +5,10 @@ import { ConnectionsView } from '../games/connections/ConnectionsView';
 import { CrosswordView } from '../games/crossword/CrosswordView';
 import { EscapeRoomView } from '../games/escape-room/EscapeRoomView';
 import { FlowView } from '../games/flow/FlowView';
+import { GlanceView } from '../games/glance/GlanceView';
 import { GlobleView } from '../games/globle/GlobleView';
+import { PairsView } from '../games/pairs/PairsView';
+import { SequenceView } from '../games/sequence/SequenceView';
 import { WorldleView } from '../games/worldle/WorldleView';
 import { LoopsView } from '../games/loops/LoopsView';
 import { MagicSquareView } from '../games/magic-square/MagicSquareView';
@@ -54,4 +57,7 @@ export const views: Record<GameId, AnyView> = {
   worldle: WorldleView,
   globle: GlobleView,
   'escape-room': EscapeRoomView,
+  pairs: PairsView,
+  glance: GlanceView,
+  sequence: SequenceView,
 };

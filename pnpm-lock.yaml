@@ -44,6 +44,9 @@ importers:
       '@krazy/game-flow':
         specifier: workspace:*
         version: link:../../packages/games/flow
+      '@krazy/game-glance':
+        specifier: workspace:*
+        version: link:../../packages/games/glance
       '@krazy/game-globle':
         specifier: workspace:*
         version: link:../../packages/games/globle
@@ -56,9 +59,15 @@ importers:
       '@krazy/game-nonogram':
         specifier: workspace:*
         version: link:../../packages/games/nonogram
+      '@krazy/game-pairs':
+        specifier: workspace:*
+        version: link:../../packages/games/pairs
       '@krazy/game-sdk':
         specifier: workspace:*
         version: link:../../packages/game-sdk
+      '@krazy/game-sequence':
+        specifier: workspace:*
+        version: link:../../packages/games/sequence
       '@krazy/game-sudoku':
         specifier: workspace:*
         version: link:../../packages/games/sudoku
@@ -174,6 +183,12 @@ importers:
         specifier: workspace:*
         version: link:../../grid-kit
 
+  packages/games/glance:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+
   packages/games/globle:
     dependencies:
       '@krazy/game-sdk':
@@ -199,6 +214,18 @@ importers:
         version: link:../../game-sdk
 
   packages/games/nonogram:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+
+  packages/games/pairs:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+
+  packages/games/sequence:
     dependencies:
       '@krazy/game-sdk':
         specifier: workspace:*

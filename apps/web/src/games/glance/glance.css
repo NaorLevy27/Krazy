@@ -1,0 +1,66 @@
+.gc {
+  gap: var(--s-2);
+}
+
+.gc__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.gc__lives i {
+  margin-inline-start: 2px;
+  font-style: normal;
+  font-size: 18px;
+  color: var(--beige);
+}
+
+.gc__lives i.is-on {
+  color: var(--rose-ink);
+}
+
+.gc__status {
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--chocolate-strong);
+}
+
+.gc__grid {
+  --u: min(calc((100vw - 2 * var(--gutter)) / var(--n) - 8px), calc((100dvh - 360px) / var(--n) - 8px), 80px);
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--u));
+  grid-template-rows: repeat(var(--n), var(--u));
+  gap: 8px;
+}
+
+.gc__cell {
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  transition: background 160ms var(--ease), transform 160ms var(--ease);
+}
+
+.gc__cell:active {
+  transform: scale(0.94);
+}
+
+.gc__cell.is-lit {
+  background: var(--chocolate);
+}
+
+.gc__grid.is-showing .gc__cell.is-lit {
+  background: var(--rose-ink);
+  animation: gc-pop 300ms var(--ease-spring);
+}
+
+.gc__cell.is-wrong {
+  background: #e08b85;
+}
+
+@keyframes gc-pop {
+  from { transform: scale(0.85); }
+}
