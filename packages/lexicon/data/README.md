@@ -6,3 +6,7 @@ CC BY-SA 4.0 like its source. The app's credits screen must keep this attributio
 
 Format: words are normalized (final letters stored as regular letters) and packed,
 one ASCII byte per letter (`a` = א … `v` = ת), five letters per word, no separators.
+
+`he-ladder.json` holds four-letter words for the word ladder, built the same way from
+wordfreq (CC BY-SA 4.0): `guesses` is every four-letter Hebrew word form, `answers` the
+2,200 most common ones without a leading ו/ה or an obvious one-letter prefix.

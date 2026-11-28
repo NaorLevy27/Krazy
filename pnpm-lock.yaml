@@ -32,6 +32,9 @@ importers:
       '@krazy/economy':
         specifier: workspace:*
         version: link:../../packages/economy
+      '@krazy/game-connections':
+        specifier: workspace:*
+        version: link:../../packages/games/connections
       '@krazy/game-crossword':
         specifier: workspace:*
         version: link:../../packages/games/crossword
@@ -53,6 +56,9 @@ importers:
       '@krazy/game-water-sort':
         specifier: workspace:*
         version: link:../../packages/games/water-sort
+      '@krazy/game-word-ladder':
+        specifier: workspace:*
+        version: link:../../packages/games/word-ladder
       '@krazy/game-word-search':
         specifier: workspace:*
         version: link:../../packages/games/word-search
@@ -111,6 +117,12 @@ importers:
 
   packages/game-sdk: {}
 
+  packages/games/connections:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+
   packages/games/crossword:
     dependencies:
       '@krazy/game-sdk':
@@ -158,6 +170,15 @@ importers:
       '@krazy/grid-kit':
         specifier: workspace:*
         version: link:../../grid-kit
+
+  packages/games/word-ladder:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/lexicon':
+        specifier: workspace:*
+        version: link:../../lexicon
 
   packages/games/word-search:
     dependencies:

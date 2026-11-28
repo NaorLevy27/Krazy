@@ -1,0 +1,131 @@
+.cn {
+  position: relative;
+  gap: var(--s-3);
+}
+
+.cn__board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 440px);
+  margin-inline: auto;
+}
+
+.cn__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.cn__grid.is-shake {
+  animation: cn-shake 420ms var(--ease);
+}
+
+@keyframes cn-shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.cn__tile {
+  display: grid;
+  place-items: center;
+  height: min(72px, calc((100dvh - 400px) / 4));
+  min-height: 52px;
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--beige);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--chocolate-strong);
+  word-break: break-word;
+  transition: background var(--dur) var(--ease), transform 120ms var(--ease);
+}
+
+.cn__tile.is-long {
+  font-size: 12.5px;
+}
+
+.cn__tile:active {
+  transform: scale(0.95);
+}
+
+.cn__tile.is-on {
+  background: var(--chocolate);
+  color: var(--white, #fff);
+}
+
+.cn__group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 6px 10px;
+  border-radius: var(--r-md);
+  text-align: center;
+  color: #4a3530;
+  animation: cn-in 380ms var(--ease-spring);
+}
+
+.cn__group strong {
+  font-size: 15px;
+}
+
+.cn__group span {
+  font-size: 13.5px;
+}
+
+.cn__group.tier-1 { background: #f3dc95; }
+.cn__group.tier-2 { background: #bcd8ab; }
+.cn__group.tier-3 { background: #b2c9ea; }
+.cn__group.tier-4 { background: #cfb0e3; }
+
+@keyframes cn-in {
+  from { transform: scale(0.9); opacity: 0; }
+}
+
+.cn__lives {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.cn__lives i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--beige);
+}
+
+.cn__lives i.is-on {
+  background: var(--rose-ink);
+}
+
+.cn__actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.cn__actions .k-btn {
+  min-width: 88px;
+}
+
+.cn__toast {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 10px 18px;
+  border-radius: var(--r-pill);
+  background: var(--chocolate-strong);
+  color: var(--white, #fff);
+  font-weight: 600;
+  box-shadow: var(--shadow-2);
+}

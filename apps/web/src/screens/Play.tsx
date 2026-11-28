@@ -109,7 +109,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
 
       {session.phase === 'solved' && !sheetOpen && session.result && (
         <button className="k-btn k-btn--primary reopen" onClick={() => setSheetOpen(true)}>
-          פתרת ב-{formatClock(session.result.timeMs)}
+          {session.result.solved ? `פתרת ב-${formatClock(session.result.timeMs)}` : 'הפעם לא, לסיכום'}
         </button>
       )}
 

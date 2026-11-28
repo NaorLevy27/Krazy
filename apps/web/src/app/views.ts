@@ -1,12 +1,14 @@
 import type { GameId } from '@krazy/game-sdk';
 import type { ComponentType } from 'react';
 import { SudokuView } from '../games/sudoku/SudokuView';
+import { ConnectionsView } from '../games/connections/ConnectionsView';
 import { CrosswordView } from '../games/crossword/CrosswordView';
 import { FlowView } from '../games/flow/FlowView';
 import { LoopsView } from '../games/loops/LoopsView';
 import { NonogramView } from '../games/nonogram/NonogramView';
 import { WaterSortView } from '../games/water-sort/WaterSortView';
 import { WordleView } from '../games/wordle/WordleView';
+import { WordLadderView } from '../games/word-ladder/WordLadderView';
 import { WordSearchView } from '../games/word-search/WordSearchView';
 import { ZipView } from '../games/zip/ZipView';
 
@@ -33,8 +35,10 @@ type AnyView = ComponentType<GameViewProps<any, any, any>>;
 export const views: Record<GameId, AnyView> = {
   sudoku: SudokuView,
   crossword: CrosswordView,
+  connections: ConnectionsView,
   wordle: WordleView,
   'word-search': WordSearchView,
+  'word-ladder': WordLadderView,
   zip: ZipView,
   flow: FlowView,
   loops: LoopsView,

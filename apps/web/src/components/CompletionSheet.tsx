@@ -68,7 +68,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
         {!result.solved && game.describeSolution && (
           <div className="done__answer">
             <span>התשובה הייתה</span>
-            <strong>{game.describeSolution(puzzle)}</strong>
+            <strong className={game.describeSolution(puzzle).length > 16 ? 'is-long' : ''}>{game.describeSolution(puzzle)}</strong>
           </div>
         )}
 

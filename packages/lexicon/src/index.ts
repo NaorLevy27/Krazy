@@ -1,3 +1,4 @@
+import ladderData from '../data/he-ladder.json';
 import wordleData from '../data/he-wordle.json';
 
 /** The 22 regular Hebrew letters, in the order used by the packed word lists. */
@@ -55,3 +56,21 @@ export function wordleLexicon(): WordleLexicon {
 }
 
 export { THEMES, type Theme } from './themes';
+
+export interface LadderLexicon {
+  /** Common four-letter words, normalised, most common first: the path hints walk through. */
+  readonly common: readonly string[];
+  isWord(word: string): boolean;
+}
+
+let ladderCache: LadderLexicon | null = null;
+
+/** Four-letter Hebrew words for the word ladder, from the same wordfreq source as Wordle. */
+export function ladderLexicon(): LadderLexicon {
+  if (ladderCache) return ladderCache;
+  const { length, answers, guesses } = ladderData as { length: number; answers: string; guesses: string };
+  const set = new Set(unpack(guesses, length));
+  const common = unpack(answers, length);
+  ladderCache = { common, isWord: (w) => set.has(normalize(w)) };
+  return ladderCache;
+}

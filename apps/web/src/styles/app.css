@@ -1409,6 +1409,14 @@
   color: var(--ink-2);
 }
 
+.done__answer strong.is-long {
+  font-size: 15px !important;
+  line-height: 1.5;
+  white-space: pre-line;
+  text-align: center;
+  letter-spacing: 0 !important;
+}
+
 .done__answer strong {
   font-size: 30px;
   font-weight: 700;
