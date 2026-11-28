@@ -20,9 +20,22 @@ export function GameTools({ controls, children }: { controls: GameControls; chil
   );
 }
 
-export function ToolButton({ label, onClick, disabled, children }: { label: string; onClick(): void; disabled?: boolean; children: ReactNode }) {
+export function ToolButton({
+  label,
+  onClick,
+  disabled,
+  active,
+  children,
+}: {
+  label: string;
+  onClick(): void;
+  disabled?: boolean;
+  /** For toggles: shown pressed while on. */
+  active?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <button className="gt__btn" onClick={onClick} disabled={disabled}>
+    <button className={`gt__btn ${active ? 'is-active' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={active}>
       <span className="gt__icon">{children}</span>
       <span className="gt__label">{label}</span>
     </button>

@@ -1,7 +1,7 @@
 import { GameRegistry } from '@krazy/game-sdk';
 import { sudoku } from '@krazy/game-sudoku';
 import { connections } from '@krazy/game-connections';
-import { crossword } from '@krazy/game-crossword';
+import { crossword, englishCrossword, logicCrossword } from '@krazy/game-crossword';
 import { escapeRoom } from '@krazy/game-escape-room';
 import { flow } from '@krazy/game-flow';
 import { glance } from '@krazy/game-glance';
@@ -22,6 +22,8 @@ import { zip } from '@krazy/game-zip';
 /** The one place a new game is plugged in. Shared by the UI thread and the puzzle worker. */
 export const registry = new GameRegistry()
   .register(crossword)
+  .register(logicCrossword)
+  .register(englishCrossword)
   .register(connections)
   .register(sudoku)
   .register(wordle)

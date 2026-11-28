@@ -68,3 +68,31 @@ describe('crossword', () => {
     expect(s.letters[cell]).toBe(p.solution[cell]);
   });
 });
+
+describe('variants', () => {
+  it('logic and English grids use only their own clues', async () => {
+    const { logicCrossword, englishCrossword } = await import('./index');
+    const { HARD } = await import('./hard');
+    const { ENGLISH } = await import('./english');
+    const hard = new Set(Object.values(HARD));
+    const english = new Set(Object.values(ENGLISH));
+    for (const d of [1, 3, 5] as const) {
+      const a = logicCrossword.generate(createRng(`lg${d}`), d);
+      expect(a.entries.every((e) => hard.has(e.clue))).toBe(true);
+      const b = englishCrossword.generate(createRng(`en${d}`), d);
+      expect(b.entries.every((e) => english.has(e.clue))).toBe(true);
+      expect(b.entries.length).toBeGreaterThan(8);
+    }
+  });
+
+  it('auto-check marks a wrong letter at once and counts it', () => {
+    const p = crossword.generate(createRng('auto'), 2);
+    let s = crossword.applyMove(p, crossword.createState(p), { kind: 'auto', on: true });
+    const cell = p.entries[0]!.cells[0]!;
+    s = crossword.applyMove(p, s, { kind: 'type', cell, letter: p.solution[cell] === 'א' ? 'ב' : 'א' });
+    expect(s.wrong).toEqual([cell]);
+    expect(s.mistakes).toBe(1);
+    s = crossword.applyMove(p, s, { kind: 'type', cell, letter: p.solution[cell]! });
+    expect(s.wrong).toEqual([]);
+  });
+});

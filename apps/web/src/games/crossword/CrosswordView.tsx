@@ -169,7 +169,18 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
           hint: () => onMove({ kind: 'reveal', cell: cursor.cell }),
         }}
       >
-        <ToolButton label="בדיקה" onClick={() => onMove({ kind: 'check' })} disabled={disabled}>
+        <ToolButton
+          label={state.auto ? 'אוטו׳: פעיל' : 'בדיקה אוטו׳'}
+          onClick={() => onMove({ kind: 'auto', on: !state.auto })}
+          disabled={disabled}
+          active={!!state.auto}
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 12.5l3.5 3.5L14 9.5" />
+            <path d="M12.5 16l1.5 1.5L20 11.5" />
+          </svg>
+        </ToolButton>
+        <ToolButton label="בדיקה" onClick={() => onMove({ kind: 'check' })} disabled={disabled || !!state.auto}>
           <svg
             viewBox="0 0 24 24"
             width="24"

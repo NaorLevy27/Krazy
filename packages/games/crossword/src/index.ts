@@ -1,6 +1,6 @@
 import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
 import { normalize } from '@krazy/lexicon';
-import { buildArrowword, type Arrow } from './arrow';
+import { buildArrowword, type Arrow, type ClueMode } from './arrow';
 import { BANK } from './bank';
 
 export type { Arrow };
@@ -42,6 +42,8 @@ export interface CrosswordState {
   /** Cells marked wrong by the last check, cleared as they're retyped. */
   readonly wrong: readonly number[];
   readonly revealed: readonly number[];
+  /** Letters are checked as they're typed; a wrong one shows at once and counts. */
+  readonly auto?: boolean;
   readonly moves: number;
   readonly mistakes: number;
   readonly hintsUsed: number;
@@ -51,10 +53,11 @@ export type CrosswordMove =
   | { readonly kind: 'type'; readonly cell: number; readonly letter: string }
   | { readonly kind: 'clear'; readonly cell: number }
   | { readonly kind: 'check' }
+  | { readonly kind: 'auto'; readonly on: boolean }
   | { readonly kind: 'reveal'; readonly cell?: number };
 
-function generate(rng: Rng, difficulty: Difficulty): CrosswordPuzzle {
-  const { rows, cols, placed } = buildArrowword(rng, difficulty);
+function generateWith(mode: ClueMode, rng: Rng, difficulty: Difficulty): CrosswordPuzzle {
+  const { rows, cols, placed } = buildArrowword(rng, difficulty, mode);
   const at = (r: number, c: number) => r * cols + c;
   const solution = new Array<string>(rows * cols).fill('');
   const cellsOf = (p: (typeof placed)[number]) => [...p.word].map((_, k) => at(p.r + (p.dir === 'down' ? k : 0), p.c + (p.dir === 'across' ? k : 0)));
@@ -85,12 +88,19 @@ function applyMove(p: CrosswordPuzzle, s: CrosswordState, move: CrosswordMove): 
     case 'type': {
       if (p.solution[move.cell] === '' || s.revealed.includes(move.cell)) return s;
       letters[move.cell] = normalize(move.letter);
-      return { ...s, letters, wrong: s.wrong.filter((c) => c !== move.cell), moves: s.moves + 1 };
+      const rest = s.wrong.filter((c) => c !== move.cell);
+      if (s.auto && letters[move.cell] !== p.solution[move.cell]) return { ...s, letters, wrong: [...rest, move.cell], moves: s.moves + 1, mistakes: s.mistakes + 1 };
+      return { ...s, letters, wrong: rest, moves: s.moves + 1 };
     }
     case 'clear': {
       if (s.revealed.includes(move.cell) || !letters[move.cell]) return s;
       letters[move.cell] = '';
       return { ...s, letters, wrong: s.wrong.filter((c) => c !== move.cell), moves: s.moves + 1 };
+    }
+    case 'auto': {
+      // Turning it on marks what is already wrong, at no cost.
+      const wrong = move.on ? p.solution.map((ch, i) => (ch && letters[i] && letters[i] !== ch ? i : -1)).filter((i) => i >= 0) : [];
+      return { ...s, auto: move.on, wrong };
     }
     case 'check': {
       const wrong = p.solution.map((ch, i) => (ch && letters[i] && letters[i] !== ch ? i : -1)).filter((i) => i >= 0);
@@ -113,8 +123,31 @@ function applyMove(p: CrosswordPuzzle, s: CrosswordState, move: CrosswordMove): 
   }
 }
 
-export const crossword: GameModule<CrosswordPuzzle, CrosswordState, CrosswordMove> = {
-  meta: {
+function makeCrossword(mode: ClueMode, meta: GameModule<CrosswordPuzzle, CrosswordState, CrosswordMove>['meta']): GameModule<CrosswordPuzzle, CrosswordState, CrosswordMove> {
+  return {
+  meta,
+  competition: {
+    rule: 'first-to-solve',
+    progress: (p, s) => {
+      const total = p.solution.filter(Boolean).length;
+      return p.solution.filter((ch, i) => ch && s.letters[i] === ch).length / total;
+    },
+    result: (p, s, timeMs) => ({ solved: isSolved(p, s), timeMs, moves: s.moves, mistakes: s.mistakes, hintsUsed: s.hintsUsed }),
+    compare: compareBy['first-to-solve'],
+  },
+  generate: (rng, d) => generateWith(mode, rng, d),
+  createState: (p) => ({ letters: p.solution.map(() => ''), wrong: [], revealed: [], moves: 0, mistakes: 0, hintsUsed: 0 }),
+  applyMove,
+  isSolved,
+  hint: (p, s) => (isSolved(p, s) ? null : { kind: 'reveal' }),
+  serializePuzzle: (p) => JSON.stringify(p),
+  deserializePuzzle: (raw) => JSON.parse(raw) as CrosswordPuzzle,
+  serializeState: (s) => JSON.stringify(s),
+  deserializeState: (raw) => JSON.parse(raw) as CrosswordState,
+};
+}
+
+export const crossword = makeCrossword('mixed', {
     id: 'crossword',
     name: 'תשחץ',
     tagline: 'הגדרות בתוך המשבצות, חצים לתשובות',
@@ -128,26 +161,38 @@ export const crossword: GameModule<CrosswordPuzzle, CrosswordState, CrosswordMov
     category: 'words',
     minutes: 6,
     parMs: { 1: 120_000, 2: 200_000, 3: 300_000, 4: 420_000, 5: 600_000 },
-  },
-  competition: {
-    rule: 'first-to-solve',
-    progress: (p, s) => {
-      const total = p.solution.filter(Boolean).length;
-      return p.solution.filter((ch, i) => ch && s.letters[i] === ch).length / total;
-    },
-    result: (p, s, timeMs) => ({ solved: isSolved(p, s), timeMs, moves: s.moves, mistakes: s.mistakes, hintsUsed: s.hintsUsed }),
-    compare: compareBy['first-to-solve'],
-  },
-  generate,
-  createState: (p) => ({ letters: p.solution.map(() => ''), wrong: [], revealed: [], moves: 0, mistakes: 0, hintsUsed: 0 }),
-  applyMove,
-  isSolved,
-  hint: (p, s) => (isSolved(p, s) ? null : { kind: 'reveal' }),
-  serializePuzzle: (p) => JSON.stringify(p),
-  deserializePuzzle: (raw) => JSON.parse(raw) as CrosswordPuzzle,
-  serializeState: (s) => JSON.stringify(s),
-  deserializeState: (raw) => JSON.parse(raw) as CrosswordState,
-};
+  });
+
+export const logicCrossword = makeCrossword('logic', {
+  id: 'logic-crossword',
+  name: 'תשחץ היגיון',
+  tagline: 'רק הגדרות חכמות, עם טוויסט',
+  daily: true,
+  howTo: [
+    'תשחץ שכל ההגדרות בו הן הגדרות היגיון: משמעות כפולה, משחקי מילים וביטויים.',
+    '___ בהגדרה מסמן את המקום של התשובה בתוך ביטוי. למשל ״___ טרויאני״ זה סוס.',
+    'ההגדרה המלאה מופיעה למעלה. נגיעה נוספת במשבצת מחליפה כיוון.',
+    'אפשר להפעיל בדיקה אוטומטית, או לבדוק בסוף. רמז חושף אות.',
+  ],
+  category: 'words',
+  minutes: 8,
+  parMs: { 1: 180_000, 2: 260_000, 3: 360_000, 4: 480_000, 5: 600_000 },
+});
+
+export const englishCrossword = makeCrossword('english', {
+  id: 'english-crossword',
+  name: 'תרחץ',
+  tagline: 'הגדרה באנגלית, תשובה בעברית',
+  howTo: [
+    'תשחץ שבו כל הגדרה היא מילה באנגלית, והתשובה היא התרגום שלה לעברית.',
+    'למשל Moon זה ירח, ו־Book זה ספר.',
+    'ההגדרה מופיעה גם למעלה. נגיעה נוספת במשבצת מחליפה כיוון.',
+    'אפשר להפעיל בדיקה אוטומטית. רמז חושף אות.',
+  ],
+  category: 'words',
+  minutes: 5,
+  parMs: { 1: 100_000, 2: 150_000, 3: 220_000, 4: 300_000, 5: 400_000 },
+});
 
 /** True if a cell's letter is the last of every word through it: then it shows in final form. */
 export function endsAllWords(p: CrosswordPuzzle, cell: number): boolean {

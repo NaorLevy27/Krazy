@@ -43,6 +43,8 @@ type AnyView = ComponentType<GameViewProps<any, any, any>>;
 export const views: Record<GameId, AnyView> = {
   sudoku: SudokuView,
   crossword: CrosswordView,
+  'logic-crossword': CrosswordView,
+  'english-crossword': CrosswordView,
   connections: ConnectionsView,
   wordle: WordleView,
   'word-search': WordSearchView,

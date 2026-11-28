@@ -2,7 +2,11 @@ import type { Difficulty, Rng } from '@krazy/game-sdk';
 import { normalize } from '@krazy/lexicon';
 import { BANK } from './bank';
 import { EXTRA } from './extra';
+import { ENGLISH } from './english';
 import { HARD } from './hard';
+
+/** Where clues come from: mixed (plain, clever higher up), clever only, or English clues for Hebrew answers. */
+export type ClueMode = 'mixed' | 'logic' | 'english';
 
 /*
  * Arrowword (תשחץ) layout. Every square of a fixed grid is a letter, a clue square, or a
@@ -19,6 +23,8 @@ export interface Word {
   readonly clue: string;
   /** A clever clue for the upper levels, if one was written. */
   readonly hard?: string;
+  /** The English word, for the תרחץ. */
+  readonly english?: string;
 }
 
 let wordsCache: Word[] | null = null;
@@ -30,7 +36,7 @@ export function allWords(): Word[] {
     const word = normalize(w);
     if (seen.has(word)) continue;
     seen.add(word);
-    wordsCache.push({ word, short, clue, hard: HARD[w] });
+    wordsCache.push({ word, short, clue, hard: HARD[w], english: ENGLISH[w] });
   }
   return wordsCache;
 }
@@ -61,7 +67,13 @@ function clueSpots(r: number, c: number, dir: 'across' | 'down'): [number, numbe
 }
 
 /** Clues for a level: plain on the way in, clever higher up; the top levels lean on clever words. */
-function levelWords(rng: Rng, difficulty: Difficulty, max: number): Word[] {
+function levelWords(rng: Rng, difficulty: Difficulty, max: number, mode: ClueMode): Word[] {
+  if (mode === 'english') {
+    return rng.shuffle(allWords().filter((w) => w.english && w.word.length <= max)).map((w) => ({ ...w, short: w.english!, clue: w.english! }));
+  }
+  if (mode === 'logic') {
+    return rng.shuffle(allWords().filter((w) => w.hard && w.word.length <= max)).map((w) => ({ ...w, short: w.hard!, clue: w.hard! }));
+  }
   const pick = (w: Word): Word => {
     const clever = w.hard && (difficulty >= 4 || (difficulty === 3 && rng.next() < 0.5));
     return clever ? { ...w, short: w.hard!, clue: w.hard! } : w;
@@ -72,7 +84,7 @@ function levelWords(rng: Rng, difficulty: Difficulty, max: number): Word[] {
   return ordered.map(pick);
 }
 
-function attempt(rng: Rng, rows: number, cols: number, difficulty: Difficulty): Placed[] {
+function attempt(rng: Rng, rows: number, cols: number, difficulty: Difficulty, mode: ClueMode): Placed[] {
   const letter = new Map<string, string>();
   const dirs = new Map<string, Set<string>>();
   const clues = new Map<string, number>();
@@ -80,7 +92,7 @@ function attempt(rng: Rng, rows: number, cols: number, difficulty: Difficulty): 
   const inside = (r: number, c: number) => r >= 0 && c >= 0 && r < rows && c < cols;
   const placed: Placed[] = [];
   const used = new Set<string>();
-  const pool = levelWords(rng, difficulty, Math.max(rows, cols));
+  const pool = levelWords(rng, difficulty, Math.max(rows, cols), mode);
 
   const fits = (word: string, r: number, c: number, dir: 'across' | 'down'): number => {
     const dr = dir === 'down' ? 1 : 0, dc = dir === 'across' ? 1 : 0;
@@ -162,12 +174,12 @@ function attempt(rng: Rng, rows: number, cols: number, difficulty: Difficulty): 
 }
 
 /** The densest of several tries: most letter squares on the board. */
-export function buildArrowword(rng: Rng, difficulty: Difficulty): { rows: number; cols: number; placed: Placed[] } {
+export function buildArrowword(rng: Rng, difficulty: Difficulty, mode: ClueMode = 'mixed'): { rows: number; cols: number; placed: Placed[] } {
   const [rows, cols] = GRID[difficulty];
   let best: Placed[] = [];
   let bestLetters = 0;
   for (let i = 0; i < 10; i++) {
-    const placed = attempt(rng.fork(`a${i}`), rows, cols, difficulty);
+    const placed = attempt(rng.fork(`a${i}`), rows, cols, difficulty, mode);
     const letters = new Set(placed.flatMap((p) => [...p.word].map((_, k) => `${p.r + (p.dir === 'down' ? k : 0)},${p.c + (p.dir === 'across' ? k : 0)}`))).size;
     if (letters > bestLetters) (bestLetters = letters), (best = placed);
   }

@@ -95,3 +95,13 @@
   font-weight: 400;
   color: var(--ink-2);
 }
+
+.gt__btn.is-active .gt__icon {
+  background: var(--chocolate);
+  color: var(--white, #fff);
+}
+
+.gt__btn.is-active .gt__label {
+  color: var(--chocolate-strong);
+  font-weight: 600;
+}
