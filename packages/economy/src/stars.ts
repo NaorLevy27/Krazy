@@ -2,8 +2,8 @@ import { effectiveTime, type Difficulty, type GameResult, type WinRule } from '@
 
 export type Rating = 0 | 1 | 2 | 3;
 
-/** Harder levels pay more, so the Krazy level is worth trying. */
-export const DIFFICULTY_MULTIPLIER: Readonly<Record<Difficulty, number>> = { 1: 1, 2: 1, 3: 2, 4: 2, 5: 3 };
+/** Stars earned = rating (1–3) × the level's number, so Krazy pays five times קליל. */
+export const DIFFICULTY_MULTIPLIER: Readonly<Record<Difficulty, number>> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 };
 
 export const DAILY_BONUS = 5;
 
@@ -28,7 +28,8 @@ export function hintCap(hints: number): Rating {
   return hints <= 4 ? 1 : 0;
 }
 
-function baseRating(rule: WinRule, result: GameResult, parMs?: number): Rating {
+/** The rating before hints cap it: by time against par, or by the number of attempts. */
+export function baseRating(rule: WinRule, result: GameResult, parMs?: number): Rating {
   switch (rule) {
     case 'first-to-solve': {
       if (!parMs) return 2;

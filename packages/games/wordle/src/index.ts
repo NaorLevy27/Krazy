@@ -146,8 +146,8 @@ export const wordle: GameModule<WordlePuzzle, WordleState, WordleMove> = {
         moves: state.moves,
         mistakes: 0,
         hintsUsed: state.hintsUsed,
-        // A hint costs one guess; a loss ranks below six guesses.
-        attempts: (won ? state.guesses.length : puzzle.maxGuesses + 1) + state.hintsUsed,
+        // Guesses only: hints are paid for in stars (and break duel ties). A loss ranks below six.
+        attempts: won ? state.guesses.length : puzzle.maxGuesses + 1,
       };
     },
     compare: compareBy['fewest-attempts'],

@@ -2105,3 +2105,48 @@
 @keyframes update-in {
   from { transform: translateY(30px); opacity: 0; }
 }
+
+/* Attempts: the number, then what it counts. */
+.done__unit {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--chocolate);
+  direction: rtl;
+}
+
+/* "rating × level =" above the gain. */
+.done__formula {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: var(--s-2);
+  font-family: var(--font-digits);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--chocolate-strong);
+}
+
+.done__formula span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.done__formula svg {
+  color: var(--dusty-rose);
+}
+
+.done__formula small {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--chocolate);
+}
+
+.done__times {
+  color: rgba(118, 86, 78, 0.5);
+}

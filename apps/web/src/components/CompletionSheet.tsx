@@ -4,6 +4,7 @@ import type { Reward } from '../app/rewards';
 import { useRef, useState } from 'react';
 import { StarMeter } from './StarMeter';
 import { challengeUrl } from '../session/challenge';
+import { DIFFICULTY_LABEL } from '../app/labels';
 import { Sheet } from './Sheet';
 
 interface Props {
@@ -70,14 +71,36 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
                 <IconStar key={i} size={i === 2 ? 40 : 32} filled={i <= reward.rating} className={`done__star ${i <= reward.rating ? 'is-on' : ''}`} style={{ animationDelay: `${i * 140}ms` }} />
               ))}
             </div>
+            <p className="done__formula" aria-label={`${reward.rating} כוכבים כפול ${reward.multiplier}, רמה ${DIFFICULTY_LABEL[difficulty]}`}>
+              <span>
+                {reward.rating} <IconStar size={13} filled />
+              </span>
+              <span className="done__times">×</span>
+              <span>
+                {reward.multiplier} <small>רמה {DIFFICULTY_LABEL[difficulty]}</small>
+              </span>
+              <span className="done__times">=</span>
+            </p>
             <p className="done__gain" ref={gainRef}>
-              +{reward.stars} {reward.stars === 1 ? "כוכב" : "כוכבים"}
+              +{reward.stars} {reward.stars === 1 ? 'כוכב' : 'כוכבים'}
             </p>
             {reward.parMs && <p className="done__par">זמן יעד לשלושה כוכבים: {formatClock(reward.parMs)}</p>}
+            {reward.why.map((line) => (
+              <p key={line} className="done__par">
+                {line}
+              </p>
+            ))}
           </div>
         )}
         <p className="done__eyebrow">{verdictTitle(verdict, result.solved)}</p>
-        <p className="done__time">{byAttempts ? (result.solved ? `${result.attempts}/6` : 'X/6') : formatClock(result.timeMs)}</p>
+        {byAttempts ? (
+          <p className="done__time">
+            {result.solved ? result.attempts : '—'}
+            <small className="done__unit">{result.solved ? (result.attempts === 1 ? 'ניסיון אחד' : 'ניסיונות') : 'לא הפעם'}</small>
+          </p>
+        ) : (
+          <p className="done__time">{formatClock(result.timeMs)}</p>
+        )}
 
         {!result.solved && game.describeSolution && (
           <div className="done__answer">
@@ -120,8 +143,8 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
             <dd>{result.hintsUsed}</dd>
           </div>
           <div>
-            <dt>{byAttempts ? 'ניחושים' : 'מהלכים'}</dt>
-            <dd>{result.moves}</dd>
+            <dt>{byAttempts ? 'טעויות' : 'מהלכים'}</dt>
+            <dd>{byAttempts ? result.mistakes : result.moves}</dd>
           </div>
         </dl>
 

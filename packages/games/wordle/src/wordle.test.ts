@@ -72,12 +72,13 @@ describe('wordle', () => {
     expect(wordle.competition.result(p, s, 1).attempts).toBe(7);
   });
 
-  it('hints reveal unknown positions and cost an attempt', () => {
+  it('hints reveal unknown positions without counting as a guess', () => {
     const p: WordlePuzzle = { answer: 'עכשיו', maxGuesses: 6, difficulty: 1 };
     let s = wordle.applyMove(p, wordle.createState(p), { kind: 'reveal' });
     expect(s.revealed).toEqual([0]);
     s = typeWord(p, s, 'עכשיו');
-    expect(wordle.competition.result(p, s, 1).attempts).toBe(2);
+    expect(wordle.competition.result(p, s, 1).attempts).toBe(1);
+    expect(wordle.competition.result(p, s, 1).hintsUsed).toBe(1);
   });
 
   it('colors the keyboard with the best mark per letter', () => {

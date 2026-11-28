@@ -40,7 +40,8 @@ describe('stars', () => {
 
   it('multiplies by level', () => {
     expect(starsEarned(3, 1)).toBe(3);
-    expect(starsEarned(3, 5)).toBe(9);
+    expect(starsEarned(3, 5)).toBe(15);
+    expect(starsEarned(2, 3)).toBe(6);
     expect(starsEarned(0, 5)).toBe(0);
   });
 });
