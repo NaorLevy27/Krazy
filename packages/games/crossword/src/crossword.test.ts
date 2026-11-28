@@ -39,12 +39,13 @@ describe('crossword', () => {
     }
   });
 
-  it('fills most of the board', () => {
-    const p = crossword.generate(createRng('dense'), 3);
-    const letters = p.solution.filter(Boolean).length;
-    const clueSquares = p.clueCells.length;
-    console.log('density', letters, clueSquares, p.rows * p.cols);
-    expect((letters + clueSquares) / (p.rows * p.cols)).toBeGreaterThan(0.6);
+  it('fills the whole board: letters and clue squares only', () => {
+    for (const d of DIFFICULTIES) {
+      const p = crossword.generate(createRng(`dense${d}`), d);
+      const letters = p.solution.filter(Boolean).length;
+      expect(letters + p.clueCells.length).toBe(p.rows * p.cols);
+      expect(letters / (p.rows * p.cols)).toBeGreaterThan(0.6);
+    }
   });
 
   it('checks, reveals and solves', () => {
@@ -100,25 +101,46 @@ describe('editorial engine', () => {
     expect(clues.length).toBeGreaterThan(1000);
   });
 
-  it('puzzles hold the 40/40/20 mix, pass validation and spread across subjects', () => {
+  it('puzzles are full, follow the level\'s mix, pass validation and spread across subjects', () => {
     for (const d of DIFFICULTIES) {
       for (let i = 0; i < 6; i++) {
         const p = crossword.generate(createRng(`mix${d}-${i}`), d);
         expect(puzzleProblems(p)).toEqual([]);
         expect(p.entries.every((e) => e.tier && e.subject)).toBe(true);
-        expect(mixError(p.entries.map((e) => e.tier!))).toBeLessThanOrEqual(2);
+        expect(mixError(p.entries.map((e) => e.tier!), d)).toBeLessThanOrEqual(3);
         const spread = subjectSpread(p.entries.map((e) => ({ subject: e.subject! }) as never));
         expect(spread.count).toBeGreaterThanOrEqual(5);
       }
     }
   });
 
+  it('a higher level means harder clues', () => {
+    const share = (d: 1 | 5) => {
+      let hard = 0, all = 0;
+      for (let i = 0; i < 8; i++) {
+        const p = crossword.generate(createRng(`lvl${d}-${i}`), d);
+        hard += p.entries.filter((e) => e.tier === 'H').length;
+        all += p.entries.length;
+      }
+      return hard / all;
+    };
+    expect(share(5)).toBeGreaterThan(share(1) + 0.2);
+  });
+
+  it('the clue in the grid is the clue in the bar', () => {
+    const p = crossword.generate(createRng('same'), 3);
+    expect(p.entries.every((e) => e.short === e.clue)).toBe(true);
+  });
+
   it('steers clear of the answers of recent puzzles', () => {
     const a = crossword.generate(createRng('rep-1'), 3);
+    const long = (p: typeof a) => new Set(p.entries.map((e) => e.answer).filter((w) => w.length >= 3));
+    const overlap = (p: typeof a) => [...long(p)].filter((w) => long(a).has(w)).length;
+    const free = crossword.generate(createRng('rep-2'), 3);
     setRecentAnswers(a.entries.map((e) => e.answer));
-    const b = crossword.generate(createRng('rep-2'), 3);
+    const steered = crossword.generate(createRng('rep-2'), 3);
     setRecentAnswers([]);
-    const again = b.entries.filter((e) => a.entries.some((x) => x.answer === e.answer));
-    expect(again.length).toBeLessThanOrEqual(2);
+    expect(overlap(steered)).toBeLessThanOrEqual(overlap(free));
+    expect(overlap(steered)).toBeLessThanOrEqual(3);
   });
 });

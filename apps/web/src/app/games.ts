@@ -3,12 +3,14 @@ import { sudoku } from '@krazy/game-sudoku';
 import { bordle } from '@krazy/game-bordle';
 import { connections } from '@krazy/game-connections';
 import { crossword, englishCrossword } from '@krazy/game-crossword';
+import { dartle } from '@krazy/game-dartle';
 import { escapeRoom } from '@krazy/game-escape-room';
 import { flow } from '@krazy/game-flow';
 import { glance } from '@krazy/game-glance';
 import { globle } from '@krazy/game-globle';
 import { loops } from '@krazy/game-loops';
 import { magicSquare } from '@krazy/game-magic-square';
+import { magnitudle } from '@krazy/game-magnitudle';
 import { nonogram } from '@krazy/game-nonogram';
 import { pairs } from '@krazy/game-pairs';
 import { sequence } from '@krazy/game-sequence';
@@ -39,6 +41,8 @@ export const registry = new GameRegistry()
   .register(worldle)
   .register(globle)
   .register(bordle)
+  .register(magnitudle)
+  .register(dartle)
   .register(escapeRoom)
   .register(pairs)
   .register(glance)

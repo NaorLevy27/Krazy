@@ -89,7 +89,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
         </button>
         <p className="cw__text">
           <span className="cw__num">{DIR_LABEL[active.dir]}</span>
-          {active.clue} <span className="cw__len">({active.cells.length})</span>
+          {active.short} <span className="cw__len">({active.cells.length})</span>
         </p>
         <button className="cw__nav" onClick={() => goEntry(1)} aria-label="ההגדרה הבאה">
           ›

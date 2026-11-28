@@ -11,7 +11,7 @@
 
 .bd__name {
   margin: 0;
-  font-family: var(--font-display);
+  font-weight: 700;
   font-size: 26px;
   color: var(--chocolate-strong);
 }

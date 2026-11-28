@@ -212,6 +212,11 @@ export function puzzleProblems(p: CrosswordPuzzle): string[] {
     if (p.solution[e.clueCell]) out.push(`${e.answer}: clue square holds a letter`);
     if (e.answer !== normalize(e.answer)) out.push(`${e.answer}: not normalised`);
   }
+  // As in print, every square is a letter or a clue: nothing is left blank.
+  const blanks = p.solution.filter((ch, i) => !ch && !clueSquares.has(i)).length;
+  if (blanks) out.push(`${blanks} blank squares`);
+  // Every clue square carries one or two clues.
+  for (const c of p.clueCells) if (c.entries.length < 1 || c.entries.length > 2) out.push(`clue square ${c.cell} holds ${c.entries.length} clues`);
   // Every letter square belongs to at least one answer.
   const covered = new Set(p.entries.flatMap((e) => e.cells));
   p.solution.forEach((ch, i) => ch && !covered.has(i) && out.push(`orphan letter at ${i}`));

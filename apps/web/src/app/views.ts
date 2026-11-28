@@ -4,6 +4,7 @@ import { SudokuView } from '../games/sudoku/SudokuView';
 import { BordleView } from '../games/bordle/BordleView';
 import { ConnectionsView } from '../games/connections/ConnectionsView';
 import { CrosswordView } from '../games/crossword/CrosswordView';
+import { DartleView } from '../games/dartle/DartleView';
 import { EscapeRoomView } from '../games/escape-room/EscapeRoomView';
 import { FlowView } from '../games/flow/FlowView';
 import { GlanceView } from '../games/glance/GlanceView';
@@ -13,6 +14,7 @@ import { SequenceView } from '../games/sequence/SequenceView';
 import { WorldleView } from '../games/worldle/WorldleView';
 import { LoopsView } from '../games/loops/LoopsView';
 import { MagicSquareView } from '../games/magic-square/MagicSquareView';
+import { MagnitudleView } from '../games/magnitudle/MagnitudleView';
 import { NonogramView } from '../games/nonogram/NonogramView';
 import { WaterSortView } from '../games/water-sort/WaterSortView';
 import { WordleView } from '../games/wordle/WordleView';
@@ -59,6 +61,8 @@ export const views: Record<GameId, AnyView> = {
   worldle: WorldleView,
   globle: GlobleView,
   bordle: BordleView,
+  magnitudle: MagnitudleView,
+  dartle: DartleView,
   'escape-room': EscapeRoomView,
   pairs: PairsView,
   glance: GlanceView,

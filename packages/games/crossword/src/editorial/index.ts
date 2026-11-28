@@ -1,7 +1,9 @@
+import type { Difficulty } from '@krazy/game-sdk';
 import { normalize } from '@krazy/lexicon';
 import { BANK_A } from './bank-a';
 import { BANK_B } from './bank-b';
 import { BANK_C } from './bank-c';
+import { BANK_D } from './bank-d';
 
 /*
  * The editorial layer of the arrowword: a hand-written bank of newspaper-style clues, each
@@ -43,8 +45,17 @@ export interface Clue {
   readonly subject: Subject;
 }
 
-/** Target share of each tier in a puzzle: 40% easy, 40% medium, 20% hard. */
+/** Baseline share of each tier: 40% easy, 40% medium, 20% hard (level 3). */
 export const MIX: Record<Tier, number> = { E: 0.4, M: 0.4, H: 0.2 };
+
+/** The mix follows the level the player picked: gentler below the baseline, harder above it. */
+export const MIX_BY_LEVEL: Record<Difficulty, Record<Tier, number>> = {
+  1: { E: 0.6, M: 0.35, H: 0.05 },
+  2: { E: 0.5, M: 0.4, H: 0.1 },
+  3: MIX,
+  4: { E: 0.3, M: 0.4, H: 0.3 },
+  5: { E: 0.2, M: 0.4, H: 0.4 },
+};
 
 /** Longest clue that still reads in a grid square. */
 export const MAX_CLUE = 24;
@@ -103,7 +114,7 @@ export function parseBank(...banks: string[]): Parsed {
 
 let cache: Parsed | null = null;
 export function editorial(): Parsed {
-  return (cache ??= parseBank(BANK_A, BANK_B, BANK_C));
+  return (cache ??= parseBank(BANK_A, BANK_B, BANK_C, BANK_D));
 }
 
 /** All clues for each answer. */
@@ -113,10 +124,11 @@ export function cluesByAnswer(): Map<string, Clue[]> {
   return out;
 }
 
-/** How many clues of each tier a puzzle of n entries aims for. */
-export function targetMix(n: number): Record<Tier, number> {
-  const H = Math.round(n * MIX.H);
-  const E = Math.round(n * MIX.E);
+/** How many clues of each tier a puzzle of n entries aims for, at a level. */
+export function targetMix(n: number, level: Difficulty = 3): Record<Tier, number> {
+  const mix = MIX_BY_LEVEL[level];
+  const H = Math.round(n * mix.H);
+  const E = Math.round(n * mix.E);
   return { E, M: n - E - H, H };
 }
 
@@ -127,17 +139,17 @@ export function countTiers(tiers: readonly Tier[]): Record<Tier, number> {
 }
 
 /** Distance from the target mix: total clues that would have to change tier. */
-export function mixError(tiers: readonly Tier[]): number {
-  const want = targetMix(tiers.length), have = countTiers(tiers);
+export function mixError(tiers: readonly Tier[], level: Difficulty = 3): number {
+  const want = targetMix(tiers.length, level), have = countTiers(tiers);
   return TIERS.reduce((s, t) => s + Math.abs(want[t] - have[t]), 0) / 2;
 }
 
 /**
- * Picks one clue per answer so the puzzle lands as close to the 40/40/20 mix as the
+ * Picks one clue per answer so the puzzle lands as close to the level's mix as the
  * answers allow. Answers with a single clue are fixed; the rest fill whichever tier is short.
  */
-export function assignClues(options: readonly (readonly Clue[])[], pick: (n: number) => number): Clue[] {
-  const want = targetMix(options.length);
+export function assignClues(options: readonly (readonly Clue[])[], pick: (n: number) => number, level: Difficulty = 3): Clue[] {
+  const want = targetMix(options.length, level);
   const have: Record<Tier, number> = { E: 0, M: 0, H: 0 };
   const chosen: (Clue | undefined)[] = options.map((o) => (new Set(o.map((c) => c.tier)).size === 1 ? o[pick(o.length)] : undefined));
   for (const c of chosen) if (c) have[c.tier]++;
