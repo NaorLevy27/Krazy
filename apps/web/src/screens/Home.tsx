@@ -29,7 +29,7 @@ import { playPath } from '../session/challenge';
 
 type DailyStatus = { kind: 'new' } | { kind: 'playing'; ms: number } | { kind: 'solved'; ms: number };
 
-const CATEGORIES: GameCategory[] = ['logic', 'spatial', 'words', 'numbers', 'memory'];
+const CATEGORIES: GameCategory[] = ['challenges', 'logic', 'spatial', 'words', 'numbers', 'memory'];
 
 function statusOf(saved: SavedGame | undefined): DailyStatus {
   if (!saved) return { kind: 'new' };

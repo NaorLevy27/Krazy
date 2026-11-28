@@ -38,6 +38,9 @@ importers:
       '@krazy/game-crossword':
         specifier: workspace:*
         version: link:../../packages/games/crossword
+      '@krazy/game-escape-room':
+        specifier: workspace:*
+        version: link:../../packages/games/escape-room
       '@krazy/game-flow':
         specifier: workspace:*
         version: link:../../packages/games/flow
@@ -142,6 +145,15 @@ importers:
         version: link:../../game-sdk
 
   packages/games/crossword:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/lexicon':
+        specifier: workspace:*
+        version: link:../../lexicon
+
+  packages/games/escape-room:
     dependencies:
       '@krazy/game-sdk':
         specifier: workspace:*

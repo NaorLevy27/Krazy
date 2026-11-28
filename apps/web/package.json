@@ -17,6 +17,7 @@
     "@krazy/economy": "workspace:*",
     "@krazy/game-connections": "workspace:*",
     "@krazy/game-crossword": "workspace:*",
+    "@krazy/game-escape-room": "workspace:*",
     "@krazy/game-flow": "workspace:*",
     "@krazy/game-globle": "workspace:*",
     "@krazy/game-loops": "workspace:*",

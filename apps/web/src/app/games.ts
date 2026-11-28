@@ -2,6 +2,7 @@ import { GameRegistry } from '@krazy/game-sdk';
 import { sudoku } from '@krazy/game-sudoku';
 import { connections } from '@krazy/game-connections';
 import { crossword } from '@krazy/game-crossword';
+import { escapeRoom } from '@krazy/game-escape-room';
 import { flow } from '@krazy/game-flow';
 import { globle } from '@krazy/game-globle';
 import { loops } from '@krazy/game-loops';
@@ -29,4 +30,5 @@ export const registry = new GameRegistry()
   .register(nonogram)
   .register(magicSquare)
   .register(worldle)
-  .register(globle);
+  .register(globle)
+  .register(escapeRoom);

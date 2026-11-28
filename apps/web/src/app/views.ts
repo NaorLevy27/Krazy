@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import { SudokuView } from '../games/sudoku/SudokuView';
 import { ConnectionsView } from '../games/connections/ConnectionsView';
 import { CrosswordView } from '../games/crossword/CrosswordView';
+import { EscapeRoomView } from '../games/escape-room/EscapeRoomView';
 import { FlowView } from '../games/flow/FlowView';
 import { GlobleView } from '../games/globle/GlobleView';
 import { WorldleView } from '../games/worldle/WorldleView';
@@ -50,4 +51,5 @@ export const views: Record<GameId, AnyView> = {
   'magic-square': MagicSquareView,
   worldle: WorldleView,
   globle: GlobleView,
+  'escape-room': EscapeRoomView,
 };

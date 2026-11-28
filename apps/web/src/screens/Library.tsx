@@ -10,7 +10,7 @@ import { DifficultySheet } from '../components/DifficultySheet';
 import { TabBar } from '../components/TabBar';
 import { playPath } from '../session/challenge';
 
-const ORDER: GameCategory[] = ['logic', 'spatial', 'words', 'numbers', 'memory'];
+const ORDER: GameCategory[] = ['challenges', 'logic', 'spatial', 'words', 'numbers', 'memory'];
 type Filter = 'all' | 'favorites' | GameCategory;
 
 export function Library() {

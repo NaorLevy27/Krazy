@@ -60,12 +60,23 @@ export function SudokuIllustration({ size = 150 }: { size?: number }) {
   );
 }
 
-export type CategoryArt = 'logic' | 'spatial' | 'words' | 'numbers' | 'memory';
+export type CategoryArt = 'challenges' | 'logic' | 'spatial' | 'words' | 'numbers' | 'memory';
 
 /** Small square art for category cards. */
 export function CategoryIllustration({ category, size = 56 }: { category: CategoryArt; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden="true">
+      {category === 'challenges' && (
+        <g>
+          <rect x="14" y="7" width="28" height="42" rx="7" fill={C.blush} />
+          <rect x="18.5" y="11.5" width="19" height="33" rx="4.5" fill={C.white} stroke={C.rose} strokeWidth="1.8" />
+          <circle cx="32" cy="29" r="2.6" fill={C.choc} />
+          <path d="M32 30.5v4" stroke={C.choc} strokeWidth="2.2" strokeLinecap="round" />
+          <g transform="translate(40 7)">
+            <Sparkle size={10} color={C.roseInk} />
+          </g>
+        </g>
+      )}
       {category === 'logic' && (
         <g>
           <rect x="8" y="8" width="40" height="40" rx="10" fill={C.white} stroke={C.line} strokeWidth="1.5" />

@@ -6,7 +6,7 @@ export type Difficulty = 1 | 2 | 3 | 4 | 5;
 
 export const DIFFICULTIES: readonly Difficulty[] = [1, 2, 3, 4, 5];
 
-export type GameCategory = 'logic' | 'spatial' | 'words' | 'numbers' | 'memory';
+export type GameCategory = 'challenges' | 'logic' | 'spatial' | 'words' | 'numbers' | 'memory';
 
 export interface GameMeta {
   readonly id: GameId;
