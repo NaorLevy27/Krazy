@@ -1,7 +1,8 @@
 import { effectiveTime, type AnyGameModule, type Difficulty, type GameResult, type Seed } from '@krazy/game-sdk';
 import { formatClock, formatDuration, Heart, IconShare, IconStar, Sparkle } from '@krazy/ui';
 import type { Reward } from '../app/rewards';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { StarMeter } from './StarMeter';
 import { challengeUrl } from '../session/challenge';
 import { Sheet } from './Sheet';
 
@@ -12,6 +13,8 @@ interface Props {
   difficulty: Difficulty;
   result: GameResult;
   reward: Reward | null;
+  /** Star balance before and after this game, when it just earned stars. */
+  balance?: { from: number; to: number } | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   puzzle: any;
   rival: GameResult | null;
@@ -22,8 +25,9 @@ interface Props {
   onClose(): void;
 }
 
-export function CompletionSheet({ open, game, seed, difficulty, result, reward, puzzle, rival, onAgain, againLabel, onHome, onClose }: Props) {
+export function CompletionSheet({ open, game, seed, difficulty, result, reward, balance, puzzle, rival, onAgain, againLabel, onHome, onClose }: Props) {
   const [copied, setCopied] = useState(false);
+  const gainRef = useRef<HTMLParagraphElement>(null);
   const verdict = rival ? game.competition.compare(result, rival) : null;
   const byAttempts = result.attempts !== undefined;
   const timed = game.competition.rule === 'first-to-solve';
@@ -51,6 +55,12 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
   return (
     <Sheet open={open} onClose={onClose} label="סיום המשחק">
       <div className="done">
+        {balance && (
+          <div className="done__meter">
+            <span>הכוכבים שלך</span>
+            <StarMeter from={balance.from} to={balance.to} source={gainRef} start={open} />
+          </div>
+        )}
         {reward && reward.rating > 0 && (
           <div className="done__reward" aria-label={`${reward.rating} מתוך 3 כוכבים, ${reward.stars} כוכבים נוספו`}>
             <Sparkle size={12} className="done__spark done__spark--a" />
@@ -60,7 +70,9 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
                 <IconStar key={i} size={i === 2 ? 40 : 32} filled={i <= reward.rating} className={`done__star ${i <= reward.rating ? 'is-on' : ''}`} style={{ animationDelay: `${i * 140}ms` }} />
               ))}
             </div>
-            <p className="done__gain">+{reward.stars} כוכבים</p>
+            <p className="done__gain" ref={gainRef}>
+              +{reward.stars} {reward.stars === 1 ? "כוכב" : "כוכבים"}
+            </p>
             {reward.parMs && <p className="done__par">זמן יעד לשלושה כוכבים: {formatClock(reward.parMs)}</p>}
           </div>
         )}

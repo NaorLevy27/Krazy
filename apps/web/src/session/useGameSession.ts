@@ -27,6 +27,8 @@ export function useGameSession<P, S, M>(
   const [puzzle, setPuzzle] = useState<P | null>(null);
   const [history, setHistory] = useState<History<S>>({ stack: [], index: -1 });
   const [phase, setPhase] = useState<Phase>('loading');
+  /** Solved just now, in this session (not a finished game opened again). */
+  const [fresh, setFresh] = useState(false);
   const [initialMs, setInitialMs] = useState(0);
   const [result, setResult] = useState<GameResult | null>(null);
 
@@ -39,6 +41,7 @@ export function useGameSession<P, S, M>(
   useEffect(() => {
     let cancelled = false;
     setPhase('loading');
+    setFresh(false);
     setResult(null);
     peak.current = { mistakes: 0, hintsUsed: 0 };
 
@@ -104,6 +107,7 @@ export function useGameSession<P, S, M>(
       const reward = rewardFor(game, difficulty, final);
       setResult(final);
       setPhase('solved');
+      setFresh(true);
       void persist(puzzle, state, true, elapsed);
       void store
         .addResult({ gameId: game.meta.id, seed, difficulty, result: final, stars: reward.stars, finishedAt: Date.now() })
@@ -154,6 +158,7 @@ export function useGameSession<P, S, M>(
   return useMemo(
     () => ({
       reward,
+      fresh,
       phase,
       puzzle,
       state,
@@ -166,6 +171,6 @@ export function useGameSession<P, S, M>(
       hint,
       canHint: Boolean(game.hint) && phase === 'playing',
     }),
-    [reward, phase, puzzle, state, result, clock.ms, game, dispatch, undo, history.index, hint],
+    [reward, fresh, phase, puzzle, state, result, clock.ms, game, dispatch, undo, history.index, hint],
   );
 }

@@ -1976,3 +1976,70 @@
 @keyframes bubble-in {
   from { transform: scale(0.4); opacity: 0; }
 }
+
+/* ---------------- star meter on the completion sheet ---------------- */
+
+.done__meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: var(--s-3);
+  font-size: 14px;
+  color: var(--chocolate);
+}
+
+.star-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px 6px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-1), inset 0 0 0 1.5px rgba(205, 140, 140, 0.35);
+}
+
+.star-meter.is-bump {
+  animation: meter-bump 260ms var(--ease-spring);
+}
+
+.star-meter__icon {
+  color: var(--dusty-rose);
+}
+
+.star-meter__amount {
+  min-width: 2.5ch;
+  font-family: var(--font-digits);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--chocolate-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes meter-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+.star-flyer {
+  position: fixed;
+  z-index: 1000;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  color: var(--dusty-rose);
+  filter: drop-shadow(0 2px 4px rgba(118, 86, 78, 0.25));
+  pointer-events: none;
+  opacity: 0;
+  animation-name: star-fly;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+  animation-fill-mode: both;
+}
+
+/* Up in a little arc, then down into the meter. */
+@keyframes star-fly {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6) rotate(0); }
+  12% { opacity: 1; transform: translate(calc(var(--dx) * 0.08), var(--arc)) scale(1.25) rotate(40deg); }
+  100% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(0.7) rotate(220deg); }
+}

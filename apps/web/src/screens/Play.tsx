@@ -67,6 +67,12 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
     };
   }, [game.meta.id]);
 
+  // The balance the moment this game ends, before its stars land: the sheet counts up from it.
+  const [balanceBefore, setBalanceBefore] = useState<number | null>(null);
+  useEffect(() => {
+    if (session.phase === 'solved' && session.fresh && balanceBefore === null) setBalanceBefore(wallet.stars);
+  }, [session.phase, session.fresh, balanceBefore, wallet.stars]);
+
   useEffect(() => {
     if (session.phase !== 'solved') return;
     const t = window.setTimeout(() => setSheetOpen(true), 900);
@@ -145,6 +151,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
           difficulty={difficulty}
           result={session.result}
           reward={session.reward}
+          balance={balanceBefore !== null && session.reward && session.reward.stars > 0 ? { from: balanceBefore, to: balanceBefore + session.reward.stars } : null}
           puzzle={session.puzzle}
           rival={rival}
           onClose={() => setSheetOpen(false)}
