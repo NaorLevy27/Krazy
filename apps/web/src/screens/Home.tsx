@@ -128,9 +128,14 @@ export function Home() {
             </span>
           </div>
           <ProgressBar value={solved / games.length} label="התקדמות באתגר היומי" />
-          <button className="today__all" onClick={() => navigate('/daily')}>
-            כל היומיים של היום ←
-          </button>
+          <div className="today__links">
+            <button className="today__all" onClick={() => navigate('/daily')}>
+              כל היומיים של היום ←
+            </button>
+            <button className="today__all" onClick={() => navigate('/achievements')}>
+              🏆 הישגים
+            </button>
+          </div>
           <div className="today__list">
             {games.map((g) => {
               const st = status(g);

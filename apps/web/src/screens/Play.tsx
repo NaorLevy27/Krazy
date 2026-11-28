@@ -1,12 +1,13 @@
 import { randomSeed, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
 import { formatClock, IconBack, IconHelp } from '@krazy/ui';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { views } from '../app/views';
 import { CompletionSheet } from '../components/CompletionSheet';
 import { HowToSheet } from '../components/HowToSheet';
+import { newlyUnlocked } from '../app/achievements';
 import { store } from '../app/store';
 import { decodeResult, playPath } from '../session/challenge';
 import { useGameSession } from '../session/useGameSession';
@@ -36,7 +37,17 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
   const navigate = useNavigate();
   const wallet = useWallet();
   const [rulesOpen, setRulesOpen] = useState(false);
-  const session = useGameSession(game, seed, difficulty, wallet.refresh, rulesOpen);
+  const [unlocked, setUnlocked] = useState<{ icon: string; name: string; more: number } | null>(null);
+  const onRecorded = useCallback(() => {
+    wallet.refresh();
+    void newlyUnlocked().then((fresh) => {
+      const first = fresh[0];
+      if (!first) return;
+      setUnlocked({ icon: first.achievement.icon, name: first.achievement.name, more: fresh.length - 1 });
+      window.setTimeout(() => setUnlocked(null), 3600);
+    });
+  }, [wallet]);
+  const session = useGameSession(game, seed, difficulty, onRecorded, rulesOpen);
   const rival = useMemo(() => decodeResult(vs), [vs]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const View = views[game.meta.id]!;
@@ -111,6 +122,16 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
         <button className="k-btn k-btn--primary reopen" onClick={() => setSheetOpen(true)}>
           {session.result.solved ? `פתרת ב-${formatClock(session.result.timeMs)}` : 'הפעם לא, לסיכום'}
         </button>
+      )}
+
+      {unlocked && (
+        <div className="ach-toast" role="status">
+          <b aria-hidden="true">{unlocked.icon}</b>
+          <span>
+            הישג חדש: <strong>{unlocked.name}</strong>
+            {unlocked.more > 0 && ` ועוד ${unlocked.more}`}
+          </span>
+        </div>
       )}
 
       <HowToSheet open={rulesOpen} meta={game.meta} onClose={() => setRulesOpen(false)} />

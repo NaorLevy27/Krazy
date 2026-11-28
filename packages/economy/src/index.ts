@@ -2,3 +2,4 @@ export * from './stars';
 export * from './world';
 export * from './wallet';
 export * from './city';
+export * from './achievements';
