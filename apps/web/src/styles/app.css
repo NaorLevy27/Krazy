@@ -48,7 +48,12 @@
 
 .home {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
   overflow-x: hidden;
+  overflow-y: auto; /* only as a fallback on very short screens */
 }
 
 .home__checker {
@@ -66,14 +71,14 @@
 
 .home__brand {
   position: relative;
-  padding: var(--s-6) var(--gutter) var(--s-2);
+  padding: clamp(8px, 2.5dvh, 28px) var(--gutter) 0;
 }
 
 .logo {
   position: relative;
   display: inline-block;
   font-family: var(--font-logo);
-  font-size: 58px;
+  font-size: clamp(40px, 6.6dvh, 58px);
   font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -99,7 +104,7 @@
 
 .home__section {
   position: relative;
-  padding: var(--s-5) var(--gutter) 0;
+  padding: clamp(10px, 2dvh, 20px) var(--gutter) 0;
 }
 
 .home__section-head {
@@ -140,7 +145,21 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s-2);
-  padding: var(--s-5) var(--s-5) var(--s-5) var(--s-2);
+  padding: clamp(14px, 2.4dvh, 24px) var(--s-5) clamp(14px, 2.4dvh, 24px) var(--s-2);
+}
+
+.featured__play {
+  margin-top: var(--s-3);
+  align-self: flex-start;
+}
+
+.featured__blob {
+  display: grid;
+  place-items: center;
+  width: clamp(104px, 15dvh, 132px);
+  aspect-ratio: 1;
+  border-radius: 46% 54% 52% 48% / 55% 45% 55% 45%;
+  background: var(--blush-100);
 }
 
 .featured__body {
@@ -1385,4 +1404,144 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--ink);
+}
+
+
+/* ---------- home: today + categories strip ---------- */
+
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4) var(--s-3);
+}
+
+.today__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.today__title {
+  font: var(--text-card);
+}
+
+.today__count {
+  font: 800 14px/1 var(--font-digits);
+  color: var(--ink-2);
+  direction: ltr;
+}
+
+.today .k-progress {
+  background: var(--surface);
+}
+
+.today__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+  margin-top: 2px;
+}
+
+.today__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--s-2) 4px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.today__item:active {
+  transform: scale(0.96);
+}
+
+.today__name {
+  font: var(--text-label);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.today__status {
+  min-height: 16px;
+  font: 700 12px/1 var(--font-digits);
+  color: var(--ink-3);
+  direction: ltr;
+}
+
+.today__item.is-done .today__status {
+  color: var(--success);
+}
+
+.today__item.is-done {
+  background: var(--success-soft);
+}
+
+.cats-strip {
+  display: flex;
+  gap: var(--s-2);
+  overflow-x: auto;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 2px var(--gutter) var(--s-2);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.cats-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.cat-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  flex: 0 0 auto;
+  width: 112px;
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  scroll-snap-align: start;
+  text-align: start;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.cat-chip:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.cat-chip.is-muted {
+  opacity: 0.6;
+}
+
+.cat-chip__name {
+  font: var(--text-label);
+  color: var(--ink);
+}
+
+.cat-chip__meta {
+  font: var(--text-micro);
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.home .home__section--cats .home__section-head {
+  padding-bottom: var(--s-2);
+}
+
+/* Short screens (iPhone SE and similar): the categories live in the games tab. */
+@media (max-height: 720px) {
+  .home .home__section--cats {
+    display: none;
+  }
+
+  .home .today__item {
+    padding: 6px 4px;
+  }
 }

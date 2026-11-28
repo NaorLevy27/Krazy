@@ -261,7 +261,7 @@ export function IsoThumb({ id, size = 96, lit }: { id: string; size?: number; li
 
 /* ---------------- terrain ---------------- */
 
-export type IsoTerrain = 'street' | 'square' | 'garden' | 'beach' | 'road' | 'water';
+export type IsoTerrain = 'street' | 'square' | 'garden' | 'beach' | 'meadow' | 'forest' | 'lake' | 'market' | 'road' | 'water';
 
 const hash = (c: number, r: number) => ((c * 73856093) ^ (r * 19349663)) >>> 0;
 
@@ -274,6 +274,10 @@ function tileFill(t: IsoTerrain, c: number, r: number): string {
     case 'beach': return alt ? '#F5E9DB' : '#F2E4D4';
     case 'road': return '#E4D3C9';
     case 'water': return alt ? '#CFE0E2' : '#C8DBDE';
+    case 'meadow': return alt ? '#DDE8C8' : '#D6E3C0';
+    case 'forest': return alt ? '#B9CFB4' : '#B1C8AC';
+    case 'lake': return alt ? '#D3E2CE' : '#CCDDC7';
+    case 'market': return alt ? '#F2DDD3' : '#EBD3C8';
   }
 }
 
@@ -283,6 +287,9 @@ export function IsoTile({ c, r, terrain, dusk }: { c: number; r: number; terrain
   return (
     <g>
       <polygon points={pts([x, y - HH], [x + HW, y], [x, y + HH], [x - HW, y])} fill={tileFill(terrain, c, r)} stroke={terrain === 'water' ? '#BFD6DA' : '#EADBD4'} strokeWidth={0.6} />
+      {terrain === 'meadow' && h % 2 === 0 && <circle cx={x + ((h >> 3) % 22) - 11} cy={y + ((h >> 6) % 10) - 5} r={1.6} fill={h % 3 ? '#F0CF8E' : '#FFFFFF'} />}
+      {terrain === 'forest' && h % 4 === 0 && <path d={`M${x - 3} ${y + 2}l3 -7l3 7z`} fill="#93AF91" />}
+      {terrain === 'market' && <path d={`M${x - HW / 2} ${y - HH / 2}L${x + HW / 2} ${y + HH / 2}`} stroke="#FFFFFF" strokeWidth={0.8} opacity={0.6} />}
       {terrain === 'garden' && h % 3 === 0 && <circle cx={x + ((h >> 3) % 20) - 10} cy={y + ((h >> 6) % 10) - 5} r={1.4} fill={h % 2 ? '#D99DA5' : '#FFFFFF'} opacity={0.8} />}
       {terrain === 'water' && h % 2 === 0 && <path d={`M${x - 8} ${y}q4 -3 8 0t8 0`} fill="none" stroke="#A9C7CC" strokeWidth={1} strokeLinecap="round" />}
       {terrain === 'road' && <path d={c === 6 ? `M${x - 5} ${y + 2.5}L${x + 5} ${y - 2.5}` : `M${x - 5} ${y - 2.5}L${x + 5} ${y + 2.5}`} stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" opacity={0.9} />}
@@ -291,7 +298,19 @@ export function IsoTile({ c, r, terrain, dusk }: { c: number; r: number; terrain
   );
 }
 
-/** The island's front edges, extruded down so the map reads as a slab. */
+/** Front edges of a tile that sits on the island's rim, extruded down so the map reads as a slab. */
+export function IsoEdge({ c, r, right, left }: { c: number; r: number; right: boolean; left: boolean }) {
+  const { x, y } = isoTile(c, r);
+  const depth = 12;
+  return (
+    <g>
+      {left && <polygon points={pts([x - HW, y], [x, y + HH], [x, y + HH + depth], [x - HW, y + depth])} fill="#E4D3C9" stroke="#D8C4B8" strokeWidth={0.6} />}
+      {right && <polygon points={pts([x, y + HH], [x + HW, y], [x + HW, y + depth], [x, y + HH + depth])} fill="#D8C4B8" stroke="#CDB7AA" strokeWidth={0.6} />}
+    </g>
+  );
+}
+
+/** @deprecated square-island slab, kept for reference. */
 export function IsoSlab({ grid }: { grid: number }) {
   const depth = 14;
   const left = isoTile(0, grid - 1);

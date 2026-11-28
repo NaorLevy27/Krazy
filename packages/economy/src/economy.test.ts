@@ -83,8 +83,8 @@ describe('world', () => {
   it('checks stars, ownership and locks before buying', () => {
     expect(canBuy('cafe', new Set(), 20)).toEqual({ ok: true });
     expect(canBuy('cafe', new Set(), 10)).toEqual({ ok: false, reason: 'stars', missing: 4 });
-    expect(canBuy('cafe', new Set(['cafe']), 99)).toEqual({ ok: false, reason: 'owned' });
-    expect(canBuy('tree', new Set(['tree']), 99)).toEqual({ ok: true }); // decor repeats
+    expect(canBuy('cafe', new Set(['cafe']), 99)).toEqual({ ok: true }); // buildings repeat
+    expect(canBuy('lighthouse', new Set(['lighthouse', 'pink-house', 'tree', 'lamp', 'bakery', 'fountain', 'library', 'greenhouse', 'pond', 'swing']), 99)).toEqual({ ok: false, reason: 'owned' }); // landmarks don't
     expect(canBuy('bakery', new Set(), 99)).toEqual({ ok: false, reason: 'locked' });
   });
 

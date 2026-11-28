@@ -1,4 +1,4 @@
-import { CHAPTERS, FINALE, itemById, ITEMS, type District } from '@krazy/economy';
+import { CHAPTERS, district, districtAt, FINALE, itemById, landPrice, visibleDistricts, type Theme } from '@krazy/economy';
 import { CurrencyIndicator, Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -7,8 +7,14 @@ import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
 
-function lockLabel(district: District): string {
-  const chapter = CHAPTERS.find((c) => c.id === district)!;
+const THEME_LABEL: Record<Theme, string> = {
+  street: 'רחוב', square: 'כיכר', garden: 'גן', beach: 'חוף', meadow: 'אחו', forest: 'יער', lake: 'אגם', market: 'שוק',
+};
+
+function lockLabel(index: number): string {
+  const d = district(index);
+  if (!d.chapter) return `להרחיב את העיר · ${landPrice(index)} ★`;
+  const chapter = CHAPTERS.find((c) => c.id === d.chapter)!;
   const prev = CHAPTERS.find((c) => c.id === chapter.unlockAfter?.chapter);
   // ב + הגן = בגן: the definite article folds into the preposition.
   return `${chapter.name}: נפתח אחרי ${chapter.unlockAfter?.built} בניינים ב${(prev?.name ?? '').replace(/^ה/, '')}`;
@@ -32,13 +38,14 @@ export function World() {
   const [lit, setLit] = useState(false);
 
   const complete = wallet.owned.has(FINALE);
-  const builtKinds = ITEMS.filter((i) => wallet.owned.has(i.id)).length;
+  const visible = useMemo(() => visibleDistricts(wallet.open), [wallet.open]);
+  const [landOpen, setLandOpen] = useState(false);
   const selected = wallet.layout.find((p) => p.id === selectedId);
   const selectedItem = selected ? itemById(selected.itemId) : undefined;
 
   const locks = useMemo(
-    () => (['square', 'garden', 'beach'] as District[]).filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d) })),
-    [wallet.open],
+    () => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d) })),
+    [visible, wallet.open],
   );
 
   const say = (text: string) => {
@@ -81,6 +88,11 @@ export function World() {
       else say('אי אפשר להזיז לכאן');
       return;
     }
+    const k = districtAt(tile.c, tile.r);
+    if (!hitId && k !== null && k === wallet.nextLand && !wallet.open.has(k)) {
+      setLandOpen(true);
+      return;
+    }
     setSelectedId(hitId);
   };
 
@@ -111,6 +123,7 @@ export function World() {
         ref={map}
         layout={wallet.layout}
         open={wallet.open}
+        visible={visible}
         locks={locks}
         selectedId={mode.kind === 'move' ? mode.id : selectedId}
         ghost={ghost}
@@ -127,7 +140,7 @@ export function World() {
             <div className="city-hud__title">
               <h1>העולם שלי</h1>
               <p>
-                {builtKinds} מתוך {ITEMS.length} בניינים
+                {wallet.open.size} רובעים · {wallet.layout.length} בניינים
               </p>
             </div>
             <CurrencyIndicator amount={wallet.stars} />
@@ -221,6 +234,51 @@ export function World() {
             </div>
           )}
         </div>
+      </Sheet>
+
+      <Sheet open={landOpen} onClose={() => setLandOpen(false)} label="הרחבת העיר">
+        {wallet.nextLand !== null && (() => {
+          const k = wallet.nextLand;
+          const price = landPrice(k);
+          const theme = THEME_LABEL[district(k).theme];
+          const missing = price - wallet.stars;
+          return (
+            <div className="build">
+              <p className="build__chapter">רובע מספר {k + 1}</p>
+              <h2 className="build__name">{theme}</h2>
+              <p className="build__blurb">עוד 36 משבצות לבנות עליהן. ואחריו מחכה עוד אחד.</p>
+              {missing <= 0 ? (
+                <PrimaryButton
+                  block
+                  onClick={async () => {
+                    const r = await wallet.buyLand(k);
+                    if (r.ok) {
+                      setLandOpen(false);
+                      const d = district(k);
+                      map.current?.focusTile(d.cx * 7 + 2.5, d.cy * 7 + 2.5, 0.9);
+                      say(`נפתח רובע חדש: ${theme}`);
+                    }
+                  }}
+                >
+                  להרחיב ב-{price} ★
+                </PrimaryButton>
+              ) : (
+                <>
+                  <div className="build__need">
+                    <span>יש לך {wallet.stars} ★</span>
+                    <span>חסרים עוד {missing}</span>
+                  </div>
+                  <PrimaryButton block onClick={() => navigate('/')}>
+                    לשחק ולהרוויח כוכבים
+                  </PrimaryButton>
+                </>
+              )}
+              <SecondaryButton block onClick={() => setLandOpen(false)} className="build__close">
+                אחר כך
+              </SecondaryButton>
+            </div>
+          );
+        })()}
       </Sheet>
 
       <Sheet open={celebrate} onClose={() => setCelebrate(false)} label="העולם הושלם">

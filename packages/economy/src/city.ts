@@ -1,18 +1,30 @@
 import { CHAPTERS, isChapterOpen, itemById, type ChapterId, type WorldItem } from './world';
 
 /*
- * The city is a square tile grid seen isometrically. Four districts sit in the quadrants,
- * split by a cross of roads; the beach quadrant ends in water along its outer edge.
+ * The city grows without end. It is made of 6×6 districts with a road between neighbours,
+ * laid out in a spiral around the first four story districts. The first four open by building
+ * (street, square, garden, beach); every district after that is land bought with stars, at a
+ * price that rises gently, with a rotating set of themes.
  */
 
-export const GRID = 14;
-const ROAD = 6;
+export const CHUNK = 6;
+const STRIDE = CHUNK + 1;
 
-export type Terrain = 'street' | 'square' | 'garden' | 'beach' | 'road' | 'water';
-export type District = Exclude<ChapterId, 'home'>;
+export type Theme = 'street' | 'square' | 'garden' | 'beach' | 'meadow' | 'forest' | 'lake' | 'market';
+export type Terrain = Theme | 'road' | 'water';
+
+export interface District {
+  readonly index: number;
+  /** Chunk coordinates. */
+  readonly cx: number;
+  readonly cy: number;
+  readonly theme: Theme;
+  /** The first four belong to a story chapter and open by building. */
+  readonly chapter?: Exclude<ChapterId, 'home'>;
+}
 
 export interface Placement {
-  /** Unique per placed instance (repeatable decor has many). */
+  /** Unique per placed instance. */
   readonly id: string;
   readonly itemId: string;
   readonly c: number;
@@ -22,36 +34,122 @@ export interface Placement {
 
 export type Layout = readonly Placement[];
 
-export const inBounds = (c: number, r: number) => c >= 0 && r >= 0 && c < GRID && r < GRID;
+const STORY: readonly { cx: number; cy: number; chapter: Exclude<ChapterId, 'home'> }[] = [
+  { cx: 0, cy: 0, chapter: 'street' },
+  { cx: 1, cy: 0, chapter: 'square' },
+  { cx: 0, cy: 1, chapter: 'garden' },
+  { cx: 1, cy: 1, chapter: 'beach' },
+];
 
-export function districtOf(c: number, r: number): District | null {
-  if (c === ROAD || r === ROAD) return null;
-  if (c < ROAD) return r < ROAD ? 'street' : 'garden';
-  return r < ROAD ? 'square' : 'beach';
+const LAND_THEMES: readonly Theme[] = ['meadow', 'forest', 'lake', 'market', 'garden', 'square', 'beach', 'street'];
+
+/** Square rings around the central 2×2 block, nearest first, so the city grows evenly. */
+const ORDER: readonly { cx: number; cy: number }[] = (() => {
+  const out: { cx: number; cy: number }[] = STORY.map(({ cx, cy }) => ({ cx, cy }));
+  const seen = new Set(out.map((p) => `${p.cx},${p.cy}`));
+  for (let ring = 1; out.length < 400; ring++) {
+    const cells: { cx: number; cy: number; d: number; a: number }[] = [];
+    for (let cx = -ring; cx <= ring + 1; cx++)
+      for (let cy = -ring; cy <= ring + 1; cy++) {
+        if (seen.has(`${cx},${cy}`)) continue;
+        const dx = cx - 0.5, dy = cy - 0.5;
+        cells.push({ cx, cy, d: Math.max(Math.abs(dx), Math.abs(dy)), a: Math.atan2(dy, dx) });
+      }
+    cells.sort((p, q) => p.d - q.d || p.a - q.a);
+    for (const p of cells) {
+      if (p.d > ring + 0.5) continue;
+      seen.add(`${p.cx},${p.cy}`);
+      out.push({ cx: p.cx, cy: p.cy });
+    }
+  }
+  return out;
+})();
+
+const INDEX = new Map(ORDER.map((p, i) => [`${p.cx},${p.cy}`, i]));
+
+export function district(index: number): District {
+  const pos = ORDER[index]!;
+  const story = STORY[index];
+  return story
+    ? { index, ...pos, theme: story.chapter, chapter: story.chapter }
+    : { index, ...pos, theme: LAND_THEMES[(index - STORY.length) % LAND_THEMES.length]! };
+}
+
+export const STORY_COUNT = STORY.length;
+
+/** District index of a tile, or null for roads. */
+export function districtAt(c: number, r: number): number | null {
+  const cx = Math.floor(c / STRIDE), cy = Math.floor(r / STRIDE);
+  const lc = c - cx * STRIDE, lr = r - cy * STRIDE;
+  if (lc === CHUNK || lr === CHUNK) return null;
+  return INDEX.get(`${cx},${cy}`) ?? null;
+}
+
+/** The district that owns a road tile: roads sit on the right and bottom of a district. */
+export function districtOfRoad(c: number, r: number): number | null {
+  const cx = Math.floor(c / STRIDE), cy = Math.floor(r / STRIDE);
+  return INDEX.get(`${cx},${cy}`) ?? null;
 }
 
 export function terrainAt(c: number, r: number): Terrain {
-  const d = districtOf(c, r);
-  if (!d) return 'road';
-  if (d === 'beach' && (c >= GRID - 2 || r >= GRID - 2)) return 'water';
-  return d;
+  const k = districtAt(c, r);
+  if (k === null) return 'road';
+  const d = district(k);
+  const lc = c - d.cx * STRIDE, lr = r - d.cy * STRIDE;
+  if (d.theme === 'beach' && (lc >= CHUNK - 2 || lr >= CHUNK - 2)) return 'water';
+  if (d.theme === 'lake' && lc >= 2 && lc <= 3 && lr >= 2 && lr <= 3) return 'water';
+  return d.theme;
 }
 
-/** Tile at the middle of each district, for labels, locks and auto-placement. */
-export const DISTRICT_CENTER: Readonly<Record<District, { c: number; r: number }>> = {
-  street: { c: 2.5, r: 2.5 },
-  square: { c: 9.5, r: 2.5 },
-  garden: { c: 2.5, r: 9.5 },
-  beach: { c: 9, r: 9 },
-};
+/** All tiles of a district, including its road strip on the right and bottom. */
+export function districtTiles(index: number): { c: number; r: number }[] {
+  const d = district(index);
+  const out: { c: number; r: number }[] = [];
+  for (let lc = 0; lc < STRIDE; lc++) for (let lr = 0; lr < STRIDE; lr++) out.push({ c: d.cx * STRIDE + lc, r: d.cy * STRIDE + lr });
+  return out;
+}
 
-export function openDistricts(owned: ReadonlySet<string>): Set<District> {
-  const open = new Set<District>();
-  for (const ch of CHAPTERS) {
-    if (ch.id !== 'home' && isChapterOpen(ch, owned)) open.add(ch.id);
-  }
+export function districtCenter(index: number): { c: number; r: number } {
+  const d = district(index);
+  return { c: d.cx * STRIDE + (CHUNK - 1) / 2, r: d.cy * STRIDE + (CHUNK - 1) / 2 };
+}
+
+/* ---------------- land ---------------- */
+
+export const LAND_PREFIX = 'land:';
+export const landId = (index: number) => `${LAND_PREFIX}${index}`;
+
+/** 40, 50, 62, 78, 98… stars: each new district a little dearer. */
+export const landPrice = (index: number) => Math.round(40 * 1.25 ** (index - STORY.length));
+
+export function openDistricts(owned: ReadonlySet<string>): Set<number> {
+  const open = new Set<number>();
+  STORY.forEach((s, i) => {
+    const chapter = CHAPTERS.find((c) => c.id === s.chapter)!;
+    if (isChapterOpen(chapter, owned)) open.add(i);
+  });
+  for (let k = STORY.length; owned.has(landId(k)); k++) open.add(k);
   return open;
 }
+
+/** The next district to open, or null if a story district must open first. */
+export function nextLand(open: ReadonlySet<number>): number | null {
+  for (let i = 0; i < STORY.length; i++) if (!open.has(i)) return null;
+  let k = STORY.length;
+  while (open.has(k)) k++;
+  return k;
+}
+
+/** Districts drawn on the map: every open one, plus the next one waiting behind fog. */
+export function visibleDistricts(open: ReadonlySet<number>): number[] {
+  const out = [...open].sort((a, b) => a - b);
+  const story = [...Array(STORY.length).keys()].find((i) => !open.has(i));
+  const next = story ?? nextLand(open);
+  if (next !== null && next !== undefined && !open.has(next)) out.push(next);
+  return out;
+}
+
+/* ---------------- placement ---------------- */
 
 export function footprint(item: WorldItem, c: number, r: number): [number, number][] {
   const tiles: [number, number][] = [];
@@ -70,36 +168,39 @@ export function occupancy(layout: Layout, exceptId?: string): Map<string, string
   return map;
 }
 
-/** Every tile in bounds, free, in an open district, and on the right ground (water for boats). */
-export function canPlace(layout: Layout, itemId: string, c: number, r: number, open: ReadonlySet<District>, exceptId?: string): boolean {
+/** Every tile free, in an open district, and on the right ground (water for boats). */
+export function canPlace(layout: Layout, itemId: string, c: number, r: number, open: ReadonlySet<number>, exceptId?: string): boolean {
   const item = itemById(itemId);
   if (!item) return false;
   const taken = occupancy(layout, exceptId);
   return footprint(item, c, r).every(([tc, tr]) => {
-    if (!inBounds(tc, tr) || taken.has(`${tc},${tr}`)) return false;
-    const d = districtOf(tc, tr);
-    if (!d || !open.has(d)) return false;
+    if (taken.has(`${tc},${tr}`)) return false;
+    const k = districtAt(tc, tr);
+    if (k === null || !open.has(k)) return false;
     return item.onWater ? terrainAt(tc, tr) === 'water' : terrainAt(tc, tr) !== 'water';
   });
 }
 
-/** The free spot nearest to the item's own district center (or the first open district). */
-export function autoPlace(layout: Layout, itemId: string, open: ReadonlySet<District>): { c: number; r: number } | null {
+/** The free spot nearest the item's home district (or the newest open district). */
+export function autoPlace(layout: Layout, itemId: string, open: ReadonlySet<number>): { c: number; r: number } | null {
   const item = itemById(itemId);
-  if (!item) return null;
-  const home: District = item.chapter !== 'home' && open.has(item.chapter) ? item.chapter : ([...open][0] ?? 'street');
-  const target = item.onWater ? { c: GRID - 1.5, r: 9 } : DISTRICT_CENTER[home];
-  const spots: { c: number; r: number; d: number }[] = [];
-  for (let c = 0; c < GRID; c++) for (let r = 0; r < GRID; r++) spots.push({ c, r, d: (c - target.c) ** 2 + (r - target.r) ** 2 });
-  spots.sort((a, b) => a.d - b.d);
-  const spot = spots.find((s) => canPlace(layout, itemId, s.c, s.r, open));
-  return spot ? { c: spot.c, r: spot.r } : null;
+  if (!item || open.size === 0) return null;
+  const home = STORY.findIndex((s) => s.chapter === item.chapter);
+  const preferred = home >= 0 && open.has(home) ? home : Math.max(...open);
+  const order = [preferred, ...[...open].filter((k) => k !== preferred)];
+  for (const k of order) {
+    const center = districtCenter(k);
+    const spots = districtTiles(k).sort((a, b) => (a.c - center.c) ** 2 + (a.r - center.r) ** 2 - ((b.c - center.c) ** 2 + (b.r - center.r) ** 2));
+    const spot = spots.find((s) => canPlace(layout, itemId, s.c, s.r, open));
+    if (spot) return spot;
+  }
+  return null;
 }
 
-/** Purchases not yet placed on the map, oldest first. */
-export function inventory(purchaseIds: readonly { id: string; itemId: string }[], layout: Layout) {
+/** Purchases not yet placed on the map, oldest first. Land is never placed. */
+export function inventory<T extends { id: string; itemId: string }>(purchases: readonly T[], layout: Layout): T[] {
   const placed = new Set(layout.map((p) => p.id));
-  return purchaseIds.filter((p) => !placed.has(p.id));
+  return purchases.filter((p) => !placed.has(p.id) && !p.itemId.startsWith(LAND_PREFIX));
 }
 
 /** Painter's order: back tiles first, so nearer buildings overlap farther ones. */

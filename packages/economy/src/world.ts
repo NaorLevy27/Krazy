@@ -15,7 +15,9 @@ export interface WorldItem {
   readonly price: number;
   /** Footprint on the city grid: 1×1 or 2×2 tiles. */
   readonly size: 1 | 2;
-  /** Decor that can be bought again and again. */
+  /** Landmarks exist once per city; everything else can be bought again and again. */
+  readonly landmark?: boolean;
+  /** @deprecated kept for older saves; every non-landmark repeats. */
   readonly repeatable?: boolean;
   /** Boats and piers stand on water; everything else on land. */
   readonly onWater?: boolean;
@@ -46,23 +48,23 @@ export const ITEMS: readonly WorldItem[] = [
 
   { id: 'bakery', name: 'המאפייה', blurb: 'קרואסונים חמים', chapter: 'square', price: 18, size: 1 },
   { id: 'fountain', name: 'המזרקה', blurb: 'משאלה במטבע אחד', chapter: 'square', price: 16, size: 1 },
-  { id: 'library', name: 'הספרייה', blurb: 'אלף סיפורים על המדף', chapter: 'square', price: 24, size: 1 },
+  { id: 'library', landmark: true, name: 'הספרייה', blurb: 'אלף סיפורים על המדף', chapter: 'square', price: 24, size: 1 },
   { id: 'ice-cream', name: 'עגלת גלידה', blurb: 'וניל, תות או שניהם', chapter: 'square', price: 12, size: 1 },
-  { id: 'clock-tower', name: 'מגדל השעון', blurb: 'תמיד בזמן', chapter: 'square', price: 20, size: 1 },
+  { id: 'clock-tower', landmark: true, name: 'מגדל השעון', blurb: 'תמיד בזמן', chapter: 'square', price: 20, size: 1 },
 
   { id: 'greenhouse', name: 'החממה', blurb: 'צמחים מכל העולם', chapter: 'garden', price: 22, size: 1 },
   { id: 'pond', name: 'הבריכה', blurb: 'עם שושנות מים', chapter: 'garden', price: 18, size: 1 },
   { id: 'flower-bed', name: 'ערוגת פרחים', blurb: 'צבעים לכל עונה', chapter: 'garden', price: 12, size: 1, repeatable: true },
   { id: 'swing', name: 'נדנדה', blurb: 'גבוה, עוד יותר גבוה', chapter: 'garden', price: 14, size: 1 },
-  { id: 'tree-house', name: 'בית העץ', blurb: 'מקום סודי למעלה', chapter: 'garden', price: 30, size: 1 },
+  { id: 'tree-house', landmark: true, name: 'בית העץ', blurb: 'מקום סודי למעלה', chapter: 'garden', price: 30, size: 1 },
 
   { id: 'beach-house', name: 'בית החוף', blurb: 'חלונות אל הים', chapter: 'beach', price: 26, size: 1 },
   { id: 'parasol', name: 'שמשייה', blurb: 'צל וספר טוב', chapter: 'beach', price: 12, size: 1, repeatable: true },
   { id: 'boat', name: 'סירת מפרש', blurb: 'יוצאת עם הרוח', chapter: 'beach', price: 18, size: 1, onWater: true },
   { id: 'pier', name: 'המזח', blurb: 'לשבת עם הרגליים במים', chapter: 'beach', price: 20, size: 1, onWater: true },
-  { id: 'lighthouse', name: 'המגדלור', blurb: 'תמיד מוצא את הדרך הביתה', chapter: 'beach', price: 36, size: 1 },
+  { id: 'lighthouse', landmark: true, name: 'המגדלור', blurb: 'תמיד מוצא את הדרך הביתה', chapter: 'beach', price: 36, size: 1 },
 
-  { id: 'hill-house', name: 'הבית על הגבעה', blurb: 'הבניין האחרון, והעולם שלם', chapter: 'home', price: 60, size: 2 },
+  { id: 'hill-house', landmark: true, name: 'הבית על הגבעה', blurb: 'הבניין האחרון, והעולם שלם', chapter: 'home', price: 60, size: 2 },
 ];
 
 export const FINALE: ArtId = 'hill-house';
@@ -87,7 +89,7 @@ export type BuyCheck =
 export function canBuy(id: string, owned: ReadonlySet<string>, balance: number): BuyCheck {
   const item = itemById(id);
   if (!item) return { ok: false, reason: 'unknown' };
-  if (owned.has(id) && !item.repeatable) return { ok: false, reason: 'owned' };
+  if (owned.has(id) && item.landmark) return { ok: false, reason: 'owned' };
   const chapter = CHAPTERS.find((c) => c.id === item.chapter)!;
   if (!isChapterOpen(chapter, owned)) return { ok: false, reason: 'locked' };
   if (balance < item.price) return { ok: false, reason: 'stars', missing: item.price - balance };

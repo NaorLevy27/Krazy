@@ -1,59 +1,86 @@
 import { describe, expect, it } from 'vitest';
-import { autoPlace, canPlace, depthSorted, districtOf, GRID, inventory, openDistricts, terrainAt, type Layout } from './city';
+import {
+  autoPlace,
+  canPlace,
+  depthSorted,
+  district,
+  districtAt,
+  inventory,
+  landId,
+  landPrice,
+  nextLand,
+  openDistricts,
+  terrainAt,
+  visibleDistricts,
+  type Layout,
+} from './city';
 
-const all = new Set(['street', 'square', 'garden', 'beach'] as const);
+const story = new Set([0, 1, 2, 3]);
 
-describe('city grid', () => {
-  it('splits into four districts by a cross of roads', () => {
-    expect(districtOf(0, 0)).toBe('street');
-    expect(districtOf(10, 1)).toBe('square');
-    expect(districtOf(1, 10)).toBe('garden');
-    expect(districtOf(10, 10)).toBe('beach');
-    expect(districtOf(6, 3)).toBeNull();
-    expect(terrainAt(GRID - 1, 9)).toBe('water');
+describe('endless city', () => {
+  it('keeps the four story districts where they always were', () => {
+    expect(district(0)).toMatchObject({ cx: 0, cy: 0, theme: 'street' });
+    expect(district(1)).toMatchObject({ cx: 1, cy: 0, theme: 'square' });
+    expect(district(2)).toMatchObject({ cx: 0, cy: 1, theme: 'garden' });
+    expect(district(3)).toMatchObject({ cx: 1, cy: 1, theme: 'beach' });
+    expect(districtAt(2, 2)).toBe(0);
+    expect(districtAt(6, 2)).toBeNull(); // road
+    expect(districtAt(9, 2)).toBe(1);
   });
 
-  it('places only on free land in open districts', () => {
+  it('grows in rings around the centre, with every district at a new spot', () => {
+    const spots = new Set<string>();
+    for (let k = 0; k < 40; k++) {
+      const d = district(k);
+      spots.add(`${d.cx},${d.cy}`);
+      if (k >= 4) expect(Math.max(Math.abs(d.cx - 0.5), Math.abs(d.cy - 0.5))).toBeLessThanOrEqual(Math.ceil(Math.sqrt(k)) + 1);
+    }
+    expect(spots.size).toBe(40);
+  });
+
+  it('sells land only after the story districts are open, at rising prices', () => {
+    expect(nextLand(new Set([0, 1]))).toBeNull();
+    expect(nextLand(story)).toBe(4);
+    expect(landPrice(5)).toBeGreaterThan(landPrice(4));
+    const owned = new Set(['pink-house', 'tree', 'lamp', 'bakery', 'fountain', 'library', 'greenhouse', 'pond', 'swing', landId(4), landId(5)]);
+    expect([...openDistricts(owned)].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('shows open districts plus one waiting behind fog', () => {
+    expect(visibleDistricts(new Set([0]))).toEqual([0, 1]);
+    expect(visibleDistricts(new Set([0, 1, 2, 3, 4]))).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('places only on free land in open districts, boats on water', () => {
     const layout: Layout = [{ id: 'a', itemId: 'pink-house', c: 2, r: 2, flip: false }];
-    const streetOnly = new Set(['street'] as const);
-    expect(canPlace(layout, 'cafe', 2, 2, streetOnly)).toBe(false); // taken
-    expect(canPlace(layout, 'cafe', 3, 2, streetOnly)).toBe(true);
-    expect(canPlace(layout, 'cafe', 9, 2, streetOnly)).toBe(false); // square locked
-    expect(canPlace(layout, 'cafe', 6, 2, all)).toBe(false); // road
-    expect(canPlace(layout, 'pink-house', 2, 2, streetOnly, 'a')).toBe(true); // moving onto itself
+    expect(canPlace(layout, 'cafe', 2, 2, new Set([0]))).toBe(false);
+    expect(canPlace(layout, 'cafe', 3, 2, new Set([0]))).toBe(true);
+    expect(canPlace(layout, 'cafe', 9, 2, new Set([0]))).toBe(false);
+    expect(canPlace(layout, 'pink-house', 2, 2, new Set([0]), 'a')).toBe(true);
+    const water = { c: 12, r: 12 };
+    expect(terrainAt(water.c, water.r)).toBe('water');
+    expect(canPlace([], 'boat', water.c, water.r, story)).toBe(true);
+    expect(canPlace([], 'beach-house', water.c, water.r, story)).toBe(false);
   });
 
-  it('keeps boats on water and houses off it', () => {
-    expect(canPlace([], 'boat', GRID - 1, 9, all)).toBe(true);
-    expect(canPlace([], 'boat', 9, 9, all)).toBe(false);
-    expect(canPlace([], 'beach-house', GRID - 1, 9, all)).toBe(false);
+  it('fits a 2×2 footprint only on four free land tiles', () => {
+    expect(canPlace([], 'hill-house', 4, 4, story)).toBe(true);
+    expect(canPlace([], 'hill-house', 5, 4, story)).toBe(false); // spills onto the road
   });
 
-  it('fits a 2×2 footprint only where all four tiles are free', () => {
-    const layout: Layout = [{ id: 't', itemId: 'tree', c: 4, r: 4, flip: false }];
-    expect(canPlace(layout, 'hill-house', 3, 3, all)).toBe(false);
-    expect(canPlace(layout, 'hill-house', 1, 1, all)).toBe(true);
-    expect(canPlace([], 'hill-house', 5, 1, all)).toBe(false); // would spill onto the road
-  });
-
-  it('auto-places near the item district and finds water for boats', () => {
-    const spot = autoPlace([], 'bakery', all)!;
-    expect(districtOf(spot.c, spot.r)).toBe('square');
-    const boat = autoPlace([], 'boat', all)!;
+  it('auto-places in the item district, or the newest open one', () => {
+    const spot = autoPlace([], 'bakery', story)!;
+    expect(districtAt(spot.c, spot.r)).toBe(1);
+    const boat = autoPlace([], 'boat', story)!;
     expect(terrainAt(boat.c, boat.r)).toBe('water');
   });
 
-  it('tracks unplaced purchases and sorts back to front', () => {
+  it('keeps land out of the storage list and sorts back to front', () => {
     const layout: Layout = [
       { id: 'p2', itemId: 'cafe', c: 4, r: 4, flip: false },
       { id: 'p1', itemId: 'tree', c: 0, r: 1, flip: false },
     ];
-    expect(inventory([{ id: 'p1', itemId: 'tree' }, { id: 'p3', itemId: 'lamp' }], layout)).toEqual([{ id: 'p3', itemId: 'lamp' }]);
+    expect(inventory([{ id: 'p1', itemId: 'tree' }, { id: 'p3', itemId: 'lamp' }, { id: 'l', itemId: landId(4) }], layout)).toEqual([{ id: 'p3', itemId: 'lamp' }]);
     expect(depthSorted(layout).map((p) => p.id)).toEqual(['p1', 'p2']);
-  });
-
-  it('opens districts as the street fills up', () => {
-    expect([...openDistricts(new Set())]).toEqual(['street']);
-    expect(openDistricts(new Set(['pink-house', 'tree', 'lamp'])).has('square')).toBe(true);
   });
 });

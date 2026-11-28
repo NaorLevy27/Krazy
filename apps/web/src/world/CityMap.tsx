@@ -1,5 +1,5 @@
-import { GRID, itemById, occupancy, terrainAt, type District, type Layout, depthSorted } from '@krazy/economy';
-import { IsoFootprint, IsoItem, IsoSlab, IsoTile, isoTile, TH, tileAt, TW } from '@krazy/ui';
+import { depthSorted, district, districtTiles, itemById, occupancy, terrainAt, type Layout } from '@krazy/economy';
+import { IsoEdge, IsoFootprint, IsoItem, IsoTile, isoTile, TH, tileAt, TW } from '@krazy/ui';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 
 export interface CityMapHandle {
@@ -15,14 +15,16 @@ export interface Ghost {
   ok: boolean;
 }
 
-interface Lock {
-  district: District;
+export interface Lock {
+  district: number;
   label: string;
 }
 
 interface Props {
   layout: Layout;
-  open: ReadonlySet<District>;
+  open: ReadonlySet<number>;
+  /** Districts drawn on the map: the open ones and the next behind fog. */
+  visible: readonly number[];
   locks: Lock[];
   selectedId: string | null;
   ghost: Ghost | null;
@@ -38,11 +40,10 @@ const MIN_K = 0.35;
 const MAX_K = 2.4;
 const HW = TW / 2;
 const HH = TH / 2;
-const QUAD: Record<District, [number, number, number, number]> = {
-  street: [0, 5, 0, 5],
-  square: [7, 13, 0, 5],
-  garden: [0, 5, 7, 13],
-  beach: [7, 13, 7, 13],
+/** First and last land tile of a district, both axes. */
+const bounds = (k: number): [number, number, number, number] => {
+  const d = district(k);
+  return [d.cx * 7, d.cx * 7 + 5, d.cy * 7, d.cy * 7 + 5];
 };
 
 const sizeOf = (itemId: string) => itemById(itemId)?.size ?? 1;
@@ -58,7 +59,7 @@ interface View {
 }
 
 export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
-  { layout, open, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag },
+  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -118,7 +119,10 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
     focusTile,
     overview: () => {
       const { w } = size();
-      focusTile((GRID - 1) / 2, (GRID - 1) / 2, Math.max(MIN_K, (w / (GRID * TW)) * 0.98));
+      const cs = visible.flatMap((k) => { const [c0, c1, r0, r1] = bounds(k); return [c0 - r1, c1 - r0]; });
+      const span = Math.max(...cs) - Math.min(...cs) + 2;
+      const mid = visible.reduce((acc, k) => { const [c0, c1, r0, r1] = bounds(k); return { c: acc.c + (c0 + c1) / 2, r: acc.r + (r0 + r1) / 2 }; }, { c: 0, r: 0 });
+      focusTile(mid.c / visible.length, mid.r / visible.length, Math.max(MIN_K, Math.min(1, (w / (span * HW)) * 0.92)));
     },
   }));
 
@@ -228,16 +232,16 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
   };
 
   const tiles = useMemo(() => {
-    const out = [];
-    for (let s = 0; s <= 2 * (GRID - 1); s++) {
-      for (let c = 0; c < GRID; c++) {
-        const r = s - c;
-        if (r < 0 || r >= GRID) continue;
-        out.push(<IsoTile key={`${c},${r}`} c={c} r={r} terrain={terrainAt(c, r)} dusk={lit} />);
-      }
-    }
-    return out;
-  }, [lit]);
+    const all = visible.flatMap((k) => districtTiles(k));
+    const have = new Set(all.map((t) => `${t.c},${t.r}`));
+    all.sort((a, b) => a.c + a.r - (b.c + b.r) || a.c - b.c);
+    return all.map(({ c, r }) => (
+      <g key={`${c},${r}`}>
+        <IsoTile c={c} r={r} terrain={terrainAt(c, r)} dusk={lit} />
+        <IsoEdge c={c} r={r} left={!have.has(`${c},${r + 1}`)} right={!have.has(`${c + 1},${r}`)} />
+      </g>
+    ));
+  }, [visible, lit]);
 
   const selected = layout.find((p) => p.id === selectedId);
   const sorted = depthSorted(layout);
@@ -254,11 +258,10 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
     >
       <svg className="city__svg" role="img" aria-label="מפת העיר">
         <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`}>
-          <IsoSlab grid={GRID} />
           {tiles}
 
-          {(Object.keys(QUAD) as District[]).filter((d) => !open.has(d)).map((d) => {
-            const [c0, c1, r0, r1] = QUAD[d];
+          {visible.filter((d) => !open.has(d)).map((d) => {
+            const [c0, c1, r0, r1] = bounds(d);
             const top = isoTile(c0, r0), right = isoTile(c1, r0), bottom = isoTile(c1, r1), left = isoTile(c0, r1);
             return (
               <polygon
@@ -294,7 +297,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
           })()}
 
           {locks.map((lock) => {
-            const [c0, c1, r0, r1] = QUAD[lock.district];
+            const [c0, c1, r0, r1] = bounds(lock.district);
             const p = isoTile((c0 + c1) / 2, (r0 + r1) / 2);
             const w = Math.max(140, lock.label.length * 7.4 + 44);
             return (

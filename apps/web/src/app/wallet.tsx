@@ -1,4 +1,4 @@
-import { autoPlace, balance, canBuy, canPlace, inventory, itemById, openDistricts, type BuyCheck, type District, type Layout, type Placement } from '@krazy/economy';
+import { autoPlace, balance, canBuy, canPlace, inventory, itemById, landId, landPrice, nextLand, openDistricts, type BuyCheck, type Layout, type Placement } from '@krazy/economy';
 import type { Purchase, ResultRecord } from '@krazy/storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DAILY_COUNT } from './daily';
@@ -10,7 +10,9 @@ interface Wallet {
   ready: boolean;
   stars: number;
   owned: ReadonlySet<string>;
-  open: ReadonlySet<District>;
+  open: ReadonlySet<number>;
+  /** The district that can be bought next, or null while a story district is still locked. */
+  nextLand: number | null;
   results: readonly ResultRecord[];
   purchases: readonly Purchase[];
   layout: Layout;
@@ -18,6 +20,7 @@ interface Wallet {
   stored: readonly Purchase[];
   check(itemId: string): BuyCheck;
   buy(itemId: string): Promise<BuyResult>;
+  buyLand(index: number): Promise<BuyCheck>;
   canPlaceAt(itemId: string, c: number, r: number, exceptId?: string): boolean;
   place(purchaseId: string, c: number, r: number): boolean;
   move(placementId: string, c: number, r: number): boolean;
@@ -71,7 +74,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
   const owned = useMemo(() => new Set(purchases.map((p) => p.itemId)), [purchases]);
   const open = useMemo(() => openDistricts(owned), [owned]);
-  const stored = useMemo(() => inventory(purchases, layout) as Purchase[], [purchases, layout]);
+  const stored = useMemo(() => inventory(purchases, layout), [purchases, layout]);
+  const next = useMemo(() => nextLand(open), [open]);
 
   const check = useCallback((itemId: string) => canBuy(itemId, owned, stars), [owned, stars]);
 
@@ -88,6 +92,19 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       return { ok: true, placementId: spot ? purchase.id : undefined };
     },
     [owned, stars, commitLayout],
+  );
+
+  const buyLand = useCallback(
+    async (index: number): Promise<BuyCheck> => {
+      if (index !== next) return { ok: false, reason: 'locked' };
+      const price = landPrice(index);
+      if (stars < price) return { ok: false, reason: 'stars', missing: price - stars };
+      const purchase: Purchase = { id: landId(index), itemId: landId(index), price, at: Date.now() };
+      await store.addPurchase(purchase);
+      setPurchases((ps) => [...ps, purchase]);
+      return { ok: true };
+    },
+    [next, stars],
   );
 
   const canPlaceAt = useCallback(
@@ -126,8 +143,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ ready, stars, owned, open, results, purchases, layout, stored, check, buy, canPlaceAt, place, move, flip, store: storeBack, refresh }),
-    [ready, stars, owned, open, results, purchases, layout, stored, check, buy, canPlaceAt, place, move, flip, storeBack, refresh],
+    () => ({ ready, stars, owned, open, nextLand: next, results, purchases, layout, stored, check, buy, buyLand, canPlaceAt, place, move, flip, store: storeBack, refresh }),
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, canPlaceAt, place, move, flip, storeBack, refresh],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

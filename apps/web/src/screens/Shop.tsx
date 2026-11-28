@@ -31,7 +31,7 @@ export function Shop() {
             </h2>
             <div className="shop-grid">
               {itemsIn(chapter.id).map((item) => {
-                const owned = wallet.owned.has(item.id) && !item.repeatable;
+                const owned = wallet.owned.has(item.id) && item.landmark;
                 const count = wallet.purchases.filter((p) => p.itemId === item.id).length;
                 const affordable = wallet.stars >= item.price;
                 return (
@@ -44,7 +44,7 @@ export function Shop() {
                       <IsoThumb id={item.id} size={84} />
                     </span>
                     <span className="shop-item__name">{item.name}</span>
-                    {item.repeatable && count > 0 && <span className="shop-item__count">יש לך {count}</span>}
+                    {!item.landmark && count > 0 && <span className="shop-item__count">יש לך {count}</span>}
                     {owned ? (
                       <span className="shop-item__tag is-owned">
                         <IconCheck size={14} />

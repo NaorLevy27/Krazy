@@ -38,7 +38,7 @@ export function BuildSheet({ itemId, onClose, onBuilt }: Props) {
           <p className="build__chapter">{chapter?.name}</p>
           <h2 className="build__name">{item.name}</h2>
           <p className="build__blurb">{item.blurb}</p>
-          {item.repeatable && <p className="build__repeat">קישוט: אפשר לקנות כמה שרוצים</p>}
+          <p className="build__repeat">{item.landmark ? 'אתר דגל: יש רק אחד בעיר' : 'אפשר לבנות כמה שרוצים'}</p>
 
           {verdict.ok && (
             <PrimaryButton block onClick={build} disabled={busy}>
