@@ -19,15 +19,11 @@ const SAGE = '#C5D6BF';
 const SAGE_D = '#9DB89A';
 const SEA = '#CFE0E2';
 const SEA_D = '#A9C7CC';
-const SAND = '#F4E7D8';
 const WOOD = '#C9A48F';
 const GOLD = '#F0CF8E';
 
 const stroke = { stroke: INK, strokeWidth: 1.6, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
-export const GROUND = 196;
-export const SCENE_W = 360;
-export const SCENE_H = 220;
 
 interface ArtProps {
   lit?: boolean;
@@ -307,139 +303,4 @@ const ART: Record<string, (p: ArtProps) => ReactNode> = {
 export function WorldArt({ id, lit }: { id: string; lit?: boolean }) {
   const draw = ART[id];
   return draw ? <>{draw({ lit })}</> : null;
-}
-
-/** A standalone thumbnail of one item, for the shop. */
-export function WorldThumb({ id, size = 96, lit }: { id: string; size?: number; lit?: boolean }) {
-  return (
-    <svg width={size} height={size} viewBox="-70 -140 140 148" aria-hidden="true">
-      <ellipse cx={0} cy={2} rx={46} ry={5} fill={BEIGE} />
-      <WorldArt id={id} lit={lit} />
-    </svg>
-  );
-}
-
-/* ---------------- scenes ---------------- */
-
-export type SceneId = 'street' | 'square' | 'garden' | 'beach' | 'home';
-
-function Backdrop({ scene, dusk }: { scene: SceneId; dusk?: boolean }) {
-  const sky = dusk ? '#F3DCD8' : '#FBF6F2';
-  return (
-    <g>
-      <rect width={SCENE_W} height={SCENE_H} fill={sky} />
-      {dusk && [30, 90, 150, 240, 300, 330].map((x, i) => <circle key={x} cx={x} cy={18 + (i % 3) * 14} r={1.4} fill={WHITE} />)}
-      {scene === 'street' && (
-        <g>
-          <path d="M0 160c40-18 80-18 120-6s90 12 130-4 80-8 110 2V196H0z" fill={B100} opacity={0.6} />
-          <path d="M52 40c2-8 16-8 18 0 6-2 10 4 6 8H48c-4-4 0-10 4-8z" fill={WHITE} />
-          <rect y={GROUND} width={SCENE_W} height={SCENE_H - GROUND} fill={BEIGE} />
-          <path d="M12 209h22M56 209h22M100 209h22M144 209h22M188 209h22M232 209h22M276 209h22M320 209h22" stroke={WHITE} strokeWidth={3} strokeLinecap="round" />
-        </g>
-      )}
-      {scene === 'square' && (
-        <g>
-          <defs>
-            <pattern id="sq-check" width={16} height={16} patternUnits="userSpaceOnUse">
-              <rect width={8} height={8} fill={BLUSH} opacity={0.55} />
-              <rect x={8} y={8} width={8} height={8} fill={BLUSH} opacity={0.55} />
-            </pattern>
-          </defs>
-          <path d="M0 150h30v-20h24v20h20v-28h26v28h40v-16h22v16h60v-24h24v24h40v-12h28v12h46V196H0z" fill={B100} opacity={0.55} />
-          <rect y={GROUND} width={SCENE_W} height={SCENE_H - GROUND} fill={B50} />
-          <rect y={GROUND} width={SCENE_W} height={SCENE_H - GROUND} fill="url(#sq-check)" />
-        </g>
-      )}
-      {scene === 'garden' && (
-        <g>
-          <path d="M0 150c50-30 110-30 170-8s130 18 190-6V196H0z" fill={SAGE} opacity={0.5} />
-          <path d="M0 172c60-16 120-14 180-2s120 8 180-4V196H0z" fill={SAGE} opacity={0.6} />
-          <rect y={GROUND} width={SCENE_W} height={SCENE_H - GROUND} fill={SAGE} />
-        </g>
-      )}
-      {scene === 'beach' && (
-        <g>
-          <circle cx={290} cy={58} r={18} fill={GOLD} opacity={0.45} />
-          <rect y={158} width={SCENE_W} height={40} fill={SEA} />
-          <path d="M20 170c6-4 12-4 18 0M90 178c6-4 12-4 18 0M170 168c6-4 12-4 18 0M250 176c6-4 12-4 18 0" stroke={SEA_D} strokeWidth={1.6} fill="none" strokeLinecap="round" />
-          <path d="M0 190c60-6 120-6 180 0s120 6 180 0V220H0z" fill={SAND} />
-        </g>
-      )}
-      {scene === 'home' && (
-        <g>
-          <path d="M0 196c50-60 120-80 180-80s130 20 180 80z" fill={B100} />
-          <path d="M40 80l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill={ROSE} />
-          <path d="M318 60l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4z" fill={BLUSH} />
-          <rect y={GROUND} width={SCENE_W} height={SCENE_H - GROUND} fill={SAGE} />
-        </g>
-      )}
-    </g>
-  );
-}
-
-export interface SceneSlot {
-  id: string;
-  name: string;
-  x: number;
-  w: number;
-  h: number;
-  price: number;
-}
-
-interface SceneProps {
-  scene: SceneId;
-  slots: SceneSlot[];
-  owned: ReadonlySet<string>;
-  /** The item just built, for its entrance animation. */
-  fresh?: string | null;
-  lit?: boolean;
-  interactive?: boolean;
-  onSlot?: (id: string) => void;
-  label: string;
-}
-
-export function WorldScene({ scene, slots, owned, fresh, lit, interactive = true, onSlot, label }: SceneProps) {
-  return (
-    <svg className="k-scene" viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} role="img" aria-label={label}>
-      <Backdrop scene={scene} dusk={lit} />
-      {slots.map((slot) => {
-        const built = owned.has(slot.id);
-        if (built) {
-          return (
-            <g
-              key={slot.id}
-              transform={`translate(${slot.x} ${GROUND})`}
-              className={`k-scene__item ${fresh === slot.id ? 'is-fresh' : ''}`}
-              onClick={interactive ? () => onSlot?.(slot.id) : undefined}
-            >
-              <g className="k-scene__pop">
-                <WorldArt id={slot.id} lit={lit} />
-              </g>
-            </g>
-          );
-        }
-        if (!interactive) return null;
-        const h = Math.min(slot.h, 96);
-        return (
-          <g
-            key={slot.id}
-            transform={`translate(${slot.x} ${GROUND})`}
-            className="k-scene__slot"
-            role="button"
-            tabIndex={0}
-            aria-label={`לבנות ${slot.name} ב-${slot.price} כוכבים`}
-            onClick={() => onSlot?.(slot.id)}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSlot?.(slot.id)}
-          >
-            <rect x={-slot.w / 2} y={-h} width={slot.w} height={h - 2} rx={10} fill={WHITE} fillOpacity={0.55} stroke={ROSE} strokeWidth={1.4} strokeDasharray="4 4" />
-            <circle cx={0} cy={-h / 2 - 6} r={9} fill={BLUSH} />
-            <path d={`M-4 ${-h / 2 - 6}h8M0 ${-h / 2 - 10}v8`} stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
-            <text x={0} y={-h / 2 + 14} textAnchor="middle" fontSize={10} fontWeight={700} fill={INK} fontFamily="Nunito Variable, sans-serif">
-              ★ {slot.price}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  );
 }

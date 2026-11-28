@@ -1,5 +1,5 @@
 import { CHAPTERS, isChapterOpen, itemsIn } from '@krazy/economy';
-import { CurrencyIndicator, IconBack, IconCheck, IconLock, IconStar, WorldThumb } from '@krazy/ui';
+import { CurrencyIndicator, IconBack, IconCheck, IconLock, IconStar, IsoThumb } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
@@ -19,7 +19,7 @@ export function Shop() {
         <h1 className="shop__title">חנות</h1>
         <CurrencyIndicator amount={wallet.stars} />
       </header>
-      <p className="shop__sub">כל בניין שקונים נבנה מיד בעולם שלך</p>
+      <p className="shop__sub">כל מה שקונים מוצב מיד בעיר, ואפשר להזיז אחר כך</p>
 
       {CHAPTERS.map((chapter) => {
         const open = isChapterOpen(chapter, wallet.owned);
@@ -31,7 +31,8 @@ export function Shop() {
             </h2>
             <div className="shop-grid">
               {itemsIn(chapter.id).map((item) => {
-                const owned = wallet.owned.has(item.id);
+                const owned = wallet.owned.has(item.id) && !item.repeatable;
+                const count = wallet.purchases.filter((p) => p.itemId === item.id).length;
                 const affordable = wallet.stars >= item.price;
                 return (
                   <button
@@ -40,9 +41,10 @@ export function Shop() {
                     onClick={() => setSelected(item.id)}
                   >
                     <span className="shop-item__art">
-                      <WorldThumb id={item.id} size={84} />
+                      <IsoThumb id={item.id} size={84} />
                     </span>
                     <span className="shop-item__name">{item.name}</span>
+                    {item.repeatable && count > 0 && <span className="shop-item__count">יש לך {count}</span>}
                     {owned ? (
                       <span className="shop-item__tag is-owned">
                         <IconCheck size={14} />

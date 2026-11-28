@@ -1,5 +1,5 @@
 import { CHAPTERS, itemById } from '@krazy/economy';
-import { IconLock, IconStar, PrimaryButton, SecondaryButton, WorldThumb } from '@krazy/ui';
+import { IconLock, IconStar, IsoThumb, PrimaryButton, SecondaryButton } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
@@ -8,7 +8,8 @@ import { Sheet } from './Sheet';
 interface Props {
   itemId: string | null;
   onClose(): void;
-  onBuilt(itemId: string): void;
+  /** Called with the new placement id (or the item id if it went to storage). */
+  onBuilt(id: string): void;
 }
 
 export function BuildSheet({ itemId, onClose, onBuilt }: Props) {
@@ -24,7 +25,7 @@ export function BuildSheet({ itemId, onClose, onBuilt }: Props) {
     setBusy(true);
     const result = await wallet.buy(itemId);
     setBusy(false);
-    if (result.ok) onBuilt(itemId);
+    if (result.ok) onBuilt(result.placementId ?? itemId);
   };
 
   return (
@@ -32,11 +33,12 @@ export function BuildSheet({ itemId, onClose, onBuilt }: Props) {
       {item && verdict && (
         <div className="build">
           <div className="build__art">
-            <WorldThumb id={item.id} size={132} />
+            <IsoThumb id={item.id} size={132} />
           </div>
           <p className="build__chapter">{chapter?.name}</p>
           <h2 className="build__name">{item.name}</h2>
           <p className="build__blurb">{item.blurb}</p>
+          {item.repeatable && <p className="build__repeat">קישוט: אפשר לקנות כמה שרוצים</p>}
 
           {verdict.ok && (
             <PrimaryButton block onClick={build} disabled={busy}>

@@ -1,0 +1,329 @@
+import type { ReactNode } from 'react';
+import { WorldArt } from './world';
+
+/*
+ * Isometric city rendering. Tiles are 64×32 diamonds. Buildings are true iso boxes: two
+ * walls and a roof, with facade details drawn flat and mapped onto each wall through an
+ * affine transform. Small props reuse the illustrated sprites, standing on their tile.
+ */
+
+export const TW = 64;
+export const TH = 32;
+const HW = TW / 2;
+const HH = TH / 2;
+
+export const isoTile = (c: number, r: number) => ({ x: (c - r) * HW, y: (c + r) * HH });
+
+/** Inverse of isoTile: which tile a map-space point falls in. */
+export function tileAt(x: number, y: number): { c: number; r: number } {
+  const c = (x / HW + y / HH) / 2;
+  const r = (y / HH - x / HW) / 2;
+  return { c: Math.round(c), r: Math.round(r) };
+}
+
+const INK = '#76564E';
+const GOLD = '#F0CF8E';
+const line = { stroke: INK, strokeWidth: 1.2, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+
+const pts = (...p: [number, number][]) => p.map(([a, b]) => `${a},${b}`).join(' ');
+
+/* ---------------- buildings ---------------- */
+
+interface Face {
+  /** Width of the face in face units (= 32·s). */
+  w: number;
+  h: number;
+  lit?: boolean;
+}
+
+interface BuildingSpec {
+  s: number;
+  h: number;
+  wallL: string;
+  wallR: string;
+  roof: string;
+  roofBack: string;
+  roofType: 'gable' | 'flat' | 'pyramid';
+  roofH?: number;
+  left?: (f: Face) => ReactNode;
+  right?: (f: Face) => ReactNode;
+  extra?: (p: { x: number; y: number; h: number; s: number; lit?: boolean }) => ReactNode;
+}
+
+const win = (u: number, v: number, w: number, h: number, lit?: boolean) => (
+  <g key={`${u},${v}`}>
+    <rect x={u} y={v} width={w} height={h} rx={1.6} fill={lit ? GOLD : '#FFFFFF'} {...line} strokeWidth={0.9} />
+    <path d={`M${u + w / 2} ${v + 0.8}v${h - 1.6}`} stroke={INK} strokeWidth={0.6} opacity={0.5} />
+  </g>
+);
+
+const door = (u: number, w: number, h: number, fill: string) => (
+  <path d={`M${u - w / 2} 0v${-h + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V0z`} fill={fill} {...line} strokeWidth={0.9} />
+);
+
+const awning = (u0: number, u1: number, v: number, a: string, b = '#FFFFFF') => {
+  const n = Math.max(3, Math.round((u1 - u0) / 5));
+  const step = (u1 - u0) / n;
+  return (
+    <g>
+      {Array.from({ length: n }, (_, i) => (
+        <path key={i} d={`M${u0 + i * step} ${v}h${step}v4a${step / 2} ${step / 2} 0 0 1 ${-step} 0z`} fill={i % 2 ? b : a} {...line} strokeWidth={0.7} />
+      ))}
+    </g>
+  );
+};
+
+const SPECS: Record<string, BuildingSpec> = {
+  'pink-house': {
+    s: 0.78, h: 28, wallL: '#F6DFE0', wallR: '#E8C8CA', roof: '#D99DA5', roofBack: '#C2858F', roofType: 'gable', roofH: 20,
+    left: ({ w, lit }) => <>{win(4, -21, 6, 7, lit)}{win(w - 10, -21, 6, 7, lit)}{door(w / 2, 6, 11, '#D99DA5')}</>,
+    right: ({ w, lit }) => win(w / 2 - 3, -20, 6, 7, lit),
+  },
+  cafe: {
+    s: 0.84, h: 30, wallL: '#FFF8F1', wallR: '#EDE0D8', roof: '#D99DA5', roofBack: '#C2858F', roofType: 'flat',
+    left: ({ w, lit }) => <>{awning(1, w - 1, -21, '#D99DA5')}<rect x={3} y={-14} width={12} height={10} rx={1.5} fill={lit ? GOLD : '#FFFFFF'} {...line} strokeWidth={0.9} />{door(w - 6, 6, 12, '#E9BFC2')}</>,
+    right: ({ w, lit }) => <>{awning(1, w - 1, -21, '#D99DA5')}{win(w / 2 - 4, -14, 8, 8, lit)}</>,
+    extra: ({ x, y, h, s }) => (
+      <g transform={`translate(${x} ${y - h - 6 * s})`}>
+        <path d="M0 0v-8" {...line} />
+        <circle cx={0} cy={-13} r={6} fill="#FFFFFF" {...line} />
+        <path d="M-3 -14h5v2.5a2.5 2.5 0 0 1-5 0z" fill="#C9A48F" stroke={INK} strokeWidth={0.7} />
+      </g>
+    ),
+  },
+  'flower-shop': {
+    s: 0.8, h: 27, wallL: '#FBEEEE', wallR: '#EBD8D8', roof: '#B9CDB4', roofBack: '#9DB89A', roofType: 'gable', roofH: 16,
+    left: ({ w, lit }) => <>{awning(1, w - 1, -20, '#B9CDB4')}<rect x={3} y={-13} width={11} height={9} rx={1.5} fill={lit ? GOLD : '#FFFFFF'} {...line} strokeWidth={0.9} />{door(w - 6, 6, 11, '#9DB89A')}</>,
+    right: ({ w, lit }) => win(w / 2 - 3, -18, 6, 7, lit),
+    extra: ({ x, y, s }) => (
+      <g transform={`translate(${x - 20 * s} ${y + 4 * s})`}>
+        <rect x={-3} y={-5} width={6} height={5} rx={1} fill="#C9A48F" {...line} strokeWidth={0.7} />
+        <circle cx={-1.5} cy={-7} r={2} fill="#D99DA5" />
+        <circle cx={1.8} cy={-7.5} r={2} fill="#F0CF8E" />
+      </g>
+    ),
+  },
+  bakery: {
+    s: 0.84, h: 30, wallL: '#EFE3DD', wallR: '#DFCDC4', roof: '#C9A48F', roofBack: '#B08A76', roofType: 'gable', roofH: 18,
+    left: ({ w, lit }) => <>{awning(1, w - 1, -21, '#B86E7B', '#F6DFE0')}<rect x={3} y={-14} width={12} height={10} rx={1.5} fill={lit ? GOLD : '#FFFFFF'} {...line} strokeWidth={0.9} />{door(w - 6, 6, 12, '#D99DA5')}</>,
+    right: ({ w, lit }) => win(w / 2 - 3, -20, 6, 7, lit),
+  },
+  library: {
+    s: 0.9, h: 36, wallL: '#FFF8F1', wallR: '#EDE0D8', roof: '#F6DFE0', roofBack: '#E9BFC2', roofType: 'flat',
+    left: ({ w, lit }) => (
+      <>
+        {[5, 11, w - 11, w - 5].map((u) => <path key={u} d={`M${u} -32v26`} stroke={INK} strokeWidth={1.6} strokeLinecap="round" opacity={0.7} />)}
+        <path d={`M${w / 2 - 4} 0v-12a4 4 0 0 1 8 0v12`} fill={lit ? GOLD : '#E9BFC2'} {...line} strokeWidth={0.9} />
+        <rect x={0} y={-4} width={w} height={4} fill="#EFE3DD" {...line} strokeWidth={0.7} />
+      </>
+    ),
+    right: ({ w, lit }) => <>{win(5, -28, 6, 9, lit)}{win(w - 11, -28, 6, 9, lit)}{win(5, -15, 6, 9, lit)}{win(w - 11, -15, 6, 9, lit)}</>,
+  },
+  'clock-tower': {
+    s: 0.48, h: 76, wallL: '#EFE3DD', wallR: '#DFCDC4', roof: '#D99DA5', roofBack: '#C2858F', roofType: 'pyramid', roofH: 22,
+    left: ({ w, lit }) => (
+      <>
+        <circle cx={w / 2} cy={-64} r={5.5} fill="#FFFFFF" {...line} strokeWidth={0.9} />
+        <path d={`M${w / 2} -64v-3.5M${w / 2} -64h3`} stroke={INK} strokeWidth={0.9} strokeLinecap="round" />
+        {win(w / 2 - 2.5, -46, 5, 7, lit)}
+        {win(w / 2 - 2.5, -30, 5, 7, lit)}
+        {door(w / 2, 6, 9, '#C9A48F')}
+      </>
+    ),
+    right: ({ w, lit }) => <>{win(w / 2 - 2.5, -46, 5, 7, lit)}{win(w / 2 - 2.5, -30, 5, 7, lit)}</>,
+  },
+  'hill-house': {
+    s: 1.7, h: 46, wallL: '#F6DFE0', wallR: '#E8C8CA', roof: '#B86E7B', roofBack: '#9E5C68', roofType: 'gable', roofH: 34,
+    left: ({ w, lit }) => (
+      <>
+        {win(8, -38, 9, 11, lit)}{win(w - 17, -38, 9, 11, lit)}
+        {win(8, -20, 9, 11, lit)}{win(w - 17, -20, 9, 11, lit)}
+        {door(w / 2, 12, 20, '#D99DA5')}
+      </>
+    ),
+    right: ({ w, lit }) => (
+      <>
+        {win(10, -36, 9, 11, lit)}{win(w - 19, -36, 9, 11, lit)}
+        <path d={`M${w / 2} ${-58}c-2-3.5-7.5-3-7.5 1.5 0 3.5 4 5.5 7.5 8.5 3.5-3 7.5-5 7.5-8.5 0-4.5-5.5-5-7.5-1.5z`} fill={lit ? GOLD : '#E9BFC2'} {...line} strokeWidth={0.9} />
+      </>
+    ),
+  },
+};
+
+export const isIsoBuilding = (id: string) => id in SPECS;
+
+function IsoBuilding({ id, x, y, lit }: { id: string; x: number; y: number; lit?: boolean }) {
+  const b = SPECS[id]!;
+  const s = b.s;
+  const w = HW * s;
+  const hh = HH * s;
+  const h = b.h;
+  const Bl: [number, number] = [x - w, y];
+  const Bb: [number, number] = [x, y + hh];
+  const Br: [number, number] = [x + w, y];
+  const Pl: [number, number] = [x - w, y - h];
+  const Pb: [number, number] = [x, y + hh - h];
+  const Pr: [number, number] = [x + w, y - h];
+  const Pt: [number, number] = [x, y - hh - h];
+  const rh = b.roofH ?? 0;
+  const face: Face = { w, h, lit };
+
+  return (
+    <g>
+      <ellipse cx={x} cy={y + hh * 0.35} rx={w * 1.05} ry={hh * 0.9} fill={INK} opacity={0.08} />
+      <polygon points={pts(Bl, Bb, Pb, Pl)} fill={b.wallL} {...line} />
+      <polygon points={pts(Bb, Br, Pr, Pb)} fill={b.wallR} {...line} />
+      <g transform={`matrix(1 0.5 0 1 ${x - w} ${y})`}>{b.left?.(face)}</g>
+      <g transform={`matrix(1 -0.5 0 1 ${x} ${y + hh})`}>{b.right?.(face)}</g>
+
+      {b.roofType === 'flat' && (
+        <>
+          <polygon points={pts(Pl, Pb, Pr, Pt)} fill={b.roof} {...line} />
+          <polygon points={pts([Pl[0], Pl[1]], [Pb[0], Pb[1]], [Pb[0], Pb[1] - 3], [Pl[0], Pl[1] - 3])} fill={b.roofBack} {...line} strokeWidth={0.9} />
+          <polygon points={pts([Pb[0], Pb[1]], [Pr[0], Pr[1]], [Pr[0], Pr[1] - 3], [Pb[0], Pb[1] - 3])} fill={b.roofBack} {...line} strokeWidth={0.9} />
+          <polygon points={pts([Pl[0], Pl[1] - 3], [Pb[0], Pb[1] - 3], [Pr[0], Pr[1] - 3], [Pt[0], Pt[1] - 3])} fill={b.roof} {...line} />
+        </>
+      )}
+
+      {b.roofType === 'gable' && (() => {
+        const R1: [number, number] = [x - w / 2, y - hh / 2 - h - rh];
+        const R2: [number, number] = [x + w / 2, y + hh / 2 - h - rh];
+        return (
+          <>
+            <polygon points={pts(R1, R2, Pr, Pt)} fill={b.roofBack} {...line} />
+            <polygon points={pts(Pb, Pr, R2)} fill={b.wallR} {...line} />
+            <polygon points={pts(Pl, Pb, R2, R1)} fill={b.roof} {...line} />
+          </>
+        );
+      })()}
+
+      {b.roofType === 'pyramid' && (() => {
+        const A: [number, number] = [x, y - h - rh];
+        return (
+          <>
+            <polygon points={pts(Pl, Pb, A)} fill={b.roof} {...line} />
+            <polygon points={pts(Pb, Pr, A)} fill={b.roofBack} {...line} />
+          </>
+        );
+      })()}
+
+      {b.extra?.({ x, y, h, s, lit })}
+    </g>
+  );
+}
+
+/** A sprite prop standing on its tile, scaled to sit with the iso buildings. */
+function IsoSprite({ id, x, y, lit, scale = 0.5 }: { id: string; x: number; y: number; lit?: boolean; scale?: number }) {
+  return (
+    <g>
+      <ellipse cx={x} cy={y + 3} rx={14} ry={6} fill={INK} opacity={0.07} />
+      <g transform={`translate(${x} ${y + 5}) scale(${scale})`}>
+        <WorldArt id={id} lit={lit} />
+      </g>
+    </g>
+  );
+}
+
+const SPRITE_SCALE: Record<string, number> = {
+  tree: 0.55,
+  lamp: 0.5,
+  fountain: 0.55,
+  'ice-cream': 0.55,
+  greenhouse: 0.6,
+  pond: 0.6,
+  'flower-bed': 0.55,
+  swing: 0.55,
+  'tree-house': 0.5,
+  'beach-house': 0.55,
+  parasol: 0.55,
+  boat: 0.55,
+  pier: 0.6,
+  lighthouse: 0.5,
+};
+
+/** Draws one placed item. `x, y` is the center of its footprint in map space. */
+export function IsoItem({ id, x, y, flip, lit }: { id: string; x: number; y: number; flip?: boolean; lit?: boolean }) {
+  const body = isIsoBuilding(id) ? <IsoBuilding id={id} x={0} y={0} lit={lit} /> : <IsoSprite id={id} x={0} y={0} lit={lit} scale={SPRITE_SCALE[id] ?? 0.5} />;
+  return <g transform={`translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}`}>{body}</g>;
+}
+
+/** One item on a single tile, for shop and build thumbnails. */
+export function IsoThumb({ id, size = 96, lit }: { id: string; size?: number; lit?: boolean }) {
+  const big = SPECS[id]?.s && SPECS[id]!.s > 1.2;
+  const vb = big ? '-70 -120 140 160' : '-40 -76 80 100';
+  return (
+    <svg width={size} height={size} viewBox={vb} aria-hidden="true">
+      <polygon points={pts([0, -HH * (big ? 2 : 1)], [HW * (big ? 2 : 1), 0], [0, HH * (big ? 2 : 1)], [-HW * (big ? 2 : 1), 0])} fill="#F3E6DE" stroke="#EADBD4" />
+      <IsoItem id={id} x={0} y={0} lit={lit} />
+    </svg>
+  );
+}
+
+/* ---------------- terrain ---------------- */
+
+export type IsoTerrain = 'street' | 'square' | 'garden' | 'beach' | 'road' | 'water';
+
+const hash = (c: number, r: number) => ((c * 73856093) ^ (r * 19349663)) >>> 0;
+
+function tileFill(t: IsoTerrain, c: number, r: number): string {
+  const alt = (c + r) % 2 === 0;
+  switch (t) {
+    case 'street': return alt ? '#F4E8E0' : '#F1E3DA';
+    case 'square': return alt ? '#F6DFE0' : '#FBEEEE';
+    case 'garden': return alt ? '#CDDCC7' : '#C6D6C0';
+    case 'beach': return alt ? '#F5E9DB' : '#F2E4D4';
+    case 'road': return '#E4D3C9';
+    case 'water': return alt ? '#CFE0E2' : '#C8DBDE';
+  }
+}
+
+export function IsoTile({ c, r, terrain, dusk }: { c: number; r: number; terrain: IsoTerrain; dusk?: boolean }) {
+  const { x, y } = isoTile(c, r);
+  const h = hash(c, r);
+  return (
+    <g>
+      <polygon points={pts([x, y - HH], [x + HW, y], [x, y + HH], [x - HW, y])} fill={tileFill(terrain, c, r)} stroke={terrain === 'water' ? '#BFD6DA' : '#EADBD4'} strokeWidth={0.6} />
+      {terrain === 'garden' && h % 3 === 0 && <circle cx={x + ((h >> 3) % 20) - 10} cy={y + ((h >> 6) % 10) - 5} r={1.4} fill={h % 2 ? '#D99DA5' : '#FFFFFF'} opacity={0.8} />}
+      {terrain === 'water' && h % 2 === 0 && <path d={`M${x - 8} ${y}q4 -3 8 0t8 0`} fill="none" stroke="#A9C7CC" strokeWidth={1} strokeLinecap="round" />}
+      {terrain === 'road' && <path d={c === 6 ? `M${x - 5} ${y + 2.5}L${x + 5} ${y - 2.5}` : `M${x - 5} ${y - 2.5}L${x + 5} ${y + 2.5}`} stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" opacity={0.9} />}
+      {dusk && terrain === 'road' && (c + r) % 4 === 0 && <circle cx={x} cy={y} r={6} fill={GOLD} opacity={0.18} />}
+    </g>
+  );
+}
+
+/** The island's front edges, extruded down so the map reads as a slab. */
+export function IsoSlab({ grid }: { grid: number }) {
+  const depth = 14;
+  const left = isoTile(0, grid - 1);
+  const bottom = isoTile(grid - 1, grid - 1);
+  const right = isoTile(grid - 1, 0);
+  const L: [number, number] = [left.x - HW, left.y];
+  const B: [number, number] = [bottom.x, bottom.y + HH];
+  const R: [number, number] = [right.x + HW, right.y];
+  return (
+    <g>
+      <polygon points={pts(L, B, [B[0], B[1] + depth], [L[0], L[1] + depth])} fill="#E4D3C9" stroke="#D8C4B8" strokeWidth={0.8} />
+      <polygon points={pts(B, R, [R[0], R[1] + depth], [B[0], B[1] + depth])} fill="#D8C4B8" stroke="#CDB7AA" strokeWidth={0.8} />
+    </g>
+  );
+}
+
+/** Footprint highlight for selection and placement. */
+export function IsoFootprint({ c, r, size, tone }: { c: number; r: number; size: number; tone: 'select' | 'ok' | 'bad' }) {
+  const top = isoTile(c, r);
+  const right = isoTile(c + size - 1, r);
+  const bottom = isoTile(c + size - 1, r + size - 1);
+  const left = isoTile(c, r + size - 1);
+  const color = tone === 'bad' ? '#C2594F' : tone === 'ok' ? '#6F9A7F' : '#B86E7B';
+  return (
+    <polygon
+      className={`k-iso-foot is-${tone}`}
+      points={pts([top.x, top.y - HH], [right.x + HW, right.y], [bottom.x, bottom.y + HH], [left.x - HW, left.y])}
+      fill={color}
+      fillOpacity={0.18}
+      stroke={color}
+      strokeWidth={2}
+      strokeDasharray={tone === 'select' ? '0' : '5 4'}
+    />
+  );
+}

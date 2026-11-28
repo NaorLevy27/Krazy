@@ -1,38 +1,61 @@
-import { balance, canBuy, itemById, type BuyCheck } from '@krazy/economy';
+import { autoPlace, balance, canBuy, canPlace, inventory, itemById, openDistricts, type BuyCheck, type District, type Layout, type Placement } from '@krazy/economy';
 import type { Purchase, ResultRecord } from '@krazy/storage';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { registry } from './games';
 import { store } from './store';
+
+export type BuyResult = BuyCheck & { placementId?: string };
 
 interface Wallet {
   ready: boolean;
   stars: number;
   owned: ReadonlySet<string>;
+  open: ReadonlySet<District>;
   results: readonly ResultRecord[];
   purchases: readonly Purchase[];
+  layout: Layout;
+  /** Bought but not on the map. */
+  stored: readonly Purchase[];
   check(itemId: string): BuyCheck;
-  buy(itemId: string): Promise<BuyCheck>;
+  buy(itemId: string): Promise<BuyResult>;
+  canPlaceAt(itemId: string, c: number, r: number, exceptId?: string): boolean;
+  place(purchaseId: string, c: number, r: number): boolean;
+  move(placementId: string, c: number, r: number): boolean;
+  flip(placementId: string): void;
+  store(placementId: string): void;
   refresh(): Promise<void>;
 }
 
 const WalletContext = createContext<Wallet | null>(null);
 
-/** One source of truth for stars and the world, so every screen shows the same balance. */
+const newId = (itemId: string) => `${itemId}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/** One source of truth for stars, purchases and the city layout. */
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [results, setResults] = useState<ResultRecord[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [layout, setLayout] = useState<Layout>([]);
   const [ready, setReady] = useState(false);
+  const layoutRef = useRef<Layout>([]);
 
   const refresh = useCallback(async () => {
-    const [r, p] = await Promise.all([store.results(), store.purchases()]);
+    const [r, p, l] = await Promise.all([store.results(), store.purchases(), store.layout()]);
     setResults(r);
     setPurchases(p);
+    setLayout(l);
+    layoutRef.current = l;
     setReady(true);
   }, []);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  const commitLayout = useCallback((next: Layout) => {
+    layoutRef.current = next;
+    setLayout(next);
+    void store.saveLayout(next);
+  }, []);
 
   const stars = useMemo(
     () =>
@@ -44,23 +67,64 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [results, purchases],
   );
   const owned = useMemo(() => new Set(purchases.map((p) => p.itemId)), [purchases]);
+  const open = useMemo(() => openDistricts(owned), [owned]);
+  const stored = useMemo(() => inventory(purchases, layout) as Purchase[], [purchases, layout]);
 
   const check = useCallback((itemId: string) => canBuy(itemId, owned, stars), [owned, stars]);
 
   const buy = useCallback(
-    async (itemId: string) => {
+    async (itemId: string): Promise<BuyResult> => {
       const verdict = canBuy(itemId, owned, stars);
       if (!verdict.ok) return verdict;
-      await store.addPurchase({ itemId, price: itemById(itemId)!.price, at: Date.now() });
-      await refresh();
-      return verdict;
+      const purchase: Purchase = { id: newId(itemId), itemId, price: itemById(itemId)!.price, at: Date.now() };
+      await store.addPurchase(purchase);
+      // New districts may open with this purchase, so place against the updated set.
+      const spot = autoPlace(layoutRef.current, itemId, openDistricts(new Set([...owned, itemId])));
+      if (spot) commitLayout([...layoutRef.current, { id: purchase.id, itemId, c: spot.c, r: spot.r, flip: false }]);
+      setPurchases((ps) => [...ps, purchase]);
+      return { ok: true, placementId: spot ? purchase.id : undefined };
     },
-    [owned, stars, refresh],
+    [owned, stars, commitLayout],
+  );
+
+  const canPlaceAt = useCallback(
+    (itemId: string, c: number, r: number, exceptId?: string) => canPlace(layoutRef.current, itemId, c, r, open, exceptId),
+    [open],
+  );
+
+  const place = useCallback(
+    (purchaseId: string, c: number, r: number) => {
+      const p = purchases.find((x) => x.id === purchaseId);
+      if (!p || !canPlace(layoutRef.current, p.itemId, c, r, open)) return false;
+      commitLayout([...layoutRef.current, { id: p.id, itemId: p.itemId, c, r, flip: false }]);
+      return true;
+    },
+    [purchases, open, commitLayout],
+  );
+
+  const move = useCallback(
+    (placementId: string, c: number, r: number) => {
+      const current = layoutRef.current.find((p) => p.id === placementId);
+      if (!current || !canPlace(layoutRef.current, current.itemId, c, r, open, placementId)) return false;
+      commitLayout(layoutRef.current.map((p): Placement => (p.id === placementId ? { ...p, c, r } : p)));
+      return true;
+    },
+    [open, commitLayout],
+  );
+
+  const flip = useCallback(
+    (placementId: string) => commitLayout(layoutRef.current.map((p) => (p.id === placementId ? { ...p, flip: !p.flip } : p))),
+    [commitLayout],
+  );
+
+  const storeBack = useCallback(
+    (placementId: string) => commitLayout(layoutRef.current.filter((p) => p.id !== placementId)),
+    [commitLayout],
   );
 
   const value = useMemo(
-    () => ({ ready, stars, owned, results, purchases, check, buy, refresh }),
-    [ready, stars, owned, results, purchases, check, buy, refresh],
+    () => ({ ready, stars, owned, open, results, purchases, layout, stored, check, buy, canPlaceAt, place, move, flip, store: storeBack, refresh }),
+    [ready, stars, owned, open, results, purchases, layout, stored, check, buy, canPlaceAt, place, move, flip, storeBack, refresh],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

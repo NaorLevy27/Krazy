@@ -1,0 +1,317 @@
+import { GRID, itemById, occupancy, terrainAt, type District, type Layout, depthSorted } from '@krazy/economy';
+import { IsoFootprint, IsoItem, IsoSlab, IsoTile, isoTile, TH, tileAt, TW } from '@krazy/ui';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+
+export interface CityMapHandle {
+  zoomBy(factor: number): void;
+  focusTile(c: number, r: number, k?: number): void;
+  overview(): void;
+}
+
+export interface Ghost {
+  itemId: string;
+  c: number;
+  r: number;
+  ok: boolean;
+}
+
+interface Lock {
+  district: District;
+  label: string;
+}
+
+interface Props {
+  layout: Layout;
+  open: ReadonlySet<District>;
+  locks: Lock[];
+  selectedId: string | null;
+  ghost: Ghost | null;
+  /** Placement whose ghost is being shown (hidden at its old spot while dragging). */
+  draggingId: string | null;
+  lit: boolean;
+  freshId: string | null;
+  onTap(tile: { c: number; r: number }, hitId: string | null): void;
+  onDrag(id: string, tile: { c: number; r: number }, phase: 'start' | 'move' | 'end'): void;
+}
+
+const MIN_K = 0.35;
+const MAX_K = 2.4;
+const HW = TW / 2;
+const HH = TH / 2;
+const QUAD: Record<District, [number, number, number, number]> = {
+  street: [0, 5, 0, 5],
+  square: [7, 13, 0, 5],
+  garden: [0, 5, 7, 13],
+  beach: [7, 13, 7, 13],
+};
+
+const sizeOf = (itemId: string) => itemById(itemId)?.size ?? 1;
+const centerOf = (itemId: string, c: number, r: number) => {
+  const s = sizeOf(itemId);
+  return isoTile(c + (s - 1) / 2, r + (s - 1) / 2);
+};
+
+interface View {
+  tx: number;
+  ty: number;
+  k: number;
+}
+
+export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
+  { layout, open, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag },
+  ref,
+) {
+  const host = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<View>({ tx: 0, ty: 0, k: 1 });
+  const viewRef = useRef(view);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef<
+    | { kind: 'pan'; x: number; y: number; view: View; moved: boolean }
+    | { kind: 'pinch'; d: number; mid: { x: number; y: number }; view: View }
+    | { kind: 'drag'; id: string; dc: number; dr: number; last: { c: number; r: number } }
+    | null
+  >(null);
+  const lastTap = useRef({ t: 0, x: 0, y: 0 });
+
+  const apply = useCallback((v: View) => {
+    const k = Math.min(MAX_K, Math.max(MIN_K, v.k));
+    const next = { ...v, k };
+    viewRef.current = next;
+    setView(next);
+  }, []);
+
+  const size = () => {
+    const rect = host.current?.getBoundingClientRect();
+    return { w: rect?.width ?? 390, h: rect?.height ?? 700, left: rect?.left ?? 0, top: rect?.top ?? 0 };
+  };
+
+  const toMap = (clientX: number, clientY: number) => {
+    const { left, top } = size();
+    const v = viewRef.current;
+    return { x: (clientX - left - v.tx) / v.k, y: (clientY - top - v.ty) / v.k };
+  };
+
+  const focusTile = useCallback(
+    (c: number, r: number, k = viewRef.current.k) => {
+      const { w, h } = size();
+      const p = isoTile(c, r);
+      apply({ k, tx: w / 2 - p.x * k, ty: h * 0.48 - p.y * k });
+    },
+    [apply],
+  );
+
+  const zoomAround = useCallback(
+    (factor: number, sx: number, sy: number) => {
+      const v = viewRef.current;
+      const k = Math.min(MAX_K, Math.max(MIN_K, v.k * factor));
+      const f = k / v.k;
+      apply({ k, tx: sx - (sx - v.tx) * f, ty: sy - (sy - v.ty) * f });
+    },
+    [apply],
+  );
+
+  useImperativeHandle(ref, () => ({
+    zoomBy: (f) => {
+      const { w, h } = size();
+      zoomAround(f, w / 2, h / 2);
+    },
+    focusTile,
+    overview: () => {
+      const { w } = size();
+      focusTile((GRID - 1) / 2, (GRID - 1) / 2, Math.max(MIN_K, (w / (GRID * TW)) * 0.98));
+    },
+  }));
+
+  // First view: the street district, close enough to see the houses.
+  useEffect(() => {
+    focusTile(3, 3, 0.95);
+  }, [focusTile]);
+
+  const occ = useMemo(() => occupancy(layout), [layout]);
+
+  /** Tall buildings cover tiles behind them, so a tap on a roof checks a few tiles forward. */
+  const hitAt = (c: number, r: number): string | null => {
+    for (let k = 0; k <= 3; k++) {
+      const id = occ.get(`${c + k},${r + k}`);
+      if (id) return id;
+    }
+    return null;
+  };
+
+  const onPointerDown = (e: RPointerEvent) => {
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
+      const { left, top } = size();
+      gesture.current = {
+        kind: 'pinch',
+        d: Math.hypot(a.x - b.x, a.y - b.y),
+        mid: { x: (a.x + b.x) / 2 - left, y: (a.y + b.y) / 2 - top },
+        view: viewRef.current,
+      };
+      return;
+    }
+    const m = toMap(e.clientX, e.clientY);
+    const t = tileAt(m.x, m.y);
+    const hit = hitAt(t.c, t.r);
+    if (selectedId && hit === selectedId) {
+      const p = layout.find((x) => x.id === selectedId)!;
+      gesture.current = { kind: 'drag', id: selectedId, dc: t.c - p.c, dr: t.r - p.r, last: { c: p.c, r: p.r } };
+      onDrag(selectedId, { c: p.c, r: p.r }, 'start');
+      return;
+    }
+    gesture.current = { kind: 'pan', x: e.clientX, y: e.clientY, view: viewRef.current, moved: false };
+  };
+
+  const onPointerMove = (e: RPointerEvent) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const g = gesture.current;
+    if (!g) return;
+    if (g.kind === 'pinch' && pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
+      const { left, top } = size();
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      const mid = { x: (a.x + b.x) / 2 - left, y: (a.y + b.y) / 2 - top };
+      const k = Math.min(MAX_K, Math.max(MIN_K, g.view.k * (d / g.d)));
+      const f = k / g.view.k;
+      apply({ k, tx: mid.x - (g.mid.x - g.view.tx) * f, ty: mid.y - (g.mid.y - g.view.ty) * f });
+    } else if (g.kind === 'pan') {
+      const dx = e.clientX - g.x;
+      const dy = e.clientY - g.y;
+      if (Math.hypot(dx, dy) > 6) g.moved = true;
+      if (g.moved) apply({ ...g.view, tx: g.view.tx + dx, ty: g.view.ty + dy });
+    } else if (g.kind === 'drag') {
+      const m = toMap(e.clientX, e.clientY);
+      const t = tileAt(m.x, m.y);
+      const next = { c: t.c - g.dc, r: t.r - g.dr };
+      if (next.c !== g.last.c || next.r !== g.last.r) {
+        g.last = next;
+        onDrag(g.id, next, 'move');
+      }
+    }
+  };
+
+  const onPointerUp = (e: RPointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    const g = gesture.current;
+    if (g?.kind === 'drag') {
+      onDrag(g.id, g.last, 'end');
+      gesture.current = null;
+      return;
+    }
+    if (g?.kind === 'pinch') {
+      // Lifting one finger of a pinch should not turn into a pan jump.
+      gesture.current = pointers.current.size === 1 ? null : g;
+      return;
+    }
+    if (g?.kind === 'pan' && !g.moved) {
+      const now = performance.now();
+      const { left, top } = size();
+      if (now - lastTap.current.t < 300 && Math.hypot(e.clientX - lastTap.current.x, e.clientY - lastTap.current.y) < 24) {
+        zoomAround(1.6, e.clientX - left, e.clientY - top);
+        lastTap.current.t = 0;
+      } else {
+        lastTap.current = { t: now, x: e.clientX, y: e.clientY };
+        const m = toMap(e.clientX, e.clientY);
+        const t = tileAt(m.x, m.y);
+        onTap(t, hitAt(t.c, t.r));
+      }
+    }
+    gesture.current = null;
+  };
+
+  const onWheel = (e: React.WheelEvent) => {
+    const { left, top } = size();
+    zoomAround(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - left, e.clientY - top);
+  };
+
+  const tiles = useMemo(() => {
+    const out = [];
+    for (let s = 0; s <= 2 * (GRID - 1); s++) {
+      for (let c = 0; c < GRID; c++) {
+        const r = s - c;
+        if (r < 0 || r >= GRID) continue;
+        out.push(<IsoTile key={`${c},${r}`} c={c} r={r} terrain={terrainAt(c, r)} dusk={lit} />);
+      }
+    }
+    return out;
+  }, [lit]);
+
+  const selected = layout.find((p) => p.id === selectedId);
+  const sorted = depthSorted(layout);
+
+  return (
+    <div
+      ref={host}
+      className={`city ${lit ? 'is-dusk' : ''}`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onWheel={onWheel}
+    >
+      <svg className="city__svg" role="img" aria-label="מפת העיר">
+        <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`}>
+          <IsoSlab grid={GRID} />
+          {tiles}
+
+          {(Object.keys(QUAD) as District[]).filter((d) => !open.has(d)).map((d) => {
+            const [c0, c1, r0, r1] = QUAD[d];
+            const top = isoTile(c0, r0), right = isoTile(c1, r0), bottom = isoTile(c1, r1), left = isoTile(c0, r1);
+            return (
+              <polygon
+                key={d}
+                points={`${top.x},${top.y - HH} ${right.x + HW},${right.y} ${bottom.x},${bottom.y + HH} ${left.x - HW},${left.y}`}
+                fill="#FBF6F2"
+                fillOpacity={0.78}
+              />
+            );
+          })}
+
+          {selected && !draggingId && <IsoFootprint c={selected.c} r={selected.r} size={sizeOf(selected.itemId)} tone="select" />}
+          {ghost && <IsoFootprint c={ghost.c} r={ghost.r} size={sizeOf(ghost.itemId)} tone={ghost.ok ? 'ok' : 'bad'} />}
+
+          {sorted.map((p) => {
+            if (p.id === draggingId) return null;
+            const { x, y } = centerOf(p.itemId, p.c, p.r);
+            return (
+              <g key={p.id} className={`city__item ${p.id === selectedId ? 'is-selected' : ''} ${p.id === freshId ? 'is-fresh' : ''}`}>
+                <IsoItem id={p.itemId} x={x} y={y} flip={p.flip} lit={lit} />
+              </g>
+            );
+          })}
+
+          {ghost && (() => {
+            const { x, y } = centerOf(ghost.itemId, ghost.c, ghost.r);
+            const flip = layout.find((p) => p.id === draggingId)?.flip;
+            return (
+              <g className="city__ghost" opacity={ghost.ok ? 0.85 : 0.5}>
+                <IsoItem id={ghost.itemId} x={x} y={y} flip={flip} lit={lit} />
+              </g>
+            );
+          })()}
+
+          {locks.map((lock) => {
+            const [c0, c1, r0, r1] = QUAD[lock.district];
+            const p = isoTile((c0 + c1) / 2, (r0 + r1) / 2);
+            const w = Math.max(140, lock.label.length * 7.4 + 44);
+            return (
+              <g key={lock.district} transform={`translate(${p.x} ${p.y})`} className="city__lock">
+                <rect x={-w / 2} y={-18} width={w} height={36} rx={18} fill="#FFFFFF" stroke="#EADBD4" />
+                <g transform={`translate(${w / 2 - 26} -9)`} fill="none" stroke="#76564E" strokeWidth={1.6} strokeLinecap="round">
+                  <rect x={2} y={7} width={14} height={10} rx={3} />
+                  <path d="M5.5 7V5a3.5 3.5 0 017 0v2" />
+                </g>
+                <text x={-12} y={5} textAnchor="middle" direction="rtl" fontSize={12.5} fontWeight={500} fill="#76564E" fontFamily="Rubik Variable, sans-serif">
+                  {lock.label}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+    </div>
+  );
+});

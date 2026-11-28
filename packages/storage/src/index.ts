@@ -12,6 +12,14 @@ export interface SavedGame {
   readonly updatedAt: number;
 }
 
+export interface StoredPlacement {
+  readonly id: string;
+  readonly itemId: string;
+  readonly c: number;
+  readonly r: number;
+  readonly flip: boolean;
+}
+
 export interface ResultRecord {
   readonly gameId: GameId;
   readonly seed: Seed;
@@ -23,6 +31,8 @@ export interface ResultRecord {
 }
 
 export interface Purchase {
+  /** Unique per purchase: decor can be bought more than once. */
+  readonly id: string;
   readonly itemId: string;
   readonly price: number;
   readonly at: number;
@@ -36,8 +46,10 @@ export interface ProgressStore {
   addResult(record: ResultRecord): Promise<void>;
   results(gameId?: GameId): Promise<ResultRecord[]>;
   purchases(): Promise<Purchase[]>;
-  /** Appends once per item; a repeat purchase of the same item is ignored. */
+  /** Appends once per purchase id, so a double tap never charges twice. */
   addPurchase(purchase: Purchase): Promise<void>;
+  layout(): Promise<StoredPlacement[]>;
+  saveLayout(layout: readonly StoredPlacement[]): Promise<void>;
   favorites(): Promise<GameId[]>;
   setFavorite(gameId: GameId, on: boolean): Promise<GameId[]>;
   /** Most recently played first. */
@@ -82,8 +94,16 @@ export class IdbProgressStore implements ProgressStore {
 
   async addPurchase(purchase: Purchase) {
     const all = await this.purchases();
-    if (all.some((p) => p.itemId === purchase.itemId)) return;
+    if (all.some((p) => p.id === purchase.id)) return;
     await set('purchases', [...all, purchase], this.meta);
+  }
+
+  async layout() {
+    return (await get<StoredPlacement[]>('layout', this.meta)) ?? [];
+  }
+
+  async saveLayout(layout: readonly StoredPlacement[]) {
+    await set('layout', [...layout], this.meta);
   }
 
   async favorites() {

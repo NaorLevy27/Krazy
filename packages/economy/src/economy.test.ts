@@ -76,6 +76,7 @@ describe('world', () => {
     expect(canBuy('cafe', new Set(), 20)).toEqual({ ok: true });
     expect(canBuy('cafe', new Set(), 10)).toEqual({ ok: false, reason: 'stars', missing: 4 });
     expect(canBuy('cafe', new Set(['cafe']), 99)).toEqual({ ok: false, reason: 'owned' });
+    expect(canBuy('tree', new Set(['tree']), 99)).toEqual({ ok: true }); // decor repeats
     expect(canBuy('bakery', new Set(), 99)).toEqual({ ok: false, reason: 'locked' });
   });
 
