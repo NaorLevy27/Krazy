@@ -1,6 +1,6 @@
 import { createRng, DIFFICULTIES } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
-import { BANK, crossword } from './index';
+import { crossword, editorial, mixError, puzzleProblems, setRecentAnswers, subjectSpread } from './index';
 
 describe('crossword', () => {
   it.each(DIFFICULTIES)('level %i: a connected grid where every run of letters is a real entry', (d) => {
@@ -70,15 +70,11 @@ describe('crossword', () => {
 });
 
 describe('variants', () => {
-  it('the main grid uses plain definitions and the English grid only English ones', async () => {
+  it('the English grid uses only English clues', async () => {
     const { englishCrossword } = await import('./index');
     const { ENGLISH } = await import('./english');
-    const plain = new Set(BANK.map((e) => e[1]));
     const english = new Set(Object.values(ENGLISH));
     for (const d of [1, 3, 5] as const) {
-      const a = crossword.generate(createRng(`pl${d}`), d);
-      expect(a.entries.every((e) => !e.short.includes('___'))).toBe(true);
-      expect(a.entries.filter((e) => plain.has(e.short)).length).toBeGreaterThan(0);
       const b = englishCrossword.generate(createRng(`en${d}`), d);
       expect(b.entries.every((e) => english.has(e.clue))).toBe(true);
       expect(b.entries.length).toBeGreaterThan(8);
@@ -94,5 +90,35 @@ describe('variants', () => {
     expect(s.mistakes).toBe(1);
     s = crossword.applyMove(p, s, { kind: 'type', cell, letter: p.solution[cell]! });
     expect(s.wrong).toEqual([]);
+  });
+});
+
+describe('editorial engine', () => {
+  it('every clue in the bank passes the quality gate', () => {
+    const { clues, rejected } = editorial();
+    expect(rejected).toEqual([]);
+    expect(clues.length).toBeGreaterThan(1000);
+  });
+
+  it('puzzles hold the 40/40/20 mix, pass validation and spread across subjects', () => {
+    for (const d of DIFFICULTIES) {
+      for (let i = 0; i < 6; i++) {
+        const p = crossword.generate(createRng(`mix${d}-${i}`), d);
+        expect(puzzleProblems(p)).toEqual([]);
+        expect(p.entries.every((e) => e.tier && e.subject)).toBe(true);
+        expect(mixError(p.entries.map((e) => e.tier!))).toBeLessThanOrEqual(2);
+        const spread = subjectSpread(p.entries.map((e) => ({ subject: e.subject! }) as never));
+        expect(spread.count).toBeGreaterThanOrEqual(5);
+      }
+    }
+  });
+
+  it('steers clear of the answers of recent puzzles', () => {
+    const a = crossword.generate(createRng('rep-1'), 3);
+    setRecentAnswers(a.entries.map((e) => e.answer));
+    const b = crossword.generate(createRng('rep-2'), 3);
+    setRecentAnswers([]);
+    const again = b.entries.filter((e) => a.entries.some((x) => x.answer === e.answer));
+    expect(again.length).toBeLessThanOrEqual(2);
   });
 });

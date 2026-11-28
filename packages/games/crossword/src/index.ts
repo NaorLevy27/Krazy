@@ -1,6 +1,10 @@
 import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
 import { normalize } from '@krazy/lexicon';
-import { buildArrowword, type Arrow, type ClueMode } from './arrow';
+import { buildArrowword, setRecentAnswers, type Arrow, type ClueMode } from './arrow';
+import type { Subject, Tier } from './editorial';
+
+export { setRecentAnswers };
+export * from './editorial';
 import { BANK } from './bank';
 
 export type { Arrow };
@@ -24,6 +28,9 @@ export interface Entry {
   readonly clueCell: number;
   /** How the arrow runs from the clue square to the first letter. */
   readonly arrow: Arrow;
+  /** Editorial tier and subject of the clue (not set for the English grid). */
+  readonly tier?: Tier;
+  readonly subject?: Subject;
 }
 
 export interface CrosswordPuzzle {
@@ -73,6 +80,7 @@ function generateWith(mode: ClueMode, rng: Rng, difficulty: Difficulty): Crosswo
     short: p.short,
     clueCell: cell,
     arrow: p.arrow,
+    ...(p.chosen ? { tier: p.chosen.tier, subject: p.chosen.subject } : {}),
   }));
   const byCell = new Map<number, number[]>();
   entries.forEach((e, i) => byCell.set(e.clueCell, [...(byCell.get(e.clueCell) ?? []), i]));
@@ -184,3 +192,28 @@ export function endsAllWords(p: CrosswordPuzzle, cell: number): boolean {
   return through.length > 0 && through.every((e) => e.cells[e.cells.length - 1] === cell);
 }
 export { BANK };
+
+/**
+ * The final editorial check on a built grid. Returns every problem found; a puzzle that reaches
+ * a player has none.
+ */
+export function puzzleProblems(p: CrosswordPuzzle): string[] {
+  const out: string[] = [];
+  const answers = new Set<string>();
+  const clueSquares = new Set(p.clueCells.map((c) => c.cell));
+  for (const e of p.entries) {
+    if (!e.clue.trim() || !e.short.trim()) out.push(`entry ${e.number} has no clue`);
+    if (e.cells.length !== e.answer.length) out.push(`${e.answer}: length does not match its cells`);
+    const read = e.cells.map((c) => p.solution[c]).join('');
+    if (read !== e.answer) out.push(`${e.answer}: grid reads ${read}`);
+    if (answers.has(e.answer)) out.push(`${e.answer}: appears twice`);
+    answers.add(e.answer);
+    if (e.cells.some((c) => clueSquares.has(c))) out.push(`${e.answer}: runs through a clue square`);
+    if (p.solution[e.clueCell]) out.push(`${e.answer}: clue square holds a letter`);
+    if (e.answer !== normalize(e.answer)) out.push(`${e.answer}: not normalised`);
+  }
+  // Every letter square belongs to at least one answer.
+  const covered = new Set(p.entries.flatMap((e) => e.cells));
+  p.solution.forEach((ch, i) => ch && !covered.has(i) && out.push(`orphan letter at ${i}`));
+  return out;
+}

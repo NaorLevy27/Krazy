@@ -3,6 +3,7 @@ import { normalize } from '@krazy/lexicon';
 import { BANK } from './bank';
 import { EXTRA } from './extra';
 import { ENGLISH } from './english';
+import { assignClues, cluesByAnswer, mixError, MIX, subjectSpread, SUBJECT_CAP, TIERS, type Clue, type Tier } from './editorial';
 
 /** Where clues come from: mixed (plain, clever higher up), clever only, or English clues for Hebrew answers. */
 export type ClueMode = 'mixed' | 'english';
@@ -20,9 +21,29 @@ export interface Word {
   readonly word: string;
   readonly short: string;
   readonly clue: string;
-  /** A clever clue for the upper levels, if one was written. */
-  /** The English word, for the תרחץ. */
+  /** The English word, for the English grid. */
   readonly english?: string;
+  /** Editorial clues to choose from, once the grid is laid out. */
+  readonly options?: readonly Clue[];
+  /** The editorial clue chosen for this puzzle. */
+  readonly chosen?: Clue;
+}
+
+/** Answers used in the last few puzzles: drawn only when nothing else fits. */
+let recent = new Set<string>();
+export function setRecentAnswers(answers: Iterable<string>): void {
+  recent = new Set([...answers].map(normalize));
+}
+
+let editorialCache: { words: Word[]; weight: Map<string, number> } | null = null;
+/** One word per editorial answer, weighted so a random fill lands near the 40/40/20 mix. */
+function editorialWords() {
+  if (editorialCache) return editorialCache;
+  const words = [...cluesByAnswer()].map(([word, options]) => ({ word, short: options[0]!.clue, clue: options[0]!.clue, options }));
+  const has = (w: Word, t: Tier) => w.options!.some((c) => c.tier === t);
+  const share = Object.fromEntries(TIERS.map((t) => [t, words.filter((w) => has(w, t)).length / words.length])) as Record<Tier, number>;
+  const weight = new Map(words.map((w) => [w.word, Math.max(...TIERS.filter((t) => has(w, t)).map((t) => MIX[t] / share[t]))]));
+  return (editorialCache = { words, weight });
 }
 
 let wordsCache: Word[] | null = null;
@@ -64,12 +85,18 @@ function clueSpots(r: number, c: number, dir: 'across' | 'down'): [number, numbe
       ];
 }
 
-/** Clues for a level: ordinary arrowword definitions (synonyms and short descriptions) at every level. */
+/** The candidate words for one attempt, in the order the filler tries them. */
 function levelWords(rng: Rng, _difficulty: Difficulty, max: number, mode: ClueMode): Word[] {
   if (mode === 'english') {
     return rng.shuffle(allWords().filter((w) => w.english && w.word.length <= max)).map((w) => ({ ...w, short: w.english!, clue: w.english! }));
   }
-  return rng.shuffle(allWords().filter((w) => w.word.length <= max));
+  // Weighted shuffle: harder-to-come-by tiers surface more often; recent answers sink.
+  const { words, weight } = editorialWords();
+  return words
+    .filter((w) => w.word.length <= max)
+    .map((w) => ({ w, k: -Math.log(1 - rng.next()) / (weight.get(w.word)! * (recent.has(w.word) ? 0.02 : 1)) }))
+    .sort((a, b) => a.k - b.k)
+    .map((x) => x.w);
 }
 
 function attempt(rng: Rng, rows: number, cols: number, difficulty: Difficulty, mode: ClueMode): Placed[] {
@@ -161,15 +188,35 @@ function attempt(rng: Rng, rows: number, cols: number, difficulty: Difficulty, m
   return placed;
 }
 
-/** The densest of several tries: most letter squares on the board. */
+/** Chooses the editorial clue of every placed word, aiming at the 40/40/20 mix. */
+function withClues(rng: Rng, placed: Placed[]): Placed[] {
+  if (!placed.every((p) => p.options)) return placed;
+  const chosen = assignClues(
+    placed.map((p) => p.options!),
+    (n) => rng.int(0, n - 1),
+  );
+  return placed.map((p, i) => ({ ...p, chosen: chosen[i]!, short: chosen[i]!.clue, clue: chosen[i]!.clue }));
+}
+
+/** How good a finished attempt is: dense, on the mix, and spread across subjects. */
+function quality(placed: Placed[]): number {
+  const letters = new Set(placed.flatMap((p) => [...p.word].map((_, k) => `${p.r + (p.dir === 'down' ? k : 0)},${p.c + (p.dir === 'across' ? k : 0)}`))).size;
+  const clues = placed.map((p) => p.chosen).filter((c): c is Clue => !!c);
+  if (clues.length < placed.length) return letters;
+  const spread = subjectSpread(clues);
+  const crowd = Math.max(0, spread.share - SUBJECT_CAP) * clues.length;
+  return letters - 6 * mixError(clues.map((c) => c.tier)) - 8 * crowd;
+}
+
+/** The best of several tries: most letter squares, closest to the mix, widest spread. */
 export function buildArrowword(rng: Rng, difficulty: Difficulty, mode: ClueMode = 'mixed'): { rows: number; cols: number; placed: Placed[] } {
   const [rows, cols] = GRID[difficulty];
   let best: Placed[] = [];
-  let bestLetters = 0;
-  for (let i = 0; i < 10; i++) {
-    const placed = attempt(rng.fork(`a${i}`), rows, cols, difficulty, mode);
-    const letters = new Set(placed.flatMap((p) => [...p.word].map((_, k) => `${p.r + (p.dir === 'down' ? k : 0)},${p.c + (p.dir === 'across' ? k : 0)}`))).size;
-    if (letters > bestLetters) (bestLetters = letters), (best = placed);
+  let bestScore = -Infinity;
+  for (let i = 0; i < 12; i++) {
+    const placed = withClues(rng.fork(`c${i}`), attempt(rng.fork(`a${i}`), rows, cols, difficulty, mode));
+    const score = quality(placed);
+    if (score > bestScore) (bestScore = score), (best = placed);
   }
   return { rows, cols, placed: best };
 }

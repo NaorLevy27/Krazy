@@ -124,7 +124,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
                         className={`cw__def ${e === active ? 'is-on' : ''}`}
                         onClick={() => !disabled && setCursor({ cell: e.cells.find((c) => !state.letters[c]) ?? e.cells[0]!, dir: e.dir })}
                       >
-                        <span className="cw__def-text">{e.short}</span>
+                        <span className={`cw__def-text ${e.short.length > (here.length > 1 ? 11 : 16) ? 'is-long' : ''}`}>{e.short}</span>
                         <ArrowMark arrow={e.arrow} slot={here.length > 1 ? slot : -1} />
                       </button>
                     );
