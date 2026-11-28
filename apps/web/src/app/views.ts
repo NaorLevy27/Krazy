@@ -1,7 +1,13 @@
 import type { GameId } from '@krazy/game-sdk';
 import type { ComponentType } from 'react';
 import { SudokuView } from '../games/sudoku/SudokuView';
+import { FlowView } from '../games/flow/FlowView';
+import { LoopsView } from '../games/loops/LoopsView';
+import { QueensView } from '../games/queens/QueensView';
+import { TangoView } from '../games/tango/TangoView';
+import { WaterSortView } from '../games/water-sort/WaterSortView';
 import { WordleView } from '../games/wordle/WordleView';
+import { ZipView } from '../games/zip/ZipView';
 
 export interface GameControls {
   undo(): void;
@@ -26,4 +32,10 @@ type AnyView = ComponentType<GameViewProps<any, any, any>>;
 export const views: Record<GameId, AnyView> = {
   sudoku: SudokuView,
   wordle: WordleView,
+  queens: QueensView,
+  tango: TangoView,
+  zip: ZipView,
+  flow: FlowView,
+  loops: LoopsView,
+  'water-sort': WaterSortView,
 };

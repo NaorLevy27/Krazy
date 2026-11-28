@@ -37,6 +37,8 @@ export interface GameModule<TPuzzle, TState, TMove> {
   /** For games that can be lost (out of guesses): finished without a solve. */
   isOver?(puzzle: TPuzzle, state: TState): boolean;
   hint?(puzzle: TPuzzle, state: TState): TMove | null;
+  /** Shown after a loss, e.g. Wordle's hidden word. */
+  describeSolution?(puzzle: TPuzzle): string;
   serializePuzzle(puzzle: TPuzzle): string;
   deserializePuzzle(raw: string): TPuzzle;
   serializeState(state: TState): string;

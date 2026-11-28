@@ -1,0 +1,68 @@
+.ws {
+  display: grid;
+  gap: var(--s-4) var(--s-3);
+  width: min(100%, 440px);
+  direction: ltr;
+}
+
+.ws__tube {
+  display: flex;
+  justify-content: center;
+  padding-top: 18px;
+  transition: transform 220ms var(--ease-spring);
+}
+
+.ws__tube.is-picked {
+  transform: translateY(-16px);
+}
+
+.ws__tube.is-shake {
+  animation: wdl-shake 360ms var(--ease);
+}
+
+.ws__glass {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 100%;
+  max-width: 46px;
+  aspect-ratio: 1 / 3.4;
+  padding: 3px 3px 4px;
+  border: 2px solid var(--chocolate-soft);
+  border-top-width: 0;
+  border-radius: 4px 4px 22px 22px;
+  background: rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+  box-shadow: var(--shadow-1);
+}
+
+.ws__tube.is-picked .ws__glass {
+  border-color: var(--rose-ink);
+  box-shadow: 0 10px 24px rgba(184, 110, 123, 0.28);
+}
+
+.ws__layer {
+  flex: 1;
+  margin-top: 1px;
+  transition: background 260ms var(--ease);
+}
+
+.ws__layer:first-child {
+  border-radius: 0 0 18px 18px;
+}
+
+.ws__tube.is-complete .ws__glass {
+  border-color: var(--success);
+}
+
+.ws.is-solved .ws__tube {
+  animation: ws-hop 560ms var(--ease-spring) both;
+}
+
+.ws.is-solved .ws__tube:nth-child(2n) {
+  animation-delay: 90ms;
+}
+
+@keyframes ws-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-12px); }
+}

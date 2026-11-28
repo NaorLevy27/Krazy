@@ -12,13 +12,15 @@ interface Props {
   difficulty: Difficulty;
   result: GameResult;
   reward: Reward | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  puzzle: any;
   rival: GameResult | null;
   onAgain(): void;
   onHome(): void;
   onClose(): void;
 }
 
-export function CompletionSheet({ open, game, seed, difficulty, result, reward, rival, onAgain, onHome, onClose }: Props) {
+export function CompletionSheet({ open, game, seed, difficulty, result, reward, puzzle, rival, onAgain, onHome, onClose }: Props) {
   const [copied, setCopied] = useState(false);
   const verdict = rival ? game.competition.compare(result, rival) : null;
   const byAttempts = result.attempts !== undefined;
@@ -62,6 +64,17 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
         )}
         <p className="done__eyebrow">{verdictTitle(verdict, result.solved)}</p>
         <p className="done__time">{byAttempts ? (result.solved ? `${result.attempts}/6` : 'X/6') : formatClock(result.timeMs)}</p>
+
+        {!result.solved && game.describeSolution && (
+          <div className="done__answer">
+            <span>התשובה הייתה</span>
+            <strong>{game.describeSolution(puzzle)}</strong>
+          </div>
+        )}
+
+        {reward && reward.rating === 0 && result.solved && result.hintsUsed >= 5 && (
+          <p className="done__par">עם 5 רמזים ומעלה לא מקבלים כוכבים. בפעם הבאה לבד!</p>
+        )}
 
         {rival && verdict !== null && (
           <p className={`done__versus ${verdict === -1 ? 'is-win' : ''}`}>

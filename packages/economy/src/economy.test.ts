@@ -19,7 +19,8 @@ const MIN = 60_000;
 describe('stars', () => {
   it('rates timed games against par, penalties included', () => {
     expect(ratingFor('first-to-solve', r({ timeMs: 10 * MIN }), 12 * MIN)).toBe(3);
-    expect(ratingFor('first-to-solve', r({ timeMs: 11 * MIN, hintsUsed: 3 }), 12 * MIN)).toBe(2);
+    // 11:48 plus a 30s hint penalty lands past par: two stars.
+    expect(ratingFor('first-to-solve', r({ timeMs: 11.8 * MIN, hintsUsed: 1 }), 12 * MIN)).toBe(2);
     expect(ratingFor('first-to-solve', r({ timeMs: 30 * MIN }), 12 * MIN)).toBe(1);
     expect(ratingFor('first-to-solve', r({ solved: false }), 12 * MIN)).toBe(0);
   });
@@ -28,6 +29,13 @@ describe('stars', () => {
     expect(ratingFor('fewest-attempts', r({ attempts: 3 }))).toBe(3);
     expect(ratingFor('fewest-attempts', r({ attempts: 5 }))).toBe(2);
     expect(ratingFor('fewest-attempts', r({ attempts: 6 }))).toBe(1);
+  });
+
+  it('caps stars by hints: earned, not given', () => {
+    expect(ratingFor('first-to-solve', r({ timeMs: MIN, hintsUsed: 1 }), 12 * MIN)).toBe(2);
+    expect(ratingFor('first-to-solve', r({ timeMs: MIN, hintsUsed: 3 }), 12 * MIN)).toBe(1);
+    expect(ratingFor('first-to-solve', r({ timeMs: MIN, hintsUsed: 5 }), 12 * MIN)).toBe(0);
+    expect(ratingFor('fewest-attempts', r({ attempts: 2, hintsUsed: 6 }))).toBe(0);
   });
 
   it('multiplies by level', () => {

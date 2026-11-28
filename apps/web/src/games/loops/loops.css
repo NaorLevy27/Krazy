@@ -1,0 +1,48 @@
+.lp {
+  width: min(100%, 440px, calc((100dvh - 330px) * 0.8));
+  gap: 0;
+  background: var(--surface);
+}
+
+.lp__cell {
+  aspect-ratio: 1;
+}
+
+.lp__tile {
+  width: 100%;
+  height: 100%;
+  transition: transform 220ms var(--ease-spring);
+}
+
+.lp__lines path {
+  stroke: var(--dusty-rose);
+  transition: stroke var(--dur) var(--ease);
+}
+
+.lp__lines circle {
+  fill: var(--dusty-rose);
+  transition: fill var(--dur) var(--ease);
+}
+
+.lp__node {
+  fill: var(--surface) !important;
+  stroke: var(--dusty-rose);
+  stroke-width: 4;
+}
+
+.lp__cell.is-linked .lp__lines path {
+  stroke: var(--chocolate);
+}
+
+.lp__cell.is-linked .lp__lines circle {
+  fill: var(--chocolate);
+}
+
+.lp__cell.is-linked .lp__node {
+  stroke: var(--chocolate);
+}
+
+.pz__board.is-solved .lp__lines path,
+.pz__board.is-solved .lp__lines circle {
+  stroke: var(--rose-ink);
+}

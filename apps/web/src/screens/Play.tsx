@@ -99,6 +99,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
           difficulty={difficulty}
           result={session.result}
           reward={session.reward}
+          puzzle={session.puzzle}
           rival={rival}
           onClose={() => setSheetOpen(false)}
           onHome={() => navigate('/')}

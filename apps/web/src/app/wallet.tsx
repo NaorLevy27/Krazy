@@ -1,7 +1,7 @@
 import { autoPlace, balance, canBuy, canPlace, inventory, itemById, openDistricts, type BuyCheck, type District, type Layout, type Placement } from '@krazy/economy';
 import type { Purchase, ResultRecord } from '@krazy/storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { registry } from './games';
+import { DAILY_COUNT } from './daily';
 import { store } from './store';
 
 export type BuyResult = BuyCheck & { placementId?: string };
@@ -27,6 +27,9 @@ interface Wallet {
 }
 
 const WalletContext = createContext<Wallet | null>(null);
+
+/** The hosted preview starts with stars so the city can be tried right away. Never in the real app. */
+const PREVIEW_STARS = import.meta.env.VITE_PREVIEW ? 150 : 0;
 
 const newId = (itemId: string) => `${itemId}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -62,8 +65,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       balance(
         results.map((r) => ({ seed: r.seed, gameId: r.gameId, solved: r.result.solved, stars: r.stars ?? 0 })),
         purchases,
-        registry.list().length,
-      ),
+        DAILY_COUNT,
+      ) + PREVIEW_STARS,
     [results, purchases],
   );
   const owned = useMemo(() => new Set(purchases.map((p) => p.itemId)), [purchases]);

@@ -1,0 +1,46 @@
+.zp {
+  background: var(--surface);
+}
+
+.zp__cell {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transition: background var(--dur) var(--ease);
+}
+
+.zp__cell.is-on {
+  background: var(--blush-50);
+}
+
+.zp__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.zp__dot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 9%;
+  aspect-ratio: 1;
+  min-width: 26px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--chocolate);
+  color: var(--white);
+  font: 800 14px/1 var(--font-digits);
+  pointer-events: none;
+  transition: background var(--dur) var(--ease), transform var(--dur) var(--ease-spring);
+}
+
+.zp__dot.is-next {
+  box-shadow: 0 0 0 4px var(--accent-soft);
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.zp__dot.is-done {
+  background: var(--rose-ink);
+}

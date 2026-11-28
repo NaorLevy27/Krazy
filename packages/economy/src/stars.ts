@@ -17,6 +17,18 @@ const TWO_STAR_SLACK = 1.75;
  */
 export function ratingFor(rule: WinRule, result: GameResult, parMs?: number): Rating {
   if (!result.solved) return 0;
+  const base = baseRating(rule, result, parMs);
+  return Math.min(base, hintCap(result.hintsUsed)) as Rating;
+}
+
+/** Stars are for solving it yourself: up to 2 hints caps at 2, 3–4 at 1, 5 or more earns none. */
+export function hintCap(hints: number): Rating {
+  if (hints === 0) return 3;
+  if (hints <= 2) return 2;
+  return hints <= 4 ? 1 : 0;
+}
+
+function baseRating(rule: WinRule, result: GameResult, parMs?: number): Rating {
   switch (rule) {
     case 'first-to-solve': {
       if (!parMs) return 2;

@@ -18,9 +18,10 @@ import {
   Sparkle,
   SudokuIllustration,
 } from '@krazy/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { registry } from '../app/games';
+import { dailyGames } from '../app/daily';
 import { CATEGORY_LABEL, DAILY_DIFFICULTY, DIFFICULTY_LABEL, hebrewDate } from '../app/labels';
 import { greeting, PLAYER_NAME } from '../app/personal';
 import { DAILY_BONUS } from '@krazy/economy';
@@ -31,8 +32,7 @@ import { playPath } from '../session/challenge';
 
 type DailyStatus = { kind: 'new' } | { kind: 'playing'; ms: number } | { kind: 'solved'; ms: number };
 
-const games = registry.list();
-const featured = games[0]!;
+
 const CATEGORIES: GameCategory[] = ['logic', 'spatial', 'words', 'numbers', 'memory'];
 
 function statusOf(saved: SavedGame | undefined): DailyStatus {
@@ -41,6 +41,8 @@ function statusOf(saved: SavedGame | undefined): DailyStatus {
 }
 
 export function Home() {
+  const games = useMemo(() => dailyGames(), []);
+  const featured = games[0]!;
   const navigate = useNavigate();
   const wallet = useWallet();
   const [statuses, setStatuses] = useState<Record<string, DailyStatus>>({});
@@ -60,7 +62,7 @@ export function Home() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [games]);
 
   const solvedToday = games.filter((g) => statuses[g.meta.id]?.kind === 'solved').length;
   const allDone = solvedToday === games.length;

@@ -32,15 +32,33 @@ importers:
       '@krazy/economy':
         specifier: workspace:*
         version: link:../../packages/economy
+      '@krazy/game-flow':
+        specifier: workspace:*
+        version: link:../../packages/games/flow
+      '@krazy/game-loops':
+        specifier: workspace:*
+        version: link:../../packages/games/loops
+      '@krazy/game-queens':
+        specifier: workspace:*
+        version: link:../../packages/games/queens
       '@krazy/game-sdk':
         specifier: workspace:*
         version: link:../../packages/game-sdk
       '@krazy/game-sudoku':
         specifier: workspace:*
         version: link:../../packages/games/sudoku
+      '@krazy/game-tango':
+        specifier: workspace:*
+        version: link:../../packages/games/tango
+      '@krazy/game-water-sort':
+        specifier: workspace:*
+        version: link:../../packages/games/water-sort
       '@krazy/game-wordle':
         specifier: workspace:*
         version: link:../../packages/games/wordle
+      '@krazy/game-zip':
+        specifier: workspace:*
+        version: link:../../packages/games/zip
       '@krazy/lexicon':
         specifier: workspace:*
         version: link:../../packages/lexicon
@@ -90,11 +108,56 @@ importers:
 
   packages/game-sdk: {}
 
+  packages/games/flow:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/grid-kit':
+        specifier: workspace:*
+        version: link:../../grid-kit
+
+  packages/games/loops:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/grid-kit':
+        specifier: workspace:*
+        version: link:../../grid-kit
+
+  packages/games/queens:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/grid-kit':
+        specifier: workspace:*
+        version: link:../../grid-kit
+
   packages/games/sudoku:
     dependencies:
       '@krazy/game-sdk':
         specifier: workspace:*
         version: link:../../game-sdk
+
+  packages/games/tango:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/grid-kit':
+        specifier: workspace:*
+        version: link:../../grid-kit
+
+  packages/games/water-sort:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/grid-kit':
+        specifier: workspace:*
+        version: link:../../grid-kit
 
   packages/games/wordle:
     dependencies:
@@ -104,6 +167,21 @@ importers:
       '@krazy/lexicon':
         specifier: workspace:*
         version: link:../../lexicon
+
+  packages/games/zip:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/grid-kit':
+        specifier: workspace:*
+        version: link:../../grid-kit
+
+  packages/grid-kit:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../game-sdk
 
   packages/lexicon: {}
 

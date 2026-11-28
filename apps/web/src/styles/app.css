@@ -1366,3 +1366,23 @@
 .build__repeat {
   margin: -16px 0 var(--s-4);
 }
+
+.done__answer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: var(--s-3);
+  padding: var(--s-3) var(--s-6);
+  border-radius: var(--r-md);
+  background: var(--blush-50);
+  font: var(--text-label);
+  color: var(--ink-2);
+}
+
+.done__answer strong {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}

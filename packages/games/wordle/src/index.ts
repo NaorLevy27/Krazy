@@ -1,5 +1,5 @@
 import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { LETTERS, normalize, wordleLexicon } from '@krazy/lexicon';
+import { displayWord, LETTERS, normalize, wordleLexicon } from '@krazy/lexicon';
 
 export type Mark = 'correct' | 'present' | 'absent';
 
@@ -149,6 +149,7 @@ export const wordle: GameModule<WordlePuzzle, WordleState, WordleMove> = {
   isSolved: solved,
   isOver: over,
   hint: (puzzle, state) => (over(puzzle, state) ? null : { kind: 'reveal' }),
+  describeSolution: (puzzle) => displayWord(puzzle.answer),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as WordlePuzzle,
   serializeState: (s) => JSON.stringify(s),
