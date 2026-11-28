@@ -15,6 +15,7 @@
     "@fontsource-variable/nunito": "^5.3.0",
     "@fontsource-variable/rubik": "^5.1.0",
     "@krazy/economy": "workspace:*",
+    "@krazy/game-crossword": "workspace:*",
     "@krazy/game-flow": "workspace:*",
     "@krazy/game-loops": "workspace:*",
     "@krazy/game-nonogram": "workspace:*",

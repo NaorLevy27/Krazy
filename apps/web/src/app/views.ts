@@ -1,6 +1,7 @@
 import type { GameId } from '@krazy/game-sdk';
 import type { ComponentType } from 'react';
 import { SudokuView } from '../games/sudoku/SudokuView';
+import { CrosswordView } from '../games/crossword/CrosswordView';
 import { FlowView } from '../games/flow/FlowView';
 import { LoopsView } from '../games/loops/LoopsView';
 import { NonogramView } from '../games/nonogram/NonogramView';
@@ -31,6 +32,7 @@ type AnyView = ComponentType<GameViewProps<any, any, any>>;
 /** UI per game, kept apart from the logic packages so those stay React-free. */
 export const views: Record<GameId, AnyView> = {
   sudoku: SudokuView,
+  crossword: CrosswordView,
   wordle: WordleView,
   'word-search': WordSearchView,
   zip: ZipView,

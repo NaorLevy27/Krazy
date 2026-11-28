@@ -32,6 +32,9 @@ importers:
       '@krazy/economy':
         specifier: workspace:*
         version: link:../../packages/economy
+      '@krazy/game-crossword':
+        specifier: workspace:*
+        version: link:../../packages/games/crossword
       '@krazy/game-flow':
         specifier: workspace:*
         version: link:../../packages/games/flow
@@ -107,6 +110,15 @@ importers:
         version: link:../game-sdk
 
   packages/game-sdk: {}
+
+  packages/games/crossword:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/lexicon':
+        specifier: workspace:*
+        version: link:../../lexicon
 
   packages/games/flow:
     dependencies:
