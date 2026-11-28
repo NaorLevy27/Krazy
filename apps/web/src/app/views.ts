@@ -1,6 +1,7 @@
 import type { GameId } from '@krazy/game-sdk';
 import type { ComponentType } from 'react';
 import { SudokuView } from '../games/sudoku/SudokuView';
+import { BordleView } from '../games/bordle/BordleView';
 import { ConnectionsView } from '../games/connections/ConnectionsView';
 import { CrosswordView } from '../games/crossword/CrosswordView';
 import { EscapeRoomView } from '../games/escape-room/EscapeRoomView';
@@ -57,6 +58,7 @@ export const views: Record<GameId, AnyView> = {
   'word-square': WordSquareView,
   worldle: WorldleView,
   globle: GlobleView,
+  bordle: BordleView,
   'escape-room': EscapeRoomView,
   pairs: PairsView,
   glance: GlanceView,

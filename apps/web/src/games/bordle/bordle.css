@@ -1,0 +1,125 @@
+.bd {
+  gap: var(--s-2);
+}
+
+.bd__head {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.bd__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: var(--chocolate-strong);
+}
+
+.bd__count {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--chocolate);
+}
+
+.bd__lives {
+  margin: 0;
+  display: flex;
+  gap: 3px;
+  font-size: 15px;
+  color: rgba(118, 86, 78, 0.2);
+}
+
+.bd__lives .is-on {
+  color: var(--dusty-rose);
+}
+
+.bd__map {
+  width: min(100%, 360px, calc((100dvh - 430px) * 1.23));
+  aspect-ratio: 320 / 260;
+}
+
+.bd__sea {
+  fill: #eef2f3;
+}
+
+.bd__land {
+  fill: var(--beige);
+  stroke: var(--surface);
+  stroke-width: 0.6;
+  transition: fill 400ms var(--ease);
+}
+
+.bd__land.is-target {
+  fill: var(--chocolate);
+}
+
+.bd__land.is-slot {
+  fill: #f7d6cf;
+  stroke: var(--dusty-rose);
+  stroke-width: 0.9;
+  stroke-dasharray: 2.5 1.5;
+}
+
+.bd__land.is-found {
+  fill: var(--dusty-rose);
+}
+
+.bd__land.is-missed {
+  fill: #e9c9c3;
+}
+
+.bd__label {
+  font-size: 9.5px;
+  font-weight: 600;
+  fill: var(--chocolate-strong);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 2.5px;
+  pointer-events: none;
+}
+
+.bd__label.is-missed {
+  fill: #a3574f;
+}
+
+.bd__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-height: 76px;
+  overflow-y: auto;
+  margin: 0 auto;
+  padding: 0;
+  width: min(100%, 420px);
+  list-style: none;
+}
+
+.bd__chips li {
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  font-size: 13.5px;
+  color: var(--chocolate-strong);
+}
+
+.bd__chips .is-found {
+  background: var(--blush);
+}
+
+.bd__chips .is-given {
+  background: var(--beige);
+}
+
+.bd__chips .is-missed {
+  background: #f6dcd8;
+  color: #a3574f;
+}
+
+.bd__chips .is-wrong {
+  text-decoration: line-through;
+  color: rgba(118, 86, 78, 0.55);
+}

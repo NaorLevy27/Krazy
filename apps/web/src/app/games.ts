@@ -1,5 +1,6 @@
 import { GameRegistry } from '@krazy/game-sdk';
 import { sudoku } from '@krazy/game-sudoku';
+import { bordle } from '@krazy/game-bordle';
 import { connections } from '@krazy/game-connections';
 import { crossword, englishCrossword } from '@krazy/game-crossword';
 import { escapeRoom } from '@krazy/game-escape-room';
@@ -37,6 +38,7 @@ export const registry = new GameRegistry()
   .register(wordSquare)
   .register(worldle)
   .register(globle)
+  .register(bordle)
   .register(escapeRoom)
   .register(pairs)
   .register(glance)

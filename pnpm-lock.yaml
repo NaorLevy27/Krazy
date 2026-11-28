@@ -32,6 +32,9 @@ importers:
       '@krazy/economy':
         specifier: workspace:*
         version: link:../../packages/economy
+      '@krazy/game-bordle':
+        specifier: workspace:*
+        version: link:../../packages/games/bordle
       '@krazy/game-connections':
         specifier: workspace:*
         version: link:../../packages/games/connections
@@ -149,6 +152,15 @@ importers:
         version: link:../game-sdk
 
   packages/game-sdk: {}
+
+  packages/games/bordle:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/geo':
+        specifier: workspace:*
+        version: link:../../geo
 
   packages/games/connections:
     dependencies:
