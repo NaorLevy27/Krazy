@@ -92,7 +92,9 @@ function applyMove(puzzle: WordlePuzzle, state: WordleState, move: WordleMove): 
     }
     case 'submit': {
       if (state.current.length < LENGTH) return { ...state, error: 'short', errorSeq: state.errorSeq + 1 };
-      if (!wordleLexicon().isValidGuess(state.current)) return { ...state, error: 'unknown', errorSeq: state.errorSeq + 1 };
+      // A word missing from the list is flagged once; confirming again plays it anyway, since no
+      // list of Hebrew forms is complete (צפרתי, a perfectly good word, is not in it).
+      if (!wordleLexicon().isValidGuess(state.current) && state.error !== 'unknown') return { ...state, error: 'unknown', errorSeq: state.errorSeq + 1 };
       return {
         ...state,
         guesses: [...state.guesses, state.current],

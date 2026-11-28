@@ -44,6 +44,14 @@ describe('wordle', () => {
     expect(s.guesses).toHaveLength(0);
   });
 
+  it('plays an unknown word when it is confirmed a second time', () => {
+    let s = typeWord(puzzle, wordle.createState(puzzle), 'צפרתי');
+    expect(s.error).toBe('unknown');
+    s = wordle.applyMove(puzzle, s, { kind: 'submit' });
+    expect(s.guesses).toEqual(['צפרתי']);
+    expect(s.error).toBe(null);
+  });
+
   it('accepts final letters as typed and wins on the answer', () => {
     let s = typeWord(puzzle, wordle.createState(puzzle), 'אנשים');
     expect(s.guesses[0]).toBe('אנשימ');

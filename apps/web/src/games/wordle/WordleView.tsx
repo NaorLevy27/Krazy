@@ -30,8 +30,8 @@ export function WordleView({ puzzle, state, onMove, disabled, solved, controls }
 
   useEffect(() => {
     if (!state.error) return;
-    setToast(state.error === 'short' ? 'חסרות אותיות' : 'המילה לא במילון');
-    const t = window.setTimeout(() => setToast(null), 1500);
+    setToast(state.error === 'short' ? 'חסרות אותיות' : 'לא מכירה את המילה. אישור שוב ינחש אותה בכל זאת');
+    const t = window.setTimeout(() => setToast(null), state.error === 'short' ? 1500 : 3000);
     return () => window.clearTimeout(t);
   }, [state.errorSeq, state.error]);
 
