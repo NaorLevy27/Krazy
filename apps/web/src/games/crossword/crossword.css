@@ -33,6 +33,35 @@
   color: var(--rose-ink);
 }
 
+.cw__pattern {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 3px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--chocolate-strong);
+}
+
+.cw__slot {
+  min-width: 0.8em;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.cw__slot.is-filled {
+  color: var(--chocolate-strong);
+}
+
+.cw__slot.is-here {
+  color: var(--rose-ink);
+}
+
+.cw__slot.is-wrong {
+  color: #c0392b;
+}
+
 .cw__len {
   color: var(--ink-2);
   font-family: var(--font-digits);

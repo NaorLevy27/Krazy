@@ -151,6 +151,13 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
         <p className="cw__text">
           <span className="cw__num">{DIR_LABEL[active.dir]}</span>
           {active.short} <span className="cw__len">({active.cells.length})</span>
+          <span className="cw__pattern" dir="rtl" aria-label="האותיות שכבר במילה">
+            {active.cells.map((c, k) => (
+              <span key={c} className={`cw__slot ${state.letters[c] ? 'is-filled' : ''} ${c === (pin ?? cursor.cell) ? 'is-here' : ''} ${wrong.has(c) ? 'is-wrong' : ''}`}>
+                {state.letters[c] ? displayLetter(state.letters[c]!, k === active.cells.length - 1) : '_'}
+              </span>
+            ))}
+          </span>
         </p>
         <button className="cw__nav" onClick={() => goEntry(1)} aria-label="ההגדרה הבאה">
           ›
