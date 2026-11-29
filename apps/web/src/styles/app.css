@@ -2690,3 +2690,211 @@
   15% { opacity: 1; translate: 0 2px; }
   100% { opacity: 0; translate: 0 22px; }
 }
+
+.daily__explain {
+  margin: -4px 0 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.daily__extra,
+.hm__daily-head small {
+  margin-inline-start: 6px;
+  font-family: var(--font-digits);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--rose-ink);
+}
+
+.hm__daily-head button {
+  font-family: inherit;
+  font-size: 13px;
+}
+
+/* ---------------- guide ---------------- */
+
+.hm__help {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-inline-start: auto;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--rose-ink);
+}
+
+.city-hud__help {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--rose-ink);
+  text-decoration: underline;
+  pointer-events: auto;
+}
+
+.guide__top {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 0 var(--gutter) var(--s-3);
+}
+
+.guide__title {
+  margin: 0;
+  font: var(--text-h1);
+  font-size: 26px;
+}
+
+.guide__sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.guide__list {
+  display: grid;
+  gap: 8px;
+  padding: 0 var(--gutter);
+}
+
+.guide__part {
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+
+.guide__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  color: var(--chocolate-strong);
+  text-align: start;
+}
+
+.guide__head span:first-child {
+  font-size: 20px;
+}
+
+.guide__chev {
+  margin-inline-start: auto;
+  color: var(--ink-2);
+  transition: transform 200ms var(--ease);
+}
+
+.guide__part.is-open .guide__chev {
+  transform: rotate(-90deg);
+}
+
+.guide__lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0 34px 16px 18px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--chocolate);
+}
+
+/* Home header: the logo big in the middle, help and stars at its sides, the greeting under it. */
+.hm__top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  row-gap: 2px;
+}
+
+.hm__top .hm__help {
+  justify-self: start;
+  margin: 0;
+}
+
+.hm__wallet {
+  justify-self: end;
+}
+
+.hm__logo {
+  height: clamp(64px, 11dvh, 96px);
+  width: auto;
+}
+
+.hm__hello {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+/* The main card hugs its content and sits centred in the space left. */
+.hm__card {
+  height: auto;
+  max-height: none;
+}
+
+/* Categories sheet: even rows, two columns. */
+.hm__cats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hm__cat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font: inherit;
+  color: var(--chocolate-strong);
+  text-align: start;
+}
+
+.hm__cat:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.hm__cat-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hm__cat-count {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--blush);
+  font-family: var(--font-digits);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--rose-ink);
+}
+
+/* Seven categories: the last one spans the row. */
+.hm__cat:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}

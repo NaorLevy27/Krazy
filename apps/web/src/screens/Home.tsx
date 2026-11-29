@@ -60,13 +60,14 @@ export function Home() {
   return (
     <div className="hm">
       <header className="hm__top">
-        <div className="hm__hello">
-          <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp`} alt="Krazy" width={960} height={475} decoding="async" />
-          <p>{PLAYER_NAME ? `${greeting()}, ${PLAYER_NAME}` : `${greeting()} · ${hebrewDate()}`}</p>
-        </div>
-        <button className="home__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
+        <button className="hm__help" onClick={() => navigate('/guide')} aria-label="איך זה עובד">
+          ?
+        </button>
+        <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp`} alt="Krazy" width={960} height={475} decoding="async" />
+        <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
           <CurrencyIndicator amount={wallet.stars} />
         </button>
+        <p className="hm__hello">{PLAYER_NAME ? `${greeting()}, ${PLAYER_NAME}` : `${greeting()} · ${hebrewDate()}`}</p>
       </header>
 
       {/* The main game: what she left half way, else the next daily. */}
@@ -105,10 +106,10 @@ export function Home() {
 
       <section className="hm__daily" aria-label="משחקים יומיים">
         <div className="hm__daily-head">
-          <h2>משחקים יומיים</h2>
-          <button onClick={() => navigate('/daily')}>
-            {solved}/{games.length} ←
-          </button>
+          <h2>
+            האתגר היומי <small>{solved}/{games.length} · בונוס {DAILY_BONUS} ★</small>
+          </h2>
+          <button onClick={() => navigate('/daily')}>עוד יומיים ←</button>
         </div>
         <div className="hm__daily-list">
           {games.map((g) => {
@@ -146,10 +147,10 @@ export function Home() {
             {CATEGORIES.map((c) => {
               const count = registry.byCategory(c).length;
               return (
-                <button key={c} className="cat-chip" disabled={count === 0} onClick={() => navigate(`/games?cat=${c}`)}>
-                  <CategoryIllustration category={c} size={40} />
-                  <span className="cat-chip__name">{CATEGORY_LABEL[c]}</span>
-                  <span className="cat-chip__meta">{count === 0 ? 'בקרוב' : `${count} משחקים`}</span>
+                <button key={c} className="hm__cat" disabled={count === 0} onClick={() => navigate(`/games?cat=${c}`)}>
+                  <CategoryIllustration category={c} size={34} />
+                  <span className="hm__cat-name">{CATEGORY_LABEL[c]}</span>
+                  <span className="hm__cat-count">{count === 0 ? 'בקרוב' : count}</span>
                 </button>
               );
             })}

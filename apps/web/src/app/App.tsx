@@ -7,6 +7,7 @@ import { Stages } from '../screens/Stages';
 import { Play } from '../screens/Play';
 import { Shop } from '../screens/Shop';
 import { World } from '../screens/World';
+import { Guide } from '../screens/Guide';
 import { WalletProvider } from './wallet';
 import { UpdatePrompt } from '../components/UpdatePrompt';
 
@@ -25,6 +26,7 @@ export function App() {
         <Route path="/play/:gameId" element={<Play />} />
         <Route path="/world" element={<World />} />
         <Route path="/shop" element={<Shop />} />
+        <Route path="/guide" element={<Guide />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>

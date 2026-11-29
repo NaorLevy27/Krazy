@@ -270,7 +270,12 @@ export function World() {
                   </svg>
                 </button>
               </h1>
-              <p>{wallet.open.size} רובעים</p>
+              <p>
+                {wallet.open.size} רובעים ·{' '}
+                <button className="city-hud__help" onClick={() => navigate('/guide')}>
+                  איך זה עובד?
+                </button>
+              </p>
             </div>
             <WalletStars />
           </div>
@@ -296,15 +301,6 @@ export function World() {
             <SecondaryButton small onClick={() => navigate('/shop')}>
               <IconShop size={18} />
               חנות
-            </SecondaryButton>
-            <SecondaryButton
-              small
-              onClick={() => {
-                setSelectedId(null);
-                setMode({ kind: 'paint', itemId: 'path' });
-              }}
-            >
-              שבילים
             </SecondaryButton>
             <SecondaryButton small onClick={() => setRequestsOpen(true)}>
               בקשות

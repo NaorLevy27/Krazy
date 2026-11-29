@@ -3,13 +3,17 @@ import type { SavedGame } from '@krazy/storage';
 import { CategoryIllustration, formatClock, IconBack, IconCheck, ProgressBar } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { allDaily } from '../app/daily';
+import { DAILY_BONUS } from '@krazy/economy';
+import { allDaily, dailyGames } from '../app/daily';
 import { DAILY_DIFFICULTY, hebrewDate } from '../app/labels';
 import { store } from '../app/store';
 import { TabBar } from '../components/TabBar';
 import { playPath } from '../session/challenge';
 
-/** Every game's puzzle of the day, the once-a-day games first. */
+/**
+ * The day's challenge first: three games (the same for everyone) that together earn a bonus.
+ * Every other game's puzzle of the day follows, as extras that don't count towards it.
+ */
 export function Daily() {
   const navigate = useNavigate();
   const games = useMemo(() => allDaily(), []);
@@ -25,7 +29,10 @@ export function Daily() {
     };
   }, [games]);
 
-  const done = games.filter((g) => saved[g.meta.id]?.solved).length;
+  const main = useMemo(() => dailyGames(), []);
+  const extras = games.filter((g) => !main.some((m) => m.meta.id === g.meta.id));
+  const done = main.filter((g) => saved[g.meta.id]?.solved).length;
+  const extraDone = extras.filter((g) => saved[g.meta.id]?.solved).length;
   const open = (g: AnyGameModule) => navigate(playPath(g.meta.id, dailySeed(g.meta.id, DAILY_DIFFICULTY), DAILY_DIFFICULTY));
 
   const row = (g: AnyGameModule) => {
@@ -54,8 +61,6 @@ export function Daily() {
     );
   };
 
-  const once = games.filter((g) => g.meta.daily);
-  const more = games.filter((g) => !g.meta.daily);
 
   return (
     <div className="page page--tabs daily">
@@ -70,15 +75,23 @@ export function Daily() {
           </p>
         </div>
         <span className="daily__count">
-          {done}/{games.length}
+          {done}/{main.length}
         </span>
       </header>
-      <ProgressBar value={games.length ? done / games.length : 0} label="כמה יומיים נפתרו היום" />
+      <ProgressBar value={main.length ? done / main.length : 0} label="כמה מהאתגר היומי נפתר" />
       <div className="daily__list">
-        <h2 className="section__title">פעם ביום</h2>
-        {once.map(row)}
-        <h2 className="section__title">עוד אתגרים של היום</h2>
-        {more.map(row)}
+        <h2 className="section__title">האתגר של היום</h2>
+        <p className="daily__explain">
+          {done === main.length
+            ? `סיימת את שלושתם! קיבלת בונוס של ${DAILY_BONUS} ★. מחר יש שלושה חדשים`
+            : `שלושה משחקים, אותם לכולם היום. פותרים את שלושתם ומקבלים בונוס של ${DAILY_BONUS} ★`}
+        </p>
+        {main.map(row)}
+        <h2 className="section__title">
+          עוד משחקים של היום <small className="daily__extra">רשות · {extraDone}/{extras.length}</small>
+        </h2>
+        <p className="daily__explain">לכל משחק יש גם פאזל יומי משלו. הם לא חלק מהאתגר, אבל נותנים כוכבים כרגיל</p>
+        {extras.map(row)}
       </div>
       <TabBar />
     </div>
