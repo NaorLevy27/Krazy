@@ -1,5 +1,6 @@
 import { CHAPTERS, isChapterEarned, isChapterOpen, itemsIn, landPrice } from '@krazy/economy';
-import { CurrencyIndicator, IconBack, IconCheck, IconLock, IconStar, IsoThumb } from '@krazy/ui';
+import { WalletStars } from '../components/WalletStars';
+import { IconBack, IconCheck, IconLock, IconStar, IsoThumb } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
@@ -17,7 +18,7 @@ export function Shop() {
           <IconBack />
         </button>
         <h1 className="shop__title">חנות</h1>
-        <CurrencyIndicator amount={wallet.stars} />
+        <WalletStars />
       </header>
       <p className="shop__sub">כל מה שקונים מוצב מיד בעיר, ואפשר להזיז אחר כך</p>
 

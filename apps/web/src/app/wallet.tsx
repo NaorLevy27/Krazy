@@ -58,6 +58,8 @@ interface Wallet {
   isDone(request: CityRequest): boolean;
   /** Collects a fulfilled request's bonus stars. */
   collect(requestId: string): Promise<number>;
+  /** The latest spend, for the "−N ★" that leaves the counter. */
+  spent: { amount: number; at: number } | null;
 }
 
 const WalletContext = createContext<Wallet | null>(null);
@@ -75,7 +77,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [bonuses, setBonuses] = useState<Bonus[]>([]);
   const [book, setBook] = useState<RequestBook>(EMPTY_BOOK);
   const [ready, setReady] = useState(false);
+  const [spent, setSpent] = useState<{ amount: number; at: number } | null>(null);
   const layoutRef = useRef<Layout>([]);
+  // The balance as of this instant: a buy lowers it at once, so rapid taps can't spend the same star twice.
+  const live = useRef(0);
 
   const refresh = useCallback(async () => {
     const [r, p, l, b, rb] = await Promise.all([store.results(), store.purchases(), store.layout(), store.bonuses(), store.requestBook()]);
@@ -109,6 +114,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       ) + PREVIEW_STARS,
     [results, purchases, bonuses],
   );
+  live.current = stars;
   const owned = useMemo(() => new Set(purchases.map((p) => p.itemId)), [purchases]);
   const open = useMemo(() => openDistricts(owned), [owned]);
   const stored = useMemo(() => inventory(purchases, layout), [purchases, layout]);
@@ -118,14 +124,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const buy = useCallback(
     async (itemId: string): Promise<BuyResult> => {
-      const verdict = canBuy(itemId, owned, stars);
+      const verdict = canBuy(itemId, owned, live.current);
       if (!verdict.ok) return verdict;
       const purchase: Purchase = { id: newId(itemId), itemId, price: itemById(itemId)!.price, at: Date.now() };
-      await store.addPurchase(purchase);
+      // The stars go at once; the save follows.
+      setPurchases((ps) => [...ps, purchase]);
+      setSpent({ amount: purchase.price, at: Date.now() });
       // New districts may open with this purchase, so place against the updated set.
       const spot = autoPlace(layoutRef.current, itemId, openDistricts(new Set([...owned, itemId])));
       if (spot) commitLayout([...layoutRef.current, { id: purchase.id, itemId, c: spot.c, r: spot.r, flip: false }]);
-      setPurchases((ps) => [...ps, purchase]);
+      live.current -= purchase.price;
+      await store.addPurchase(purchase);
       return { ok: true, placementId: spot ? purchase.id : undefined };
     },
     [owned, stars, commitLayout],
@@ -133,13 +142,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const buyAt = useCallback(
     async (itemId: string, c: number, r: number): Promise<BuyResult> => {
-      const verdict = canBuy(itemId, owned, stars);
+      const verdict = canBuy(itemId, owned, live.current);
       if (!verdict.ok) return verdict;
       if (!canPlace(layoutRef.current, itemId, c, r, open)) return { ok: false, reason: 'locked' };
       const purchase: Purchase = { id: newId(itemId), itemId, price: itemById(itemId)!.price, at: Date.now() };
-      await store.addPurchase(purchase);
-      commitLayout([...layoutRef.current, { id: purchase.id, itemId, c, r, flip: false }]);
+      // The stars go at once; the save follows.
       setPurchases((ps) => [...ps, purchase]);
+      setSpent({ amount: purchase.price, at: Date.now() });
+      commitLayout([...layoutRef.current, { id: purchase.id, itemId, c, r, flip: false }]);
+      live.current -= purchase.price;
+      await store.addPurchase(purchase);
       return { ok: true, placementId: purchase.id };
     },
     [owned, stars, open, commitLayout],
@@ -149,10 +161,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (index: number): Promise<BuyCheck> => {
       if (index !== next) return { ok: false, reason: 'locked' };
       const price = landPrice(index);
-      if (stars < price) return { ok: false, reason: 'stars', missing: price - stars };
+      const have = live.current;
+      if (have < price) return { ok: false, reason: 'stars', missing: price - have };
       const purchase: Purchase = { id: landId(index), itemId: landId(index), price, at: Date.now() };
+      setPurchases((ps) => (ps.some((p) => p.id === purchase.id) ? ps : [...ps, purchase]));
+      setSpent({ amount: price, at: Date.now() });
+      live.current -= purchase.price;
       await store.addPurchase(purchase);
-      setPurchases((ps) => [...ps, purchase]);
       return { ok: true };
     },
     [next, stars],
@@ -249,8 +264,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       requests: book.active,
       isDone,
       collect,
+      spent,
     }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, refresh, book, isDone, collect],
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, refresh, book, isDone, collect, spent],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

@@ -1,5 +1,6 @@
 import { CHAPTERS, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, type CityRequest, type Theme } from '@krazy/economy';
-import { CurrencyIndicator, Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
+import { WalletStars } from '../components/WalletStars';
+import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
@@ -271,7 +272,7 @@ export function World() {
               </h1>
               <p>{wallet.open.size} רובעים</p>
             </div>
-            <CurrencyIndicator amount={wallet.stars} />
+            <WalletStars />
           </div>
           <div className="city-pop" role="meter" aria-valuemin={0} aria-valuemax={size.next?.at ?? pop} aria-valuenow={pop} aria-label={`${pop} תושבים, ${size.name}`}>
             <div className="city-pop__top">
