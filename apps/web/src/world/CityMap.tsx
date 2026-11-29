@@ -37,6 +37,8 @@ interface Props {
   onTap(tile: { c: number; r: number }, hitId: string | null): void;
   /** What the residents know about her day, for what they say. */
   chatter: ChatterContext;
+  /** Upgrade levels by placement id, drawn on the map. */
+  levels?: ReadonlyMap<string, number>;
   /** What residents asked for, shown over their heads. */
   asking: readonly Asking[];
   /** While building or laying paths, a tap is for the tile, never a chat with a resident. */
@@ -67,7 +69,7 @@ interface View {
 }
 
 export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
-  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing },
+  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -325,7 +327,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                   depth: p.c + p.r + (size - 1),
                   node: (
                     <g key={p.id} className={`city__item ${p.id === selectedId ? 'is-selected' : ''} ${p.id === freshId ? 'is-fresh' : ''}`}>
-                      <IsoItem id={p.itemId} x={x} y={y} flip={p.flip} lit={lit} />
+                      <IsoItem id={p.itemId} x={x} y={y} flip={p.flip} lit={lit} level={levels?.get(p.id) ?? 1} size={size} />
                     </g>
                   ),
                 };

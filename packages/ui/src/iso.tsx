@@ -243,6 +243,11 @@ const SPRITE_SCALE: Record<string, number> = {
   balloon: 0.5,
   carousel: 0.55,
   gazebo: 0.55,
+  bench: 0.5,
+  bush: 0.5,
+  mailbox: 0.5,
+  signpost: 0.5,
+  picnic: 0.5,
 };
 
 /** A path tile: flat stepping stones on a sandy bed, drawn on the ground. */
@@ -302,12 +307,72 @@ const GROUND: Record<string, (p: { lit?: boolean }) => JSX.Element> = { path: Is
 /** Pieces drawn flat on the ground rather than standing on it. */
 export const isGroundItem = (id: string) => id in GROUND;
 
-/** Draws one placed item. `x, y` is the center of its footprint in map space. */
-export function IsoItem({ id, x, y, flip, lit }: { id: string; x: number; y: number; flip?: boolean; lit?: boolean }) {
+/**
+ * What an upgraded building gains, drawn around its footprint (s = 1 or 2 tiles):
+ * 2 flower boxes, 3 a white fence and shrubs, 4 a flag and lanterns, 5 gold sparkles.
+ */
+function IsoStage({ level, s, lit }: { level: number; s: number; lit?: boolean }) {
+  if (level < 2) return null;
+  const w = HW * s, h = HH * s;
+  const box = (x: number, y: number, k: number) => (
+    <g key={`b${k}`} transform={`translate(${x} ${y})`}>
+      <rect x={-6} y={-3} width={12} height={5} rx={1.5} fill="#C9A48F" stroke={INK} strokeWidth={0.7} />
+      <circle cx={-3.5} cy={-4} r={2.2} fill="#E9A3AE" />
+      <circle cx={0} cy={-5} r={2.2} fill="#F3D88E" />
+      <circle cx={3.5} cy={-4} r={2.2} fill="#E9A3AE" />
+      <path d="M-5 -2.5h10" stroke="#8FB38F" strokeWidth={1.4} />
+    </g>
+  );
+  // A point along an edge of the footprint diamond, pulled a little toward the middle.
+  const along = (a: [number, number], b: [number, number], t: number, inset = 0.86) => [(a[0] + (b[0] - a[0]) * t) * inset, (a[1] + (b[1] - a[1]) * t) * inset] as [number, number];
+  const L: [number, number] = [-w, 0], B: [number, number] = [0, h], R: [number, number] = [w, 0];
+  const posts = (a: [number, number], b: [number, number]) => Array.from({ length: 5 * s + 1 }, (_, i) => along(a, b, i / (5 * s), 0.9));
+  return (
+    <g pointerEvents="none">
+      {level >= 3 && (
+        <g>
+          {[...posts(L, B), ...posts(B, R)].map(([x, y], i) => (
+            <path key={`p${i}`} d={`M${x} ${y}v-6`} stroke="#FFFFFF" strokeWidth={2} strokeLinecap="round" />
+          ))}
+          <path d={`M${along(L, B, 0, 0.9).join(' ')}L${along(B, R, 0, 0.9).join(' ')}L${along(B, R, 1, 0.9).join(' ')}`} transform="translate(0 -4)" fill="none" stroke="#FFFFFF" strokeWidth={1.6} />
+          <path d={`M${along(L, B, 0, 0.9).join(' ')}L${along(B, R, 0, 0.9).join(' ')}L${along(B, R, 1, 0.9).join(' ')}`} transform="translate(0 -4)" fill="none" stroke={INK} strokeWidth={0.5} opacity={0.4} />
+          <circle cx={-w * 0.86} cy={-3} r={4.5} fill="#A9C79F" stroke={INK} strokeWidth={0.6} />
+          <circle cx={w * 0.86} cy={-3} r={4.5} fill="#A9C79F" stroke={INK} strokeWidth={0.6} />
+        </g>
+      )}
+      {[along(L, B, 0.55, 0.72), along(B, R, 0.45, 0.72)].map(([x, y], k) => box(x, y, k))}
+      {level >= 4 && (
+        <g transform={`translate(${w * 0.62} ${-h * 0.25})`}>
+          <path d="M0 0v-46" stroke={INK} strokeWidth={1.3} strokeLinecap="round" />
+          <path d="M0 -46l13 4.5-13 4.5z" fill="#D98C99" stroke={INK} strokeWidth={0.8} strokeLinejoin="round" className="iso-flag" />
+          <circle cy={-47} r={1.6} fill={GOLD} stroke={INK} strokeWidth={0.6} />
+        </g>
+      )}
+      {level >= 4 && lit && [along(L, B, 0.2, 0.9), along(B, R, 0.8, 0.9)].map(([x, y], k) => <circle key={`g${k}`} cx={x} cy={y - 8} r={7} fill={GOLD} opacity={0.35} />)}
+      {level >= 5 && (
+        <g className="iso-gold">
+          <ellipse cx={0} cy={h * 0.15} rx={w * 0.95} ry={h * 0.95} fill="none" stroke={GOLD} strokeWidth={1.6} opacity={0.8} />
+          {[[-w * 0.5, -54], [w * 0.35, -70], [-w * 0.1, -82]].map(([x, y], k) => (
+            <path key={`s${k}`} d={`M${x} ${y! - 4}l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z`} fill={GOLD} className={`iso-spark is-${k}`} />
+          ))}
+        </g>
+      )}
+    </g>
+  );
+}
+
+/** Draws one placed item. `x, y` is the center of its footprint in map space; `level` adds its upgrades. */
+export function IsoItem({ id, x, y, flip, lit, level = 1, size = 1 }: { id: string; x: number; y: number; flip?: boolean; lit?: boolean; level?: number; size?: number }) {
   const Ground = GROUND[id];
   if (Ground) return <g transform={`translate(${x} ${y})`}><Ground lit={lit} /></g>;
   const body = isIsoBuilding(id) ? <IsoBuilding id={id} x={0} y={0} lit={lit} /> : <IsoSprite id={id} x={0} y={0} lit={lit} scale={SPRITE_SCALE[id] ?? 0.5} />;
-  return <g transform={`translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}`}>{body}</g>;
+  return (
+    <g transform={`translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}`}>
+      {level >= 5 && <ellipse cx={0} cy={0} rx={HW * size * 0.8} ry={HH * size * 0.8} fill={GOLD} opacity={0.22} />}
+      {body}
+      <IsoStage level={level} s={size} lit={lit} />
+    </g>
+  );
 }
 
 /** One item on a single tile, for shop and build thumbnails. */

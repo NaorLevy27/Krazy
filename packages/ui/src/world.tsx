@@ -133,6 +133,50 @@ const ART: Record<string, (p: ArtProps) => ReactNode> = {
       <path d="M-8 -66c4-6 12-6 16 0-3-2-5-2-8-1-3-1-5-1-8 1z" fill={GOLD} {...stroke} strokeWidth={1.2} />
     </g>
   ),
+  bench: () => (
+    <g>
+      <path d="M-20 0v-10M18 0v-10M-16 -2v-10M22 -2v-10" stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
+      <path d="M-24 -11h46l-4 -5h-46z" fill={WOOD} {...stroke} />
+      <path d="M-26 -20h46v-6h-46z" fill={WOOD} {...stroke} />
+      <path d="M-22 -16v-4M16 -16v-4" stroke={INK} strokeWidth={1.4} />
+    </g>
+  ),
+  bush: () => (
+    <g>
+      <ellipse cx={0} cy={-2} rx={24} ry={7} fill={SAGE_D} opacity={0.35} />
+      <circle cx={-12} cy={-14} r={13} fill={SAGE_D} {...stroke} />
+      <circle cx={10} cy={-15} r={14} fill={SAGE} {...stroke} />
+      <circle cx={-1} cy={-26} r={13} fill={SAGE} {...stroke} />
+      <circle cx={-6} cy={-28} r={2} fill={ROSE} />
+      <circle cx={8} cy={-20} r={2} fill={ROSE} />
+    </g>
+  ),
+  mailbox: () => (
+    <g>
+      <path d="M0 0v-30" stroke={WOOD} strokeWidth={4} strokeLinecap="round" />
+      <path d="M-14 -30v-14a10 10 0 0 1 20 0v14z" fill={ROSE} {...stroke} />
+      <path d="M-10 -38h12" stroke={WHITE} strokeWidth={1.6} strokeLinecap="round" />
+      <path d="M6 -44v-12h9v5h-9" fill={GOLD} {...stroke} strokeWidth={1.2} />
+    </g>
+  ),
+  signpost: () => (
+    <g>
+      <path d="M0 0v-66" stroke={WOOD} strokeWidth={3.4} strokeLinecap="round" />
+      <path d="M2 -62h26l6 5-6 5h-26z" fill={CREAM} {...stroke} />
+      <path d="M-2 -46h-24l-6 5 6 5h24z" fill={B100} {...stroke} />
+      <path d="M2 -30h20l6 5-6 5h-20z" fill={SEA} {...stroke} />
+      <path d="M8 -57h14M-22 -41h14M8 -25h10" stroke={INK} strokeWidth={1.1} opacity={0.5} strokeLinecap="round" />
+    </g>
+  ),
+  picnic: () => (
+    <g>
+      <path d="M-22 0l8 -18M22 0l-8 -18M-26 -6h12M14 -6h12" stroke={WOOD} strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M-26 -18h52l-3 -5h-46z" fill={WOOD} {...stroke} />
+      <path d="M-24 -23h48" stroke={ROSE} strokeWidth={3} strokeDasharray="6 6" />
+      <circle cx={-6} cy={-27} r={3} fill={ROSE} {...stroke} strokeWidth={1} />
+      <path d="M6 -24v-8h7v8" fill={WHITE} {...stroke} strokeWidth={1} />
+    </g>
+  ),
   statue: () => (
     <g>
       <rect x={-18} y={-10} width={36} height={10} rx={2} fill={BEIGE} {...stroke} />

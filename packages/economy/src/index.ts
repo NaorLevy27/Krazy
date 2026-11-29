@@ -7,3 +7,4 @@ export * from './residents';
 export * from './requests';
 export * from './wheel';
 export * from './palettes';
+export * from './upgrades';

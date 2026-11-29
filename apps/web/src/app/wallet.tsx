@@ -21,6 +21,11 @@ import {
   type Placement,
   type RequestBook,
   freeSpinId,
+  canUpgrade,
+  levelsFrom,
+  MAX_LEVEL,
+  upgradeId,
+  upgradePrice,
   PALETTE_PREFIX,
   paletteById,
   paletteId,
@@ -79,6 +84,10 @@ interface Wallet {
   spin(): Promise<SpinResult>;
   /** Colour sets bought (the rose one is always there). */
   palettes: ReadonlySet<string>;
+  /** Upgrade level of each building by placement id (missing = 1). */
+  levels: ReadonlyMap<string, number>;
+  /** Buys the next level of a building. */
+  upgrade(placementId: string): Promise<BuyCheck>;
   buyPalette(id: string): Promise<BuyCheck>;
   /** The latest spend, for the "−N ★" that leaves the counter. */
   spent: { amount: number; at: number } | null;
@@ -261,6 +270,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [palettes],
   );
 
+  const levels = useMemo(() => levelsFrom(purchases), [purchases]);
+  const upgrade = useCallback(
+    async (placementId: string): Promise<BuyCheck> => {
+      const base = purchases.find((p) => p.id === placementId);
+      const item = base ? itemById(base.itemId) : undefined;
+      if (!base || !item || !canUpgrade(item)) return { ok: false, reason: 'unknown' };
+      const next = (levels.get(placementId) ?? 1) + 1;
+      if (next > MAX_LEVEL) return { ok: false, reason: 'owned' };
+      const price = upgradePrice(item, next);
+      if (live.current < price) return { ok: false, reason: 'stars', missing: price - live.current };
+      const id = upgradeId(placementId, next);
+      const purchase: Purchase = { id, itemId: id, price, at: Date.now() };
+      setPurchases((ps) => [...ps, purchase]);
+      setSpent({ amount: price, at: Date.now() });
+      live.current -= price;
+      await store.addPurchase(purchase);
+      return { ok: true };
+    },
+    [purchases, levels],
+  );
+
   const clearLayout = useCallback(() => {
     const before = layoutRef.current;
     commitLayout([]);
@@ -329,6 +359,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       spin,
       palettes,
       buyPalette,
+      levels,
+      upgrade,
       restoreLayout: commitLayout,
       refresh,
       requests: book.active,
@@ -336,7 +368,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       collect,
       spent,
     }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, commitLayout, freeSpin, spin, palettes, buyPalette, refresh, book, isDone, collect, spent],
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, refresh, book, isDone, collect, spent],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

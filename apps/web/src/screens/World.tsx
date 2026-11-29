@@ -19,6 +19,7 @@ import { isBirthday, useSettings } from '../app/settings';
 import { Confetti } from '../components/Confetti';
 import { HelpButton } from '../components/HelpButton';
 import { KindChips, type KindFilter } from '../components/KindChips';
+import { BuildingCard } from '../world/BuildingCard';
 import { deleteDesign, loadDesigns, saveDesign, usable, type Design } from '../app/designs';
 import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
 
@@ -304,6 +305,7 @@ export function World() {
           } satisfies ChatterContext
         }
         layout={wallet.layout}
+        levels={wallet.levels}
         asking={asking}
         editing={mode.kind !== 'view'}
         open={wallet.open}
@@ -444,6 +446,7 @@ export function World() {
               ✕
             </button>
           </div>
+          <BuildingCard placementId={selected.id} itemId={selectedItem.id} onSay={say} />
           <div className="city-tools__btns">
             <button onClick={() => setMode({ kind: 'move', id: selected.id })}>להזיז</button>
             <button onClick={() => wallet.flip(selected.id)}>לסובב</button>

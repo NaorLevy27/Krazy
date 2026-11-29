@@ -7,6 +7,7 @@ export type ArtId =
   | 'beach-house' | 'parasol' | 'boat' | 'pier' | 'lighthouse'
   | 'hill-house'
   | 'statue' | 'balloon' | 'carousel' | 'gazebo'
+  | 'bench' | 'bush' | 'mailbox' | 'signpost' | 'picnic'
   | 'path'
   | 'grass'
   | 'wildflowers';
@@ -93,8 +94,23 @@ export const PRIZE_ITEMS: readonly WorldItem[] = [
 
 export const isPrizeItem = (id: string) => PRIZE_ITEMS.some((i) => i.id === id);
 
-export const itemById = (id: string): WorldItem | undefined => ITEMS.find((i) => i.id === id) ?? PRIZE_ITEMS.find((i) => i.id === id);
-export const itemsIn = (chapter: ChapterId): WorldItem[] => ITEMS.filter((i) => i.chapter === chapter);
+/**
+ * Small, cheap things to buy often: something affordable on any day. Sold in their stage's
+ * shelf, but not part of finishing the world, and never asked for by residents.
+ */
+export const EXTRA_ITEMS: readonly WorldItem[] = [
+  { id: 'bench', name: 'ספסל', blurb: 'לשבת רגע ולהסתכל', chapter: 'street', price: 4, size: 1, repeatable: true },
+  { id: 'bush', name: 'שיח', blurb: 'ירוק ועגול', chapter: 'street', price: 3, size: 1, repeatable: true },
+  { id: 'mailbox', name: 'תיבת דואר', blurb: 'מכתבים מחכים', chapter: 'street', price: 4, size: 1, repeatable: true },
+  { id: 'signpost', name: 'שלט הכוונה', blurb: 'לכיכר, לגן, לים', chapter: 'square', price: 5, size: 1, repeatable: true },
+  { id: 'picnic', name: 'שולחן פיקניק', blurb: 'סנדוויצ\'ים בצל', chapter: 'garden', price: 6, size: 1, repeatable: true },
+];
+
+const CATALOG: readonly WorldItem[] = [...ITEMS, ...EXTRA_ITEMS, ...PRIZE_ITEMS];
+
+export const itemById = (id: string): WorldItem | undefined => CATALOG.find((i) => i.id === id);
+/** What a stage's shelf sells: its story items and its small extras. */
+export const itemsIn = (chapter: ChapterId): WorldItem[] => [...ITEMS, ...EXTRA_ITEMS].filter((i) => i.chapter === chapter);
 
 /** The district each later chapter lives in: earned by building, then bought with stars. */
 export const CHAPTER_LAND: Partial<Record<ChapterId, string>> = { square: 'land:1', garden: 'land:2', beach: 'land:3' };
@@ -105,7 +121,7 @@ export function isChapterEarned(chapter: Chapter, owned: ReadonlySet<string>): b
     return ITEMS.filter((i) => i.chapter !== 'home' && !i.flat).every((i) => owned.has(i.id));
   }
   if (!chapter.unlockAfter) return true;
-  const built = itemsIn(chapter.unlockAfter.chapter).filter((i) => !i.flat && owned.has(i.id)).length;
+  const built = ITEMS.filter((i) => i.chapter === chapter.unlockAfter!.chapter && !i.flat && owned.has(i.id)).length;
   return built >= chapter.unlockAfter.built;
 }
 
@@ -113,7 +129,7 @@ export function isChapterEarned(chapter: Chapter, owned: ReadonlySet<string>): b
 export function isChapterOpen(chapter: Chapter, owned: ReadonlySet<string>): boolean {
   if (!isChapterEarned(chapter, owned)) return false;
   const land = CHAPTER_LAND[chapter.id];
-  return !land || owned.has(land) || itemsIn(chapter.id).some((i) => owned.has(i.id));
+  return !land || owned.has(land) || ITEMS.some((i) => i.chapter === chapter.id && owned.has(i.id));
 }
 
 export type BuyCheck =
@@ -146,8 +162,8 @@ export const KIND_LABEL: Record<ItemKind, string> = {
   ground: 'שבילים ומשטחים',
 };
 
-const NATURE = new Set<string>(['tree', 'pond', 'flower-bed']);
-const DECOR = new Set<string>(['lamp', 'fountain', 'ice-cream', 'swing', 'parasol', 'statue', 'balloon', 'carousel', 'gazebo']);
+const NATURE = new Set<string>(['tree', 'pond', 'flower-bed', 'bush']);
+const DECOR = new Set<string>(['lamp', 'fountain', 'ice-cream', 'swing', 'parasol', 'statue', 'balloon', 'carousel', 'gazebo', 'bench', 'mailbox', 'signpost', 'picnic']);
 
 export function kindOf(item: WorldItem): ItemKind {
   if (item.flat) return 'ground';

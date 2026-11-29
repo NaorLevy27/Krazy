@@ -4210,3 +4210,135 @@
   --blush-50: #332a23;
   --blush-100: #3d3129;
 }
+
+/* ---------------- building card ---------------- */
+
+.bcard {
+  display: grid;
+  gap: 8px;
+  margin: 2px 0 8px;
+}
+
+.bcard__blurb {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.bcard__level {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bcard__level i {
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.bcard__level i.is-on {
+  background: var(--accent);
+}
+
+.bcard__level span {
+  margin-inline-start: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.bcard__up {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--blush-50);
+  box-shadow: inset 0 0 0 1px var(--blush);
+  font: inherit;
+  color: var(--ink-strong);
+  text-align: start;
+}
+
+.bcard__up > span:first-child {
+  display: grid;
+}
+
+.bcard__up b {
+  font-size: 14px;
+}
+
+.bcard__up small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.bcard__price {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-family: var(--font-digits);
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+.bcard__price.is-ok {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.bcard__max {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rose-ink);
+}
+
+/* Upgrade touches on the map: a flag that stirs, gold that glints. */
+.iso-flag {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: iso-flag 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes iso-flag {
+  to {
+    transform: skewY(-8deg) scaleX(0.92);
+  }
+}
+
+.iso-spark {
+  animation: iso-spark 2.4s ease-in-out infinite;
+}
+
+.iso-spark.is-1 {
+  animation-delay: 0.8s;
+}
+
+.iso-spark.is-2 {
+  animation-delay: 1.6s;
+}
+
+@keyframes iso-spark {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iso-flag,
+  .iso-spark {
+    animation: none;
+  }
+}
