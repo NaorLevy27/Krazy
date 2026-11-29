@@ -76,7 +76,11 @@ export interface Placed extends Word {
   readonly arrow: Arrow;
 }
 
-const GRID: Record<Difficulty, readonly [number, number]> = { 1: [8, 7], 2: [8, 7], 3: [9, 8], 4: [9, 8], 5: [10, 8] };
+/** Grid sizes per level: newspaper-sized, about 40 to 45 clues. The English grid stays smaller: its word list is short. */
+const GRID: Record<ClueMode, Record<Difficulty, readonly [number, number]>> = {
+  mixed: { 1: [11, 9], 2: [11, 9], 3: [12, 9], 4: [12, 9], 5: [12, 9] },
+  english: { 1: [8, 7], 2: [8, 7], 3: [9, 8], 4: [9, 8], 5: [10, 8] },
+};
 
 /** Where a clue for a word starting at (r, c) may sit, best first, with the arrow it needs. */
 function clueSpots(r: number, c: number, dir: 'across' | 'down'): [number, number, Arrow][] {
@@ -257,7 +261,7 @@ function fromLibrary(grid: readonly LibraryWord[], flip: boolean, mode: ClueMode
  * falls back to building a criss-cross grid on the spot.
  */
 export function buildArrowword(rng: Rng, difficulty: Difficulty, mode: ClueMode = 'mixed'): { rows: number; cols: number; placed: Placed[] } {
-  const [rows, cols] = GRID[difficulty];
+  const [rows, cols] = GRID[mode][difficulty];
   // The level's own size first; while that shelf is still thin, the nearest size helps out.
   const libs = Object.values(LIBRARY[mode]).filter((l) => l.grids.length);
   const own = libs.find((l) => l.rows === rows && l.cols === cols);
@@ -268,7 +272,8 @@ export function buildArrowword(rng: Rng, difficulty: Difficulty, mode: ClueMode 
     let bestScore = -Infinity;
     for (let i = 0; i < (difficulty >= 4 ? 56 : 28); i++) {
       const lib = shelves[i % shelves.length]!;
-      const flip = rng.next() < 0.5;
+      // Portrait phones: keep the grid standing up (more rows than columns), so its squares are as big as they can be.
+      const flip = lib.rows < lib.cols;
       const raw = fromLibrary(lib.grids[rng.int(0, lib.grids.length - 1)]!, flip, mode);
       if (!raw) continue;
       const placed = withClues(rng.fork(`c${i}`), raw, difficulty);

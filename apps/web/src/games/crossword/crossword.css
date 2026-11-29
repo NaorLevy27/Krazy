@@ -261,6 +261,19 @@
   line-height: 1.02;
 }
 
+/* Newspaper-sized grids have small squares: half a square holds two lines at most. */
+@media (max-width: 520px) {
+  .cw__clues.is-two .cw__def {
+    padding: 0 2px;
+  }
+
+  .cw__clues.is-two .cw__def-text.is-long {
+    -webkit-line-clamp: 2;
+    font-size: max(6.5px, calc(var(--u) * 0.17));
+    line-height: 1.05;
+  }
+}
+
 .cw__arrow {
   position: absolute;
   width: max(9px, calc(var(--u) * 0.3));
