@@ -8,7 +8,7 @@ import { WalletStars } from '../components/WalletStars';
 import { NPCS } from '../world/npcs';
 
 const SECTIONS: readonly { kind: QuestKind; title: string; note: string }[] = [
-  { kind: 'project', title: 'פרויקט העיר', note: 'הפרויקט של מאיה, ראש העיר. כשהוא נגמר מגיע הבא.' },
+  { kind: 'project', title: 'פרויקט העיר', note: 'הפרויקט של מאיה, סגנית ראש העיר. כשהוא נגמר מגיע הבא.' },
   { kind: 'milestone', title: 'אבני דרך', note: 'רק פאזלים, בלי לקנות כלום. כל שלב פותח את הבא.' },
   { kind: 'weekly', title: 'השבוע', note: 'מתחדש בכל יום שני. שבוע שמפספסים הוא סתם שבוע חדש.' },
 ];

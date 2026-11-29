@@ -572,10 +572,11 @@
 
 /* ---------- sheet ---------- */
 
+/* Above the bottom nav (25): an open sheet covers it, so its own buttons are never hidden. */
 .sheet {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 32;
   pointer-events: none;
 }
 
@@ -6203,4 +6204,46 @@ a.settings__save {
   min-height: 46px;
   padding: 0 20px;
   justify-self: start;
+}
+
+/* friendship with a resident */
+.friend {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--blush-50);
+}
+
+.friend__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.friend__top b {
+  font-size: 14.5px;
+  color: var(--ink-strong);
+}
+
+.friend__top small {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.friend__bar {
+  height: 7px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  overflow: hidden;
+}
+
+.friend__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rose-ink);
 }

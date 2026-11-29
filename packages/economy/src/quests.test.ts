@@ -33,3 +33,15 @@ describe('quests', () => {
     expect(claimId(w, mon.start + 7 * 86400_000)).not.toBe(claimId(w, mon.start));
   });
 });
+
+import { friendship, friendPoints } from './friends';
+
+describe('friendship', () => {
+  it('grows with the resident’s own claimed tasks, never with others’', () => {
+    const ids = new Set(['quest:p1', 'quest:p2', 'quest:cw0', 'quest:w-cats:2026-W48', 'ach:first']);
+    expect(friendPoints('maya', ids)).toBe(3);
+    expect(friendPoints('alon', ids)).toBe(1);
+    expect(friendship('maya', ids).stage).toBe(2);
+    expect(friendship('lily', ids).stage).toBe(0);
+  });
+});

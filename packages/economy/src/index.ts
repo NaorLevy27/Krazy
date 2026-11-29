@@ -14,3 +14,4 @@ export * from './progress';
 export * from './collections';
 export * from './quests';
 export * from './arcade';
+export * from './friends';

@@ -1,4 +1,4 @@
-import { CHAPTERS, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, byKind, type CityRequest, type DistrictNeed, type Layout, type Theme } from '@krazy/economy';
+import { CHAPTERS, FRIEND_STAGES, friendBonusId, friendship, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, byKind, type CityRequest, type DistrictNeed, type Layout, type Theme } from '@krazy/economy';
 import { WalletStars } from '../components/WalletStars';
 import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -600,9 +600,36 @@ export function World() {
         {npcOpen && (
           <div className="npc-talk">
             <svg viewBox="-34 -78 68 84" width={84} height={104} aria-hidden="true">
-              <AvatarArt a={NPC_LOOKS[npcOpen]} />
+              <AvatarArt a={NPC_LOOKS[npcOpen]} mayor={false} />
             </svg>
             <NpcLine who={npcOpen} text={gx(NPCS[npcOpen].hello[Math.floor(Date.now() / 60_000) % NPCS[npcOpen].hello.length]!)} />
+            {(() => {
+              const f = friendship(npcOpen, wallet.bonusIds);
+              // Every stage reached and not yet thanked for: one thank-you each, paid once.
+              const owed = FRIEND_STAGES.map((st, i) => ({ st, i })).filter(({ st, i }) => i > 0 && i <= f.stage && st.gift > 0 && !wallet.bonusIds.has(friendBonusId(npcOpen, i)));
+              return (
+                <div className="friend">
+                  <div className="friend__top">
+                    <b>💗 {FRIEND_STAGES[f.stage]!.name}</b>
+                    <small>{f.next ? `עוד ${f.next.at - f.points} משימות של ${NPCS[npcOpen].name} עד ״${f.next.name}״` : 'הכי קרובים שיש'}</small>
+                  </div>
+                  <span className="friend__bar">
+                    <span style={{ width: `${Math.round(f.progress * 100)}%` }} />
+                  </span>
+                  {owed.length > 0 && (
+                    <PrimaryButton
+                      small
+                      onClick={() => {
+                        for (const { st, i } of owed) void wallet.claim(friendBonusId(npcOpen, i), st.gift, 'quest');
+                        say(`${NPCS[npcOpen].name}: תודה! +${owed.reduce((n, o) => n + o.st.gift, 0)} ★`);
+                      }}
+                    >
+                      לקבל את התודה (+{owed.reduce((n, o) => n + o.st.gift, 0)} ★)
+                    </PrimaryButton>
+                  )}
+                </div>
+              );
+            })()}
             {quests.board
               .filter((s) => s.quest.npc === npcOpen)
               .slice(0, 2)

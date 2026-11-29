@@ -347,7 +347,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                 node: (
                   <g key={`npc-${n.id}`} className="city__npc" transform={`translate(${x} ${y})`}>
                     <g transform="scale(0.38)">
-                      <AvatarArt a={n.avatar} />
+                      <AvatarArt a={n.avatar} mayor={false} />
                     </g>
                     <g transform="translate(0 -32)" className={n.ready ? 'city__npc-badge is-ready' : 'city__npc-badge'}>
                       <circle r={8} fill={n.ready ? '#D98C99' : '#FFFFFF'} stroke="#FFFFFF" strokeWidth={1.4} />
