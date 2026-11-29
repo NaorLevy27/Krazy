@@ -5,7 +5,8 @@ export type ArtId =
   | 'bakery' | 'fountain' | 'library' | 'ice-cream' | 'clock-tower'
   | 'greenhouse' | 'pond' | 'flower-bed' | 'swing' | 'tree-house'
   | 'beach-house' | 'parasol' | 'boat' | 'pier' | 'lighthouse'
-  | 'hill-house';
+  | 'hill-house'
+  | 'path';
 
 export interface WorldItem {
   readonly id: ArtId;
@@ -21,6 +22,8 @@ export interface WorldItem {
   readonly repeatable?: boolean;
   /** Boats and piers stand on water; everything else on land. */
   readonly onWater?: boolean;
+  /** Ground pieces (paths): drawn flat, walked on, and not counted as buildings. */
+  readonly flat?: boolean;
 }
 
 export interface Chapter {
@@ -64,6 +67,8 @@ export const ITEMS: readonly WorldItem[] = [
   { id: 'pier', name: 'המזח', blurb: 'לשבת עם הרגליים במים', chapter: 'beach', price: 20, size: 1, onWater: true, repeatable: true },
   { id: 'lighthouse', landmark: true, name: 'המגדלור', blurb: 'תמיד מוצא את הדרך הביתה', chapter: 'beach', price: 36, size: 1 },
 
+  { id: 'path', name: 'שביל', blurb: 'דרך אבנים שהתושבים הולכים בה', chapter: 'street', price: 2, size: 1, repeatable: true, flat: true },
+
   { id: 'hill-house', landmark: true, name: 'הבית על הגבעה', blurb: 'הבניין האחרון, והעולם שלם', chapter: 'home', price: 60, size: 2 },
 ];
 
@@ -74,10 +79,10 @@ export const itemsIn = (chapter: ChapterId): WorldItem[] => ITEMS.filter((i) => 
 
 export function isChapterOpen(chapter: Chapter, owned: ReadonlySet<string>): boolean {
   if (chapter.id === 'home') {
-    return ITEMS.filter((i) => i.chapter !== 'home').every((i) => owned.has(i.id));
+    return ITEMS.filter((i) => i.chapter !== 'home' && !i.flat).every((i) => owned.has(i.id));
   }
   if (!chapter.unlockAfter) return true;
-  const built = itemsIn(chapter.unlockAfter.chapter).filter((i) => owned.has(i.id)).length;
+  const built = itemsIn(chapter.unlockAfter.chapter).filter((i) => !i.flat && owned.has(i.id)).length;
   return built >= chapter.unlockAfter.built;
 }
 
@@ -96,4 +101,4 @@ export function canBuy(id: string, owned: ReadonlySet<string>, balance: number):
   return { ok: true };
 }
 
-export const totalWorldPrice = (): number => ITEMS.reduce((s, i) => s + i.price, 0);
+export const totalWorldPrice = (): number => ITEMS.filter((i) => !i.flat).reduce((s, i) => s + i.price, 0);

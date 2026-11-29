@@ -43,6 +43,8 @@ interface Wallet {
   check(itemId: string): BuyCheck;
   buy(itemId: string): Promise<BuyResult>;
   buyLand(index: number): Promise<BuyCheck>;
+  /** Buys an item straight onto a chosen tile (paths are laid one tile at a time). */
+  buyAt(itemId: string, c: number, r: number): Promise<BuyResult>;
   canPlaceAt(itemId: string, c: number, r: number, exceptId?: string): boolean;
   place(purchaseId: string, c: number, r: number): boolean;
   move(placementId: string, c: number, r: number): boolean;
@@ -125,6 +127,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       return { ok: true, placementId: spot ? purchase.id : undefined };
     },
     [owned, stars, commitLayout],
+  );
+
+  const buyAt = useCallback(
+    async (itemId: string, c: number, r: number): Promise<BuyResult> => {
+      const verdict = canBuy(itemId, owned, stars);
+      if (!verdict.ok) return verdict;
+      if (!canPlace(layoutRef.current, itemId, c, r, open)) return { ok: false, reason: 'locked' };
+      const purchase: Purchase = { id: newId(itemId), itemId, price: itemById(itemId)!.price, at: Date.now() };
+      await store.addPurchase(purchase);
+      commitLayout([...layoutRef.current, { id: purchase.id, itemId, c, r, flip: false }]);
+      setPurchases((ps) => [...ps, purchase]);
+      return { ok: true, placementId: purchase.id };
+    },
+    [owned, stars, open, commitLayout],
   );
 
   const buyLand = useCallback(
@@ -221,6 +237,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       check,
       buy,
       buyLand,
+      buyAt,
       canPlaceAt,
       place,
       move,
@@ -231,7 +248,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       isDone,
       collect,
     }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, canPlaceAt, place, move, flip, storeBack, refresh, book, isDone, collect],
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, refresh, book, isDone, collect],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

@@ -17,7 +17,7 @@ const readPref = () => {
   }
 };
 
-export function NonogramView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<NonoPuzzle, NonoState, NonoMove>) {
+export function NonogramView({ puzzle, state, onMove, disabled, solved: finished, controls }: GameViewProps<NonoPuzzle, NonoState, NonoMove>) {
   const { rows, cols } = puzzle;
   const [mode, setMode] = useState<Mode>('fill');
   // A drag applies one value: whatever the first cell turned into, so it paints or erases a line.
@@ -25,6 +25,10 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved, controls
   // A strike stops the drag, so one slip doesn't cost three.
   const dragMistakes = useRef(0);
   const strikes = withStrikes(state);
+  // Out of hearts: the picture is shown as it should have come out. `finished` is true for any
+  // ended game, so a win is a finished game that wasn't lost.
+  const lost = strikes && state.mistakes >= LIVES;
+  const solved = finished && !lost;
 
   useEffect(() => {
     if (state.moves === 0 && readPref() !== strikes) onMove({ kind: 'strikes', on: readPref() });
@@ -104,6 +108,7 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved, controls
               const cls = [
                 'nono__cell',
                 v === 1 ? 'is-on' : '',
+                lost && puzzle.solution[cell] === 1 && v !== 1 ? 'is-reveal' : '',
                 v === 2 ? 'is-x' : '',
                 state.wrong?.includes(cell) ? 'is-wrong' : '',
                 state.flash?.cell === cell ? `is-flash flash-${state.flash.n % 2}` : '',
@@ -112,7 +117,7 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved, controls
               ].join(' ');
               return (
                 <div key={cell} data-cell={cell} className={cls} role="gridcell" aria-label={`שורה ${r + 1} טור ${c + 1}`}>
-                  {v === 2 && (
+                  {v === 2 && !(lost && puzzle.solution[cell] === 1) && (
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M7 7l10 10M17 7L7 17" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
                     </svg>
@@ -133,7 +138,7 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved, controls
           </button>
         </div>
       )}
-      {!solved && state.moves > 0 && strikes && (
+      {!solved && !lost && state.moves > 0 && strikes && (
         <p className="nono__strikes" aria-label={`נשארו ${LIVES - state.mistakes} לבבות`}>
           {Array.from({ length: LIVES }, (_, i) => (
             <span key={i} className={i < LIVES - state.mistakes ? 'is-on' : ''}>
@@ -144,6 +149,10 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved, controls
       )}
       {solved ? (
         <p className="nono__title">ציירת: {puzzle.title}</p>
+      ) : lost ? (
+        <p className="nono__title is-lost">
+          הלבבות נגמרו. ככה הציור היה אמור להיראות: <b>{puzzle.title}</b>
+        </p>
       ) : (
         <div className="nono__modes" role="radiogroup" aria-label="מה לסמן">
           <button role="radio" aria-checked={mode === 'fill'} className={`nono__mode ${mode === 'fill' ? 'is-on' : ''}`} onClick={() => setMode('fill')}>

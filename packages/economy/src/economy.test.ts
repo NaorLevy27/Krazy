@@ -64,8 +64,8 @@ describe('wallet', () => {
 });
 
 describe('world', () => {
-  it('has four chapters of five plus the finale', () => {
-    for (const c of ['street', 'square', 'garden', 'beach'] as const) expect(itemsIn(c)).toHaveLength(5);
+  it('has four chapters of five buildings plus the finale', () => {
+    for (const c of ['street', 'square', 'garden', 'beach'] as const) expect(itemsIn(c).filter((i) => !i.flat)).toHaveLength(5);
     expect(itemsIn('home')).toHaveLength(1);
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
   });

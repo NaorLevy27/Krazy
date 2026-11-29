@@ -35,7 +35,7 @@ export const MAX_REQUESTS = 3;
 export const REQUEST_EVERY_MS = 40 * 60_000;
 
 /** What residents say when they ask; addressed to her. */
-const ASKS: Record<ArtId, readonly string[]> = {
+const ASKS: Record<Exclude<ArtId, 'path'>, readonly string[]> = {
   'pink-house': ['החברים שלי רוצים לעבור לגור פה. אפשר עוד בית?', 'קשה למצוא פה דירה. עוד בית ורוד?'],
   tree: ['חם נורא ברחוב. אפשר עץ צל?', 'העיר צריכה עוד ירוק. עץ אחד?'],
   cafe: ['אין לי איפה לשתות קפה בבוקר. בית קפה?', 'נפגשים על קפה? רק צריך עוד בית קפה'],
@@ -77,7 +77,7 @@ const placedCount = (layout: Layout, itemId: string) => layout.filter((p) => p.i
 function askable(owned: ReadonlySet<string>): ArtId[] {
   return ITEMS.filter((i) => {
     const chapter = CHAPTERS.find((c) => c.id === i.chapter)!;
-    return isChapterOpen(chapter, owned) && !(i.landmark && owned.has(i.id));
+    return !i.flat && isChapterOpen(chapter, owned) && !(i.landmark && owned.has(i.id));
   }).map((i) => i.id);
 }
 
@@ -113,7 +113,7 @@ export function makeRequest(ctx: RequestContext, active: readonly CityRequest[],
   if (!options.length) return null;
   let roll = rand() * options.reduce((s, o) => s + o.weight, 0);
   const pick = options.find((o) => (roll -= o.weight) <= 0) ?? options[options.length - 1]!;
-  const lines = ASKS[pick.id];
+  const lines = ASKS[pick.id as Exclude<ArtId, 'path'>];
   return {
     id,
     kind: 'build',

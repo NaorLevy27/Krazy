@@ -33,7 +33,7 @@ function lockLabel(index: number): string {
   return `${chapter.name}: נפתח אחרי ${chapter.unlockAfter?.built} בניינים ב${(prev?.name ?? '').replace(/^ה/, '')}`;
 }
 
-type Mode = { kind: 'view' } | { kind: 'move'; id: string } | { kind: 'place'; purchaseId: string; itemId: string };
+type Mode = { kind: 'view' } | { kind: 'move'; id: string } | { kind: 'place'; purchaseId: string; itemId: string } | { kind: 'paths' };
 
 export function World() {
   const wallet = useWallet();
@@ -121,7 +121,30 @@ export function World() {
     setGhost(null);
   };
 
+  const pathPrice = itemById('path')!.price;
+  const layPath = async (tile: { c: number; r: number }, hitId: string | null) => {
+    const hit = hitId ? wallet.layout.find((p) => p.id === hitId) : undefined;
+    if (hit?.itemId === 'path') {
+      // A second tap lifts a path back into the store, to be laid again for free.
+      wallet.store(hit.id);
+      return;
+    }
+    if (hit) return say('יש כאן כבר משהו');
+    if (!wallet.canPlaceAt('path', tile.c, tile.r)) return say('אי אפשר להניח שביל כאן');
+    const spare = wallet.stored.find((p) => p.itemId === 'path');
+    if (spare) {
+      wallet.place(spare.id, tile.c, tile.r);
+      return;
+    }
+    const r = await wallet.buyAt('path', tile.c, tile.r);
+    if (!r.ok) say(r.reason === 'stars' ? `חסרים ${r.missing} ★ לשביל` : 'אי אפשר להניח שביל כאן');
+  };
+
   const onTap = (tile: { c: number; r: number }, hitId: string | null) => {
+    if (mode.kind === 'paths') {
+      void layPath(tile, hitId);
+      return;
+    }
     if (mode.kind === 'place') {
       if (wallet.place(mode.purchaseId, tile.c, tile.r)) {
         setFreshId(mode.purchaseId);
@@ -227,6 +250,15 @@ export function World() {
               <IconShop size={18} />
               חנות
             </SecondaryButton>
+            <SecondaryButton
+              small
+              onClick={() => {
+                setSelectedId(null);
+                setMode({ kind: 'paths' });
+              }}
+            >
+              שבילים
+            </SecondaryButton>
             <SecondaryButton small onClick={() => setRequestsOpen(true)}>
               בקשות
               {wallet.requests.length > 0 && <span className={`city-hud__badge ${ready ? 'is-ready' : ''}`}>{ready || wallet.requests.length}</span>}
@@ -266,8 +298,14 @@ export function World() {
 
       {mode.kind !== 'view' && (
         <div className="city-banner">
-          <span>{mode.kind === 'place' ? `לגעת במשבצת כדי להציב: ${itemById(mode.itemId)?.name}` : 'לגעת במשבצת או לגרור את הבניין'}</span>
-          <button onClick={cancelMode}>ביטול</button>
+          <span>
+            {mode.kind === 'paths'
+              ? `נגיעה במשבצת מניחה שביל (${pathPrice} ★), נגיעה בשביל מרימה אותו`
+              : mode.kind === 'place'
+                ? `לגעת במשבצת כדי להציב: ${itemById(mode.itemId)?.name}`
+                : 'לגעת במשבצת או לגרור את הבניין'}
+          </span>
+          <button onClick={cancelMode}>{mode.kind === 'paths' ? 'סיום' : 'ביטול'}</button>
         </div>
       )}
 

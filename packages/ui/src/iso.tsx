@@ -241,8 +241,30 @@ const SPRITE_SCALE: Record<string, number> = {
   lighthouse: 0.5,
 };
 
+/** A path tile: flat stepping stones on a sandy bed, drawn on the ground. */
+function IsoPath({ lit }: { lit?: boolean }) {
+  const stones: [number, number, number][] = [
+    [-11, -2, 6.5],
+    [1, -6, 6],
+    [12, -1, 6.2],
+    [-3, 5, 6.4],
+    [8, 7, 5],
+    [-14, 6, 4.2],
+    [3, -12, 4.4],
+  ];
+  return (
+    <g>
+      <polygon points={pts([0, -HH + 2], [HW - 3, 0], [0, HH - 2], [-HW + 3, 0])} fill={lit ? '#CDB9AE' : '#E9D6C6'} stroke="#D8C2B2" strokeWidth={0.8} />
+      {stones.map(([sx, sy, r], i) => (
+        <ellipse key={i} cx={sx} cy={sy} rx={r} ry={r * 0.52} fill={lit ? '#B6A196' : '#F7EEE7'} stroke="#CDB6A6" strokeWidth={0.8} />
+      ))}
+    </g>
+  );
+}
+
 /** Draws one placed item. `x, y` is the center of its footprint in map space. */
 export function IsoItem({ id, x, y, flip, lit }: { id: string; x: number; y: number; flip?: boolean; lit?: boolean }) {
+  if (id === 'path') return <g transform={`translate(${x} ${y})`}><IsoPath lit={lit} /></g>;
   const body = isIsoBuilding(id) ? <IsoBuilding id={id} x={0} y={0} lit={lit} /> : <IsoSprite id={id} x={0} y={0} lit={lit} scale={SPRITE_SCALE[id] ?? 0.5} />;
   return <g transform={`translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}`}>{body}</g>;
 }

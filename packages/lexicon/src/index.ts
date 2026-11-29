@@ -66,10 +66,15 @@ export interface LadderLexicon {
 let ladderCache: LadderLexicon | null = null;
 
 /** Four-letter Hebrew words for the word ladder, from the same wordfreq source as Wordle. */
+/** How many of the most common four-letter forms the ladder accepts. */
+export const LADDER_WORDS = 7000;
+
 export function ladderLexicon(): LadderLexicon {
   if (ladderCache) return ladderCache;
   const { length, answers, guesses } = ladderData as { length: number; answers: string; guesses: string };
-  const set = new Set(unpack(guesses, length));
+  // The list runs from most to least common; past the first few thousand it is mostly noise
+  // (typos, Yiddish, names), so only those count as words.
+  const set = new Set([...unpack(guesses, length).slice(0, LADDER_WORDS), ...unpack(answers, length)]);
   const common = unpack(answers, length);
   ladderCache = { common, isWord: (w) => set.has(normalize(w)) };
   return ladderCache;

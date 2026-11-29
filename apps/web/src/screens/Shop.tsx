@@ -21,8 +21,8 @@ export function Shop() {
       </header>
       <p className="shop__sub">כל מה שקונים מוצב מיד בעיר, ואפשר להזיז אחר כך</p>
 
-      {CHAPTERS.map((chapter) => {
-        const open = isChapterOpen(chapter, wallet.owned);
+      {CHAPTERS.filter((chapter) => isChapterOpen(chapter, wallet.owned)).map((chapter) => {
+        const open = true;
         return (
           <section key={chapter.id} className="shop-ch">
             <h2 className="shop-ch__name">
@@ -68,6 +68,29 @@ export function Shop() {
           </section>
         );
       })}
+
+      {(() => {
+        // Only the stages she has reached; the next one is a promise, not a shop window.
+        const next = CHAPTERS.find((c) => !isChapterOpen(c, wallet.owned));
+        if (!next) return null;
+        const after = CHAPTERS.find((c) => c.id === next.unlockAfter?.chapter);
+        const need = next.unlockAfter
+          ? Math.max(0, next.unlockAfter.built - itemsIn(next.unlockAfter.chapter).filter((i) => !i.flat && wallet.owned.has(i.id)).length)
+          : 0;
+        return (
+          <section className="shop-next" aria-label="השלב הבא">
+            <IconLock size={18} />
+            <div>
+              <b>השלב הבא: {next.name}</b>
+              <p>
+                {next.unlockAfter
+                  ? `נפתח אחרי שבונים עוד ${need} ${need === 1 ? 'בניין שונה' : 'בניינים שונים'} ב${(after?.name ?? '').replace(/^ה/, '')}`
+                  : 'נפתח כשכל הבניינים בעיר עומדים'}
+              </p>
+            </div>
+          </section>
+        );
+      })()}
 
       <BuildSheet itemId={selected} onClose={() => setSelected(null)} onBuilt={(id) => navigate(`/world?fresh=${id}`)} />
     </div>

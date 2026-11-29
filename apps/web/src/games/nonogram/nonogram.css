@@ -227,3 +227,17 @@
 .nono__strikes span.is-on {
   color: var(--dusty-rose);
 }
+
+/* After the hearts run out: the squares that were still missing, filled in a softer tone. */
+.nono__cell.is-reveal {
+  background: #e7b9c0;
+  animation: nono-reveal 520ms var(--ease) both;
+}
+
+@keyframes nono-reveal {
+  from { background: var(--surface); }
+}
+
+.nono__title.is-lost {
+  color: var(--chocolate);
+}

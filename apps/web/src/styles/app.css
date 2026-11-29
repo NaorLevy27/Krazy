@@ -2325,3 +2325,45 @@
   color: var(--ink-2);
   text-align: center;
 }
+
+/* Five tools fit one row on a phone: each takes an equal share. */
+.city-hud__actions {
+  pointer-events: auto;
+}
+
+.city-hud__actions > * {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 6px;
+  gap: 4px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.city-hud__actions svg {
+  flex: none;
+}
+
+/* The next shop stage: a promise, not a shelf. */
+.shop-next {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin: var(--s-4) 0;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--chocolate);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.shop-next b {
+  display: block;
+  font-size: 15px;
+}
+
+.shop-next p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}

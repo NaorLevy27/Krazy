@@ -283,12 +283,24 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
             );
           })}
 
+          {/* Paths lie on the ground, under everything that stands. */}
+          {sorted
+            .filter((p) => p.itemId === 'path' && p.id !== draggingId)
+            .map((p) => {
+              const { x, y } = isoTile(p.c, p.r);
+              return (
+                <g key={p.id} className={`city__item city__path ${p.id === selectedId ? 'is-selected' : ''} ${p.id === freshId ? 'is-fresh' : ''}`}>
+                  <IsoItem id="path" x={x} y={y} lit={lit} />
+                </g>
+              );
+            })}
+
           {selected && !draggingId && <IsoFootprint c={selected.c} r={selected.r} size={sizeOf(selected.itemId)} tone="select" />}
           {ghost && <IsoFootprint c={ghost.c} r={ghost.r} size={sizeOf(ghost.itemId)} tone={ghost.ok ? 'ok' : 'bad'} />}
 
           {[
             ...sorted
-              .filter((p) => p.id !== draggingId)
+              .filter((p) => p.id !== draggingId && p.itemId !== 'path')
               .map((p) => {
                 const { x, y } = centerOf(p.itemId, p.c, p.r);
                 const size = sizeOf(p.itemId);
