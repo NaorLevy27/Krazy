@@ -1,4 +1,4 @@
-import { FURNITURE, furnId, furnitureOwned, WALLS } from '@krazy/economy';
+import { FURNITURE, furnId, furnitureOwned, PLUSH_PREFIX, PRIZES, WALLS } from '@krazy/economy';
 import { IconBack, IconStar } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -45,6 +45,8 @@ export function House() {
     void loadAchievements().then((all) => setTrophies(all.filter((a) => a.done).map((a) => a.achievement.icon)));
   }, []);
   const has = (id: string) => owned.has(id);
+  // Plushies won at the arcade sit on the floor by the wall.
+  const plush = PRIZES.filter((p) => p.kind === 'plush' && wallet.owned.has(`${PLUSH_PREFIX}${p.gives}`)).map((p) => p.emoji);
 
   const buy = async (id: string, price: number) => {
     setNote(null);
@@ -144,6 +146,22 @@ export function House() {
             </g>
           )}
 
+          {has('arcade') && (
+            <g>
+              {box(0.82, 0.96, 0.66, 0.84, 70, '#C7B3DE', '#A993C8', '#B9A3D6')}
+              <polygon points={pts([floor(0.82, 0.84)[0] + 4, floor(0.82, 0.84)[1] - 60], [floor(0.96, 0.84)[0] - 4, floor(0.96, 0.84)[1] - 60], [floor(0.96, 0.84)[0] - 4, floor(0.96, 0.84)[1] - 40], [floor(0.82, 0.84)[0] + 4, floor(0.82, 0.84)[1] - 40])} fill="#5E423B" />
+              <circle cx={floor(0.89, 0.84)[0]} cy={floor(0.89, 0.84)[1] - 30} r={3} fill="#E9A3AE" />
+            </g>
+          )}
+          {plush.map((emoji, i) => {
+            const [x, y] = floor(0.12 + i * 0.07, 0.5);
+            return (
+              <text key={emoji} x={x} y={y} fontSize={20} textAnchor="middle">
+                {emoji}
+              </text>
+            );
+          })}
+
           {/* her, in the middle of the room */}
           <g transform={`translate(${floor(0.55, 0.42)[0]} ${floor(0.55, 0.42)[1] + 6}) scale(1.25)`}>
             <AvatarArt a={avatar} />
@@ -166,9 +184,9 @@ export function House() {
             <button key={c} className={wall === c ? 'is-on' : ''} style={{ background: c }} onClick={() => paint(c)} aria-label="צבע קיר" />
           ))}
         </div>
-        <h3 className="shop-kind__name">רהיטים · {owned.size} מתוך {FURNITURE.length}</h3>
+        <h3 className="shop-kind__name">רהיטים · {owned.size} מתוך {FURNITURE.filter((f) => !f.arcade || has(f.id)).length}</h3>
         <div className="house__list">
-          {FURNITURE.map((f) => (
+          {FURNITURE.filter((f) => !f.arcade || has(f.id)).map((f) => (
             <button key={f.id} className={`house__item ${has(f.id) ? 'is-owned' : ''}`} disabled={has(f.id)} onClick={() => void buy(f.id, f.price)}>
               <span>{f.name}</span>
               <small>

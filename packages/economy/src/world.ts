@@ -9,6 +9,7 @@ export type ArtId =
   | 'statue' | 'balloon' | 'carousel' | 'gazebo'
   | 'bench' | 'bush' | 'mailbox' | 'signpost' | 'picnic'
   | 'arcade' | 'museum' | 'observatory'
+  | 'gumball' | 'cabinet'
   | 'path'
   | 'grass'
   | 'wildflowers';
@@ -121,7 +122,13 @@ export const CIVIC_ITEMS: readonly WorldItem[] = [
   { id: 'observatory', landmark: true, name: 'מצפה הכוכבים', blurb: 'מכאן רואים כמה רחוק הגעת', chapter: 'street', price: 150, size: 1, minLevel: 8, visit: 'observatory' },
 ];
 
-const CATALOG: readonly WorldItem[] = [...ITEMS, ...EXTRA_ITEMS, ...PRIZE_ITEMS, ...CIVIC_ITEMS];
+/** Won only at the arcade's prize counter, for tickets. */
+export const ARCADE_ITEMS: readonly WorldItem[] = [
+  { id: 'gumball', name: 'מכונת מסטיק', blurb: 'פרס מהארקייד', chapter: 'street', price: 0, size: 1, repeatable: true },
+  { id: 'cabinet', name: 'מכונת ארקייד', blurb: 'פרס נדיר מהארקייד', chapter: 'street', price: 0, size: 1, repeatable: true },
+];
+
+const CATALOG: readonly WorldItem[] = [...ITEMS, ...EXTRA_ITEMS, ...PRIZE_ITEMS, ...CIVIC_ITEMS, ...ARCADE_ITEMS];
 
 export const itemById = (id: string): WorldItem | undefined => CATALOG.find((i) => i.id === id);
 /** What a stage's shelf sells: its story items and its small extras. */
@@ -178,7 +185,7 @@ export const KIND_LABEL: Record<ItemKind, string> = {
 };
 
 const NATURE = new Set<string>(['tree', 'pond', 'flower-bed', 'bush']);
-const DECOR = new Set<string>(['lamp', 'fountain', 'ice-cream', 'swing', 'parasol', 'statue', 'balloon', 'carousel', 'gazebo', 'bench', 'mailbox', 'signpost', 'picnic']);
+const DECOR = new Set<string>(['gumball', 'cabinet', 'lamp', 'fountain', 'ice-cream', 'swing', 'parasol', 'statue', 'balloon', 'carousel', 'gazebo', 'bench', 'mailbox', 'signpost', 'picnic']);
 
 export function kindOf(item: WorldItem): ItemKind {
   if (item.flat) return 'ground';

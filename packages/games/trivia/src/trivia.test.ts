@@ -38,7 +38,7 @@ describe('trivia rounds', () => {
     const p = trivia.generate(createRng('t:score'), 3);
     const play = (right: number) => p.questions.reduce((s, q, i) => trivia.applyMove(p, s, { kind: 'answer', choice: i < right ? q.correct : (q.correct + 1) % 4 }), trivia.createState(p));
     expect(trivia.isSolved(p, play(PASS))).toBe(true);
-    expect(trivia.isOver(p, play(PASS - 1))).toBe(true);
+    expect(trivia.isOver!(p, play(PASS - 1))).toBe(true);
     expect(trivia.isSolved(p, play(PASS - 1))).toBe(false);
     expect(trivia.competition.result(p, play(10), 1000).score).toBe(10);
   });

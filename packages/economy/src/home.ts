@@ -7,6 +7,8 @@ export interface Furniture {
   readonly id: string;
   readonly name: string;
   readonly price: number;
+  /** Won with arcade tickets only, never sold. */
+  readonly arcade?: boolean;
 }
 
 export const FURNITURE: readonly Furniture[] = [
@@ -19,6 +21,7 @@ export const FURNITURE: readonly Furniture[] = [
   { id: 'bookcase', name: 'כוננית ספרים', price: 16 },
   { id: 'window', name: 'חלון עם וילון', price: 12 },
   { id: 'cat', name: 'חתול', price: 25 },
+  { id: 'arcade', name: 'מכונת ארקייד', price: 0, arcade: true },
 ];
 
 export const WALLS = ['#F6E3DE', '#E7EFE3', '#E2ECF2', '#F3EAD9'] as const;

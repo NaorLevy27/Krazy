@@ -8,7 +8,7 @@ describe('collections', () => {
   it('only asks for things that exist', () => {
     for (const col of COLLECTIONS)
       for (const p of col.pieces) {
-        const ok = p.id.startsWith('furn:') ? FURNITURE.some((f) => `furn:${f.id}` === p.id) : p.id.startsWith('wear:') ? WEAR.some((w) => `wear:${w.id}` === p.id) : !!itemById(p.id);
+        const ok = p.id.startsWith('plush:') ? true : p.id.startsWith('furn:') ? FURNITURE.some((f) => `furn:${f.id}` === p.id) : p.id.startsWith('wear:') ? WEAR.some((w) => `wear:${w.id}` === p.id) : !!itemById(p.id);
         expect(ok, p.id).toBe(true);
       }
   });

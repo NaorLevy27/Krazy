@@ -33,6 +33,7 @@ export const COLLECTIONS: readonly Collection[] = [
   { id: 'landmarks', name: 'סמלי העיר', icon: '🏛️', reward: 60, pieces: [c('library', 'הספרייה', 'rare'), c('clock-tower', 'מגדל השעון', 'rare'), c('arcade', 'מכון המשחקים', 'rare'), c('museum', 'המוזיאון', 'legendary'), c('observatory', 'מצפה הכוכבים', 'legendary')] },
   { id: 'rare', name: 'נדירים', icon: '💎', reward: 50, pieces: [c('statue', 'פסל הכוכב', 'legendary'), c('balloon', 'כדור פורח', 'rare'), c('carousel', 'קרוסלה', 'legendary'), c('gazebo', 'ביתן הנגינה', 'rare')] },
   { id: 'home', name: 'בית חם', icon: '🛋️', reward: 30, pieces: [c(`${FURN_PREFIX}sofa`, 'ספה'), c(`${FURN_PREFIX}rug`, 'שטיח'), c(`${FURN_PREFIX}lamp`, 'מנורת רצפה'), c(`${FURN_PREFIX}bookcase`, 'כוננית ספרים'), c(`${FURN_PREFIX}window`, 'חלון'), c(`${FURN_PREFIX}cat`, 'חתול', 'rare')] },
+  { id: 'plush', name: 'בובות מהארקייד', icon: '🧸', reward: 40, pieces: [c('plush:bear', 'דובי'), c('plush:bunny', 'ארנבונה'), c('plush:cat', 'חתלתול', 'rare'), c('plush:dino', 'דינוזאור', 'rare'), c('plush:unicorn', 'חד קרן', 'legendary')] },
   { id: 'hats', name: 'מגירת הכובעים', icon: '🎩', reward: 20, pieces: [c(`${WEAR_PREFIX}cap`, 'כובע מצחייה'), c(`${WEAR_PREFIX}beanie`, 'כובע צמר'), c(`${WEAR_PREFIX}straw`, 'כובע קש'), c(`${WEAR_PREFIX}crown`, 'כתר', 'legendary')] },
 ];
 

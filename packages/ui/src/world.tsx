@@ -133,6 +133,29 @@ const ART: Record<string, (p: ArtProps) => ReactNode> = {
       <path d="M-8 -66c4-6 12-6 16 0-3-2-5-2-8-1-3-1-5-1-8 1z" fill={GOLD} {...stroke} strokeWidth={1.2} />
     </g>
   ),
+  gumball: () => (
+    <g>
+      <path d="M-10 0h20l-3 -16h-14z" fill={ROSE} {...stroke} />
+      <rect x={-6} y={-12} width={12} height={5} rx={1.5} fill={WHITE} {...stroke} strokeWidth={1} />
+      <circle cx={0} cy={-32} r={16} fill="rgba(255,255,255,0.75)" {...stroke} />
+      {[[-6, -36, '#E9A3AE'], [5, -38, '#9DBE9A'], [-2, -26, '#8FAFCB'], [7, -28, '#F0CF8E'], [-8, -27, '#B9A3D6'], [1, -42, '#E6967A']].map(([x, y, f], i) => (
+        <circle key={i} cx={x as number} cy={y as number} r={3.6} fill={f as string} />
+      ))}
+      <path d="M-4 -48h8v-4h-8z" fill={ROSE} {...stroke} strokeWidth={1} />
+    </g>
+  ),
+  cabinet: ({ lit }) => (
+    <g>
+      <path d="M-16 0v-58l6 -8h26v66z" fill="#B9A3D6" {...stroke} />
+      <rect x={-12} y={-56} width={24} height={18} rx={2} fill={lit ? GOLD : '#5E423B'} {...stroke} strokeWidth={1.2} />
+      <path d="M-8 -50h4M6 -46a2 2 0 1 0 4 0" stroke={lit ? INK : '#9CC3D3'} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+      <path d="M-16 -36h32v8h-32z" fill="#D4C6EA" {...stroke} strokeWidth={1.2} />
+      <path d="M-6 -32v-6" stroke={INK} strokeWidth={1.6} />
+      <circle cx={-6} cy={-39} r={2.4} fill={ROSE} />
+      <circle cx={5} cy={-32} r={2} fill={GOLD} />
+      <path d="M-10 -64h20" stroke={ROSE} strokeWidth={3} strokeLinecap="round" />
+    </g>
+  ),
   arcade: ({ lit }) => (
     <g>
       <rect x={-32} y={-62} width={64} height={62} rx={3} fill={B100} {...stroke} />
@@ -326,17 +349,30 @@ const ART: Record<string, (p: ArtProps) => ReactNode> = {
       <ellipse cx={-6} cy={-6} rx={5} ry={2.2} fill={SAGE_D} />
     </g>
   ),
-  'flower-bed': () => (
-    <g>
-      {[-18, -9, 0, 9, 18].map((x, i) => (
-        <g key={x}>
-          <path d={`M${x} -6v-${10 + (i % 2) * 4}`} stroke={SAGE_D} strokeWidth={1.6} strokeLinecap="round" />
-          <circle cx={x} cy={-18 - (i % 2) * 4} r={4} fill={[ROSE, GOLD, BLUSH, ROSE_INK, GOLD][i]} {...stroke} strokeWidth={1.1} />
-        </g>
-      ))}
-      <path d="M-26 0a26 9 0 0 1 52 0z" fill={WOOD} {...stroke} />
-    </g>
-  ),
+  'flower-bed': () => {
+    // An iso planter box sitting square on its tile, a low mound of blooms on top.
+    const H = 12;
+    const blooms: [number, number, string][] = [
+      [-20, -14, ROSE], [-8, -20, GOLD], [6, -22, BLUSH], [18, -16, ROSE_INK],
+      [-12, -8, BLUSH], [2, -12, ROSE], [14, -8, GOLD], [-2, -2, ROSE_INK], [24, -10, BLUSH], [-24, -6, GOLD],
+    ];
+    return (
+      <g>
+        <path d={`M-34 ${-H}L0 ${-H + 17}V17L-34 0z`} fill={WOOD} {...stroke} />
+        <path d={`M34 ${-H}L0 ${-H + 17}V17L34 0z`} fill="#B08B76" {...stroke} />
+        <path d={`M0 ${-H - 17}L34 ${-H}L0 ${-H + 17}L-34 ${-H}z`} fill={WOOD} {...stroke} />
+        <path d={`M0 ${-H - 13}L27 ${-H}L0 ${-H + 13}L-27 ${-H}z`} fill="#6E4E3E" />
+        {blooms.map(([x, y, c], i) => (
+          <g key={i} transform={`translate(${x} ${y - H + 6})`}>
+            <ellipse cx={-3} cy={3} rx={4} ry={2.2} fill={SAGE_D} />
+            <ellipse cx={3} cy={3} rx={4} ry={2.2} fill={SAGE} />
+            <circle r={3.6} fill={c} {...stroke} strokeWidth={1} />
+            <circle r={1.2} fill={GOLD} />
+          </g>
+        ))}
+      </g>
+    );
+  },
   swing: () => (
     <g>
       <path d="M-22 0L-14 -64M-6 0L-14 -64M22 0L14 -64M6 0L14 -64M-16 -64h32" fill="none" stroke={WOOD} strokeWidth={3} strokeLinecap="round" />

@@ -13,3 +13,4 @@ export * from './home';
 export * from './progress';
 export * from './collections';
 export * from './quests';
+export * from './arcade';

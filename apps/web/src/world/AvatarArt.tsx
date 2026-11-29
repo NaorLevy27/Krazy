@@ -90,6 +90,19 @@ export function AvatarArt({ a, cheer = false }: { a: Avatar; cheer?: boolean }) 
             <path d="M-8 -56.5h16" stroke="#D98C99" strokeWidth={2} />
           </g>
         )}
+        {a.hat === 'headphones' && (
+          <g>
+            <path d="M-11 -50a11 11 0 0 1 22 0" fill="none" stroke="#5E423B" strokeWidth={2.6} />
+            <rect x={-13.5} y={-52} width={5} height={9} rx={2.4} fill="#E9A3AE" {...s} strokeWidth={1} />
+            <rect x={8.5} y={-52} width={5} height={9} rx={2.4} fill="#E9A3AE" {...s} strokeWidth={1} />
+          </g>
+        )}
+        {a.glasses === 'star-glasses' && (
+          <g fill="#F0CF8E" stroke={INK} strokeWidth={0.8} strokeLinejoin="round">
+            <path d="M-4.6 -52l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z" />
+            <path d="M4.6 -52l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z" />
+          </g>
+        )}
         {a.hat === 'crown' && <path d="M-8 -57l2 -9 4 5 2 -7 2 7 4 -5 2 9z" fill="#F0CF8E" {...s} strokeWidth={1.1} />}
       </g>
     </g>

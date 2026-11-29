@@ -92,7 +92,7 @@ export function Me() {
           </>
         ) : (
           <div className="me__grid">
-            {WEAR.filter((w) => w.slot === tab).map((w) => {
+            {WEAR.filter((w) => w.slot === tab && (!w.arcade || owned.has(w.id))).map((w) => {
               const on = (w.slot === 'top' ? avatar.top : avatar[w.slot]) === w.id;
               const has = owned.has(w.id);
               return (

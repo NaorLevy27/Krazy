@@ -31,6 +31,8 @@ export interface WearItem {
   readonly slot: WearSlot;
   readonly name: string;
   readonly price: number;
+  /** Won with arcade tickets only, never sold. */
+  readonly arcade?: boolean;
 }
 
 /** Tops with price 0 are the free basics. */
@@ -52,6 +54,8 @@ export const WEAR: readonly WearItem[] = [
   { id: 'scarf', slot: 'extra', name: 'צעיף', price: 8 },
   { id: 'bag', slot: 'extra', name: 'תיק צד', price: 10 },
   { id: 'flower', slot: 'extra', name: 'פרח בשיער', price: 6 },
+  { id: 'headphones', slot: 'hat', name: 'אוזניות', price: 0, arcade: true },
+  { id: 'star-glasses', slot: 'glasses', name: 'משקפי כוכב', price: 0, arcade: true },
 ];
 
 export const WEAR_PREFIX = 'wear:';
@@ -62,7 +66,7 @@ export const DEFAULT_AVATAR: Avatar = { hair: 'long', hairColor: HAIR_COLORS[1],
 
 /** Wardrobe pieces owned: the free ones and every one bought. */
 export function wardrobe(purchases: readonly { itemId: string }[]): Set<string> {
-  const owned = new Set(WEAR.filter((w) => w.price === 0).map((w) => w.id));
+  const owned = new Set(WEAR.filter((w) => w.price === 0 && !w.arcade).map((w) => w.id));
   for (const p of purchases) if (p.itemId.startsWith(WEAR_PREFIX)) owned.add(p.itemId.slice(WEAR_PREFIX.length));
   return owned;
 }
