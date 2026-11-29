@@ -76,9 +76,9 @@ export interface Placed extends Word {
   readonly arrow: Arrow;
 }
 
-/** Grid sizes per level: square and newspaper-sized, about 40 clues at 10x10 and 55 at 12x12. The English grid stays smaller: its word list is short. */
+/** Grid sizes per level: square and newspaper-sized, about 40 clues at 10x10 and 48 at 11x11. The English grid stays smaller: its word list is short. */
 const GRID: Record<ClueMode, Record<Difficulty, readonly [number, number]>> = {
-  mixed: { 1: [10, 10], 2: [10, 10], 3: [10, 10], 4: [12, 12], 5: [12, 12] },
+  mixed: { 1: [10, 10], 2: [10, 10], 3: [10, 10], 4: [11, 11], 5: [11, 11] },
   english: { 1: [8, 7], 2: [8, 7], 3: [9, 8], 4: [9, 8], 5: [10, 8] },
 };
 
