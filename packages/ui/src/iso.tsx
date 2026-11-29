@@ -239,6 +239,10 @@ const SPRITE_SCALE: Record<string, number> = {
   boat: 0.55,
   pier: 0.6,
   lighthouse: 0.5,
+  statue: 0.55,
+  balloon: 0.5,
+  carousel: 0.55,
+  gazebo: 0.55,
 };
 
 /** A path tile: flat stepping stones on a sandy bed, drawn on the ground. */

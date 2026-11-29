@@ -10,6 +10,7 @@ import { World } from '../screens/World';
 import { Guide } from '../screens/Guide';
 import { Settings } from '../screens/Settings';
 import { Welcome } from '../screens/Welcome';
+import { Wheel } from '../screens/Wheel';
 import { useSettings } from './settings';
 import { WalletProvider } from './wallet';
 import { UpdatePrompt } from '../components/UpdatePrompt';
@@ -33,6 +34,7 @@ export function App() {
         <Route path="/shop" element={<Shop />} />
         <Route path="/guide" element={<Guide />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/wheel" element={<Wheel />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>

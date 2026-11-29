@@ -6,6 +6,7 @@ export type ArtId =
   | 'greenhouse' | 'pond' | 'flower-bed' | 'swing' | 'tree-house'
   | 'beach-house' | 'parasol' | 'boat' | 'pier' | 'lighthouse'
   | 'hill-house'
+  | 'statue' | 'balloon' | 'carousel' | 'gazebo'
   | 'path'
   | 'grass'
   | 'wildflowers';
@@ -78,7 +79,20 @@ export const ITEMS: readonly WorldItem[] = [
 
 export const FINALE: ArtId = 'hill-house';
 
-export const itemById = (id: string): WorldItem | undefined => ITEMS.find((i) => i.id === id);
+/**
+ * Things only the wheel of fortune gives: never in the shop, never asked for, not part of
+ * unlocking stages or finishing the world. They stand anywhere a building can.
+ */
+export const PRIZE_ITEMS: readonly WorldItem[] = [
+  { id: 'statue', name: 'פסל הכוכב', blurb: 'זהב, ורק מהגלגל', chapter: 'street', price: 0, size: 1, repeatable: true },
+  { id: 'balloon', name: 'כדור פורח', blurb: 'קשור לקרקע, בינתיים', chapter: 'street', price: 0, size: 1, repeatable: true },
+  { id: 'carousel', name: 'קרוסלה', blurb: 'סיבוב אחד ועוד אחד', chapter: 'street', price: 0, size: 1, repeatable: true },
+  { id: 'gazebo', name: 'ביתן הנגינה', blurb: 'מוזיקה בערבי קיץ', chapter: 'street', price: 0, size: 1, repeatable: true },
+];
+
+export const isPrizeItem = (id: string) => PRIZE_ITEMS.some((i) => i.id === id);
+
+export const itemById = (id: string): WorldItem | undefined => ITEMS.find((i) => i.id === id) ?? PRIZE_ITEMS.find((i) => i.id === id);
 export const itemsIn = (chapter: ChapterId): WorldItem[] => ITEMS.filter((i) => i.chapter === chapter);
 
 /** The district each later chapter lives in: earned by building, then bought with stars. */
@@ -132,7 +146,7 @@ export const KIND_LABEL: Record<ItemKind, string> = {
 };
 
 const NATURE = new Set<string>(['tree', 'pond', 'flower-bed']);
-const DECOR = new Set<string>(['lamp', 'fountain', 'ice-cream', 'swing', 'parasol']);
+const DECOR = new Set<string>(['lamp', 'fountain', 'ice-cream', 'swing', 'parasol', 'statue', 'balloon', 'carousel', 'gazebo']);
 
 export function kindOf(item: WorldItem): ItemKind {
   if (item.flat) return 'ground';

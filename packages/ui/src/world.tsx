@@ -133,6 +133,50 @@ const ART: Record<string, (p: ArtProps) => ReactNode> = {
       <path d="M-8 -66c4-6 12-6 16 0-3-2-5-2-8-1-3-1-5-1-8 1z" fill={GOLD} {...stroke} strokeWidth={1.2} />
     </g>
   ),
+  statue: () => (
+    <g>
+      <rect x={-18} y={-10} width={36} height={10} rx={2} fill={BEIGE} {...stroke} />
+      <rect x={-12} y={-34} width={24} height={24} fill={CREAM} {...stroke} />
+      <path d="M-12 -28h24" stroke={INK} strokeWidth={1} opacity={0.4} />
+      <path d="M0 -76l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L0 -42.8-13 -36l2.5-14.5L-21 -60.7l14.5-2.1z" fill={GOLD} {...stroke} />
+      <path d="M-4 -64l3 -5" stroke={WHITE} strokeWidth={2} strokeLinecap="round" opacity={0.8} />
+    </g>
+  ),
+  balloon: () => (
+    <g>
+      <path d="M-6 0l-4 -26M6 0l4 -26" stroke={INK} strokeWidth={1} opacity={0.5} />
+      <rect x={-9} y={-34} width={18} height={12} rx={2} fill={WOOD} {...stroke} />
+      <path d="M-7 -34l-12 -22M7 -34l12 -22" stroke={INK} strokeWidth={1.1} />
+      <path d="M0 -96c-22 0-32 16-30 30 2 12 18 22 24 28h12c6-6 22-16 24-28 2-14-8-30-30-30z" fill={BLUSH} {...stroke} />
+      <path d="M0 -96c-9 6-12 20-10 30 1 10 5 20 4 28M0 -96c9 6 12 20 10 30-1 10-5 20-4 28" fill="none" stroke={WHITE} strokeWidth={4} opacity={0.75} />
+      <path d="M-6 -38h12" {...stroke} />
+    </g>
+  ),
+  carousel: () => (
+    <g>
+      <ellipse cx={0} cy={-6} rx={32} ry={9} fill={BEIGE} {...stroke} />
+      <path d="M-32 -6v-4a32 9 0 0 1 64 0v4" fill={CREAM} {...stroke} />
+      <path d="M-20 -12v-34M0 -10v-38M20 -12v-34" stroke={GOLD} strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M-25 -24h10l3 -4h-16zM-5 -22h10l3 -4h-16zM15 -24h10l3 -4h-16z" fill={WHITE} {...stroke} strokeWidth={1.2} />
+      <path d="M-34 -46L0 -70L34 -46z" fill={ROSE} {...stroke} />
+      <path d="M-34 -46a8 5 0 0 0 17 0a8 5 0 0 0 17 0a8 5 0 0 0 17 0a8 5 0 0 0 17 0" fill={WHITE} {...stroke} strokeWidth={1.2} />
+      <path d="M0 -70v-8" {...stroke} />
+      <path d="M0 -78l7 3-7 3" fill={GOLD} {...stroke} strokeWidth={1.1} />
+    </g>
+  ),
+  gazebo: ({ lit }) => (
+    <g>
+      <path d="M-32 0h64l-4 -8h-56z" fill={BEIGE} {...stroke} />
+      <path d="M-24 -8v-34M-8 -8v-36M8 -8v-36M24 -8v-34" stroke={WHITE} strokeWidth={4} strokeLinecap="round" />
+      <path d="M-24 -8v-34M-8 -8v-36M8 -8v-36M24 -8v-34" stroke={INK} strokeWidth={1} opacity={0.35} />
+      <path d="M-26 -22h52" stroke={WOOD} strokeWidth={2} />
+      <path d="M-36 -42L0 -66L36 -42c-12 4-60 4-72 0z" fill={SAGE} {...stroke} />
+      <path d="M0 -66v-6" {...stroke} />
+      <circle cx={0} cy={-74} r={2.6} fill={GOLD} {...stroke} strokeWidth={1.1} />
+      {lit && <circle cx={0} cy={-30} r={16} fill={GOLD} opacity={0.35} />}
+      <path d="M-4 -30c0-3 3-4 4-2v-6l4 1" fill="none" stroke={ROSE_INK} strokeWidth={1.4} strokeLinecap="round" />
+    </g>
+  ),
   fountain: () => (
     <g>
       <ellipse cx={0} cy={-10} rx={30} ry={9} fill={SEA} {...stroke} />

@@ -69,6 +69,12 @@ export const SHOP_TOUR: readonly TourStep[] = [
 
 ];
 
+export const WHEEL_TOUR: readonly TourStep[] = [
+  { target: '.wheel__stage', title: 'גלגל המזל', text: 'עוד מקום לבזבז בו כוכבים. כל יום יש סיבוב אחד חינם, ואחר כך כל סיבוב עולה כוכבים.' },
+  { target: '.wheel__go', title: 'לסובב', text: 'הגלגל עוצר על כוכבים, על "כמעט", או על 🎁: קישוט לעיר שאי אפשר לקנות בחנות.' },
+  { target: '.wheel__prizes', title: 'רק מהגלגל', text: 'הקישוטים שאפשר לזכות בהם. מה שזוכים בו מחכה במחסן בעיר.' },
+];
+
 export const DAILY_TOUR: readonly TourStep[] = [
   { target: '.daily__count', title: 'כמה נפתרו היום', text: `שלושת המשחקים של האתגר. כולם פתורים, ${DAILY_BONUS} ★ בונוס.` },
   { target: '.daily__list', title: 'האתגר של היום', text: 'אותם משחקים לכולם, וכל יום מתחלפים. יום אחרי יום נספר כרצף.' },

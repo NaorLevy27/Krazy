@@ -227,7 +227,8 @@ export function autoPlace(layout: Layout, itemId: string, open: ReadonlySet<numb
 /** Purchases not yet placed on the map, oldest first. Land is never placed. */
 export function inventory<T extends { id: string; itemId: string }>(purchases: readonly T[], layout: Layout): T[] {
   const placed = new Set(layout.map((p) => p.id));
-  return purchases.filter((p) => !placed.has(p.id) && !p.itemId.startsWith(LAND_PREFIX));
+  // Only things that stand in the city: not land, not wheel spins.
+  return purchases.filter((p) => !placed.has(p.id) && itemById(p.itemId) !== undefined);
 }
 
 /** Painter's order: back tiles first, so nearer buildings overlap farther ones. */

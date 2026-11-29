@@ -165,6 +165,10 @@ export function Home() {
           <span aria-hidden="true">🗂️</span>
           קטגוריות
         </button>
+        <button onClick={() => navigate('/wheel')} className={wallet.freeSpin ? 'is-fresh' : ''}>
+          <span aria-hidden="true">🎡</span>
+          גלגל המזל
+        </button>
       </nav>
 
       <Sheet open={catsOpen} onClose={() => setCatsOpen(false)} label="קטגוריות">
