@@ -76,9 +76,9 @@ export interface Placed extends Word {
   readonly arrow: Arrow;
 }
 
-/** Grid sizes per level: newspaper-sized, about 40 to 45 clues. The English grid stays smaller: its word list is short. */
+/** Grid sizes per level: square and newspaper-sized, about 40 clues at 10x10 and 55 at 12x12. The English grid stays smaller: its word list is short. */
 const GRID: Record<ClueMode, Record<Difficulty, readonly [number, number]>> = {
-  mixed: { 1: [11, 9], 2: [11, 9], 3: [12, 9], 4: [12, 9], 5: [12, 9] },
+  mixed: { 1: [10, 10], 2: [10, 10], 3: [10, 10], 4: [12, 12], 5: [12, 12] },
   english: { 1: [8, 7], 2: [8, 7], 3: [9, 8], 4: [9, 8], 5: [10, 8] },
 };
 
@@ -272,8 +272,8 @@ export function buildArrowword(rng: Rng, difficulty: Difficulty, mode: ClueMode 
     let bestScore = -Infinity;
     for (let i = 0; i < (difficulty >= 4 ? 56 : 28); i++) {
       const lib = shelves[i % shelves.length]!;
-      // Portrait phones: keep the grid standing up (more rows than columns), so its squares are as big as they can be.
-      const flip = lib.rows < lib.cols;
+      // Portrait phones: keep a grid standing up (more rows than columns); a square one may turn either way.
+      const flip = lib.rows < lib.cols || (lib.rows === lib.cols && rng.next() < 0.5);
       const raw = fromLibrary(lib.grids[rng.int(0, lib.grids.length - 1)]!, flip, mode);
       if (!raw) continue;
       const placed = withClues(rng.fork(`c${i}`), raw, difficulty);

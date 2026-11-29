@@ -261,8 +261,17 @@
   line-height: 1.02;
 }
 
-/* Newspaper-sized grids have small squares: half a square holds two lines at most. */
+/* Newspaper-sized grids have small squares: the board runs edge to edge, clues use the whole
+   square, and half a square holds two lines at most. */
 @media (max-width: 520px) {
+  .cw__stage {
+    margin-inline: calc(3px - var(--gutter));
+  }
+
+  .cw__def {
+    padding: 1px 1px;
+  }
+
   .cw__clues.is-two .cw__def {
     padding: 0 2px;
   }
