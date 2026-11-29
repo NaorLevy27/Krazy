@@ -12,6 +12,7 @@ import { achievementStars } from '@krazy/economy';
 import { newlyUnlocked } from '../app/achievements';
 import { store } from '../app/store';
 import { decodeResult, playPath } from '../session/challenge';
+import { freshSeed } from '../worker/client';
 import { useGameSession } from '../session/useGameSession';
 import { useWallet } from '../app/wallet';
 
@@ -23,9 +24,22 @@ export function Play() {
   const d = Number(params.get('d') ?? 3);
   const difficulty = (d >= 1 && d <= 5 ? d : 3) as Difficulty;
   const seed = params.get('seed');
-  if (!seed) return <Navigate to={playPath(gameId, randomSeed(gameId), difficulty)} replace />;
+  if (!seed) return <FreshSeed gameId={gameId} difficulty={difficulty} />;
   // Keyed by seed so a new puzzle always starts from a clean session.
   return <PlaySession key={seed} game={registry.get(gameId)} seed={seed} difficulty={difficulty} vs={params.get('vs')} />;
+}
+
+/** A new free game: picks a seed whose puzzle wasn't just played, then goes there. */
+function FreshSeed({ gameId, difficulty }: { gameId: string; difficulty: Difficulty }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    let live = true;
+    void freshSeed(gameId, difficulty).then((seed) => live && navigate(playPath(gameId, seed, difficulty), { replace: true }));
+    return () => {
+      live = false;
+    };
+  }, [gameId, difficulty, navigate]);
+  return null;
 }
 
 interface SessionProps {
@@ -171,7 +185,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
               if (next !== stage) return navigate(playPath(game.meta.id, stageSeed(game.meta.id, next), stageDifficulty(next)), { replace: true });
               return navigate(`/stages/${game.meta.id}`);
             }
-            navigate(playPath(game.meta.id, randomSeed(game.meta.id), difficulty), { replace: true });
+            void freshSeed(game.meta.id, difficulty).then((seed) => navigate(playPath(game.meta.id, seed, difficulty), { replace: true }));
           }}
         />
       )}

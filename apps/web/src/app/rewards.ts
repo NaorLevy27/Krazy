@@ -15,12 +15,14 @@ export interface Reward {
 export function rewardFor(game: AnyGameModule, difficulty: Difficulty, result: GameResult): Reward {
   const parMs = game.meta.parMs?.[difficulty];
   const rule = game.competition.rule;
-  const rating = ratingFor(rule, result, parMs);
+  const own = result.solved ? game.competition.rate?.(result) : undefined;
+  const rating = own ? (Math.min(own.rating, hintCap(result.hintsUsed)) as Rating) : ratingFor(rule, result, parMs);
   const why: string[] = [];
   if (result.solved) {
-    const base = baseRating(rule, result, parMs);
+    const base = own ? own.rating : baseRating(rule, result, parMs);
+    if (own) why.push(own.why);
     const cap = hintCap(result.hintsUsed);
-    if (rule === 'fewest-attempts') why.push('3 כוכבים: עד 3 ניסיונות · 2: ארבעה או חמישה · 1: יותר');
+    if (!own && rule === 'fewest-attempts') why.push('3 כוכבים: עד 3 ניסיונות · 2: ארבעה או חמישה · 1: יותר');
     if (cap < base) why.push(result.hintsUsed >= 5 ? `${result.hintsUsed} רמזים: בלי כוכבים` : `${result.hintsUsed} רמזים: לכל היותר ${cap === 1 ? 'כוכב אחד' : `${cap} כוכבים`}`);
     else if (result.hintsUsed === 0 && rating === 3) why.unshift('בלי רמזים, מושלם');
   }

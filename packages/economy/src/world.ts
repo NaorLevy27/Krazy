@@ -6,7 +6,9 @@ export type ArtId =
   | 'greenhouse' | 'pond' | 'flower-bed' | 'swing' | 'tree-house'
   | 'beach-house' | 'parasol' | 'boat' | 'pier' | 'lighthouse'
   | 'hill-house'
-  | 'path';
+  | 'path'
+  | 'grass'
+  | 'wildflowers';
 
 export interface WorldItem {
   readonly id: ArtId;
@@ -22,7 +24,7 @@ export interface WorldItem {
   readonly repeatable?: boolean;
   /** Boats and piers stand on water; everything else on land. */
   readonly onWater?: boolean;
-  /** Ground pieces (paths): drawn flat, walked on, and not counted as buildings. */
+  /** Ground pieces (paths, grass, flowers): drawn flat, laid tile by tile, not counted as buildings. */
   readonly flat?: boolean;
 }
 
@@ -67,7 +69,9 @@ export const ITEMS: readonly WorldItem[] = [
   { id: 'pier', name: 'המזח', blurb: 'לשבת עם הרגליים במים', chapter: 'beach', price: 20, size: 1, onWater: true, repeatable: true },
   { id: 'lighthouse', landmark: true, name: 'המגדלור', blurb: 'תמיד מוצא את הדרך הביתה', chapter: 'beach', price: 36, size: 1 },
 
-  { id: 'path', name: 'שביל', blurb: 'דרך אבנים שהתושבים הולכים בה', chapter: 'street', price: 2, size: 1, repeatable: true, flat: true },
+  { id: 'path', name: 'שביל', blurb: 'דרך אבנים שהתושבים הולכים בה', chapter: 'street', price: 1, size: 1, repeatable: true, flat: true },
+  { id: 'grass', name: 'דשא', blurb: 'משבצת ירוקה ורכה', chapter: 'street', price: 1, size: 1, repeatable: true, flat: true },
+  { id: 'wildflowers', name: 'פרחי בר', blurb: 'כלניות ופרגים בין הדשא', chapter: 'street', price: 2, size: 1, repeatable: true, flat: true },
 
   { id: 'hill-house', landmark: true, name: 'הבית על הגבעה', blurb: 'הבניין האחרון, והעולם שלם', chapter: 'home', price: 60, size: 2 },
 ];

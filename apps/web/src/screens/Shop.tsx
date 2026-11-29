@@ -38,7 +38,7 @@ export function Shop() {
                   <button
                     key={item.id}
                     className={`shop-item ${owned ? 'is-owned' : ''} ${!open ? 'is-locked' : ''}`}
-                    onClick={() => setSelected(item.id)}
+                    onClick={() => (item.flat ? navigate(`/world?paint=${item.id}`) : setSelected(item.id))}
                   >
                     <span className="shop-item__art">
                       <IsoThumb id={item.id} size={84} />

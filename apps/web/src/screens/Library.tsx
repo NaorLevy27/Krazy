@@ -1,4 +1,5 @@
 import { dailySeed, randomSeed, type AnyGameModule, type Difficulty, type GameCategory } from '@krazy/game-sdk';
+import { freshSeed } from '../worker/client';
 import type { SavedGame } from '@krazy/storage';
 import { CategoryIllustration, formatClock, Heart, IconChevron, IconPlay } from '@krazy/ui';
 import { useEffect, useState } from 'react';
@@ -130,8 +131,9 @@ export function Library() {
         }}
         onPick={(d) => {
           if (!picking) return;
-          navigate(playPath(picking.meta.id, randomSeed(picking.meta.id), d));
+          const id = picking.meta.id;
           setPicking(null);
+          void freshSeed(id, d).then((seed) => navigate(playPath(id, seed, d)));
         }}
       />
       <TabBar />

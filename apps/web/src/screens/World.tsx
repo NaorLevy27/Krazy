@@ -1,4 +1,4 @@
-import { CHAPTERS, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, population, townSize, visibleDistricts, type CityRequest, type Theme } from '@krazy/economy';
+import { CHAPTERS, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, type CityRequest, type Theme } from '@krazy/economy';
 import { CurrencyIndicator, Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -35,7 +35,10 @@ function lockLabel(index: number, owned: ReadonlySet<string>): string {
   return `${chapter.name}: נפתח אחרי ${chapter.unlockAfter?.built} בניינים ב${(prev?.name ?? '').replace(/^ה/, '')}`;
 }
 
-type Mode = { kind: 'view' } | { kind: 'move'; id: string } | { kind: 'place'; purchaseId: string; itemId: string } | { kind: 'paths' };
+const NAME_KEY = 'krazy.world.name';
+const DEFAULT_NAME = 'העולם שלי';
+
+type Mode = { kind: 'view' } | { kind: 'move'; id: string } | { kind: 'place'; purchaseId: string; itemId: string } | { kind: 'paint'; itemId: string };
 
 export function World() {
   const wallet = useWallet();
@@ -47,11 +50,38 @@ export function World() {
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [freshId, setFreshId] = useState<string | null>(params.get('fresh'));
+  // From the shop's ground pieces (path, grass, flowers): straight into laying them.
+  useEffect(() => {
+    const paint = params.get('paint');
+    if (!paint || !itemById(paint)?.flat) return;
+    setMode({ kind: 'paint', itemId: paint });
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [toast, setToast] = useState<string | null>(null);
   const [storeOpen, setStoreOpen] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [lit, setLit] = useState(false);
   const [requestsOpen, setRequestsOpen] = useState(false);
+  // Her city's name, kept on this device.
+  const [cityName, setCityName] = useState(() => {
+    try {
+      return localStorage.getItem(NAME_KEY) || DEFAULT_NAME;
+    } catch {
+      return DEFAULT_NAME;
+    }
+  });
+  const [naming, setNaming] = useState<string | null>(null);
+  const saveName = () => {
+    const name = (naming ?? '').trim().slice(0, 24) || DEFAULT_NAME;
+    setCityName(name);
+    try {
+      localStorage.setItem(NAME_KEY, name);
+    } catch {
+      // Storage may be off; the name lasts this visit.
+    }
+    setNaming(null);
+  };
 
   const complete = wallet.owned.has(FINALE);
   const pop = population(wallet.layout);
@@ -123,28 +153,34 @@ export function World() {
     setGhost(null);
   };
 
-  const pathPrice = itemById('path')!.price;
-  const layPath = async (tile: { c: number; r: number }, hitId: string | null) => {
-    const hit = hitId ? wallet.layout.find((p) => p.id === hitId) : undefined;
-    if (hit?.itemId === 'path') {
-      // A second tap lifts a path back into the store, to be laid again for free.
+  /** Lays (or lifts) one ground piece on the tapped tile. */
+  const layGround = async (itemId: string, tile: { c: number; r: number }) => {
+    const item = itemById(itemId)!;
+    // Go by the tile itself: a tap beside a tall building still means the grass it touched.
+    const onTile = occupancy(wallet.layout).get(`${tile.c},${tile.r}`);
+    const hit = onTile ? wallet.layout.find((p) => p.id === onTile) : undefined;
+    if (hit?.itemId === itemId) {
+      // A second tap lifts it back into the store, to be laid again for free.
       wallet.store(hit.id);
       return;
     }
-    if (hit) return say('יש כאן כבר משהו');
-    if (!wallet.canPlaceAt('path', tile.c, tile.r)) return say('אי אפשר להניח שביל כאן');
-    const spare = wallet.stored.find((p) => p.itemId === 'path');
+    if (hit && itemById(hit.itemId)?.flat) {
+      // Another ground piece: swap it for this one.
+      wallet.store(hit.id);
+    } else if (hit) return say('יש כאן כבר משהו');
+    if (!wallet.canPlaceAt(itemId, tile.c, tile.r)) return say(`אי אפשר להניח ${item.name} כאן`);
+    const spare = wallet.stored.find((p) => p.itemId === itemId);
     if (spare) {
       wallet.place(spare.id, tile.c, tile.r);
       return;
     }
-    const r = await wallet.buyAt('path', tile.c, tile.r);
-    if (!r.ok) say(r.reason === 'stars' ? `חסרים ${r.missing} ★ לשביל` : 'אי אפשר להניח שביל כאן');
+    const r = await wallet.buyAt(itemId, tile.c, tile.r);
+    if (!r.ok) say(r.reason === 'stars' ? `חסרים ${r.missing} ★` : `אי אפשר להניח ${item.name} כאן`);
   };
 
   const onTap = (tile: { c: number; r: number }, hitId: string | null) => {
-    if (mode.kind === 'paths') {
-      void layPath(tile, hitId);
+    if (mode.kind === 'paint') {
+      void layGround(mode.itemId, tile);
       return;
     }
     if (mode.kind === 'place') {
@@ -208,6 +244,7 @@ export function World() {
         }
         layout={wallet.layout}
         asking={asking}
+        editing={mode.kind !== 'view'}
         open={wallet.open}
         visible={visible}
         locks={locks}
@@ -224,7 +261,14 @@ export function World() {
         <div className="city-hud__card">
           <div className="city-hud__row">
             <div className="city-hud__title">
-              <h1>העולם שלי</h1>
+              <h1>
+                <button className="city-hud__name" onClick={() => setNaming(cityName === DEFAULT_NAME ? '' : cityName)} aria-label={`${cityName}, לשנות את השם`}>
+                  {cityName}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 20h4L19 9l-4-4L4 16z" />
+                  </svg>
+                </button>
+              </h1>
               <p>{wallet.open.size} רובעים</p>
             </div>
             <CurrencyIndicator amount={wallet.stars} />
@@ -256,7 +300,7 @@ export function World() {
               small
               onClick={() => {
                 setSelectedId(null);
-                setMode({ kind: 'paths' });
+                setMode({ kind: 'paint', itemId: 'path' });
               }}
             >
               שבילים
@@ -301,13 +345,22 @@ export function World() {
       {mode.kind !== 'view' && (
         <div className="city-banner">
           <span>
-            {mode.kind === 'paths'
-              ? `נגיעה במשבצת מניחה שביל (${pathPrice} ★), נגיעה בשביל מרימה אותו`
+            {mode.kind === 'paint'
+              ? `נגיעה במשבצת מניחה ${itemById(mode.itemId)?.name} (${itemById(mode.itemId)?.price} ★), נגיעה נוספת מרימה`
               : mode.kind === 'place'
                 ? `לגעת במשבצת כדי להציב: ${itemById(mode.itemId)?.name}`
                 : 'לגעת במשבצת או לגרור את הבניין'}
           </span>
-          <button onClick={cancelMode}>{mode.kind === 'paths' ? 'סיום' : 'ביטול'}</button>
+          {mode.kind === 'paint' && (
+            <span className="city-banner__kinds" role="radiogroup" aria-label="מה מניחים">
+              {['path', 'grass', 'wildflowers'].map((id) => (
+                <button key={id} role="radio" aria-checked={mode.itemId === id} className={mode.itemId === id ? 'is-on' : ''} onClick={() => setMode({ kind: 'paint', itemId: id })}>
+                  <IsoThumb id={id} size={30} />
+                </button>
+              ))}
+            </span>
+          )}
+          <button onClick={cancelMode}>{mode.kind === 'paint' ? 'סיום' : 'ביטול'}</button>
         </div>
       )}
 
@@ -355,6 +408,30 @@ export function World() {
             </div>
           )}
         </div>
+      </Sheet>
+
+      <Sheet open={naming !== null} onClose={() => setNaming(null)} label="שם לעולם">
+        <form
+          className="build city-name"
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveName();
+          }}
+        >
+          <h2 className="build__name">איך קוראים לעולם שלך?</h2>
+          <input
+            className="city-name__input"
+            value={naming ?? ''}
+            onChange={(e) => setNaming(e.target.value)}
+            placeholder={DEFAULT_NAME}
+            maxLength={24}
+            autoFocus
+            dir="rtl"
+          />
+          <PrimaryButton block type="submit">
+            לשמור
+          </PrimaryButton>
+        </form>
       </Sheet>
 
       <Sheet open={requestsOpen} onClose={() => setRequestsOpen(false)} label="בקשות התושבים">

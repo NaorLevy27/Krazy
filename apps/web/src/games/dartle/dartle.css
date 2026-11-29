@@ -130,3 +130,55 @@
   background: var(--chocolate);
   color: #fff;
 }
+
+/* Typed answers: nothing to pick from, she has to know it. */
+.dt__input {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.dt__typed {
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--chocolate-strong);
+  white-space: pre-wrap;
+}
+
+.dt__placeholder {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.dt__note,
+.dt__hint {
+  margin: 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--rose-ink);
+}
+
+.dt__space {
+  flex: 3;
+  max-width: 160px;
+  font-size: 14px;
+}
+
+.dt__throw {
+  flex: 3;
+  max-width: 170px;
+  background: var(--dusty-rose);
+  color: var(--white);
+  font-size: 15px;
+}
+
+.dt__throw:disabled {
+  opacity: 0.45;
+}

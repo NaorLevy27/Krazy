@@ -262,9 +262,46 @@ function IsoPath({ lit }: { lit?: boolean }) {
   );
 }
 
+/** A lawn tile: soft green with a few blades. */
+function IsoGrass({ lit }: { lit?: boolean }) {
+  const blades: [number, number][] = [[-14, -2], [-6, -8], [4, -5], [13, 1], [-9, 6], [2, 4], [9, 8], [-2, -12], [17, -4]];
+  return (
+    <g>
+      <polygon points={pts([0, -HH + 1.5], [HW - 2, 0], [0, HH - 1.5], [-HW + 2, 0])} fill={lit ? '#8FA88A' : '#B9D3A6'} stroke="#A5C192" strokeWidth={0.8} />
+      {blades.map(([x, y], i) => (
+        <path key={i} d={`M${x - 1.6} ${y + 1.5}l1.6 -4l1.6 4`} fill="none" stroke={lit ? '#6F8B6B' : '#8DB27A'} strokeWidth={1.1} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+    </g>
+  );
+}
+
+/** Wildflowers in grass: red, white and yellow dots. */
+function IsoFlowers({ lit }: { lit?: boolean }) {
+  const dots: [number, number, string][] = [
+    [-13, -1, '#E07A7A'], [-5, -7, '#FFFFFF'], [5, -4, '#E8C35A'], [13, 1, '#E07A7A'], [-8, 5, '#E8C35A'],
+    [2, 4, '#E07A7A'], [9, 8, '#FFFFFF'], [-1, -12, '#E07A7A'], [16, -4, '#FFFFFF'], [-17, 4, '#FFFFFF'],
+  ];
+  return (
+    <g>
+      <IsoGrass lit={lit} />
+      {dots.map(([x, y, c], i) => (
+        <g key={i}>
+          <path d={`M${x} ${y + 3.5}v-3`} stroke="#7FA56C" strokeWidth={0.9} />
+          <circle cx={x} cy={y} r={2} fill={lit ? '#B8A3A0' : c} stroke="rgba(94,66,59,0.25)" strokeWidth={0.5} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+const GROUND: Record<string, (p: { lit?: boolean }) => JSX.Element> = { path: IsoPath, grass: IsoGrass, wildflowers: IsoFlowers };
+/** Pieces drawn flat on the ground rather than standing on it. */
+export const isGroundItem = (id: string) => id in GROUND;
+
 /** Draws one placed item. `x, y` is the center of its footprint in map space. */
 export function IsoItem({ id, x, y, flip, lit }: { id: string; x: number; y: number; flip?: boolean; lit?: boolean }) {
-  if (id === 'path') return <g transform={`translate(${x} ${y})`}><IsoPath lit={lit} /></g>;
+  const Ground = GROUND[id];
+  if (Ground) return <g transform={`translate(${x} ${y})`}><Ground lit={lit} /></g>;
   const body = isIsoBuilding(id) ? <IsoBuilding id={id} x={0} y={0} lit={lit} /> : <IsoSprite id={id} x={0} y={0} lit={lit} scale={SPRITE_SCALE[id] ?? 0.5} />;
   return <g transform={`translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}`}>{body}</g>;
 }

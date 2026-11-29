@@ -1,5 +1,5 @@
 import { depthSorted, district, districtTiles, itemById, occupancy, population, terrainAt, walkersFor, type Layout } from '@krazy/economy';
-import { IsoEdge, IsoFootprint, IsoItem, IsoTile, isoTile, TH, tileAt, TW } from '@krazy/ui';
+import { IsoEdge, IsoFootprint, IsoItem, IsoTile, isoTile, isGroundItem, TH, tileAt, TW } from '@krazy/ui';
 import type { ChatterContext } from './chatter';
 import { useResidents, type Asking } from './Residents';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
@@ -39,6 +39,8 @@ interface Props {
   chatter: ChatterContext;
   /** What residents asked for, shown over their heads. */
   asking: readonly Asking[];
+  /** While building or laying paths, a tap is for the tile, never a chat with a resident. */
+  editing?: boolean;
   onDrag(id: string, tile: { c: number; r: number }, phase: 'start' | 'move' | 'end'): void;
 }
 
@@ -65,7 +67,7 @@ interface View {
 }
 
 export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
-  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking },
+  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -228,7 +230,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
         const t = tileAt(m.x, m.y);
         const hit = hitAt(t.c, t.r);
         // An empty spot near a resident is a chance to hear what they have to say.
-        if (hit || !people.speakNear(t.c, t.r)) onTap(t, hit);
+        if (editing || hit || !people.speakNear(t.c, t.r)) onTap(t, hit);
       }
     }
     gesture.current = null;
@@ -285,12 +287,12 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
 
           {/* Paths lie on the ground, under everything that stands. */}
           {sorted
-            .filter((p) => p.itemId === 'path' && p.id !== draggingId)
+            .filter((p) => isGroundItem(p.itemId) && p.id !== draggingId)
             .map((p) => {
               const { x, y } = isoTile(p.c, p.r);
               return (
                 <g key={p.id} className={`city__item city__path ${p.id === selectedId ? 'is-selected' : ''} ${p.id === freshId ? 'is-fresh' : ''}`}>
-                  <IsoItem id="path" x={x} y={y} lit={lit} />
+                  <IsoItem id={p.itemId} x={x} y={y} lit={lit} />
                 </g>
               );
             })}
@@ -300,7 +302,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
 
           {[
             ...sorted
-              .filter((p) => p.id !== draggingId && p.itemId !== 'path')
+              .filter((p) => p.id !== draggingId && !isGroundItem(p.itemId))
               .map((p) => {
                 const { x, y } = centerOf(p.itemId, p.c, p.r);
                 const size = sizeOf(p.itemId);

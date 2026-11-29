@@ -136,16 +136,10 @@ export function useResidents(
     return { list, set: new Set(list.map((t) => `${t.c},${t.r}`)) };
   }, [open, layout]);
 
-  // Open ground anyone can cross, and every building's doorways onto it.
+  // People keep to the roads and the paths she lays; a building is visited only if one of
+  // them runs past its door.
   const ground = useMemo(() => {
-    // Paths take a tile but are there to be walked on.
-    const taken = occupancy(layout.filter((p) => p.itemId !== 'path'));
-    const walkable = new Set(
-      [...open]
-        .flatMap((k) => districtTiles(k))
-        .filter((t) => terrainAt(t.c, t.r) !== 'water' && !taken.has(key(t.c, t.r)))
-        .map((t) => key(t.c, t.r)),
-    );
+    const walkable = roads.set;
     const places = layout
       .filter((p) => ENTERABLE.has(p.itemId) && p.itemId !== 'path')
       .map((p) => {
@@ -157,7 +151,7 @@ export function useResidents(
       })
       .filter((b) => b.doors.size > 0);
     return { walkable, places };
-  }, [layout, open]);
+  }, [layout, roads]);
   const groundRef = useRef(ground);
   groundRef.current = ground;
 

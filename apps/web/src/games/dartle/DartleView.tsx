@@ -1,15 +1,83 @@
 import { categoryOf, DARTS, remaining, valueOf, type DartleMove, type DartlePuzzle, type DartleState } from '@krazy/game-dartle';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
+import { keyRows } from '../shared/hebrewKeys';
+import '../crossword/crossword.css';
 import './dartle.css';
+
+const FINALS: Record<string, string> = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+/** For matching: final letters as regular ones, no spaces, quotes or dashes, any case. */
+const fold = (s: string) =>
+  [...s.toUpperCase()]
+    .map((ch) => FINALS[ch] ?? ch)
+    .filter((ch) => /[\u05d0-\u05eaA-Z0-9]/.test(ch))
+    .join('');
+
+/** What a typed answer points at: the whole name, or one of its words when only one name has it. */
+export function matchAnswer(names: readonly string[], typed: string): string[] {
+  const t = fold(typed);
+  if (!t) return [];
+  const exact = names.filter((n) => fold(n) === t);
+  if (exact.length) return exact;
+  return names.filter((n) => n.split(/[\s־-]+/).some((w) => fold(w) === t));
+}
+
+const QWERTY = 'QWERTYUIOPASDFGHJKLZXCVBNM';
 
 export function DartleView({ puzzle, state, onMove, disabled, controls }: GameViewProps<DartlePuzzle, DartleState, DartleMove>) {
   const cat = categoryOf(puzzle);
   const { left, bounced } = remaining(puzzle, state);
-  const [q, setQ] = useState('');
-  const names = useMemo(() => cat.items.map(([n]) => n).sort((a, b) => a.localeCompare(b, 'he')), [cat]);
-  const shown = names.filter((n) => !state.darts.includes(n) && (!q || n.includes(q.trim())));
+  const [typed, setTyped] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+  const names = useMemo(() => cat.items.map(([n]) => n), [cat]);
+  // Latin answers (Roman numerals, the English alphabet) get only the letters they use; the rest a Hebrew keyboard.
+  const latin = useMemo(() => names.every((n) => /^[A-Za-z]+$/.test(n)), [names]);
+  const rows = useMemo(() => {
+    if (!latin) return keyRows(false);
+    const used = new Set(names.join('').toUpperCase());
+    const keys = [...QWERTY].filter((ch) => used.has(ch));
+    const per = Math.ceil(keys.length / Math.ceil(keys.length / 9));
+    const out: string[][] = [];
+    for (let i = 0; i < keys.length; i += per) out.push(keys.slice(i, i + per));
+    out[0]!.push('back');
+    return out;
+  }, [latin, names]);
+
+  const say = (text: string) => {
+    setNote(text);
+    window.setTimeout(() => setNote((n) => (n === text ? null : n)), 2200);
+  };
+
+  const throwIt = () => {
+    const hits = matchAnswer(names, typed);
+    if (hits.length === 0) return say('זה לא ברשימה של הקטגוריה');
+    if (hits.length > 1) return say('יש כמה כאלה. כתבי את השם המלא');
+    const name = hits[0]!;
+    if (state.darts.includes(name)) return say('כבר זרקת את זה');
+    onMove({ kind: 'throw', name });
+    setTyped('');
+  };
+
+  // A real keyboard works too.
+  const throwRef = useRef(throwIt);
+  throwRef.current = throwIt;
+  useEffect(() => {
+    if (disabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter') throwRef.current();
+      else if (e.key === 'Backspace') setTyped((t) => t.slice(0, -1));
+      else if (e.key.length === 1 && /[\u05d0-\u05eaA-Za-z ]/.test(e.key)) setTyped((t) => t + (latin ? e.key.toUpperCase() : e.key));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [disabled, latin]);
+
+  const press = (k: string) => {
+    if (k === 'back') setTyped((t) => t.slice(0, -1));
+    else if (k === 'space') setTyped((t) => (t && !t.endsWith(' ') ? `${t} ` : t));
+    else setTyped((t) => t + k);
+  };
 
   return (
     <div className="pz dt">
@@ -39,18 +107,34 @@ export function DartleView({ puzzle, state, onMove, disabled, controls }: GameVi
         })}
       </ol>
       {!disabled && (
-        <>
-          {names.length > 16 && <input className="dt__search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש…" dir="rtl" />}
-          <ul className="dt__chips">
-            {shown.map((n) => (
-              <li key={n}>
-                <button className={state.hint === n ? 'is-hint' : ''} onClick={() => (onMove({ kind: 'throw', name: n }), setQ(''))}>
-                  {n}
-                </button>
-              </li>
+        <div className="dt__input">
+          {state.hint && <p className="dt__hint">רמז: נסי את {state.hint}</p>}
+          <div className="dt__typed" dir={latin ? 'ltr' : 'rtl'} aria-live="polite">
+            {typed || <span className="dt__placeholder">{latin ? 'הקלידי תשובה' : 'כתבי תשובה מהקטגוריה'}</span>}
+          </div>
+          {note && <p className="dt__note" role="status">{note}</p>}
+          <div className="cw__keys" dir="ltr">
+            {rows.map((row, r) => (
+              <div key={r} className="cw__row">
+                {row.map((k) => (
+                  <button key={k} className={`cw__key ${k === 'back' ? 'is-wide' : ''}`} onClick={() => press(k)} aria-label={k === 'back' ? 'מחיקה' : k}>
+                    {k === 'back' ? '⌫' : k}
+                  </button>
+                ))}
+              </div>
             ))}
-          </ul>
-        </>
+            <div className="cw__row">
+              {!latin && (
+                <button className="cw__key dt__space" onClick={() => press('space')} aria-label="רווח">
+                  רווח
+                </button>
+              )}
+              <button className="cw__key dt__throw" onClick={throwIt} disabled={!typed.trim()}>
+                לזרוק 🎯
+              </button>
+            </div>
+          </div>
+        </div>
       )}
       <GameTools controls={{ ...controls, canUndo: false }} />
     </div>

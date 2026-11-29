@@ -21,6 +21,11 @@ export interface Competition<TPuzzle, TState> {
   progress(puzzle: TPuzzle, state: TState): number;
   result(puzzle: TPuzzle, state: TState, timeMs: number): GameResult;
   compare(a: GameResult, b: GameResult): Verdict;
+  /**
+   * The 1–3 star rating of a solved puzzle, for games whose quality the generic rules (time
+   * against par, number of attempts) don't capture. `why` explains it in a line.
+   */
+  rate?(result: GameResult): { readonly rating: 1 | 2 | 3; readonly why: string };
 }
 
 type Key = (r: GameResult) => number;

@@ -98,6 +98,14 @@ export const dartle: GameModule<DartlePuzzle, DartleState, DartleMove> = {
     progress: (p, s) => 1 - remaining(p, s).left / p.target,
     result: (p, s, timeMs) => ({ solved: isSolved(p, s), timeMs, attempts: s.darts.length, moves: s.moves, mistakes: remaining(p, s).bounced.filter(Boolean).length, hintsUsed: s.hintsUsed }),
     compare: compareBy['fewest-attempts'],
+    // Every win takes three darts or fewer, so stars go by how clean the throw was.
+    rate: (r) => {
+      const bounces = r.mistakes ?? 0;
+      return {
+        rating: bounces === 0 ? 3 : bounces === 1 ? 2 : 1,
+        why: '3 כוכבים: אף חץ לא ניתז · 2: חץ אחד ניתז · 1: שניים',
+      };
+    },
   },
   generate: (rng: Rng, difficulty: Difficulty) => {
     const pool = CATEGORIES.filter((c) => c.from <= difficulty);
