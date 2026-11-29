@@ -46,7 +46,7 @@ export function Arcade() {
   return (
     <div className="page venue arc">
       <header className="shop__head">
-        <button className="icon-btn" onClick={() => navigate(-1)} aria-label="חזרה">
+        <button className="icon-btn" onClick={() => navigate('/world')} aria-label="חזרה לעיר">
           <IconBack />
         </button>
         <h1 className="shop__title">הארקייד</h1>

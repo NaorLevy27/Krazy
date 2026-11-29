@@ -155,3 +155,18 @@ export const IconHelp = (p: IconProps) => (
     <path d="M12 17.2h.01" strokeWidth={2.4} />
   </Svg>
 );
+
+export const IconCalendar = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="5.5" width="16" height="14.5" rx="3" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+    <circle cx="12" cy="15" r="1.4" />
+  </Svg>
+);
+
+export const IconUser = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="8.5" r="3.8" />
+    <path d="M4.8 20a7.2 7.2 0 0114.4 0" />
+  </Svg>
+);

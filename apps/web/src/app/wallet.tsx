@@ -1,5 +1,8 @@
 import {
   autoPlace,
+  autoBuild,
+  districtsShort,
+  type DistrictNeed,
   balance,
   canBuy,
   canPlace,
@@ -72,6 +75,14 @@ interface Wallet {
   /** Everything back to the store, to lay the city out again. Returns the old layout, for undo. */
   clearLayout(): Layout;
   restoreLayout(layout: Layout): void;
+  /**
+   * Lays the city out by area. `everything`: the whole city is re-arranged from scratch;
+   * otherwise only what waits in storage is placed. Returns the old layout, for undo, and
+   * how many things found a spot.
+   */
+  autoBuild(everything: boolean): { before: Layout; placed: number };
+  /** Districts still too empty for the next one to open (none: ready). */
+  landShort: readonly DistrictNeed[];
   refresh(): Promise<void>;
   /** What the residents asked for, oldest first. */
   requests: readonly CityRequest[];
@@ -207,6 +218,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const buyLand = useCallback(
     async (index: number): Promise<BuyCheck> => {
       if (index !== next) return { ok: false, reason: 'locked' };
+      // Each open district must be built up a little before the city grows again.
+      if (districtsShort(index, open, layoutRef.current).length) return { ok: false, reason: 'locked' };
       const price = landPrice(index);
       const have = live.current;
       if (have < price) return { ok: false, reason: 'stars', missing: price - have };
@@ -217,7 +230,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       await store.addPurchase(purchase);
       return { ok: true };
     },
-    [next, stars],
+    [next, stars, open],
   );
 
   const canPlaceAt = useCallback(
@@ -346,6 +359,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return before;
   }, [commitLayout]);
 
+  const autoBuildCity = useCallback(
+    (everything: boolean) => {
+      const before = layoutRef.current;
+      const base = everything ? [] : before;
+      const placedIds = new Set(base.map((p) => p.id));
+      const things = inventory(purchases, base).filter((p) => !placedIds.has(p.id));
+      const after = autoBuild(base, things, open);
+      commitLayout(after);
+      return { before, placed: after.length - base.length };
+    },
+    [purchases, open, commitLayout],
+  );
+  const landShort = useMemo(() => (next === null ? [] : districtsShort(next, open, layout)), [next, open, layout]);
+
   const storeBack = useCallback(
     (placementId: string) => commitLayout(layoutRef.current.filter((p) => p.id !== placementId)),
     [commitLayout],
@@ -404,6 +431,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       flip,
       store: storeBack,
       clearLayout,
+      autoBuild: autoBuildCity,
+      landShort,
       freeSpin,
       spin,
       palettes,
@@ -422,7 +451,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       collect,
       spent,
     }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, city, bonusIds, claim, grant, refresh, book, isDone, collect, spent],
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, autoBuildCity, landShort, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, city, bonusIds, claim, grant, refresh, book, isDone, collect, spent],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

@@ -1,4 +1,4 @@
-import { CHAPTERS, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, byKind, type CityRequest, type Layout, type Theme } from '@krazy/economy';
+import { CHAPTERS, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, byKind, type CityRequest, type DistrictNeed, type Layout, type Theme } from '@krazy/economy';
 import { WalletStars } from '../components/WalletStars';
 import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -40,8 +40,21 @@ const THEME_LABEL: Record<Theme, string> = {
   market: 'שוק',
 };
 
-function lockLabel(index: number, owned: ReadonlySet<string>): string {
+/** "the street" → "ברחוב": the definite article folds into the preposition. */
+const inDistrict = (k: number) => `ב${districtName(k).replace(/^ה/, '')}`;
+function districtName(k: number): string {
+  const d = district(k);
+  return d.chapter ? CHAPTERS.find((c) => c.id === d.chapter)!.name : `ה${THEME_LABEL[d.theme]}`;
+}
+
+/** What still needs building before the next district opens, in a few words. */
+function shortText(short: readonly DistrictNeed[]): string {
+  return short.map((n) => `עוד ${n.need - n.have} ${inDistrict(n.index)}`).join(', ');
+}
+
+function lockLabel(index: number, owned: ReadonlySet<string>, short: readonly DistrictNeed[]): string {
   const d = district(index);
+  if (short.length) return `🔒 לבנות ${shortText(short)}`;
   if (!d.chapter) return `להרחיב את העיר · ${landPrice(index)} ★`;
   const chapter = CHAPTERS.find((c) => c.id === d.chapter)!;
   // Built enough to open it: now it's for sale.
@@ -151,7 +164,7 @@ export function World() {
   const selected = wallet.layout.find((p) => p.id === selectedId);
   const selectedItem = selected ? itemById(selected.itemId) : undefined;
 
-  const locks = useMemo(() => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d, wallet.owned) })), [visible, wallet.open, wallet.owned]);
+  const locks = useMemo(() => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d, wallet.owned, d === wallet.nextLand ? wallet.landShort : []) })), [visible, wallet.open, wallet.owned, wallet.nextLand, wallet.landShort]);
 
   const say = (text: string) => {
     setToast(text);
@@ -366,6 +379,20 @@ export function World() {
     map.current?.overview();
   };
 
+  /** Auto-build by area: the whole city, or just what waits in storage. Undo stays one tap away. */
+  const autoArrange = (everything: boolean) => {
+    const { before, placed } = wallet.autoBuild(everything);
+    setUndo(before);
+    setDesignOpen(false);
+    setStoreOpen(false);
+    setConfirmReset(false);
+    setSelectedId(null);
+    cancelMode();
+    setDesigning(true);
+    map.current?.overview();
+    say(placed ? `${placed} דברים הוצבו לפי אזורים ✨` : 'אין מקום פנוי. אפשר לפתוח רובע חדש');
+  };
+
   const pickStored = (first: string, itemId: string) => {
     setStoreOpen(false);
     setSelectedId(null);
@@ -447,20 +474,6 @@ export function World() {
               </p>
             </div>
             <span className="head-end">
-              <button className="icon-btn" onClick={() => void snap()} aria-label="תמונה של העיר">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="3" y="6" width="18" height="14" rx="3" />
-                  <circle cx="12" cy="13" r="3.6" />
-                  <path d="M8 6l1.6-2.4h4.8L16 6" />
-                </svg>
-              </button>
-              <button className="icon-btn city-hud__quests" onClick={() => navigate('/quests')} aria-label="משימות">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M7 3h10a2 2 0 012 2v14l-3-2-3 2-3-2-3 2V5a2 2 0 012-2z" />
-                  <path d="M9 8h6M9 12h4" />
-                </svg>
-                {quests.ready > 0 && <i>{quests.ready}</i>}
-              </button>
               <HelpButton onClick={tour.start} />
               <WalletStars />
             </span>
@@ -488,32 +501,16 @@ export function World() {
               🎂 יום הולדת שמח{settings.name.trim() ? `, ${settings.name.trim()}` : ''}! כל העיירה חוגגת
             </div>
           )}
-          <div className="city-hud__actions">
-            <SecondaryButton small onClick={() => navigate('/shop')}>
-              <IconShop size={18} />
-              חנות
-            </SecondaryButton>
-            <SecondaryButton small onClick={() => setRequestsOpen(true)}>
-              בקשות
-              {wallet.requests.length > 0 && <span className={`city-hud__badge ${ready ? 'is-ready' : ''}`}>{ready || wallet.requests.length}</span>}
-            </SecondaryButton>
-            <SecondaryButton small onClick={() => setStoreOpen(true)}>
-              מחסן
-              {wallet.stored.length > 0 && <span className="city-hud__badge">{wallet.stored.length}</span>}
-            </SecondaryButton>
-            <SecondaryButton small onClick={() => setDesignOpen(true)} aria-label="עיצוב העיר">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 20h4L19 9l-4-4L4 16z" />
-                <path d="M13.5 6.5l4 4" />
-              </svg>
-              עיצוב
-            </SecondaryButton>
-            {complete && (
-              <SecondaryButton small onClick={() => setLit((v) => !v)}>
-                {lit ? 'בוקר' : 'ערב'}
-              </SecondaryButton>
-            )}
-          </div>
+          <nav className="city-dock" aria-label="פעולות בעיר">
+            <DockBtn label="חנות" onClick={() => navigate('/shop')} icon={<IconShop size={20} />} />
+            <DockBtn label="מחסן" badge={wallet.stored.length} onClick={() => setStoreOpen(true)} icon={<path d="M3 9l9-5 9 5v10a1 1 0 01-1 1H4a1 1 0 01-1-1zM8 20v-6h8v6M3 9h18" />} />
+            <DockBtn label="בקשות" badge={ready || wallet.requests.length} hot={ready > 0} onClick={() => setRequestsOpen(true)} icon={<path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5" />} />
+            <DockBtn label="משימות" badge={quests.ready} hot={quests.ready > 0} onClick={() => navigate('/quests')} icon={<path d="M7 3h10a2 2 0 012 2v14l-3-2-3 2-3-2-3 2V5a2 2 0 012-2zM9 8h6M9 12h4" />} />
+            <DockBtn label="עיצוב" onClick={() => setDesignOpen(true)} icon={<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />} />
+            {wallet.owned.has('arcade') && <DockBtn label="ארקייד" onClick={() => navigate('/arcade')} icon={<path d="M6 8h12a3 3 0 013 3v4a3 3 0 01-3 3H6a3 3 0 01-3-3v-4a3 3 0 013-3zM8 11v4M6 13h4M15 12h.01M17.5 14h.01" />} />}
+            <DockBtn label="צילום" onClick={() => void snap()} icon={<path d="M3 8a2 2 0 012-2h2.5L9 3.6h6L16.5 6H19a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM12 16.6a3.6 3.6 0 100-7.2 3.6 3.6 0 000 7.2z" />} />
+            {complete && <DockBtn label={lit ? 'בוקר' : 'ערב'} onClick={() => setLit((v) => !v)} icon={<path d={lit ? 'M12 4v2M12 18v2M4 12h2M18 12h2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4M12 16a4 4 0 100-8 4 4 0 000 8z' : 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z'} />} />}
+          </nav>
         </div>
       </header>
 
@@ -631,12 +628,15 @@ export function World() {
             <AvatarArt a={avatar} cheer />
           </svg>
           <div>
-            <h2 className="build__name">{settings.name.trim() || 'הדמות שלי'}</h2>
-            <p className="build__blurb">{gx('[גרה|גר] כאן, ליד הבית. אפשר לשנות [לה|לו] בגדים, שיער וכובע, או להיכנס הביתה.')}</p>
+            <h2 className="build__name">👑 ראש העיר{settings.name.trim() ? ` ${settings.name.trim()}` : ''}</h2>
+            <p className="build__blurb">{gx(`ראש העיר של ${cityName}, ברמה ${wallet.city.level}. [גרה|גר] כאן, ליד הבית. אפשר לשנות [לה|לו] בגדים, שיער וכובע, או להיכנס הביתה.`)}</p>
           </div>
           <PrimaryButton block onClick={() => navigate('/me')}>
             לעצב את הדמות
           </PrimaryButton>
+          <SecondaryButton block onClick={() => navigate('/profile')}>
+            הפרופיל שלי
+          </SecondaryButton>
           <SecondaryButton block onClick={() => navigate('/house')}>
             להיכנס הביתה
           </SecondaryButton>
@@ -653,6 +653,19 @@ export function World() {
       >
         <div className="design">
           <h2 className="store-sheet__title">עיצוב העיר</h2>
+
+          <section className="design__card">
+            <h3>בנייה אוטומטית לפי אזורים</h3>
+            <p>כל דבר הולך לאזור שלו: דברי הגן לגן, דברי החוף לחוף. בניינים לאורך הרחובות, עצים ופרחים באמצע, ספסלים ופנסים ליד הבתים. אפשר לבטל מיד.</p>
+            <div className="design__row">
+              <PrimaryButton onClick={() => autoArrange(true)} disabled={wallet.layout.length + wallet.stored.length === 0}>
+                לסדר את כל העיר
+              </PrimaryButton>
+              <SecondaryButton onClick={() => autoArrange(false)} disabled={wallet.stored.length === 0}>
+                רק מהמחסן ({wallet.stored.length})
+              </SecondaryButton>
+            </div>
+          </section>
 
           <section className="design__card">
             <h3>לבנות מההתחלה</h3>
@@ -730,6 +743,9 @@ export function World() {
             <p className="store-sheet__empty">המחסן ריק. כל מה שקונים מוצב ישר בעיר.</p>
           ) : (
             <>
+              <SecondaryButton block small onClick={() => autoArrange(false)}>
+                ✨ להציב הכול אוטומטית לפי אזורים
+              </SecondaryButton>
               <KindChips kinds={storedGroups.map((g) => ({ kind: g.kind, count: g.items.reduce((n, k) => n + k.count, 0) }))} value={storeShown} onChange={setStoreKind} />
               <div className="shop-grid">
                 {(storeShown === 'all' ? storedGroups.flatMap((g) => g.items) : storedGroups.find((g) => g.kind === storeShown)!.items).map((k) => (
@@ -836,7 +852,27 @@ export function World() {
                     ? `${CHAPTERS.find((c) => c.id === district(k).chapter)!.tagline}. רובע חדש, ואיתו בניינים חדשים בחנות.`
                     : 'עוד 36 משבצות לבנות עליהן. ואחריו מחכה עוד אחד.'}
                 </p>
-                {missing <= 0 ? (
+                {wallet.landShort.length > 0 ? (
+                  <>
+                    <p className="build__blurb">{gx('קודם [בני|בנה] עוד קצת ברובעים שכבר פתוחים, ואז העיר תוכל לגדול:')}</p>
+                    <ul className="land__need">
+                      {wallet.landShort.map((n) => (
+                        <li key={n.index}>
+                          <span>{districtName(n.index)}</span>
+                          <span className="land__bar">
+                            <span style={{ width: `${Math.round((n.have / n.need) * 100)}%` }} />
+                          </span>
+                          <b>
+                            {n.have}/{n.need}
+                          </b>
+                        </li>
+                      ))}
+                    </ul>
+                    <PrimaryButton block onClick={() => (setLandOpen(false), wallet.stored.length ? setStoreOpen(true) : navigate('/shop'))}>
+                      {wallet.stored.length ? 'להציב מהמחסן' : 'לחנות'}
+                    </PrimaryButton>
+                  </>
+                ) : missing <= 0 ? (
                   <PrimaryButton
                     block
                     onClick={async () => {
@@ -908,6 +944,11 @@ export function World() {
                   לבטל
                 </button>
               )}
+              {wallet.stored.length > 0 && (
+                <button className="redo__undo" onClick={() => autoArrange(false)}>
+                  ✨ אוטומטי
+                </button>
+              )}
               <button className="design-tray__done" onClick={() => setDesigning(false)}>
                 סיום
               </button>
@@ -930,5 +971,24 @@ export function World() {
       <TabBar />
       <Tour open={tour.open} steps={WORLD_TOUR} onClose={tour.close} finish={{ label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
     </div>
+  );
+}
+
+/** One labelled action in the city's dock: an icon with its name under it, so nothing is a guess. */
+function DockBtn({ label, icon, onClick, badge = 0, hot = false }: { label: string; icon: React.ReactNode; onClick(): void; badge?: number; hot?: boolean }) {
+  return (
+    <button className="city-dock__btn" onClick={onClick}>
+      <span className="city-dock__icon">
+        {(icon as { type?: unknown }).type === 'path' ? (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {icon}
+          </svg>
+        ) : (
+          icon
+        )}
+        {badge > 0 && <i className={hot ? 'is-hot' : ''}>{badge}</i>}
+      </span>
+      <span className="city-dock__label">{label}</span>
+    </button>
   );
 }

@@ -13,6 +13,7 @@ import { Welcome } from '../screens/Welcome';
 import { Wheel } from '../screens/Wheel';
 import { Me } from '../screens/Me';
 import { House } from '../screens/House';
+import { Profile } from '../screens/Profile';
 import { ArcadeMachine } from '../screens/ArcadeMachine';
 import { Arcade } from '../screens/Arcade';
 import { Museum } from '../screens/Museum';
@@ -43,6 +44,7 @@ export function App() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/wheel" element={<Wheel />} />
         <Route path="/me" element={<Me />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/house" element={<House />} />
         <Route path="/arcade" element={<Arcade />} />
         <Route path="/arcade/:machine" element={<ArcadeMachine />} />

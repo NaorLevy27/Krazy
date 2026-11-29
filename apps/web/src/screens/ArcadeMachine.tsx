@@ -95,7 +95,7 @@ function MachineRoom({ m }: { m: Machine }) {
   return (
     <div className="mach" style={{ ['--c' as string]: m.color }}>
       <header className="shop__head">
-        <button className="icon-btn" onClick={() => navigate('/arcade')} aria-label="חזרה לארקייד">
+        <button className="icon-btn" onClick={() => navigate('/arcade', { replace: true })} aria-label="חזרה לארקייד">
           <IconBack />
         </button>
         <h1 className="shop__title">{m.name}</h1>
@@ -184,7 +184,7 @@ function MachineRoom({ m }: { m: Machine }) {
                 עוד משחק · ⭐ {m.price}
               </button>
             )}
-            <button className="mach__ghost" onClick={() => navigate('/arcade#prizes')}>
+            <button className="mach__ghost" onClick={() => navigate('/arcade#prizes', { replace: true })}>
               לדלפק הפרסים
             </button>
           </div>

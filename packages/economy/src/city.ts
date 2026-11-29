@@ -1,4 +1,4 @@
-import { CHAPTERS, isChapterEarned, isChapterOpen, itemById, type ChapterId, type WorldItem } from './world';
+import { CHAPTERS, isChapterEarned, isChapterOpen, itemById, kindOf, type ChapterId, type WorldItem } from './world';
 
 /*
  * The city grows without end. It is made of 6×6 districts with a road between neighbours,
@@ -166,6 +166,34 @@ export function nextLand(open: ReadonlySet<number>, owned?: ReadonlySet<string>)
   return k;
 }
 
+/** How built-up every open district must be before the next one can open. */
+export const DISTRICT_FILL = { story: 4, land: 6 } as const;
+
+export interface DistrictNeed {
+  readonly index: number;
+  readonly have: number;
+  readonly need: number;
+}
+
+/**
+ * Whether the city is built-up enough to open district `index`: every district already open
+ * must hold a few things on the map (paths don't count; a building counts once). Returns the
+ * districts still short, empty when ready.
+ */
+export function districtsShort(index: number, open: ReadonlySet<number>, layout: Layout): DistrictNeed[] {
+  const need = index < STORY.length ? DISTRICT_FILL.story : DISTRICT_FILL.land;
+  const count = new Map<number, number>();
+  for (const p of layout) {
+    if (p.itemId === 'path' || !itemById(p.itemId)) continue;
+    const d = districtAt(p.c, p.r);
+    if (d !== null) count.set(d, (count.get(d) ?? 0) + 1);
+  }
+  return [...open]
+    .sort((a, b) => a - b)
+    .map((d) => ({ index: d, have: count.get(d) ?? 0, need }))
+    .filter((d) => d.have < d.need);
+}
+
 /** Districts drawn on the map: every open one, plus the next one waiting behind fog. */
 export function visibleDistricts(open: ReadonlySet<number>): number[] {
   const out = [...open].sort((a, b) => a - b);
@@ -222,6 +250,72 @@ export function autoPlace(layout: Layout, itemId: string, open: ReadonlySet<numb
     if (spot) return spot;
   }
   return null;
+}
+
+/**
+ * Lays things out by area, the way a town grows: each thing goes to its own district (garden
+ * things to the garden, beach things to the beach; the rest spread over the plain land),
+ * buildings along the streets with a gap between them, trees and flower beds in the middle,
+ * benches and lamps beside the buildings, paths last. Starts from `layout` and returns it with
+ * everything that found a spot added; what didn't fit stays out.
+ */
+export function autoBuild(layout: Layout, things: readonly { id: string; itemId: string }[], open: ReadonlySet<number>): Placement[] {
+  const out: Placement[] = [...layout];
+  const rank = (itemId: string) => {
+    const item = itemById(itemId);
+    if (!item) return 9;
+    const k = kindOf(item);
+    return k === 'building' ? (item.size > 1 ? 0 : 1) : k === 'water' ? 2 : k === 'nature' ? 3 : k === 'decor' ? 4 : 5;
+  };
+  const queue = [...things].filter((t) => itemById(t.itemId)).sort((a, b) => rank(a.itemId) - rank(b.itemId));
+  const perDistrict = () => {
+    const m = new Map<number, number>();
+    for (const p of out) {
+      const d = districtAt(p.c, p.r);
+      if (d !== null) m.set(d, (m.get(d) ?? 0) + 1);
+    }
+    return m;
+  };
+  const kindAt = (c: number, r: number) => {
+    const hit = out.find((p) => {
+      const it = itemById(p.itemId);
+      return it && footprint(it, p.c, p.r).some(([x, y]) => x === c && y === r);
+    });
+    return hit ? kindOf(itemById(hit.itemId)!) : null;
+  };
+  for (const t of queue) {
+    const item = itemById(t.itemId)!;
+    const kind = kindOf(item);
+    const home = STORY.findIndex((s) => s.chapter === item.chapter);
+    const counts = perDistrict();
+    const plain = [...open].filter((k) => k >= STORY.length).sort((a, b) => (counts.get(a) ?? 0) - (counts.get(b) ?? 0));
+    const order = [...new Set([...(home >= 0 && open.has(home) && home > 0 ? [home] : []), ...(item.chapter === 'street' || home < 0 ? [0] : []), ...plain, ...[...open].sort((a, b) => (counts.get(a) ?? 0) - (counts.get(b) ?? 0))])];
+    let placed: { c: number; r: number } | null = null;
+    for (const k of order) {
+      const d = district(k);
+      const ox = d.cx * STRIDE, oy = d.cy * STRIDE;
+      const score = (c: number, r: number) => {
+        const lc = c - ox, lr = r - oy;
+        const edge = Math.min(lc, lr, CHUNK - 1 - lc, CHUNK - 1 - lr - (item.size - 1), CHUNK - 1 - lc - (item.size - 1));
+        const around = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => kindAt(c + dx!, r + dy!));
+        const nextToBuilding = around.includes('building');
+        if (kind === 'building') return edge * 10 + (nextToBuilding ? 6 : 0) + (lc + lr) * 0.1;
+        if (kind === 'nature') return Math.abs(edge - 1.5) * 6 + (nextToBuilding ? 2 : 0) + ((lc + lr) % 2) * 0.5;
+        if (kind === 'decor') return (nextToBuilding ? 0 : 8) + Math.abs(edge - 1) * 2 + (lc * 7 + lr) * 0.01;
+        if (kind === 'ground') return (around.filter(Boolean).length ? 0 : 3) + edge;
+        return 0;
+      };
+      const spots = districtTiles(k)
+        .filter((s) => canPlace(out, t.itemId, s.c, s.r, open))
+        .sort((a, b) => score(a.c, a.r) - score(b.c, b.r));
+      if (spots[0]) {
+        placed = spots[0];
+        break;
+      }
+    }
+    if (placed) out.push({ id: t.id, itemId: t.itemId, c: placed.c, r: placed.r, flip: false });
+  }
+  return out;
 }
 
 /** Purchases not yet placed on the map, oldest first. Land is never placed. */

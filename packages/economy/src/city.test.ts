@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   autoPlace,
+  districtsShort,
+  autoBuild,
+  DISTRICT_FILL,
   canPlace,
   depthSorted,
   district,
@@ -86,5 +89,34 @@ describe('endless city', () => {
     ];
     expect(inventory([{ id: 'p1', itemId: 'tree' }, { id: 'p3', itemId: 'lamp' }, { id: 'l', itemId: landId(4) }], layout)).toEqual([{ id: 'p3', itemId: 'lamp' }]);
     expect(depthSorted(layout).map((p) => p.id)).toEqual(['p1', 'p2']);
+  });
+});
+
+describe('districtsShort', () => {
+  it('asks for a few things in every open district before the next opens', () => {
+    const open = new Set([0]);
+    const empty = districtsShort(1, open, []);
+    expect(empty).toEqual([{ index: 0, have: 0, need: DISTRICT_FILL.story }]);
+    const layout = [0, 1, 2, 3].map((i) => ({ id: `t${i}`, itemId: 'tree', c: i, r: 0, flip: false }));
+    expect(districtsShort(1, open, layout)).toEqual([]);
+    // Paths don't count.
+    const paths = [0, 1, 2, 3].map((i) => ({ id: `p${i}`, itemId: 'path', c: i, r: 1, flip: false }));
+    expect(districtsShort(1, open, paths)).toHaveLength(1);
+  });
+});
+
+describe('autoBuild', () => {
+  it('places everything that fits, each in a free valid tile, never on top of another', () => {
+    const things = ['pink-house', 'cafe', 'tree', 'tree', 'bench', 'lamp', 'flower-bed', 'path'].map((itemId, i) => ({ id: `${itemId}:${i}`, itemId }));
+    const open = new Set([0]);
+    const out = autoBuild([], things, open);
+    expect(out).toHaveLength(things.length);
+    const occ = new Set<string>();
+    for (const p of out) {
+      const key = `${p.c},${p.r}`;
+      expect(occ.has(key)).toBe(false);
+      occ.add(key);
+      expect(canPlace(out.filter((x) => x !== p), p.itemId, p.c, p.r, open)).toBe(true);
+    }
   });
 });

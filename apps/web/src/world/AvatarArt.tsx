@@ -7,19 +7,22 @@ const TOPS: Record<string, string> = { 'tee-rose': '#E9A3AE', 'tee-sage': '#9DBE
  * The player's character, drawn in the city's hand: soft outline, flat colour, a little
  * blush. Origin at the feet; about 64 units tall. Used big in the wardrobe, small on the map.
  */
-export function AvatarArt({ a, cheer = false }: { a: Avatar; cheer?: boolean }) {
+/** `mayor`: she runs this town, so by default she wears the sash and the chain of office. */
+export function AvatarArt({ a, cheer = false, mayor = true, wave = false, sit = false }: { a: Avatar; cheer?: boolean; mayor?: boolean; wave?: boolean; sit?: boolean }) {
   const shirt = TOPS[a.top] ?? '#E9A3AE';
   const s = { stroke: INK, strokeWidth: 1.4, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
   return (
     <g className={cheer ? 'avatar is-cheer' : 'avatar'}>
-      <ellipse cx={0} cy={0} rx={13} ry={4} fill="rgba(94,66,59,0.2)" />
-      {/* legs and shoes */}
-      <path d="M-4.5 -14v12M4.5 -14v12" stroke={a.top === 'overalls' ? '#8FAFCB' : '#76564E'} strokeWidth={5} strokeLinecap="round" />
-      <path d="M-8 -1.5h6M2 -1.5h6" stroke="#4B3631" strokeWidth={3.2} strokeLinecap="round" />
+      {!sit && <ellipse cx={0} cy={0} rx={13} ry={4} fill="rgba(94,66,59,0.2)" />}
+      {/* legs and shoes; sitting on an edge they hang down over it, swinging a little */}
+      <g className={sit ? 'avatar__legs is-sit' : 'avatar__legs'}>
+        <path d={sit ? 'M-4.5 -14l-1 12M4.5 -14l1 12' : 'M-4.5 -14v12M4.5 -14v12'} stroke={a.top === 'overalls' ? '#8FAFCB' : '#76564E'} strokeWidth={5} strokeLinecap="round" />
+        <path d={sit ? 'M-9 -1.5h6M3 -1.5h6' : 'M-8 -1.5h6M2 -1.5h6'} stroke="#4B3631" strokeWidth={3.2} strokeLinecap="round" />
+      </g>
       {/* arms */}
       <g className="avatar__arms">
         <path d={cheer ? 'M-9 -32l-8 -12' : 'M-9 -32l-4 12'} stroke={a.skin} strokeWidth={4.2} strokeLinecap="round" />
-        <path d={cheer ? 'M9 -32l8 -12' : 'M9 -32l4 12'} stroke={a.skin} strokeWidth={4.2} strokeLinecap="round" />
+        <path className={wave ? 'avatar__wave' : undefined} d={cheer || wave ? 'M9 -32l8 -12' : 'M9 -32l4 12'} stroke={a.skin} strokeWidth={4.2} strokeLinecap="round" />
       </g>
       {/* body */}
       {a.top === 'dress' ? (
@@ -35,6 +38,14 @@ export function AvatarArt({ a, cheer = false }: { a: Avatar; cheer?: boolean }) 
         <g>
           <path d="M-8 -37l15 20" stroke="#A9806C" strokeWidth={1.6} />
           <rect x={4} y={-20} width={9} height={8} rx={2} fill="#C9A48F" {...s} strokeWidth={1.1} />
+        </g>
+      )}
+      {mayor && (
+        <g aria-hidden="true">
+          {/* the mayor's sash, shoulder to hip, and a little medal */}
+          <path d="M-8 -36l3 -1l13 21l-3 2z" fill="#F0CF8E" stroke={INK} strokeWidth={0.9} strokeLinejoin="round" />
+          <path d="M-6.4 -35.6l12.6 20.6" stroke="#E9A3AE" strokeWidth={0.9} />
+          <circle cx={4} cy={-21} r={2.6} fill="#E8B74E" stroke={INK} strokeWidth={0.8} />
         </g>
       )}
       {/* head */}

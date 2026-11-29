@@ -370,9 +370,9 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                           <AvatarArt a={me.avatar} cheer={me.cheer} />
                         </g>
                         <g transform="translate(0 -36)">
-                          <rect x={-(me.name.length * 3.2 + 9)} y={-7} width={me.name.length * 6.4 + 18} height={13} rx={6.5} fill="#FFFFFF" opacity={0.92} />
-                          <text y={2.6} textAnchor="middle" fontSize={8} fontWeight={700} fill="#B86E7B" fontFamily="Rubik Variable, sans-serif">
-                            {me.name} ♥
+                          <rect x={-(mayorTag(me.name).length * 3.1 + 9)} y={-7} width={mayorTag(me.name).length * 6.2 + 18} height={13} rx={6.5} fill="#FFF6DD" stroke="#E8B74E" strokeWidth={0.8} />
+                          <text y={2.6} textAnchor="middle" fontSize={8} fontWeight={700} fill="#9A6B2E" fontFamily="Rubik Variable, sans-serif">
+                            {mayorTag(me.name)}
                           </text>
                         </g>
                       </g>
@@ -437,3 +437,6 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
     </div>
   );
 });
+
+/** Her tag on the map: she is the mayor. */
+const mayorTag = (name: string) => (name.trim() ? `👑 ראש העיר ${name.trim()}` : '👑 ראש העיר');

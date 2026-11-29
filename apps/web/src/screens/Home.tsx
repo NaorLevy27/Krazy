@@ -8,7 +8,9 @@ import { dailyGames } from '../app/daily';
 import { registry } from '../app/games';
 import { CATEGORY_LABEL, DAILY_DIFFICULTY, DIFFICULTY_LABEL, hebrewDate } from '../app/labels';
 import { greeting } from '../app/personal';
-import { isBirthday, useSettings } from '../app/settings';
+import { gx, isBirthday, useSettings } from '../app/settings';
+import { useAvatar } from '../app/avatar';
+import { AvatarArt } from '../world/AvatarArt';
 import { BIRTHDAY_STARS, grantBirthday } from '../app/birthday';
 import { Confetti } from '../components/Confetti';
 import { Tour } from '../components/Tour';
@@ -46,6 +48,9 @@ export function Home() {
   const settings = useSettings();
   const name = settings.name.trim();
   const bday = isBirthday(settings.birthday);
+  const avatar = useAvatar();
+  // Said once as she comes in; the bubble fades by itself.
+  const [hello] = useState(() => helloLine(name, bday));
   const [gift, setGift] = useState(false);
   useEffect(() => {
     if (!bday) return;
@@ -99,6 +104,15 @@ export function Home() {
 
       {/* The main game: what she left half way, else the next daily. */}
       <section className="hm__hero">
+        <div className="hm__lift">
+        <button className="hm__perch" onClick={() => navigate('/profile')} aria-label="הפרופיל שלי">
+          <svg viewBox="-36 -80 72 86" aria-hidden="true">
+            <AvatarArt a={avatar} wave sit />
+          </svg>
+        </button>
+        <p className="hm__hi" aria-live="polite">
+          {hello}
+        </p>
         {resume && unfinished ? (
           <HeroCard
             eyebrow="להמשיך מאיפה שעצרת"
@@ -129,6 +143,7 @@ export function Home() {
             <Heart size={46} color="var(--dusty-rose)" filled />
           </div>
         )}
+        </div>
       </section>
 
       <section className="hm__daily" aria-label="משחקים יומיים">
@@ -230,4 +245,17 @@ function HeroCard(props: { eyebrow: string; title: string; meta: string; action:
       <div className="hm__art">{props.sudoku ? <SudokuIllustration size={118} /> : <CategoryIllustration category={props.category} size={96} />}</div>
     </div>
   );
+}
+
+function helloLine(name: string, bday: boolean): string {
+  const n = name ? `, ${name}` : '';
+  if (bday) return `🎂 מזל טוב${n}!`;
+  const h = new Date().getHours();
+  const lines = [
+    `שלום${n}! 👋`,
+    h < 12 ? `בוקר טוב${n}! ☀️` : h < 18 ? `צהריים טובים${n}!` : `ערב טוב${n}! 🌙`,
+    gx(`היי${n}, [מוכנה|מוכן] לפאזל?`),
+    gx(`איזה כיף שבאת${n}!`),
+  ];
+  return lines[Math.floor(Math.random() * lines.length)]!;
 }
