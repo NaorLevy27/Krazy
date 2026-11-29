@@ -46,7 +46,8 @@
     "react-router-dom": "^6.28.0",
     "@krazy/game-bordle": "workspace:*",
     "@krazy/game-magnitudle": "workspace:*",
-    "@krazy/game-dartle": "workspace:*"
+    "@krazy/game-dartle": "workspace:*",
+    "@krazy/game-trivia": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",

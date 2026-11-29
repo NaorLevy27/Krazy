@@ -83,6 +83,9 @@ importers:
       '@krazy/game-sudoku':
         specifier: workspace:*
         version: link:../../packages/games/sudoku
+      '@krazy/game-trivia':
+        specifier: workspace:*
+        version: link:../../packages/games/trivia
       '@krazy/game-water-sort':
         specifier: workspace:*
         version: link:../../packages/games/water-sort
@@ -265,6 +268,12 @@ importers:
         version: link:../../game-sdk
 
   packages/games/sudoku:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+
+  packages/games/trivia:
     dependencies:
       '@krazy/game-sdk':
         specifier: workspace:*

@@ -14,6 +14,7 @@ import { magnitudle } from '@krazy/game-magnitudle';
 import { nonogram } from '@krazy/game-nonogram';
 import { pairs } from '@krazy/game-pairs';
 import { sequence } from '@krazy/game-sequence';
+import { trivia } from '@krazy/game-trivia';
 import { worldle } from '@krazy/game-worldle';
 import { wordLadder } from '@krazy/game-word-ladder';
 import { wordSearch } from '@krazy/game-word-search';
@@ -46,4 +47,5 @@ export const registry = new GameRegistry()
   .register(escapeRoom)
   .register(pairs)
   .register(glance)
-  .register(sequence);
+  .register(sequence)
+  .register(trivia);
