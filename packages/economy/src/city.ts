@@ -1,4 +1,4 @@
-import { CHAPTERS, isChapterOpen, itemById, type ChapterId, type WorldItem } from './world';
+import { CHAPTERS, isChapterEarned, isChapterOpen, itemById, type ChapterId, type WorldItem } from './world';
 
 /*
  * The city grows without end. It is made of 6×6 districts with a road between neighbours,
@@ -121,7 +121,9 @@ export const landId = (index: number) => `${LAND_PREFIX}${index}`;
 
 /** 40, 50, 62, 78, 98… stars: each new district a little dearer. */
 /** Each new district costs a little more than the last, gently, so the city can keep growing. */
-export const landPrice = (index: number) => 40 + 12 * Math.max(0, index - STORY.length);
+export const landPrice = (index: number) => (index < STORY.length ? STORY_PRICES[index]! : 40 + 12 * (index - STORY.length));
+/** The story districts after the first: the square, the garden and the beach. */
+const STORY_PRICES = [0, 20, 30, 40];
 
 export function openDistricts(owned: ReadonlySet<string>): Set<number> {
   const open = new Set<number>();
@@ -133,9 +135,16 @@ export function openDistricts(owned: ReadonlySet<string>): Set<number> {
   return open;
 }
 
-/** The next district to open, or null if a story district must open first. */
-export function nextLand(open: ReadonlySet<number>): number | null {
-  for (let i = 0; i < STORY.length; i++) if (!open.has(i)) return null;
+/**
+ * The next district she can buy, or null. A story district is for sale once its chapter is
+ * earned by building; plain land comes after all four story districts are open.
+ */
+export function nextLand(open: ReadonlySet<number>, owned?: ReadonlySet<string>): number | null {
+  for (let i = 0; i < STORY.length; i++) {
+    if (open.has(i)) continue;
+    const chapter = CHAPTERS.find((c) => c.id === STORY[i]!.chapter)!;
+    return owned && isChapterEarned(chapter, owned) ? i : null;
+  }
   let k = STORY.length;
   while (open.has(k)) k++;
   return k;

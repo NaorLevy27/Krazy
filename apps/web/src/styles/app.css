@@ -2367,3 +2367,20 @@
   font-size: 13px;
   color: var(--ink-2);
 }
+
+.ach__stars {
+  font-family: var(--font-digits);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--rose-ink);
+}
+
+.ach__stars.is-paid {
+  color: #5f9277;
+}
+
+.shop-next.is-ready {
+  cursor: pointer;
+  background: var(--blush);
+  box-shadow: inset 0 0 0 1.5px var(--dusty-rose);
+}

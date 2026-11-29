@@ -8,6 +8,7 @@ import { DIFFICULTY_LABEL } from '../app/labels';
 import { views } from '../app/views';
 import { CompletionSheet } from '../components/CompletionSheet';
 import { HowToSheet } from '../components/HowToSheet';
+import { achievementStars } from '@krazy/economy';
 import { newlyUnlocked } from '../app/achievements';
 import { store } from '../app/store';
 import { decodeResult, playPath } from '../session/challenge';
@@ -38,13 +39,15 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
   const navigate = useNavigate();
   const wallet = useWallet();
   const [rulesOpen, setRulesOpen] = useState(false);
-  const [unlocked, setUnlocked] = useState<{ icon: string; name: string; more: number } | null>(null);
+  const [unlocked, setUnlocked] = useState<{ icon: string; name: string; more: number; stars: number } | null>(null);
   const onRecorded = useCallback(() => {
     wallet.refresh();
     void newlyUnlocked().then((fresh) => {
       const first = fresh[0];
       if (!first) return;
-      setUnlocked({ icon: first.achievement.icon, name: first.achievement.name, more: fresh.length - 1 });
+      void wallet.refresh();
+      const stars = fresh.reduce((n, a) => n + achievementStars(a.achievement.id), 0);
+      setUnlocked({ icon: first.achievement.icon, name: first.achievement.name, more: fresh.length - 1, stars });
       window.setTimeout(() => setUnlocked(null), 3600);
     });
   }, [wallet]);
@@ -140,7 +143,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
           <b aria-hidden="true">{unlocked.icon}</b>
           <span>
             הישג חדש: <strong>{unlocked.name}</strong>
-            {unlocked.more > 0 && ` ועוד ${unlocked.more}`}
+            {unlocked.more > 0 && ` ועוד ${unlocked.more}`} · +{unlocked.stars} ★
           </span>
         </div>
       )}

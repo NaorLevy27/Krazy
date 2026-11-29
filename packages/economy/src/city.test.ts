@@ -40,9 +40,13 @@ describe('endless city', () => {
 
   it('sells land only after the story districts are open, at rising prices', () => {
     expect(nextLand(new Set([0, 1]))).toBeNull();
+    // A story district goes on sale once its chapter is earned.
+    expect(nextLand(new Set([0]), new Set(['pink-house', 'tree', 'lamp']))).toBe(1);
+    expect(nextLand(new Set([0]), new Set(['pink-house', 'tree']))).toBeNull();
+    expect(landPrice(1)).toBe(20);
     expect(nextLand(story)).toBe(4);
     expect(landPrice(5)).toBeGreaterThan(landPrice(4));
-    const owned = new Set(['pink-house', 'tree', 'lamp', 'bakery', 'fountain', 'library', 'greenhouse', 'pond', 'swing', landId(4), landId(5)]);
+    const owned = new Set(['pink-house', 'tree', 'lamp', 'bakery', 'fountain', 'library', 'greenhouse', 'pond', 'swing', landId(3), landId(4), landId(5)]);
     expect([...openDistricts(owned)].sort()).toEqual([0, 1, 2, 3, 4, 5]);
   });
 

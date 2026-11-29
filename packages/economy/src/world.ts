@@ -77,13 +77,24 @@ export const FINALE: ArtId = 'hill-house';
 export const itemById = (id: string): WorldItem | undefined => ITEMS.find((i) => i.id === id);
 export const itemsIn = (chapter: ChapterId): WorldItem[] => ITEMS.filter((i) => i.chapter === chapter);
 
-export function isChapterOpen(chapter: Chapter, owned: ReadonlySet<string>): boolean {
+/** The district each later chapter lives in: earned by building, then bought with stars. */
+export const CHAPTER_LAND: Partial<Record<ChapterId, string>> = { square: 'land:1', garden: 'land:2', beach: 'land:3' };
+
+/** Whether she has built enough to be allowed to open a chapter. */
+export function isChapterEarned(chapter: Chapter, owned: ReadonlySet<string>): boolean {
   if (chapter.id === 'home') {
     return ITEMS.filter((i) => i.chapter !== 'home' && !i.flat).every((i) => owned.has(i.id));
   }
   if (!chapter.unlockAfter) return true;
   const built = itemsIn(chapter.unlockAfter.chapter).filter((i) => !i.flat && owned.has(i.id)).length;
   return built >= chapter.unlockAfter.built;
+}
+
+/** Open: earned, and its district paid for (or already built in, from before districts had a price). */
+export function isChapterOpen(chapter: Chapter, owned: ReadonlySet<string>): boolean {
+  if (!isChapterEarned(chapter, owned)) return false;
+  const land = CHAPTER_LAND[chapter.id];
+  return !land || owned.has(land) || itemsIn(chapter.id).some((i) => owned.has(i.id));
 }
 
 export type BuyCheck =

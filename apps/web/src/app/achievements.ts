@@ -1,4 +1,4 @@
-import { achievementStatus, type AchievementStatus } from '@krazy/economy';
+import { achievementStars, achievementStatus, type AchievementStatus } from '@krazy/economy';
 import { streak } from '@krazy/storage';
 import { registry } from './games';
 import { store } from './store';
@@ -10,6 +10,7 @@ export async function loadAchievements(): Promise<AchievementStatus[]> {
 
 /** Achievements unlocked since last asked, each reported once. */
 export async function newlyUnlocked(): Promise<AchievementStatus[]> {
+  await grantAchievementStars();
   const all = await loadAchievements();
   const fresh: AchievementStatus[] = [];
   for (const a of all) {
@@ -20,4 +21,19 @@ export async function newlyUnlocked(): Promise<AchievementStatus[]> {
     fresh.push(a);
   }
   return fresh;
+}
+
+/** Pays every reached achievement's stars, once each (a bonus per achievement id). */
+export async function grantAchievementStars(): Promise<number> {
+  const [all, have] = await Promise.all([loadAchievements(), store.bonuses()]);
+  const paid = new Set(have.map((b) => b.id));
+  let total = 0;
+  for (const a of all) {
+    const id = `ach:${a.achievement.id}`;
+    if (!a.done || paid.has(id)) continue;
+    const stars = achievementStars(a.achievement.id);
+    await store.addBonus({ id, stars, at: Date.now(), reason: 'achievement' });
+    total += stars;
+  }
+  return total;
 }

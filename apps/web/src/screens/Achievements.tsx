@@ -1,4 +1,5 @@
 import type { AchievementStatus } from '@krazy/economy';
+import { achievementStars } from '@krazy/economy';
 import { IconBack, ProgressBar } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -38,6 +39,7 @@ export function Achievements() {
             <strong>{a.name}</strong>
             <span className="ach__desc">{a.description}</span>
             {!on && a.goal > 1 && <ProgressBar value={value / a.goal} label={`${value} מתוך ${a.goal}`} />}
+            <span className={`ach__stars ${on ? 'is-paid' : ''}`}>{on ? `קיבלת ${achievementStars(a.id)} ★` : `+${achievementStars(a.id)} ★`}</span>
           </div>
         ))}
       </div>

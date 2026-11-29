@@ -1,4 +1,4 @@
-import { CHAPTERS, district, districtAt, FINALE, itemById, landPrice, population, townSize, visibleDistricts, type CityRequest, type Theme } from '@krazy/economy';
+import { CHAPTERS, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, population, townSize, visibleDistricts, type CityRequest, type Theme } from '@krazy/economy';
 import { CurrencyIndicator, Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -24,10 +24,12 @@ const THEME_LABEL: Record<Theme, string> = {
   market: 'שוק',
 };
 
-function lockLabel(index: number): string {
+function lockLabel(index: number, owned: ReadonlySet<string>): string {
   const d = district(index);
   if (!d.chapter) return `להרחיב את העיר · ${landPrice(index)} ★`;
   const chapter = CHAPTERS.find((c) => c.id === d.chapter)!;
+  // Built enough to open it: now it's for sale.
+  if (isChapterEarned(chapter, owned)) return `לפתוח את ${chapter.name} · ${landPrice(index)} ★`;
   const prev = CHAPTERS.find((c) => c.id === chapter.unlockAfter?.chapter);
   // ב + הגן = בגן: the definite article folds into the preposition.
   return `${chapter.name}: נפתח אחרי ${chapter.unlockAfter?.built} בניינים ב${(prev?.name ?? '').replace(/^ה/, '')}`;
@@ -94,7 +96,7 @@ export function World() {
   const selected = wallet.layout.find((p) => p.id === selectedId);
   const selectedItem = selected ? itemById(selected.itemId) : undefined;
 
-  const locks = useMemo(() => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d) })), [visible, wallet.open]);
+  const locks = useMemo(() => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d, wallet.owned) })), [visible, wallet.open, wallet.owned]);
 
   const say = (text: string) => {
     setToast(text);
@@ -413,8 +415,12 @@ export function World() {
             return (
               <div className="build">
                 <p className="build__chapter">רובע מספר {k + 1}</p>
-                <h2 className="build__name">{theme}</h2>
-                <p className="build__blurb">עוד 36 משבצות לבנות עליהן. ואחריו מחכה עוד אחד.</p>
+                <h2 className="build__name">{district(k).chapter ? CHAPTERS.find((c) => c.id === district(k).chapter)!.name : theme}</h2>
+                <p className="build__blurb">
+                  {district(k).chapter
+                    ? `${CHAPTERS.find((c) => c.id === district(k).chapter)!.tagline}. רובע חדש, ואיתו בניינים חדשים בחנות.`
+                    : 'עוד 36 משבצות לבנות עליהן. ואחריו מחכה עוד אחד.'}
+                </p>
                 {missing <= 0 ? (
                   <PrimaryButton
                     block

@@ -23,6 +23,7 @@ import {
 } from '@krazy/economy';
 import type { Bonus, Purchase, ResultRecord } from '@krazy/storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { grantAchievementStars } from './achievements';
 import { DAILY_COUNT } from './daily';
 import { store } from './store';
 
@@ -88,7 +89,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refresh();
+    // Achievements reached before they paid stars get their stars now, once.
+    void grantAchievementStars().then(refresh, refresh);
   }, [refresh]);
 
   const commitLayout = useCallback((next: Layout) => {
@@ -110,7 +112,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const owned = useMemo(() => new Set(purchases.map((p) => p.itemId)), [purchases]);
   const open = useMemo(() => openDistricts(owned), [owned]);
   const stored = useMemo(() => inventory(purchases, layout), [purchases, layout]);
-  const next = useMemo(() => nextLand(open), [open]);
+  const next = useMemo(() => nextLand(open, owned), [open, owned]);
 
   const check = useCallback((itemId: string) => canBuy(itemId, owned, stars), [owned, stars]);
 

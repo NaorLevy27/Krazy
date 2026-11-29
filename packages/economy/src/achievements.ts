@@ -98,6 +98,17 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'finale', name: 'הבית על הגבעה', description: 'לבנות את הבית על הגבעה', icon: '🏡', goal: 1, progress: (ctx) => (ctx.purchases.some((p) => p.itemId === FINALE) ? 1 : 0) },
 ];
 
+/** Stars each achievement pays, once, when it is reached: harder ones pay more. */
+export const ACHIEVEMENT_STARS: Readonly<Record<string, number>> = {
+  'solve-1': 5, 'solve-10': 10, 'solve-50': 25, 'solve-100': 40, 'solve-500': 100,
+  'all-games': 30, 'variety-5': 10, 'clean-10': 15, 'perfect-10': 20,
+  'hard-1': 10, 'hard-10': 30, 'flawless-hard': 15,
+  'streak-3': 10, 'streak-7': 25, 'streak-30': 80, 'daily-1': 10, 'daily-7': 30,
+  'crossword-10': 15, 'wordle-2': 15, 'worldle-1': 10, 'globle-3': 10, 'connections-0': 15,
+  'night-owl': 5, 'early-bird': 5, 'builder-1': 5, 'builder-20': 20, 'land-1': 10, finale: 50,
+};
+export const achievementStars = (id: string) => ACHIEVEMENT_STARS[id] ?? 5;
+
 export interface AchievementStatus {
   readonly achievement: Achievement;
   readonly value: number;

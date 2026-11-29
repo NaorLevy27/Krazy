@@ -1,4 +1,4 @@
-import { CHAPTERS, isChapterOpen, itemsIn } from '@krazy/economy';
+import { CHAPTERS, isChapterEarned, isChapterOpen, itemsIn, landPrice } from '@krazy/economy';
 import { CurrencyIndicator, IconBack, IconCheck, IconLock, IconStar, IsoThumb } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -78,12 +78,18 @@ export function Shop() {
           ? Math.max(0, next.unlockAfter.built - itemsIn(next.unlockAfter.chapter).filter((i) => !i.flat && wallet.owned.has(i.id)).length)
           : 0;
         return (
-          <section className="shop-next" aria-label="השלב הבא">
+          <section
+            className={`shop-next ${isChapterEarned(next, wallet.owned) ? 'is-ready' : ''}`}
+            aria-label="השלב הבא"
+            onClick={() => isChapterEarned(next, wallet.owned) && navigate('/world')}
+          >
             <IconLock size={18} />
             <div>
               <b>השלב הבא: {next.name}</b>
               <p>
-                {next.unlockAfter
+                {isChapterEarned(next, wallet.owned) && wallet.nextLand !== null
+                  ? `אפשר לפתוח אותו בעולם ב־${landPrice(wallet.nextLand)} ★`
+                  : next.unlockAfter
                   ? `נפתח אחרי שבונים עוד ${need} ${need === 1 ? 'בניין שונה' : 'בניינים שונים'} ב${(after?.name ?? '').replace(/^ה/, '')}`
                   : 'נפתח כשכל הבניינים בעיר עומדים'}
               </p>

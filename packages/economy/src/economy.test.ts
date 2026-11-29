@@ -5,6 +5,7 @@ import {
   canBuy,
   CHAPTERS,
   dailyBonus,
+  isChapterEarned,
   isChapterOpen,
   ITEMS,
   itemsIn,
@@ -74,7 +75,12 @@ describe('world', () => {
     const square = CHAPTERS.find((c) => c.id === 'square')!;
     const home = CHAPTERS.find((c) => c.id === 'home')!;
     expect(isChapterOpen(square, new Set(['pink-house', 'tree']))).toBe(false);
-    expect(isChapterOpen(square, new Set(['pink-house', 'tree', 'lamp']))).toBe(true);
+    // Earned by building three, then opened by paying for its district.
+    expect(isChapterEarned(square, new Set(['pink-house', 'tree', 'lamp']))).toBe(true);
+    expect(isChapterOpen(square, new Set(['pink-house', 'tree', 'lamp']))).toBe(false);
+    expect(isChapterOpen(square, new Set(['pink-house', 'tree', 'lamp', 'land:1']))).toBe(true);
+    // Cities from before districts had a price keep what they built in.
+    expect(isChapterOpen(square, new Set(['pink-house', 'tree', 'lamp', 'bakery']))).toBe(true);
     const allButHome = new Set(ITEMS.filter((i) => i.chapter !== 'home').map((i) => i.id));
     expect(isChapterOpen(home, allButHome)).toBe(true);
     allButHome.delete('pier');
