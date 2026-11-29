@@ -1,14 +1,25 @@
-import type { Difficulty, Rng } from '@krazy/game-sdk';
-import { normalize } from '@krazy/lexicon';
-import { BANK } from './bank';
-import { EXTRA } from './extra';
-import { ENGLISH } from './english';
-import { ENGLISH_MORE } from './english2';
-import { assignClues, cluesByAnswer, editorial, mixError, MIX, subjectSpread, SUBJECT_CAP, TIERS, type Clue, type Tier } from './editorial';
-import { LIBRARY, type LibraryWord } from './library';
+import type { Difficulty, Rng } from "@krazy/game-sdk";
+import { normalize } from "@krazy/lexicon";
+import { BANK } from "./bank";
+import { EXTRA } from "./extra";
+import { ENGLISH } from "./english";
+import { ENGLISH_MORE } from "./english2";
+import {
+  assignClues,
+  cluesByAnswer,
+  editorial,
+  mixError,
+  MIX,
+  subjectSpread,
+  SUBJECT_CAP,
+  TIERS,
+  type Clue,
+  type Tier,
+} from "./editorial";
+import { LIBRARY, type LibraryWord } from "./library";
 
 /** Where clues come from: mixed (plain, clever higher up), clever only, or English clues for Hebrew answers. */
-export type ClueMode = 'mixed' | 'english';
+export type ClueMode = "mixed" | "english";
 
 /*
  * Arrowword (תשחץ) layout. Every square of a fixed grid is a letter, a clue square, or a
@@ -17,7 +28,7 @@ export type ClueMode = 'mixed' | 'english';
  * Column 0 is drawn on the right: an across word runs with rising columns.
  */
 
-export type Arrow = 'w' | 's' | 'sw' | 'nw' | 'ws' | 'es';
+export type Arrow = "w" | "s" | "sw" | "nw" | "ws" | "es";
 
 export interface Word {
   readonly word: string;
@@ -37,14 +48,27 @@ export function setRecentAnswers(answers: Iterable<string>): void {
   recent = new Set([...answers].map(normalize));
 }
 
-let editorialCache: { words: Word[]; weight: Map<string, number> } | null = null;
+let editorialCache: { words: Word[]; weight: Map<string, number> } | null =
+  null;
 /** One word per editorial answer, weighted so a random fill lands near the 40/40/20 mix. */
 function editorialWords() {
   if (editorialCache) return editorialCache;
-  const words = [...cluesByAnswer()].map(([word, options]) => ({ word, short: options[0]!.clue, clue: options[0]!.clue, options }));
+  const words = [...cluesByAnswer()].map(([word, options]) => ({
+    word,
+    short: options[0]!.clue,
+    clue: options[0]!.clue,
+    options,
+  }));
   const has = (w: Word, t: Tier) => w.options!.some((c) => c.tier === t);
-  const share = Object.fromEntries(TIERS.map((t) => [t, words.filter((w) => has(w, t)).length / words.length])) as Record<Tier, number>;
-  const weight = new Map(words.map((w) => [w.word, Math.max(...TIERS.filter((t) => has(w, t)).map((t) => MIX[t] / share[t]))]));
+  const share = Object.fromEntries(
+    TIERS.map((t) => [t, words.filter((w) => has(w, t)).length / words.length]),
+  ) as Record<Tier, number>;
+  const weight = new Map(
+    words.map((w) => [
+      w.word,
+      Math.max(...TIERS.filter((t) => has(w, t)).map((t) => MIX[t] / share[t])),
+    ]),
+  );
   return (editorialCache = { words, weight });
 }
 
@@ -57,13 +81,23 @@ export function allWords(): Word[] {
     const word = normalize(w);
     if (seen.has(word)) continue;
     seen.add(word);
-    wordsCache.push({ word, short, clue, english: ENGLISH[w] ?? ENGLISH_MORE[w] });
+    wordsCache.push({
+      word,
+      short,
+      clue,
+      english: ENGLISH[w] ?? ENGLISH_MORE[w],
+    });
   }
   // Editorial answers that only the English grid knows how to clue.
   for (const c of editorial().clues) {
     if (seen.has(c.answer) || !ENGLISH_MORE[c.written]) continue;
     seen.add(c.answer);
-    wordsCache.push({ word: c.answer, short: c.clue, clue: c.clue, english: ENGLISH_MORE[c.written] });
+    wordsCache.push({
+      word: c.answer,
+      short: c.clue,
+      clue: c.clue,
+      english: ENGLISH_MORE[c.written],
+    });
   }
   return wordsCache;
 }
@@ -71,60 +105,101 @@ export function allWords(): Word[] {
 export interface Placed extends Word {
   readonly r: number;
   readonly c: number;
-  readonly dir: 'across' | 'down';
+  readonly dir: "across" | "down";
   readonly clueAt: readonly [number, number];
   readonly arrow: Arrow;
 }
 
-const GRID: Record<Difficulty, readonly [number, number]> = { 1: [8, 7], 2: [8, 7], 3: [9, 8], 4: [9, 8], 5: [10, 8] };
+const GRID: Record<Difficulty, readonly [number, number]> = {
+  1: [8, 7],
+  2: [8, 7],
+  3: [9, 8],
+  4: [9, 8],
+  5: [10, 8],
+};
 
 /** Where a clue for a word starting at (r, c) may sit, best first, with the arrow it needs. */
-function clueSpots(r: number, c: number, dir: 'across' | 'down'): [number, number, Arrow][] {
-  return dir === 'across'
+function clueSpots(
+  r: number,
+  c: number,
+  dir: "across" | "down",
+): [number, number, Arrow][] {
+  return dir === "across"
     ? [
-        [r, c - 1, 'w'],
-        [r - 1, c, 'sw'],
-        [r + 1, c, 'nw'],
+        [r, c - 1, "w"],
+        [r - 1, c, "sw"],
+        [r + 1, c, "nw"],
       ]
     : [
-        [r - 1, c, 's'],
-        [r, c - 1, 'ws'],
-        [r, c + 1, 'es'],
+        [r - 1, c, "s"],
+        [r, c - 1, "ws"],
+        [r, c + 1, "es"],
       ];
 }
 
 /** The candidate words for one attempt, in the order the filler tries them. */
-function levelWords(rng: Rng, _difficulty: Difficulty, max: number, mode: ClueMode): Word[] {
-  if (mode === 'english') {
-    return rng.shuffle(allWords().filter((w) => w.english && w.word.length <= max)).map((w) => ({ ...w, short: w.english!, clue: w.english! }));
+function levelWords(
+  rng: Rng,
+  _difficulty: Difficulty,
+  max: number,
+  mode: ClueMode,
+): Word[] {
+  if (mode === "english") {
+    return rng
+      .shuffle(allWords().filter((w) => w.english && w.word.length <= max))
+      .map((w) => ({ ...w, short: w.english!, clue: w.english! }));
   }
   // Weighted shuffle: harder-to-come-by tiers surface more often; recent answers sink.
   const { words, weight } = editorialWords();
   return words
     .filter((w) => w.word.length <= max)
-    .map((w) => ({ w, k: -Math.log(1 - rng.next()) / (weight.get(w.word)! * (recent.has(w.word) ? 0.02 : 1)) }))
+    .map((w) => ({
+      w,
+      k:
+        -Math.log(1 - rng.next()) /
+        (weight.get(w.word)! * (recent.has(w.word) ? 0.02 : 1)),
+    }))
     .sort((a, b) => a.k - b.k)
     .map((x) => x.w);
 }
 
-function attempt(rng: Rng, rows: number, cols: number, difficulty: Difficulty, mode: ClueMode): Placed[] {
+function attempt(
+  rng: Rng,
+  rows: number,
+  cols: number,
+  difficulty: Difficulty,
+  mode: ClueMode,
+): Placed[] {
   const letter = new Map<string, string>();
   const dirs = new Map<string, Set<string>>();
   const clues = new Map<string, number>();
   const key = (r: number, c: number) => `${r},${c}`;
-  const inside = (r: number, c: number) => r >= 0 && c >= 0 && r < rows && c < cols;
+  const inside = (r: number, c: number) =>
+    r >= 0 && c >= 0 && r < rows && c < cols;
   const placed: Placed[] = [];
   const used = new Set<string>();
   const pool = levelWords(rng, difficulty, Math.max(rows, cols), mode);
 
-  const fits = (word: string, r: number, c: number, dir: 'across' | 'down'): number => {
-    const dr = dir === 'down' ? 1 : 0, dc = dir === 'across' ? 1 : 0;
+  const fits = (
+    word: string,
+    r: number,
+    c: number,
+    dir: "across" | "down",
+  ): number => {
+    const dr = dir === "down" ? 1 : 0,
+      dc = dir === "across" ? 1 : 0;
     const end = word.length - 1;
     if (!inside(r, c) || !inside(r + dr * end, c + dc * end)) return -1;
-    if (letter.has(key(r - dr, c - dc)) || letter.has(key(r + dr * (end + 1), c + dc * (end + 1)))) return -1;
+    if (
+      letter.has(key(r - dr, c - dc)) ||
+      letter.has(key(r + dr * (end + 1), c + dc * (end + 1)))
+    )
+      return -1;
     let crossings = 0;
     for (let k = 0; k <= end; k++) {
-      const rr = r + dr * k, cc = c + dc * k, at = key(rr, cc);
+      const rr = r + dr * k,
+        cc = c + dc * k,
+        at = key(rr, cc);
       if (clues.has(at)) return -1;
       const here = letter.get(at);
       if (here) {
@@ -132,58 +207,105 @@ function attempt(rng: Rng, rows: number, cols: number, difficulty: Difficulty, m
         crossings++;
         continue;
       }
-      if (letter.has(key(rr + dc, cc + dr)) || letter.has(key(rr - dc, cc - dr))) return -1;
+      if (
+        letter.has(key(rr + dc, cc + dr)) ||
+        letter.has(key(rr - dc, cc - dr))
+      )
+        return -1;
     }
     return crossings === word.length ? -1 : crossings;
   };
 
   // A free clue square for the word, never one that its own letters would cover.
-  const spotFor = (word: string, r: number, c: number, dir: 'across' | 'down'): [number, number, Arrow] | null => {
-    const dr = dir === 'down' ? 1 : 0, dc = dir === 'across' ? 1 : 0;
+  const spotFor = (
+    word: string,
+    r: number,
+    c: number,
+    dir: "across" | "down",
+  ): [number, number, Arrow] | null => {
+    const dr = dir === "down" ? 1 : 0,
+      dc = dir === "across" ? 1 : 0;
     const own = new Set([...word].map((_, k) => key(r + dr * k, c + dc * k)));
     for (const [cr, cc, arrow] of clueSpots(r, c, dir)) {
       const at = key(cr, cc);
-      if (!inside(cr, cc) || letter.has(at) || own.has(at) || (clues.get(at) ?? 0) >= 2) continue;
+      if (
+        !inside(cr, cc) ||
+        letter.has(at) ||
+        own.has(at) ||
+        (clues.get(at) ?? 0) >= 2
+      )
+        continue;
       return [cr, cc, arrow];
     }
     return null;
   };
 
-  const place = (w: Word, r: number, c: number, dir: 'across' | 'down', spot: [number, number, Arrow]) => {
-    const dr = dir === 'down' ? 1 : 0, dc = dir === 'across' ? 1 : 0;
+  const place = (
+    w: Word,
+    r: number,
+    c: number,
+    dir: "across" | "down",
+    spot: [number, number, Arrow],
+  ) => {
+    const dr = dir === "down" ? 1 : 0,
+      dc = dir === "across" ? 1 : 0;
     [...w.word].forEach((ch, k) => {
       const at = key(r + dr * k, c + dc * k);
       letter.set(at, ch);
       dirs.set(at, (dirs.get(at) ?? new Set()).add(dir));
     });
-    clues.set(key(spot[0], spot[1]), (clues.get(key(spot[0], spot[1])) ?? 0) + 1);
-    placed.push({ ...w, r, c, dir, clueAt: [spot[0], spot[1]], arrow: spot[2] });
+    clues.set(
+      key(spot[0], spot[1]),
+      (clues.get(key(spot[0], spot[1])) ?? 0) + 1,
+    );
+    placed.push({
+      ...w,
+      r,
+      c,
+      dir,
+      clueAt: [spot[0], spot[1]],
+      arrow: spot[2],
+    });
     used.add(w.word);
   };
 
   // Open along the top, clue in the corner.
-  const first = pool.find((w) => w.word.length >= cols - 2 && w.word.length <= cols - 1);
-  if (first) place(first, 1, 1, 'across', [1, 0, 'w']);
+  const first = pool.find(
+    (w) => w.word.length >= cols - 2 && w.word.length <= cols - 1,
+  );
+  if (first) place(first, 1, 1, "across", [1, 0, "w"]);
 
   for (let pass = 0; pass < 3; pass++) {
     for (const w of pool) {
       if (used.has(w.word)) continue;
-      let best: { r: number; c: number; dir: 'across' | 'down'; spot: [number, number, Arrow] }[] = [];
+      let best: {
+        r: number;
+        c: number;
+        dir: "across" | "down";
+        spot: [number, number, Arrow];
+      }[] = [];
       let bestScore = 0;
       for (const [cell, ch] of letter) {
-        const [r, c] = cell.split(',').map(Number) as [number, number];
+        const [r, c] = cell.split(",").map(Number) as [number, number];
         for (let k = 0; k < w.word.length; k++) {
           if (w.word[k] !== ch) continue;
-          for (const dir of ['across', 'down'] as const) {
-            const pr = dir === 'down' ? r - k : r, pc = dir === 'across' ? c - k : c;
+          for (const dir of ["across", "down"] as const) {
+            const pr = dir === "down" ? r - k : r,
+              pc = dir === "across" ? c - k : c;
             const crossings = fits(w.word, pr, pc, dir);
             if (crossings <= 0) continue;
             const spot = spotFor(w.word, pr, pc, dir);
             if (!spot) continue;
             // Many crossings, long words, and clues that share a square keep the grid tight.
-            const score = crossings * 10 + w.word.length * 2 + ((clues.get(key(spot[0], spot[1])) ?? 0) ? 3 : 0) + (spot[2] === 'w' || spot[2] === 's' ? 1 : 0);
-            if (score > bestScore) (bestScore = score), (best = [{ r: pr, c: pc, dir, spot }]);
-            else if (score === bestScore) best.push({ r: pr, c: pc, dir, spot });
+            const score =
+              crossings * 10 +
+              w.word.length * 2 +
+              ((clues.get(key(spot[0], spot[1])) ?? 0) ? 3 : 0) +
+              (spot[2] === "w" || spot[2] === "s" ? 1 : 0);
+            if (score > bestScore)
+              ((bestScore = score), (best = [{ r: pr, c: pc, dir, spot }]));
+            else if (score === bestScore)
+              best.push({ r: pr, c: pc, dir, spot });
           }
         }
       }
@@ -202,34 +324,68 @@ function withClues(rng: Rng, placed: Placed[], level: Difficulty): Placed[] {
   // A clue may not give away another answer in the same grid ("אריה" for ארי beside אריה).
   const answers = new Set(placed.map((p) => p.word));
   const fair = (p: Placed) => {
-    const ok = p.options!.filter((c) => !c.clue.split(/[\s,־״"׳'()]+/).some((w) => w && w !== p.word && answers.has(normalize(w))));
+    const ok = p.options!.filter(
+      (c) =>
+        !c.clue
+          .split(/[\s,־״"׳'()]+/)
+          .some((w) => w && w !== p.word && answers.has(normalize(w))),
+    );
     return ok.length ? ok : p.options!;
   };
-  const chosen = assignClues(
-    placed.map(fair),
-    (n) => rng.int(0, n - 1),
-    level,
-  );
-  return placed.map((p, i) => ({ ...p, chosen: chosen[i]!, short: chosen[i]!.clue, clue: chosen[i]!.clue }));
+  const chosen = assignClues(placed.map(fair), (n) => rng.int(0, n - 1), level);
+  return placed.map((p, i) => ({
+    ...p,
+    chosen: chosen[i]!,
+    short: chosen[i]!.clue,
+    clue: chosen[i]!.clue,
+  }));
 }
 
 /** How good a dealt grid is: on the level's mix, spread across subjects, new to the player. */
 function quality(placed: Placed[], level: Difficulty): number {
-  const letters = new Set(placed.flatMap((p) => [...p.word].map((_, k) => `${p.r + (p.dir === 'down' ? k : 0)},${p.c + (p.dir === 'across' ? k : 0)}`))).size;
+  const letters = new Set(
+    placed.flatMap((p) =>
+      [...p.word].map(
+        (_, k) =>
+          `${p.r + (p.dir === "down" ? k : 0)},${p.c + (p.dir === "across" ? k : 0)}`,
+      ),
+    ),
+  ).size;
   const repeats = placed.filter((p) => recent.has(p.word)).length;
   const clues = placed.map((p) => p.chosen).filter((c): c is Clue => !!c);
   if (clues.length < placed.length) return letters - 3 * repeats;
   const spread = subjectSpread(clues);
   const crowd = Math.max(0, spread.share - SUBJECT_CAP) * clues.length;
-  return letters - 10 * mixError(clues.map((c) => c.tier), level) - 8 * crowd - 3 * repeats;
+  return (
+    letters -
+    10 *
+      mixError(
+        clues.map((c) => c.tier),
+        level,
+      ) -
+    8 * crowd -
+    3 * repeats
+  );
 }
 
 /** A library grid as placed words, optionally transposed (rows become columns). */
-function fromLibrary(grid: readonly LibraryWord[], flip: boolean, mode: ClueMode): Placed[] | null {
-  const byWord = mode === 'english' ? new Map(allWords().map((w) => [w.word, w])) : null;
-  const clues = mode === 'english' ? null : cluesByAnswer();
+function fromLibrary(
+  grid: readonly LibraryWord[],
+  flip: boolean,
+  mode: ClueMode,
+): Placed[] | null {
+  const byWord =
+    mode === "english" ? new Map(allWords().map((w) => [w.word, w])) : null;
+  const clues = mode === "english" ? null : cluesByAnswer();
   const out: Placed[] = [];
-  const T: Record<Arrow, Arrow> = { w: 's', s: 'w', sw: 'ws', ws: 'sw', nw: 'es', es: 'nw' };
+  const T: Record<Arrow, Arrow> = {
+    w: "s",
+    s: "w",
+    sw: "ws",
+    ws: "sw",
+    nw: "es",
+    es: "nw",
+  };
   for (const [word, r, c, d, cr, cc, arrow] of grid) {
     let base: Word;
     if (byWord) {
@@ -241,10 +397,17 @@ function fromLibrary(grid: readonly LibraryWord[], flip: boolean, mode: ClueMode
       if (!options) return null;
       base = { word, short: options[0]!.clue, clue: options[0]!.clue, options };
     }
-    const dir = (d === 0) !== flip ? 'across' : 'down';
+    const dir = (d === 0) !== flip ? "across" : "down";
     out.push(
       flip
-        ? { ...base, r: c, c: r, dir, clueAt: [cc, cr], arrow: T[arrow as Arrow] }
+        ? {
+            ...base,
+            r: c,
+            c: r,
+            dir,
+            clueAt: [cc, cr],
+            arrow: T[arrow as Arrow],
+          }
         : { ...base, r, c, dir, clueAt: [cr, cc], arrow: arrow as Arrow },
     );
   }
@@ -256,33 +419,55 @@ function fromLibrary(grid: readonly LibraryWord[], flip: boolean, mode: ClueMode
  * handful for the level's mix and the player's recent answers. Without a library for the size,
  * falls back to building a criss-cross grid on the spot.
  */
-export function buildArrowword(rng: Rng, difficulty: Difficulty, mode: ClueMode = 'mixed'): { rows: number; cols: number; placed: Placed[] } {
+export function buildArrowword(
+  rng: Rng,
+  difficulty: Difficulty,
+  mode: ClueMode = "mixed",
+): { rows: number; cols: number; placed: Placed[] } {
   const [rows, cols] = GRID[difficulty];
   // The level's own size first; while that shelf is still thin, the nearest size helps out.
   const libs = Object.values(LIBRARY[mode]).filter((l) => l.grids.length);
   const own = libs.find((l) => l.rows === rows && l.cols === cols);
-  const near = libs.filter((l) => l !== own).sort((a, b) => Math.abs(a.rows - rows) - Math.abs(b.rows - rows))[0];
-  const shelves = [own, (!own || own.grids.length < 40) && near].filter((l): l is NonNullable<typeof own> => !!l);
+  const near = libs
+    .filter((l) => l !== own)
+    .sort((a, b) => Math.abs(a.rows - rows) - Math.abs(b.rows - rows))[0];
+  const shelves = [own, (!own || own.grids.length < 40) && near].filter(
+    (l): l is NonNullable<typeof own> => !!l,
+  );
   if (shelves.length) {
     let best: { rows: number; cols: number; placed: Placed[] } | null = null;
     let bestScore = -Infinity;
     for (let i = 0; i < (difficulty >= 4 ? 56 : 28); i++) {
       const lib = shelves[i % shelves.length]!;
       const flip = rng.next() < 0.5;
-      const raw = fromLibrary(lib.grids[rng.int(0, lib.grids.length - 1)]!, flip, mode);
+      const raw = fromLibrary(
+        lib.grids[rng.int(0, lib.grids.length - 1)]!,
+        flip,
+        mode,
+      );
       if (!raw) continue;
       const placed = withClues(rng.fork(`c${i}`), raw, difficulty);
       const score = quality(placed, difficulty) - (lib === own ? 0 : 12);
-      if (score > bestScore) (bestScore = score), (best = { rows: flip ? lib.cols : lib.rows, cols: flip ? lib.rows : lib.cols, placed });
+      if (score > bestScore)
+        ((bestScore = score),
+          (best = {
+            rows: flip ? lib.cols : lib.rows,
+            cols: flip ? lib.rows : lib.cols,
+            placed,
+          }));
     }
     if (best) return best;
   }
   let best: Placed[] = [];
   let bestScore = -Infinity;
   for (let i = 0; i < 12; i++) {
-    const placed = withClues(rng.fork(`c${i}`), attempt(rng.fork(`a${i}`), rows, cols, difficulty, mode), difficulty);
+    const placed = withClues(
+      rng.fork(`c${i}`),
+      attempt(rng.fork(`a${i}`), rows, cols, difficulty, mode),
+      difficulty,
+    );
     const score = quality(placed, difficulty);
-    if (score > bestScore) (bestScore = score), (best = placed);
+    if (score > bestScore) ((bestScore = score), (best = placed));
   }
   return { rows, cols, placed: best };
 }

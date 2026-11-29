@@ -1,20 +1,41 @@
-import { endsAllWords, type Arrow, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
-import { displayLetter } from '@krazy/lexicon';
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import type { GameViewProps } from '../../app/views';
-import { GameTools, ToolButton } from '../shared/GameTools';
-import { useFit } from '../shared/useFit';
-import './crossword.css';
+import {
+  endsAllWords,
+  lockedCells,
+  type Arrow,
+  type CrosswordMove,
+  type CrosswordPuzzle,
+  type CrosswordState,
+  type Entry,
+} from "@krazy/game-crossword";
+import { displayLetter } from "@krazy/lexicon";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+} from "react";
+import type { GameViewProps } from "../../app/views";
+import { GameTools } from "../shared/GameTools";
+import { useFit } from "../shared/useFit";
+import "./crossword.css";
 
 const KEYS: string[][] = [
-  ['ק', 'ר', 'א', 'ט', 'ו', 'פ', 'back'],
-  ['ש', 'ד', 'ג', 'כ', 'ע', 'י', 'ח', 'ל'],
-  ['ז', 'ס', 'ב', 'ה', 'נ', 'מ', 'צ', 'ת'],
+  ["ק", "ר", "א", "ט", "ו", "פ", "back"],
+  ["ש", "ד", "ג", "כ", "ע", "י", "ח", "ל"],
+  ["ז", "ס", "ב", "ה", "נ", "מ", "צ", "ת"],
 ];
 
-const DIR_LABEL = { across: 'מאוזן', down: 'מאונך' } as const;
+const DIR_LABEL = { across: "מאוזן", down: "מאונך" } as const;
 
-export function CrosswordView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<CrosswordPuzzle, CrosswordState, CrosswordMove>) {
+export function CrosswordView({
+  puzzle,
+  state,
+  onMove,
+  disabled,
+  solved,
+  controls,
+}: GameViewProps<CrosswordPuzzle, CrosswordState, CrosswordMove>) {
   const { rows, cols, entries } = puzzle;
   // The grid takes exactly the room left between the clue bar and the keyboard.
   const fit = useFit<HTMLDivElement>(cols, rows, 54, 1);
@@ -23,60 +44,140 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
     dir: entries[0]!.dir,
   }));
 
-  const entryAt = useCallback((cell: number, dir: Entry['dir']) => entries.find((e) => e.dir === dir && e.cells.includes(cell)), [entries]);
-  const active = entryAt(cursor.cell, cursor.dir) ?? entries.find((e) => e.cells.includes(cursor.cell))!;
-  const clueAt = useMemo(() => new Map(puzzle.clueCells.map((c) => [c.cell, c.entries])), [puzzle.clueCells]);
+  const entryAt = useCallback(
+    (cell: number, dir: Entry["dir"]) =>
+      entries.find((e) => e.dir === dir && e.cells.includes(cell)),
+    [entries],
+  );
+  const active =
+    entryAt(cursor.cell, cursor.dir) ??
+    entries.find((e) => e.cells.includes(cursor.cell))!;
+  const clueAt = useMemo(
+    () => new Map(puzzle.clueCells.map((c) => [c.cell, c.entries])),
+    [puzzle.clueCells],
+  );
   const wrong = useMemo(() => new Set(state.wrong), [state.wrong]);
   const revealed = useMemo(() => new Set(state.revealed), [state.revealed]);
+  const locked = useMemo(() => lockedCells(puzzle, state), [puzzle, state]);
+  const done = useMemo(() => new Set(state.done ?? []), [state.done]);
+  const doneCells = useMemo(
+    () => new Set([...done].flatMap((i) => entries[i]!.cells)),
+    [done, entries],
+  );
+  /** Where to start writing in a word: its first empty cell, else its first one you can change. */
+  const startOf = useCallback(
+    (e: Entry) =>
+      e.cells.find((c) => !state.letters[c] && !locked.has(c)) ??
+      e.cells.find((c) => !locked.has(c)) ??
+      e.cells[0]!,
+    [locked, state.letters],
+  );
 
   const tap = (cell: number) => {
     if (disabled || !puzzle.solution[cell]) return;
     if (cell === cursor.cell) {
-      const other = cursor.dir === 'across' ? 'down' : 'across';
+      const other = cursor.dir === "across" ? "down" : "across";
       if (entryAt(cell, other)) setCursor({ cell, dir: other });
       return;
     }
     setCursor({
       cell,
-      dir: entryAt(cell, cursor.dir) ? cursor.dir : cursor.dir === 'across' ? 'down' : 'across',
+      dir: entryAt(cell, cursor.dir)
+        ? cursor.dir
+        : cursor.dir === "across"
+          ? "down"
+          : "across",
     });
   };
 
+  /** The next word in that direction that isn't finished yet (any word once all are). */
+  const entryAfter = useCallback(
+    (from: Entry, step: number, skip = done) => {
+      const i = entries.indexOf(from);
+      for (let k = 1; k <= entries.length; k++) {
+        const e =
+          entries[(i + step * k + entries.length * k) % entries.length]!;
+        if (!skip.has(entries.indexOf(e))) return e;
+      }
+      return entries[(i + step + entries.length) % entries.length]!;
+    },
+    [done, entries],
+  );
+
   const goEntry = (step: number) => {
-    const i = entries.indexOf(active);
-    const next = entries[(i + step + entries.length) % entries.length]!;
-    const empty = next.cells.find((c) => !state.letters[c]);
-    setCursor({ cell: empty ?? next.cells[0]!, dir: next.dir });
+    const next = entryAfter(active, step);
+    setCursor({ cell: startOf(next), dir: next.dir });
   };
 
   const press = useCallback(
     (key: string) => {
       if (disabled) return;
-      const k = active.cells.indexOf(cursor.cell);
-      if (key === 'back') {
-        if (state.letters[cursor.cell] && !revealed.has(cursor.cell)) onMove({ kind: 'clear', cell: cursor.cell });
-        else if (k > 0) {
-          const prev = active.cells[k - 1]!;
-          onMove({ kind: 'clear', cell: prev });
+      const cells = active.cells;
+      const k = cells.indexOf(cursor.cell);
+      if (key === "back") {
+        if (state.letters[cursor.cell] && !locked.has(cursor.cell)) {
+          onMove({ kind: "clear", cell: cursor.cell });
+          return;
+        }
+        // Step back over locked letters to the previous one you can erase.
+        const prev = cells
+          .slice(0, Math.max(0, k))
+          .reverse()
+          .find((c) => !locked.has(c));
+        if (prev !== undefined) {
+          onMove({ kind: "clear", cell: prev });
           setCursor({ cell: prev, dir: active.dir });
         }
         return;
       }
-      onMove({ kind: 'type', cell: cursor.cell, letter: key });
-      // Move on to the next open cell of the word; at its end, stay put.
-      const nextOpen = active.cells.slice(k + 1).find((c) => !state.letters[c]) ?? active.cells[k + 1];
-      if (nextOpen !== undefined) setCursor({ cell: nextOpen, dir: active.dir });
+      // Locked letters are skipped: write into the next cell of the word you can change.
+      const target = locked.has(cursor.cell)
+        ? cells.slice(k + 1).find((c) => !locked.has(c))
+        : cursor.cell;
+      if (target === undefined) return;
+      onMove({ kind: "type", cell: target, letter: key });
+      const t = cells.indexOf(target);
+      const after = state.letters.slice();
+      after[target] = normalizeKey(key);
+      // A word that comes out right moves the cursor on (see the effect below).
+      if (cells.every((c) => after[c] === puzzle.solution[c])) return;
+      // Otherwise on to the next open cell of the word; at its end, stay put.
+      const rest = cells.slice(t + 1).filter((c) => !locked.has(c));
+      const nextOpen = rest.find((c) => !after[c]) ?? rest[0];
+      if (nextOpen !== undefined)
+        setCursor({ cell: nextOpen, dir: active.dir });
     },
-    [active, cursor.cell, disabled, onMove, revealed, state.letters],
+    [
+      active,
+      cursor.cell,
+      disabled,
+      done,
+      entries,
+      entryAfter,
+      locked,
+      onMove,
+      puzzle.solution,
+      state.letters,
+    ],
   );
+
+  // Once the word you're on is finished (typed or by a hint), go on to the next unfinished one.
+  const activeIndex = entries.indexOf(active);
+  useEffect(() => {
+    if (!done.has(activeIndex) || done.size === entries.length) return;
+    const next = entryAfter(entries[activeIndex]!, 1);
+    setCursor({ cell: startOf(next), dir: next.dir });
+    // Only when the set of finished words changes, not when you tap a finished word.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.done]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Backspace') press('back');
+      if (e.key === "Backspace") press("back");
       else if (/^[א-ת]$/.test(e.key)) press(e.key);
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [press]);
 
   const inActive = new Set(active.cells);
@@ -84,28 +185,37 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
   return (
     <div className="pz cw">
       <div className="cw__clue">
-        <button className="cw__nav" onClick={() => goEntry(-1)} aria-label="ההגדרה הקודמת">
+        <button
+          className="cw__nav"
+          onClick={() => goEntry(-1)}
+          aria-label="ההגדרה הקודמת"
+        >
           ‹
         </button>
         <p className="cw__text">
           <span className="cw__num">{DIR_LABEL[active.dir]}</span>
-          {active.short} <span className="cw__len">({active.cells.length})</span>
+          {active.short}{" "}
+          <span className="cw__len">({active.cells.length})</span>
         </p>
-        <button className="cw__nav" onClick={() => goEntry(1)} aria-label="ההגדרה הבאה">
+        <button
+          className="cw__nav"
+          onClick={() => goEntry(1)}
+          aria-label="ההגדרה הבאה"
+        >
           ›
         </button>
       </div>
 
       <div className="pz__stage cw__stage" ref={fit.ref}>
         <div
-          className={`cw__grid ${solved ? 'is-solved' : ''}`}
+          className={`cw__grid ${solved ? "is-solved" : ""}`}
           style={
             {
               gridTemplateColumns: `repeat(${cols}, var(--u))`,
               gridTemplateRows: `repeat(${rows}, var(--u))`,
-              '--cols': cols,
-              '--rows': rows,
-              ...(fit.u ? { '--u': `${fit.u}px` } : {}),
+              "--cols": cols,
+              "--rows": rows,
+              ...(fit.u ? { "--u": `${fit.u}px` } : {}),
             } as CSSProperties
           }
           dir="rtl"
@@ -115,17 +225,38 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
               const here = clueAt.get(cell);
               if (!here) return <div key={cell} className="cw__spare" />;
               return (
-                <div key={cell} className={`cw__clues ${here.length > 1 ? 'is-two' : ''}`}>
+                <div
+                  key={cell}
+                  className={`cw__clues ${here.length > 1 ? "is-two" : ""}`}
+                >
                   {here.map((i, slot) => {
                     const e = entries[i]!;
                     return (
                       <button
                         key={i}
-                        className={`cw__def ${e === active ? 'is-on' : ''}`}
-                        onClick={() => !disabled && setCursor({ cell: e.cells.find((c) => !state.letters[c]) ?? e.cells[0]!, dir: e.dir })}
+                        className={`cw__def ${e === active ? "is-on" : ""} ${done.has(i) ? "is-done" : ""}`}
+                        onClick={() =>
+                          !disabled &&
+                          setCursor({ cell: startOf(e), dir: e.dir })
+                        }
                       >
-                        <span className={`cw__def-text ${e.short.length > (here.length > 1 ? 11 : 16) || Math.max(...e.short.split(' ').map((w) => w.length)) > 7 ? 'is-long' : ''}`}>{e.short}</span>
-                        <ArrowMark arrow={e.arrow} slot={here.length > 1 ? slot : -1} />
+                        <span
+                          className={`cw__def-text ${e.short.length > (here.length > 1 ? 11 : 16) || Math.max(...e.short.split(" ").map((w) => w.length)) > 7 ? "is-long" : ""}`}
+                        >
+                          {e.short}
+                        </span>
+                        <ArrowMark
+                          arrow={e.arrow}
+                          slot={here.length > 1 ? slot : -1}
+                        />
+                        {done.has(i) && (
+                          <span
+                            className={`cw__tick ${here.length > 1 ? (slot === 0 ? "is-top" : "is-bottom") : ""}`}
+                            aria-label="נפתרה"
+                          >
+                            ✓
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -134,15 +265,24 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
             }
             const letter = state.letters[cell];
             const cls = [
-              'cw__cell',
-              inActive.has(cell) ? 'is-word' : '',
-              cell === cursor.cell ? 'is-cursor' : '',
-              wrong.has(cell) ? 'is-wrong' : '',
-              revealed.has(cell) ? 'is-revealed' : '',
-            ].join(' ');
+              "cw__cell",
+              inActive.has(cell) ? "is-word" : "",
+              cell === cursor.cell ? "is-cursor" : "",
+              wrong.has(cell) ? "is-wrong" : "",
+              revealed.has(cell) ? "is-revealed" : "",
+              doneCells.has(cell) ? "is-done" : "",
+            ].join(" ");
             return (
-              <button key={cell} className={cls} onClick={() => tap(cell)} aria-label={`משבצת ${cell}`}>
-                {letter ? displayLetter(letter, endsAllWords(puzzle, cell)) : ''}
+              <button
+                key={cell}
+                className={cls}
+                onClick={() => tap(cell)}
+                aria-label={`משבצת ${cell}`}
+              >
+                {letter
+                  ? displayLetter(letter, endsAllWords(puzzle, cell))
+                  : ""}
+                {revealed.has(cell) && <LockMark />}
               </button>
             );
           })}
@@ -154,8 +294,13 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
           {KEYS.map((row, r) => (
             <div key={r} className="cw__row">
               {row.map((k) => (
-                <button key={k} className={`cw__key ${k === 'back' ? 'is-wide' : ''}`} onClick={() => press(k)} aria-label={k === 'back' ? 'מחיקה' : k}>
-                  {k === 'back' ? '⌫' : k}
+                <button
+                  key={k}
+                  className={`cw__key ${k === "back" ? "is-wide" : ""}`}
+                  onClick={() => press(k)}
+                  aria-label={k === "back" ? "מחיקה" : k}
+                >
+                  {k === "back" ? "⌫" : k}
                 </button>
               ))}
             </div>
@@ -166,61 +311,58 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
       <GameTools
         controls={{
           ...controls,
-          hint: () => onMove({ kind: 'reveal', cell: cursor.cell }),
+          hint: () => onMove({ kind: "reveal", cell: cursor.cell }),
         }}
-      >
-        <ToolButton
-          label={state.auto ? 'אוטו׳: פעיל' : 'בדיקה אוטו׳'}
-          onClick={() => onMove({ kind: 'auto', on: !state.auto })}
-          disabled={disabled}
-          active={!!state.auto}
-        >
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 12.5l3.5 3.5L14 9.5" />
-            <path d="M12.5 16l1.5 1.5L20 11.5" />
-          </svg>
-        </ToolButton>
-        <ToolButton label="בדיקה" onClick={() => onMove({ kind: 'check' })} disabled={disabled || !!state.auto}>
-          <svg
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
-        </ToolButton>
-      </GameTools>
+      />
     </div>
+  );
+}
+
+/** Keyboard letters as the game stores them: final forms count as regular ones. */
+const FINAL: Record<string, string> = {
+  ך: "כ",
+  ם: "מ",
+  ן: "נ",
+  ף: "פ",
+  ץ: "צ",
+};
+const normalizeKey = (k: string) => FINAL[k] ?? k;
+
+/** A small padlock on a letter given by a hint. */
+function LockMark() {
+  return (
+    <svg className="cw__lock" viewBox="0 0 12 12" aria-label="נעולה">
+      <rect x="2.5" y="5.5" width="7" height="5" rx="1.2" />
+      <path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" />
+    </svg>
   );
 }
 
 /** Straight and bent arrows from a clue square into its answer, as in a printed תשחץ. */
 const ARROW_PATH: Record<Arrow, string> = {
-  w: 'M11 6H2.5',
-  s: 'M6 1V9.5',
-  sw: 'M9 1V8H2.5',
-  nw: 'M9 11V4H2.5',
-  ws: 'M11 3H4V10.5',
-  es: 'M1 3H8V10.5',
+  w: "M11 6H2.5",
+  s: "M6 1V9.5",
+  sw: "M9 1V8H2.5",
+  nw: "M9 11V4H2.5",
+  ws: "M11 3H4V10.5",
+  es: "M1 3H8V10.5",
 };
 const ARROW_HEAD: Record<Arrow, string> = {
-  w: 'M5 3.5L2 6l3 2.5',
-  s: 'M3.5 7L6 10l2.5-3',
-  sw: 'M5 5.5L2 8l3 2.5',
-  nw: 'M5 1.5L2 4l3 2.5',
-  ws: 'M1.5 8L4 11l2.5-3',
-  es: 'M5.5 8L8 11l2.5-3',
+  w: "M5 3.5L2 6l3 2.5",
+  s: "M3.5 7L6 10l2.5-3",
+  sw: "M5 5.5L2 8l3 2.5",
+  nw: "M5 1.5L2 4l3 2.5",
+  ws: "M1.5 8L4 11l2.5-3",
+  es: "M5.5 8L8 11l2.5-3",
 };
 
 function ArrowMark({ arrow, slot }: { arrow: Arrow; slot: number }) {
   return (
-    <svg className={`cw__arrow at-${arrow} ${slot === 0 ? 'is-top' : slot === 1 ? 'is-bottom' : ''}`} viewBox="0 0 12 12" aria-hidden="true">
+    <svg
+      className={`cw__arrow at-${arrow} ${slot === 0 ? "is-top" : slot === 1 ? "is-bottom" : ""}`}
+      viewBox="0 0 12 12"
+      aria-hidden="true"
+    >
       <path d={ARROW_PATH[arrow]} />
       <path d={ARROW_HEAD[arrow]} />
     </svg>
