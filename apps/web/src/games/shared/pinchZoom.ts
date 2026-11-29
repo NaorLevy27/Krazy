@@ -4,7 +4,7 @@
  * (.pz__stage) and on Sudoku's board.
  */
 
-const STAGES = ".pz__stage, .sdk-zoom";
+const STAGES = '.pz__stage, .sdk-zoom';
 const MAX = 4;
 
 let pinching = false;
@@ -19,18 +19,15 @@ interface Zoom {
 const zooms = new WeakMap<HTMLElement, Zoom>();
 
 /** The element that gets transformed: the stage's first child (the board itself). */
-const contentOf = (stage: HTMLElement) =>
-  (stage.firstElementChild as HTMLElement | null) ?? stage;
+const contentOf = (stage: HTMLElement) => (stage.firstElementChild as HTMLElement | null) ?? stage;
 
 function apply(el: HTMLElement, z: Zoom) {
-  el.style.transformOrigin = "0 0";
-  el.style.transform =
-    z.scale === 1 ? "" : `translate(${z.x}px, ${z.y}px) scale(${z.scale})`;
-  el.parentElement?.classList.toggle("is-zoomed", z.scale !== 1);
+  el.style.transformOrigin = '0 0';
+  el.style.transform = z.scale === 1 ? '' : `translate(${z.x}px, ${z.y}px) scale(${z.scale})`;
+  el.parentElement?.classList.toggle('is-zoomed', z.scale !== 1);
 }
 
-const dist = (a: Touch, b: Touch) =>
-  Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+const dist = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 const mid = (a: Touch, b: Touch) => ({
   x: (a.clientX + b.clientX) / 2,
   y: (a.clientY + b.clientY) / 2,
@@ -70,16 +67,12 @@ export function attachPinchZoom(root: HTMLElement): () => void {
     e.preventDefault();
     const [a, b] = [e.touches[0]!, e.touches[1]!];
     const m = mid(a, b);
-    const scale = Math.min(
-      MAX,
-      Math.max(1, start.z.scale * (dist(a, b) / start.d)),
-    );
+    const scale = Math.min(MAX, Math.max(1, start.z.scale * (dist(a, b) / start.d)));
     // Keep the point under the fingers' midpoint fixed while scaling, and follow the midpoint.
     const ox = start.m.x - box.left,
       oy = start.m.y - box.top;
     const k = scale / start.z.scale;
-    const clamp = (v: number, size: number) =>
-      Math.min(0, Math.max(size - size * scale, v));
+    const clamp = (v: number, size: number) => Math.min(0, Math.max(size - size * scale, v));
     const z: Zoom = {
       scale,
       x: clamp(ox - (ox - start.z.x) * k + (m.x - start.m.x), box.w),
@@ -96,15 +89,15 @@ export function attachPinchZoom(root: HTMLElement): () => void {
     if (e.touches.length === 0) window.setTimeout(() => (pinching = false), 80);
   };
 
-  root.addEventListener("touchstart", onStart, { passive: false });
-  root.addEventListener("touchmove", onMove, { passive: false });
-  root.addEventListener("touchend", onEnd);
-  root.addEventListener("touchcancel", onEnd);
+  root.addEventListener('touchstart', onStart, { passive: false });
+  root.addEventListener('touchmove', onMove, { passive: false });
+  root.addEventListener('touchend', onEnd);
+  root.addEventListener('touchcancel', onEnd);
   return () => {
-    root.removeEventListener("touchstart", onStart);
-    root.removeEventListener("touchmove", onMove);
-    root.removeEventListener("touchend", onEnd);
-    root.removeEventListener("touchcancel", onEnd);
+    root.removeEventListener('touchstart', onStart);
+    root.removeEventListener('touchmove', onMove);
+    root.removeEventListener('touchend', onEnd);
+    root.removeEventListener('touchcancel', onEnd);
     pinching = false;
   };
 }

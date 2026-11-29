@@ -1,21 +1,11 @@
-import {
-  compareBy,
-  type Difficulty,
-  type GameModule,
-  type Rng,
-} from "@krazy/game-sdk";
-import { normalize } from "@krazy/lexicon";
-import {
-  buildArrowword,
-  setRecentAnswers,
-  type Arrow,
-  type ClueMode,
-} from "./arrow";
-import type { Subject, Tier } from "./editorial";
+import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { normalize } from '@krazy/lexicon';
+import { buildArrowword, setRecentAnswers, type Arrow, type ClueMode } from './arrow';
+import type { Subject, Tier } from './editorial';
 
 export { setRecentAnswers };
-export * from "./editorial";
-import { BANK } from "./bank";
+export * from './editorial';
+import { BANK } from './bank';
 
 export type { Arrow };
 
@@ -27,7 +17,7 @@ export type { Arrow };
 
 export interface Entry {
   readonly number: number;
-  readonly dir: "across" | "down";
+  readonly dir: 'across' | 'down';
   readonly cells: readonly number[];
   readonly answer: string;
   /** The full clue, shown in the bar. */
@@ -61,8 +51,10 @@ export interface CrosswordState {
   readonly letters: readonly string[];
   /** Wrong letters of a word that was written in full, cleared as they're retyped. */
   readonly wrong: readonly number[];
-  /** Letters given by a hint: shown with a lock and can't be changed. */
+  /** Letters given by a hint: they can't be changed. */
   readonly revealed: readonly number[];
+  /** Letters guessed right on a locked square: they can't be changed either. */
+  readonly confirmed?: readonly number[];
   /** Entries written in full and correct: ticked, and their letters are locked. */
   readonly done?: readonly number[];
   readonly moves: number;
@@ -71,28 +63,20 @@ export interface CrosswordState {
 }
 
 export type CrosswordMove =
-  | { readonly kind: "type"; readonly cell: number; readonly letter: string }
-  | { readonly kind: "clear"; readonly cell: number }
-  | { readonly kind: "reveal"; readonly cell?: number };
+  | { readonly kind: 'type'; readonly cell: number; readonly letter: string }
+  /** A guess on a locked square: checked at once, and each wrong one counts. */
+  | { readonly kind: 'guess'; readonly cell: number; readonly letter: string }
+  | { readonly kind: 'clear'; readonly cell: number }
+  | { readonly kind: 'reveal'; readonly cell?: number };
 
-function generateWith(
-  mode: ClueMode,
-  rng: Rng,
-  difficulty: Difficulty,
-): CrosswordPuzzle {
+function generateWith(mode: ClueMode, rng: Rng, difficulty: Difficulty): CrosswordPuzzle {
   const { rows, cols, placed } = buildArrowword(rng, difficulty, mode);
   const at = (r: number, c: number) => r * cols + c;
-  const solution = new Array<string>(rows * cols).fill("");
-  const cellsOf = (p: (typeof placed)[number]) =>
-    [...p.word].map((_, k) =>
-      at(p.r + (p.dir === "down" ? k : 0), p.c + (p.dir === "across" ? k : 0)),
-    );
-  for (const p of placed)
-    cellsOf(p).forEach((cell, k) => (solution[cell] = p.word[k]!));
+  const solution = new Array<string>(rows * cols).fill('');
+  const cellsOf = (p: (typeof placed)[number]) => [...p.word].map((_, k) => at(p.r + (p.dir === 'down' ? k : 0), p.c + (p.dir === 'across' ? k : 0)));
+  for (const p of placed) cellsOf(p).forEach((cell, k) => (solution[cell] = p.word[k]!));
   // Clues in reading order of their squares.
-  const order = placed
-    .map((p) => ({ p, cell: at(p.clueAt[0], p.clueAt[1]) }))
-    .sort((a, b) => a.cell - b.cell || (a.p.dir === "across" ? -1 : 1));
+  const order = placed.map((p) => ({ p, cell: at(p.clueAt[0], p.clueAt[1]) })).sort((a, b) => a.cell - b.cell || (a.p.dir === 'across' ? -1 : 1));
   const entries: Entry[] = order.map(({ p, cell }, i) => ({
     number: i + 1,
     dir: p.dir,
@@ -105,9 +89,7 @@ function generateWith(
     ...(p.chosen ? { tier: p.chosen.tier, subject: p.chosen.subject } : {}),
   }));
   const byCell = new Map<number, number[]>();
-  entries.forEach((e, i) =>
-    byCell.set(e.clueCell, [...(byCell.get(e.clueCell) ?? []), i]),
-  );
+  entries.forEach((e, i) => byCell.set(e.clueCell, [...(byCell.get(e.clueCell) ?? []), i]));
   const clueCells = [...byCell].map(([cell, list]) => ({
     cell,
     entries: list,
@@ -115,17 +97,12 @@ function generateWith(
   return { rows, cols, solution, entries, clueCells, difficulty };
 }
 
-const isSolved = (p: CrosswordPuzzle, s: CrosswordState) =>
-  p.solution.every((ch, i) => ch === "" || s.letters[i] === ch);
+const isSolved = (p: CrosswordPuzzle, s: CrosswordState) => p.solution.every((ch, i) => ch === '' || s.letters[i] === ch);
 
-/** Cells that can't be changed: hint letters and every letter of a finished word. */
-export function lockedCells(
-  p: CrosswordPuzzle,
-  s: CrosswordState,
-): Set<number> {
-  const locked = new Set(s.revealed);
-  for (const i of s.done ?? [])
-    for (const c of p.entries[i]!.cells) locked.add(c);
+/** Cells that can't be changed: hint letters, right guesses and every letter of a finished word. */
+export function lockedCells(p: CrosswordPuzzle, s: CrosswordState): Set<number> {
+  const locked = new Set([...s.revealed, ...(s.confirmed ?? [])]);
+  for (const i of s.done ?? []) for (const c of p.entries[i]!.cells) locked.add(c);
   return locked;
 }
 
@@ -133,22 +110,12 @@ export function lockedCells(
  * Checks every word through a cell once it is written in full. A correct word is ticked and
  * locked; a wrong one has its wrong letters marked, and that counts as one mistake.
  */
-function checkWordsAt(
-  p: CrosswordPuzzle,
-  s: CrosswordState,
-  cell: number,
-  counts: boolean,
-): CrosswordState {
+function checkWordsAt(p: CrosswordPuzzle, s: CrosswordState, cell: number, counts: boolean): CrosswordState {
   const done = new Set(s.done ?? []);
   const wrong = new Set(s.wrong);
   let mistakes = s.mistakes;
   p.entries.forEach((e, i) => {
-    if (
-      done.has(i) ||
-      !e.cells.includes(cell) ||
-      !e.cells.every((c) => s.letters[c])
-    )
-      return;
+    if (done.has(i) || !e.cells.includes(cell) || !e.cells.every((c) => s.letters[c])) return;
     const bad = e.cells.filter((c) => s.letters[c] !== p.solution[c]);
     if (bad.length === 0) {
       done.add(i);
@@ -161,16 +128,12 @@ function checkWordsAt(
   return { ...s, done: [...done], wrong: [...wrong], mistakes };
 }
 
-function applyMove(
-  p: CrosswordPuzzle,
-  s: CrosswordState,
-  move: CrosswordMove,
-): CrosswordState {
+function applyMove(p: CrosswordPuzzle, s: CrosswordState, move: CrosswordMove): CrosswordState {
   const letters = s.letters.slice();
   const locked = lockedCells(p, s);
   switch (move.kind) {
-    case "type": {
-      if (p.solution[move.cell] === "" || locked.has(move.cell)) return s;
+    case 'type': {
+      if (p.solution[move.cell] === '' || locked.has(move.cell)) return s;
       letters[move.cell] = normalize(move.letter);
       const next = {
         ...s,
@@ -180,9 +143,17 @@ function applyMove(
       };
       return checkWordsAt(p, next, move.cell, true);
     }
-    case "clear": {
+    case 'guess': {
+      if (p.solution[move.cell] === '' || locked.has(move.cell)) return s;
+      letters[move.cell] = normalize(move.letter);
+      const rest = s.wrong.filter((c) => c !== move.cell);
+      if (letters[move.cell] !== p.solution[move.cell]) return { ...s, letters, wrong: [...rest, move.cell], moves: s.moves + 1, mistakes: s.mistakes + 1 };
+      const next = { ...s, letters, wrong: rest, confirmed: [...(s.confirmed ?? []), move.cell], moves: s.moves + 1 };
+      return checkWordsAt(p, next, move.cell, true);
+    }
+    case 'clear': {
       if (locked.has(move.cell) || !letters[move.cell]) return s;
-      letters[move.cell] = "";
+      letters[move.cell] = '';
       return {
         ...s,
         letters,
@@ -190,13 +161,9 @@ function applyMove(
         moves: s.moves + 1,
       };
     }
-    case "reveal": {
-      const ok = (i: number) =>
-        p.solution[i] !== "" && !locked.has(i) && letters[i] !== p.solution[i];
-      const cell =
-        move.cell !== undefined && ok(move.cell)
-          ? move.cell
-          : p.solution.findIndex((_, i) => ok(i));
+    case 'reveal': {
+      const ok = (i: number) => p.solution[i] !== '' && !locked.has(i) && letters[i] !== p.solution[i];
+      const cell = move.cell !== undefined && ok(move.cell) ? move.cell : p.solution.findIndex((_, i) => ok(i));
       if (cell < 0) return s;
       letters[cell] = p.solution[cell]!;
       const next = {
@@ -215,19 +182,14 @@ function applyMove(
   }
 }
 
-function makeCrossword(
-  mode: ClueMode,
-  meta: GameModule<CrosswordPuzzle, CrosswordState, CrosswordMove>["meta"],
-): GameModule<CrosswordPuzzle, CrosswordState, CrosswordMove> {
+function makeCrossword(mode: ClueMode, meta: GameModule<CrosswordPuzzle, CrosswordState, CrosswordMove>['meta']): GameModule<CrosswordPuzzle, CrosswordState, CrosswordMove> {
   return {
     meta,
     competition: {
-      rule: "first-to-solve",
+      rule: 'first-to-solve',
       progress: (p, s) => {
         const total = p.solution.filter(Boolean).length;
-        return (
-          p.solution.filter((ch, i) => ch && s.letters[i] === ch).length / total
-        );
+        return p.solution.filter((ch, i) => ch && s.letters[i] === ch).length / total;
       },
       result: (p, s, timeMs) => ({
         solved: isSolved(p, s),
@@ -236,11 +198,11 @@ function makeCrossword(
         mistakes: s.mistakes,
         hintsUsed: s.hintsUsed,
       }),
-      compare: compareBy["first-to-solve"],
+      compare: compareBy['first-to-solve'],
     },
     generate: (rng, d) => generateWith(mode, rng, d),
     createState: (p) => ({
-      letters: p.solution.map(() => ""),
+      letters: p.solution.map(() => ''),
       wrong: [],
       revealed: [],
       done: [],
@@ -250,7 +212,7 @@ function makeCrossword(
     }),
     applyMove,
     isSolved,
-    hint: (p, s) => (isSolved(p, s) ? null : { kind: "reveal" }),
+    hint: (p, s) => (isSolved(p, s) ? null : { kind: 'reveal' }),
     serializePuzzle: (p) => JSON.stringify(p),
     deserializePuzzle: (raw) => JSON.parse(raw) as CrosswordPuzzle,
     serializeState: (s) => JSON.stringify(s),
@@ -258,34 +220,34 @@ function makeCrossword(
   };
 }
 
-export const crossword = makeCrossword("mixed", {
-  id: "crossword",
-  name: "תשחץ",
-  tagline: "הגדרות בתוך המשבצות, חצים לתשובות",
+export const crossword = makeCrossword('mixed', {
+  id: 'crossword',
+  name: 'תשחץ',
+  tagline: 'הגדרות בתוך המשבצות, חצים לתשובות',
   howTo: [
-    "כמו בתשחץ של העיתון: ההגדרה כתובה במשבצת, והחץ מראה לאן התשובה הולכת.",
-    "נוגעים בהגדרה או במשבצת. ההגדרה המלאה מופיעה למעלה, ונגיעה נוספת מחליפה בין מאוזן למאונך.",
-    "מקלידים במקלדת. אות סופית ורגילה נחשבות אותו דבר.",
-    "כשמילה כתובה במלואה היא נבדקת: נכונה מקבלת ✓ וננעלת, ושגויה מסמנת באדום את האותיות הלא נכונות ונחשבת טעות.",
-    "רמז חושף את האות במשבצת שבחרת ונועל אותה במנעול.",
+    'כמו בתשחץ של העיתון: ההגדרה כתובה במשבצת, והחץ מראה לאן התשובה הולכת.',
+    'נוגעים בהגדרה או במשבצת. ההגדרה המלאה מופיעה למעלה, ונגיעה נוספת מחליפה בין מאוזן למאונך.',
+    'מקלידים במקלדת. אות סופית ורגילה נחשבות אותו דבר.',
+    'כשמילה כתובה במלואה היא נבדקת: נכונה מקבלת ✓ וננעלת, ושגויה מסמנת באדום את האותיות הלא נכונות ונחשבת טעות.',
+    'רמז חושף את האות במשבצת שבחרת ונועל אותה במנעול.',
   ],
   daily: true,
-  category: "words",
+  category: 'words',
   minutes: 6,
   parMs: { 1: 120_000, 2: 200_000, 3: 300_000, 4: 420_000, 5: 600_000 },
 });
 
-export const englishCrossword = makeCrossword("english", {
-  id: "english-crossword",
-  name: "תשחץ באנגלית",
-  tagline: "הגדרה באנגלית, תשובה בעברית",
+export const englishCrossword = makeCrossword('english', {
+  id: 'english-crossword',
+  name: 'תשחץ באנגלית',
+  tagline: 'הגדרה באנגלית, תשובה בעברית',
   howTo: [
-    "תשחץ שבו כל הגדרה היא מילה באנגלית, והתשובה היא התרגום שלה לעברית.",
-    "למשל Moon זה ירח, ו־Book זה ספר.",
-    "ההגדרה מופיעה גם למעלה. נגיעה נוספת במשבצת מחליפה כיוון.",
-    "מילה שכתבת במלואה נבדקת: נכונה מקבלת ✓ וננעלת. רמז חושף אות וננעל.",
+    'תשחץ שבו כל הגדרה היא מילה באנגלית, והתשובה היא התרגום שלה לעברית.',
+    'למשל Moon זה ירח, ו־Book זה ספר.',
+    'ההגדרה מופיעה גם למעלה. נגיעה נוספת במשבצת מחליפה כיוון.',
+    'מילה שכתבת במלואה נבדקת: נכונה מקבלת ✓ וננעלת. רמז חושף אות וננעל.',
   ],
-  category: "words",
+  category: 'words',
   minutes: 5,
   parMs: { 1: 100_000, 2: 150_000, 3: 220_000, 4: 300_000, 5: 400_000 },
 });
@@ -293,10 +255,7 @@ export const englishCrossword = makeCrossword("english", {
 /** True if a cell's letter is the last of every word through it: then it shows in final form. */
 export function endsAllWords(p: CrosswordPuzzle, cell: number): boolean {
   const through = p.entries.filter((e) => e.cells.includes(cell));
-  return (
-    through.length > 0 &&
-    through.every((e) => e.cells[e.cells.length - 1] === cell)
-  );
+  return through.length > 0 && through.every((e) => e.cells[e.cells.length - 1] === cell);
 }
 export { BANK };
 
@@ -309,34 +268,23 @@ export function puzzleProblems(p: CrosswordPuzzle): string[] {
   const answers = new Set<string>();
   const clueSquares = new Set(p.clueCells.map((c) => c.cell));
   for (const e of p.entries) {
-    if (!e.clue.trim() || !e.short.trim())
-      out.push(`entry ${e.number} has no clue`);
-    if (e.cells.length !== e.answer.length)
-      out.push(`${e.answer}: length does not match its cells`);
-    const read = e.cells.map((c) => p.solution[c]).join("");
+    if (!e.clue.trim() || !e.short.trim()) out.push(`entry ${e.number} has no clue`);
+    if (e.cells.length !== e.answer.length) out.push(`${e.answer}: length does not match its cells`);
+    const read = e.cells.map((c) => p.solution[c]).join('');
     if (read !== e.answer) out.push(`${e.answer}: grid reads ${read}`);
     if (answers.has(e.answer)) out.push(`${e.answer}: appears twice`);
     answers.add(e.answer);
-    if (e.cells.some((c) => clueSquares.has(c)))
-      out.push(`${e.answer}: runs through a clue square`);
-    if (p.solution[e.clueCell])
-      out.push(`${e.answer}: clue square holds a letter`);
-    if (e.answer !== normalize(e.answer))
-      out.push(`${e.answer}: not normalised`);
+    if (e.cells.some((c) => clueSquares.has(c))) out.push(`${e.answer}: runs through a clue square`);
+    if (p.solution[e.clueCell]) out.push(`${e.answer}: clue square holds a letter`);
+    if (e.answer !== normalize(e.answer)) out.push(`${e.answer}: not normalised`);
   }
   // As in print, every square is a letter or a clue: nothing is left blank.
-  const blanks = p.solution.filter(
-    (ch, i) => !ch && !clueSquares.has(i),
-  ).length;
+  const blanks = p.solution.filter((ch, i) => !ch && !clueSquares.has(i)).length;
   if (blanks) out.push(`${blanks} blank squares`);
   // Every clue square carries one or two clues.
-  for (const c of p.clueCells)
-    if (c.entries.length < 1 || c.entries.length > 2)
-      out.push(`clue square ${c.cell} holds ${c.entries.length} clues`);
+  for (const c of p.clueCells) if (c.entries.length < 1 || c.entries.length > 2) out.push(`clue square ${c.cell} holds ${c.entries.length} clues`);
   // Every letter square belongs to at least one answer.
   const covered = new Set(p.entries.flatMap((e) => e.cells));
-  p.solution.forEach(
-    (ch, i) => ch && !covered.has(i) && out.push(`orphan letter at ${i}`),
-  );
+  p.solution.forEach((ch, i) => ch && !covered.has(i) && out.push(`orphan letter at ${i}`));
   return out;
 }
