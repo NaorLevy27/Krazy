@@ -1,3 +1,4 @@
+import { setDealSeed } from '@krazy/game-connections';
 import { setRecentAnswers } from '@krazy/game-crossword';
 import { createRng, type Difficulty, type GameId, type Seed } from '@krazy/game-sdk';
 import { expose } from 'comlink';
@@ -9,6 +10,8 @@ const api = {
   generate(gameId: GameId, seed: Seed, difficulty: Difficulty, recent: readonly string[] = []): string {
     const game = registry.get(gameId);
     setRecentAnswers(recent);
+    // Connections deals its hand-built boards in a fixed daily rotation, keyed on the seed.
+    setDealSeed(seed);
     return game.serializePuzzle(game.generate(createRng(seed), difficulty));
   },
 };
