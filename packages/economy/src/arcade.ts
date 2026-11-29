@@ -4,7 +4,7 @@
  * Puzzles earn stars, the arcade is one of the places to spend some of them for fun.
  */
 
-export type MachineId = 'whack' | 'hoops' | 'claw' | 'reaction' | 'tetris' | 'hockey';
+export type MachineId = 'whack' | 'hoops' | 'claw' | 'reaction' | 'tetris' | 'hockey' | 'pusher' | 'pinball';
 
 export interface Machine {
   readonly id: MachineId;
@@ -24,6 +24,8 @@ export const MACHINES: readonly Machine[] = [
   { id: 'claw', name: 'מכונת המנוף', blurb: 'לתפוס בובה', price: 4, level: 1, color: '#E9A3AE', howTo: 'מחזיקים את הכפתור כדי להזיז את המנוף, ומשחררים כדי להוריד אותו. מכוונים בדיוק מעל הבובה.' },
   { id: 'reaction', name: 'עצור את האור', blurb: 'עשרה סיבובים, אור אחד', price: 2, level: 1, color: '#F0CF8E', howTo: 'האור רץ במעגל. נוגעים ברגע שהוא על הנורה המסומנת. כל סיבוב מהיר יותר.' },
   { id: 'tetris', name: 'טטריס', blurb: 'הקלאסיקה', price: 4, level: 2, color: '#8FAFCB', howTo: 'מסדרים את הצורות לשורות מלאות. כפתורים להזזה, סיבוב והפלה.' },
+  { id: 'pusher', name: 'דוחף המטבעות', blurb: 'עשרה מטבעות, ומה שנופל שלך', price: 3, level: 2, color: '#E8B74E', howTo: 'נוגעים למעלה כדי להפיל מטבע. המדף זז קדימה ואחורה ודוחף את המטבעות. כל מטבע שנופל מהקצה התחתון נספר לך.' },
+  { id: 'pinball', name: 'פינבול', blurb: 'שלושה כדורים, הרבה אורות', price: 4, level: 4, color: '#7FC4C0', howTo: 'נוגעים בצד ימין או שמאל של המסך כדי להרים את הכנף שבאותו צד. כל פגיעה בפטריות ובנורות שווה נקודות. שלושה כדורים למשחק.' },
   { id: 'hockey', name: 'הוקי שולחן', blurb: 'מול המחשב, עד 5', price: 4, level: 3, color: '#B9A3D6', howTo: 'גוררים את המחבט בחצי שלך ומכים בדיסקית לשער שלמעלה. הראשון ל־5 מנצח.' },
 ];
 
@@ -44,6 +46,10 @@ export function ticketsFor(id: MachineId, score: number, won = false): number {
       return Math.floor(score / 2);
     case 'hockey':
       return score * 2 + (won ? 10 : 0);
+    case 'pusher':
+      return score;
+    case 'pinball':
+      return Math.floor(score / 500);
   }
 }
 

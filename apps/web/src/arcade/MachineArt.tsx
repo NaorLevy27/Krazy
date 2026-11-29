@@ -63,6 +63,23 @@ const SCREENS: Record<MachineId, (c: string) => JSX.Element> = {
       ))}
     </g>
   ),
+  pusher: () => (
+    <g>
+      <rect x={-24} y={-22} width={48} height={12} rx={2} fill="#7FA0C4" />
+      {[[-14, 0], [0, -2], [14, 1], [-7, 12], [8, 13], [20, 14], [-20, 14]].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r={6} fill={i === 1 ? '#E8B74E' : '#C9C3BE'} stroke="#8E8782" strokeWidth={1} />
+      ))}
+    </g>
+  ),
+  pinball: (c) => (
+    <g>
+      <circle cx={-10} cy={-12} r={6} fill={c} />
+      <circle cx={10} cy={-14} r={6} fill="#E9A3AE" />
+      <circle cx={0} cy={-2} r={5} fill="#F0CF8E" />
+      <path d="M-20 18l12 -4M20 18l-12 -4" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" />
+      <circle cx={6} cy={8} r={3} fill="#FFFFFF" />
+    </g>
+  ),
   hockey: (c) => (
     <g>
       <rect x={-22} y={-22} width={44} height={44} rx={5} fill="#DCE8EF" />

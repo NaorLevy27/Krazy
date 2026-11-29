@@ -8,6 +8,8 @@ import { Hoops } from '../arcade/Hoops';
 import { MachineArt } from '../arcade/MachineArt';
 import { Reaction } from '../arcade/Reaction';
 import { Tetris } from '../arcade/Tetris';
+import { Pusher } from '../arcade/Pusher';
+import { Pinball } from '../arcade/Pinball';
 import { Whack } from '../arcade/Whack';
 import { useArcade } from '../app/arcade';
 import { gx } from '../app/settings';
@@ -148,6 +150,8 @@ function MachineRoom({ m }: { m: Machine }) {
             {m.id === 'reaction' && <Reaction onEnd={end} />}
             {m.id === 'tetris' && <Tetris onEnd={end} />}
             {m.id === 'hockey' && <Hockey onEnd={end} />}
+            {m.id === 'pusher' && <Pusher onEnd={end} />}
+            {m.id === 'pinball' && <Pinball onEnd={end} />}
             {m.id === 'claw' && (
               <Claw
                 onEnd={end}
