@@ -75,12 +75,12 @@ const awning = (u0: number, u1: number, v: number, a: string, b = '#FFFFFF') => 
 
 const SPECS: Record<string, BuildingSpec> = {
   'pink-house': {
-    s: 0.78, h: 28, wallL: '#F6DFE0', wallR: '#E8C8CA', roof: '#D99DA5', roofBack: '#C2858F', roofType: 'gable', roofH: 20,
+    s: 0.78, h: 28, wallL: '#F6DFE0', wallR: '#E8C8CA', roof: 'var(--city-roof, #D99DA5)', roofBack: 'var(--city-roof-back, #C2858F)', roofType: 'gable', roofH: 20,
     left: ({ w, lit }) => <>{win(4, -21, 6, 7, lit)}{win(w - 10, -21, 6, 7, lit)}{door(w / 2, 6, 11, '#D99DA5')}</>,
     right: ({ w, lit }) => win(w / 2 - 3, -20, 6, 7, lit),
   },
   cafe: {
-    s: 0.84, h: 30, wallL: '#FFF8F1', wallR: '#EDE0D8', roof: '#D99DA5', roofBack: '#C2858F', roofType: 'flat',
+    s: 0.84, h: 30, wallL: '#FFF8F1', wallR: '#EDE0D8', roof: 'var(--city-roof, #D99DA5)', roofBack: 'var(--city-roof-back, #C2858F)', roofType: 'flat',
     left: ({ w, lit }) => <>{awning(1, w - 1, -21, '#D99DA5')}<rect x={3} y={-14} width={12} height={10} rx={1.5} fill={lit ? GOLD : '#FFFFFF'} {...line} strokeWidth={0.9} />{door(w - 6, 6, 12, '#E9BFC2')}</>,
     right: ({ w, lit }) => <>{awning(1, w - 1, -21, '#D99DA5')}{win(w / 2 - 4, -14, 8, 8, lit)}</>,
     extra: ({ x, y, h, s }) => (
@@ -120,7 +120,7 @@ const SPECS: Record<string, BuildingSpec> = {
     right: ({ w, lit }) => <>{win(5, -28, 6, 9, lit)}{win(w - 11, -28, 6, 9, lit)}{win(5, -15, 6, 9, lit)}{win(w - 11, -15, 6, 9, lit)}</>,
   },
   'clock-tower': {
-    s: 0.48, h: 76, wallL: '#EFE3DD', wallR: '#DFCDC4', roof: '#D99DA5', roofBack: '#C2858F', roofType: 'pyramid', roofH: 22,
+    s: 0.48, h: 76, wallL: '#EFE3DD', wallR: '#DFCDC4', roof: 'var(--city-roof, #D99DA5)', roofBack: 'var(--city-roof-back, #C2858F)', roofType: 'pyramid', roofH: 22,
     left: ({ w, lit }) => (
       <>
         <circle cx={w / 2} cy={-64} r={5.5} fill="#FFFFFF" {...line} strokeWidth={0.9} />
@@ -402,7 +402,8 @@ function tileFill(t: IsoTerrain, c: number, r: number): string {
   const alt = (c + r) % 2 === 0;
   switch (t) {
     case 'street': return alt ? '#F4E8E0' : '#F1E3DA';
-    case 'square': return alt ? '#F6DFE0' : '#FBEEEE';
+    // The square takes the colour set's tint (rose by default).
+    case 'square': return alt ? 'var(--city-sq-a, #F6DFE0)' : 'var(--city-sq-b, #FBEEEE)';
     case 'garden': return alt ? '#CDDCC7' : '#C6D6C0';
     case 'beach': return alt ? '#F5E9DB' : '#F2E4D4';
     case 'road': return '#E4D3C9';

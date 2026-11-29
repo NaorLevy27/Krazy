@@ -16,6 +16,8 @@ import { PROFILE_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { WalletStars } from '../components/WalletStars';
 import { AvatarArt } from '../world/AvatarArt';
+import { registry } from '../app/games';
+import { DIFFICULTY_LABEL } from '../app/labels';
 
 interface Tile { to: string; emoji: string; title: string; meta: string; badge?: number }
 
@@ -45,6 +47,7 @@ export function Profile() {
   const cols = useMemo(() => collectionStatus(wallet.owned, wallet.bonusIds), [wallet.owned, wallet.bonusIds]);
   const colsDone = cols.filter((c) => c.done).length;
   const rank = prestigeRank(wallet.city.level);
+  const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 5);
 
   const tiles: Tile[] = [
     { to: '/me', emoji: '👗', title: 'הדמות שלי', meta: 'בגדים, שיער וכובעים' },
@@ -103,6 +106,22 @@ export function Profile() {
         </div>
       </section>
 
+      {recent.length > 0 && (
+        <section className="prof__recent" aria-label="פעילות אחרונה">
+          <h2 className="arc__h">פעילות אחרונה</h2>
+          <ul>
+            {recent.map((r) => (
+              <li key={`${r.gameId}-${r.finishedAt}`}>
+                <span>{registry.get(r.gameId)?.meta.name ?? r.gameId}</span>
+                <small>{r.result.solved ? `נפתר · ${DIFFICULTY_LABEL[r.difficulty as 1] ?? ''}` : 'לא הפעם'}</small>
+                <b>{r.stars ? `+${r.stars} ★` : ''}</b>
+                <time>{ago(r.finishedAt)}</time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="prof__grid">
         {tiles.map((t) => (
           <button key={t.to} className="prof__tile" onClick={() => navigate(t.to)}>
@@ -121,4 +140,15 @@ export function Profile() {
       <Tour steps={PROFILE_TOUR} open={tour.open} onClose={tour.close} />
     </div>
   );
+}
+
+/** "5 דק׳", "3 שע׳", "אתמול", or a date: when it happened, in a few letters. */
+function ago(at: number): string {
+  const min = Math.round((Date.now() - at) / 60_000);
+  if (min < 1) return 'עכשיו';
+  if (min < 60) return `לפני ${min} דק׳`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `לפני ${h} שע׳`;
+  if (h < 48) return 'אתמול';
+  return new Date(at).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
 }

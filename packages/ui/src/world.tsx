@@ -7,9 +7,10 @@ import type { ReactNode } from 'react';
  */
 
 const INK = '#76564E';
-const BLUSH = '#E9BFC2';
-const ROSE = '#D99DA5';
-const ROSE_INK = '#B86E7B';
+/** The rose family follows the colour set in use (see app.css), rose by default. */
+const BLUSH = 'var(--city-blush, #E9BFC2)';
+const ROSE = 'var(--city-rose, #D99DA5)';
+const ROSE_INK = 'var(--city-rose-ink, #B86E7B)';
 const B100 = '#F6DFE0';
 const B50 = '#FBEEEE';
 const BEIGE = '#EFE3DD';

@@ -6257,6 +6257,7 @@ a.settings__save {
 .cn__toast,
 .wl__toast,
 .arc__toast {
+  width: max-content;
   max-width: min(88vw, 420px);
   padding: 10px 18px;
   border-radius: var(--r-pill);
@@ -6390,4 +6391,112 @@ a.settings__save {
 @keyframes site-twinkle {
   0%, 100% { opacity: 0.3; scale: 0.6; }
   50% { opacity: 1; scale: 1.2; }
+}
+
+/* the colour set reaches the city too: the square, the pink roofs, flowers and awnings */
+:root[data-palette='mint'] {
+  --city-sq-a: #DCEFE3;
+  --city-sq-b: #EEF7F1;
+  --city-roof: #8FBCA2;
+  --city-roof-back: #6F9E84;
+  --city-rose: #8FBCA2;
+  --city-blush: #BFDCCB;
+  --city-rose-ink: #4F8A6A;
+}
+
+:root[data-palette='lavender'] {
+  --city-sq-a: #E6DDF4;
+  --city-sq-b: #F4F0FB;
+  --city-roof: #B39CD0;
+  --city-roof-back: #9580B5;
+  --city-rose: #B39CD0;
+  --city-blush: #D4C6EA;
+  --city-rose-ink: #7A62A8;
+}
+
+:root[data-palette='sea'] {
+  --city-sq-a: #D9EAF2;
+  --city-sq-b: #EEF6FA;
+  --city-roof: #8FB7CB;
+  --city-roof-back: #7199AD;
+  --city-rose: #8FB7CB;
+  --city-blush: #BBD9E6;
+  --city-rose-ink: #3F7F9C;
+}
+
+:root[data-palette='sunset'] {
+  --city-sq-a: #FBE2CC;
+  --city-sq-b: #FDF2E8;
+  --city-roof: #E6A57A;
+  --city-roof-back: #C8875E;
+  --city-rose: #E6A57A;
+  --city-blush: #F4CDA8;
+  --city-rose-ink: #B5683A;
+}
+
+:root[data-palette='gold'] {
+  --city-sq-a: #F6E8C4;
+  --city-sq-b: #FBF5E6;
+  --city-roof: #D9B865;
+  --city-roof-back: #B99A4B;
+  --city-rose: #D9B865;
+  --city-blush: #F0D9A0;
+  --city-rose-ink: #A8812E;
+}
+
+
+.prof__recent {
+  display: grid;
+  gap: 8px;
+  margin: 0 var(--gutter);
+}
+
+.prof__recent ul {
+  display: grid;
+  margin: 0;
+  padding: 4px 14px;
+  list-style: none;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.prof__recent li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.prof__recent li:last-child {
+  border-bottom: 0;
+}
+
+.prof__recent li span {
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.prof__recent li small {
+  grid-row: 2;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.prof__recent li b {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  color: var(--rose-ink);
+  font-size: 14px;
+}
+
+.prof__recent li time {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  align-self: center;
+  font-size: 12px;
+  color: var(--ink-2);
 }
