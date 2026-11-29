@@ -22,6 +22,7 @@ import { KindChips, type KindFilter } from '../components/KindChips';
 import { useAvatar } from '../app/avatar';
 import { AvatarArt } from '../world/AvatarArt';
 import { BuildingCard } from '../world/BuildingCard';
+import { cityPolaroid } from '../world/polaroid';
 import { deleteDesign, loadDesigns, saveDesign, usable, type Design } from '../app/designs';
 import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
 
@@ -202,6 +203,42 @@ export function World() {
   // The player stands at her front door: the hill house once it's built, else her first home.
   const avatar = useAvatar();
   const [meOpen, setMeOpen] = useState(false);
+  // An instant photo of the city, to share or keep.
+  const [photo, setPhoto] = useState<{ url: string; blob: Blob } | null>(null);
+  const snap = async () => {
+    const svg = document.querySelector<SVGSVGElement>('.city__svg');
+    if (!svg) return;
+    setSelectedId(null);
+    try {
+      const date = new Date().toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+      const blob = await cityPolaroid(svg, { title: cityName, line: `${pop} תושבים · ${size.name} · ${date}` });
+      setPhoto({ url: URL.createObjectURL(blob), blob });
+    } catch {
+      say('לא הצלחתי לצלם את העיר');
+    }
+  };
+  const closePhoto = () => {
+    if (photo) URL.revokeObjectURL(photo.url);
+    setPhoto(null);
+  };
+  const sharePhoto = async () => {
+    if (!photo) return;
+    const file = new File([photo.blob], 'krazy-city.png', { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: cityName });
+      } catch {
+        // Share sheet closed: nothing to do.
+      }
+    } else savePhoto();
+  };
+  const savePhoto = () => {
+    if (!photo) return;
+    const a = document.createElement('a');
+    a.href = photo.url;
+    a.download = 'krazy-city.png';
+    a.click();
+  };
   const [cheer, setCheer] = useState(false);
   useEffect(() => {
     if (!freshId) return;
@@ -368,6 +405,13 @@ export function World() {
               <p>{wallet.open.size} רובעים</p>
             </div>
             <span className="head-end">
+              <button className="icon-btn" onClick={() => void snap()} aria-label="תמונה של העיר">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="6" width="18" height="14" rx="3" />
+                  <circle cx="12" cy="13" r="3.6" />
+                  <path d="M8 6l1.6-2.4h4.8L16 6" />
+                </svg>
+              </button>
               <HelpButton onClick={tour.start} />
               <WalletStars />
             </span>
@@ -495,6 +539,16 @@ export function World() {
           </div>
         </div>
       )}
+
+      <Sheet open={photo !== null} onClose={closePhoto} label="תמונה של העיר">
+        <div className="polaroid">
+          {photo && <img src={photo.url} alt={`תמונה של ${cityName}`} className="polaroid__img" />}
+          <div className="design__row">
+            <PrimaryButton onClick={() => void sharePhoto()}>לשתף</PrimaryButton>
+            <SecondaryButton onClick={savePhoto}>לשמור</SecondaryButton>
+          </div>
+        </div>
+      </Sheet>
 
       <Sheet open={meOpen} onClose={() => setMeOpen(false)} label="הדמות שלי">
         <div className="me-card">
