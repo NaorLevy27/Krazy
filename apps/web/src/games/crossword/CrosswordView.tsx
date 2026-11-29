@@ -1,4 +1,5 @@
-import { endsAllWords, lockedCells, type Arrow, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
+import { endsAllWords, lockedCells, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
+import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { displayLetter } from '@krazy/lexicon';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
@@ -6,11 +7,8 @@ import { GameTools, ToolButton } from '../shared/GameTools';
 import { useFit } from '../shared/useFit';
 import './crossword.css';
 
-const KEYS: string[][] = [
-  ['ק', 'ר', 'א', 'ט', 'ו', 'פ', 'back'],
-  ['ש', 'ד', 'ג', 'כ', 'ע', 'י', 'ח', 'ל'],
-  ['ז', 'ס', 'ב', 'ה', 'נ', 'מ', 'צ', 'ת'],
-];
+/** The standard Israeli layout, final letters included. */
+const KEYS = keyRows();
 
 const DIR_LABEL = { across: 'מאוזן', down: 'מאונך' } as const;
 
@@ -193,7 +191,6 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
                           setCursor({ cell: startOf(e), dir: e.dir });
                         }}>
                         <span className={`cw__def-text ${e.short.length > (here.length > 1 ? 11 : 16) || Math.max(...e.short.split(' ').map((w) => w.length)) > 7 ? 'is-long' : ''}`}>{e.short}</span>
-                        <ArrowMark arrow={e.arrow} slot={here.length > 1 ? slot : -1} />
                         {done.has(i) && (
                           <span className={`cw__tick ${here.length > 1 ? (slot === 0 ? 'is-top' : 'is-bottom') : ''}`} aria-label="נפתרה">
                             ✓
@@ -223,15 +220,16 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
               </button>
             );
           })}
+          {fit.u > 0 && <Arrows puzzle={puzzle} u={fit.u} active={active} done={done} />}
         </div>
       </div>
 
       {!solved && (
-        <div className="cw__keys" dir="rtl">
+        <div className="cw__keys" dir="ltr">
           {KEYS.map((row, r) => (
             <div key={r} className="cw__row">
               {row.map((k) => (
-                <button key={k} className={`cw__key ${k === 'back' ? 'is-wide' : ''}`} onClick={() => press(k)} aria-label={k === 'back' ? 'מחיקה' : k}>
+                <button key={k} className={`cw__key ${k === 'back' ? 'is-wide' : ''}`} onClick={() => press(keyValue(k))} aria-label={k === 'back' ? 'מחיקה' : k}>
                   {k === 'back' ? '⌫' : k}
                 </button>
               ))}
@@ -282,29 +280,66 @@ function LockMark() {
   );
 }
 
-/** Straight and bent arrows from a clue square into its answer, as in a printed תשחץ. */
-const ARROW_PATH: Record<Arrow, string> = {
-  w: 'M11 6H2.5',
-  s: 'M6 1V9.5',
-  sw: 'M9 1V8H2.5',
-  nw: 'M9 11V4H2.5',
-  ws: 'M11 3H4V10.5',
-  es: 'M1 3H8V10.5',
-};
-const ARROW_HEAD: Record<Arrow, string> = {
-  w: 'M5 3.5L2 6l3 2.5',
-  s: 'M3.5 7L6 10l2.5-3',
-  sw: 'M5 5.5L2 8l3 2.5',
-  nw: 'M5 1.5L2 4l3 2.5',
-  ws: 'M1.5 8L4 11l2.5-3',
-  es: 'M5.5 8L8 11l2.5-3',
-};
+/** Which half of its clue square a clue sits in: 0 top, 1 bottom, -1 the whole square. */
+function slotOf(puzzle: CrosswordPuzzle, e: Entry): number {
+  const here = puzzle.clueCells.find((c) => c.cell === e.clueCell)?.entries ?? [];
+  return here.length > 1 ? here.indexOf(puzzle.entries.indexOf(e)) : -1;
+}
 
-function ArrowMark({ arrow, slot }: { arrow: Arrow; slot: number }) {
+/**
+ * An arrow from a clue square into its answer, in grid pixels (column 0 on the right). It
+ * leaves the clue square from the side facing the answer, at the height of its own half, and
+ * ends with a clear head inside the answer's first square; bent arrows turn in that square's
+ * corner, clear of the letter.
+ */
+function arrowPath(e: Entry, slot: number, cols: number, u: number, gap: number): { line: string; head: string } {
+  const pitch = u + gap;
+  const cr = Math.floor(e.clueCell / cols), cc = e.clueCell % cols;
+  const L = (cols - 1 - cc) * pitch, T = cr * pitch, R = L + u, B = T + u;
+  const len = u * 0.3, bend = u * 0.15, inset = u * 0.06, h = Math.max(3, u * 0.11);
+  const yMid = slot === 0 ? T + u * 0.27 : slot === 1 ? T + u * 0.73 : T + u / 2;
+  const yBent = slot === 1 ? T + u * 0.68 : slot === 0 ? T + u * 0.22 : T + u * 0.3;
+  const left = (x: number, y: number) => `M${x + h} ${y - h}L${x} ${y}L${x + h} ${y + h}`;
+  const down = (x: number, y: number) => `M${x - h} ${y - h}L${x} ${y}L${x + h} ${y - h}`;
+  switch (e.arrow) {
+    case 'w':
+      return { line: `M${L + inset} ${yMid}H${L - len}`, head: left(L - len, yMid) };
+    case 's': {
+      const x = slot === 0 ? L + u * 0.32 : slot === 1 ? L + u * 0.68 : L + u / 2;
+      return { line: `M${x} ${B - inset}V${B + len}`, head: down(x, B + len) };
+    }
+    case 'sw': {
+      const x = L + u * 0.8;
+      return { line: `M${x} ${B - inset}V${B + bend}H${x - len}`, head: left(x - len, B + bend) };
+    }
+    case 'nw': {
+      const x = L + u * 0.8;
+      return { line: `M${x} ${T + inset}V${T - bend}H${x - len}`, head: left(x - len, T - bend) };
+    }
+    case 'ws':
+      return { line: `M${L + inset} ${yBent}H${L - bend}V${yBent + len}`, head: down(L - bend, yBent + len) };
+    case 'es':
+      return { line: `M${R - inset} ${yBent}H${R + bend}V${yBent + len}`, head: down(R + bend, yBent + len) };
+  }
+}
+
+/** Every clue's arrow, drawn over the grid; the selected clue's in rose, solved ones faded. */
+function Arrows({ puzzle, u, active, done }: { puzzle: CrosswordPuzzle; u: number; active: Entry; done: ReadonlySet<number> }) {
+  const gap = 1;
+  const w = puzzle.cols * u + (puzzle.cols - 1) * gap;
+  const hgt = puzzle.rows * u + (puzzle.rows - 1) * gap;
   return (
-    <svg className={`cw__arrow at-${arrow} ${slot === 0 ? 'is-top' : slot === 1 ? 'is-bottom' : ''}`} viewBox="0 0 12 12" aria-hidden="true">
-      <path d={ARROW_PATH[arrow]} />
-      <path d={ARROW_HEAD[arrow]} />
+    <svg className="cw__arrows" width={w} height={hgt} viewBox={`0 0 ${w} ${hgt}`} aria-hidden="true">
+      {puzzle.entries.map((e, i) => {
+        const { line, head } = arrowPath(e, slotOf(puzzle, e), puzzle.cols, u, gap);
+        const cls = e === active ? 'is-on' : done.has(i) ? 'is-done' : '';
+        return (
+          <g key={i} className={cls}>
+            <path className="cw__arrow-halo" d={`${line}${head}`} />
+            <path className="cw__arrow-line" d={`${line}${head}`} />
+          </g>
+        );
+      })}
     </svg>
   );
 }

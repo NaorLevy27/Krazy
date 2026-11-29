@@ -283,27 +283,49 @@
   }
 }
 
-.cw__arrow {
+/* Arrows: one layer over the whole grid, from each clue square into its answer. */
+.cw__grid {
+  position: relative;
+}
+
+.cw__arrows {
   position: absolute;
-  width: max(9px, calc(var(--u) * 0.3));
-  height: max(9px, calc(var(--u) * 0.3));
+  top: 1px;
+  left: 1px;
+  z-index: 3;
+  overflow: visible;
   pointer-events: none;
+}
+
+.cw__arrows path {
   fill: none;
-  stroke: var(--chocolate-strong);
-  stroke-width: 1.4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-/* Arrows sit on the clue square's edge, their tips inside the answer's first square. */
-.cw__arrow.at-w { left: calc(var(--u) * -0.2); top: 50%; transform: translateY(-50%); }
-.cw__arrow.at-w.is-top { top: 25%; }
-.cw__arrow.at-w.is-bottom { top: 75%; }
-.cw__arrow.at-s { bottom: calc(var(--u) * -0.22); left: 50%; transform: translateX(-50%); }
-.cw__arrow.at-sw { bottom: calc(var(--u) * -0.22); left: calc(var(--u) * 0.08); }
-.cw__arrow.at-nw { top: calc(var(--u) * -0.22); left: calc(var(--u) * 0.08); }
-.cw__arrow.at-ws { left: calc(var(--u) * -0.2); bottom: calc(var(--u) * 0.06); }
-.cw__arrow.at-es { right: calc(var(--u) * -0.2); bottom: calc(var(--u) * 0.06); }
+.cw__arrow-halo {
+  stroke: #fff;
+  stroke-width: 4.2;
+  opacity: 0.9;
+}
+
+.cw__arrow-line {
+  stroke: var(--chocolate-strong);
+  stroke-width: 1.7;
+}
+
+.cw__arrows .is-on .cw__arrow-line {
+  stroke: var(--rose-ink);
+  stroke-width: 2.6;
+}
+
+.cw__arrows .is-on .cw__arrow-halo {
+  stroke-width: 5.4;
+}
+
+.cw__arrows .is-done {
+  opacity: 0.35;
+}
 
 .cw__grid.is-solved .cw__cell {
   background: #fff;

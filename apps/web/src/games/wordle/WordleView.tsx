@@ -1,4 +1,5 @@
 import { keyboardMarks, type Mark, type WordleMove, type WordlePuzzle, type WordleState } from '@krazy/game-wordle';
+import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { displayLetter, normalize } from '@krazy/lexicon';
 import { IconBulb } from '@krazy/ui';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -7,12 +8,8 @@ import './wordle.css';
 
 const LENGTH = 5;
 
-/** Physical Israeli layout without final letters (they are typed as regular letters). */
-const ROWS: string[][] = [
-  ['ק', 'ר', 'א', 'ט', 'ו', 'פ', 'back'],
-  ['ש', 'ד', 'ג', 'כ', 'ע', 'י', 'ח', 'ל'],
-  ['ז', 'ס', 'ב', 'ה', 'נ', 'מ', 'צ', 'ת', 'enter'],
-];
+/** The standard Israeli layout, final letters included. */
+const ROWS = keyRows(true);
 
 const PRAISE = ['גאוני', 'מדהים', 'מצוין', 'יפה מאוד', 'יש!', 'בדיוק בזמן'];
 
@@ -119,13 +116,13 @@ export function WordleView({ puzzle, state, onMove, disabled, solved, controls }
         {ROWS.map((row, r) => (
           <div className="wdl-keyrow" key={r}>
             {row.map((key) => {
-              const mark = keys.get(key);
+              const mark = keys.get(keyValue(key));
               const wide = key === 'back' || key === 'enter';
               return (
                 <button
                   key={key}
                   className={`wdl-key ${wide ? 'is-wide' : ''} ${mark ? `is-${mark}` : ''}`}
-                  onClick={() => press(key)}
+                  onClick={() => press(keyValue(key))}
                   disabled={disabled}
                   aria-label={key === 'back' ? 'מחיקה' : key === 'enter' ? 'אישור' : key}
                 >

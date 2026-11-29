@@ -1,4 +1,5 @@
 import { type WordSquareMove, type WordSquarePuzzle, type WordSquareState } from '@krazy/game-word-square';
+import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { displayLetter } from '@krazy/lexicon';
 import { useCallback, useEffect, useState } from 'react';
 import type { GameViewProps } from '../../app/views';
@@ -6,11 +7,8 @@ import { GameTools } from '../shared/GameTools';
 import '../crossword/crossword.css';
 import './word-square.css';
 
-const KEYS: string[][] = [
-  ['ק', 'ר', 'א', 'ט', 'ו', 'פ', 'back'],
-  ['ש', 'ד', 'ג', 'כ', 'ע', 'י', 'ח', 'ל'],
-  ['ז', 'ס', 'ב', 'ה', 'נ', 'מ', 'צ', 'ת'],
-];
+/** The standard Israeli layout, final letters included. */
+const KEYS = keyRows();
 
 export function WordSquareView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<WordSquarePuzzle, WordSquareState, WordSquareMove>) {
   const open = (i: number) => !puzzle.givens.includes(i) && !state.revealed.includes(i);
@@ -88,11 +86,11 @@ export function WordSquareView({ puzzle, state, onMove, disabled, solved, contro
         )}
       </ol>
       {!solved && (
-        <div className="cw__keys" dir="rtl">
+        <div className="cw__keys" dir="ltr">
           {KEYS.map((row, ri) => (
             <div key={ri} className="cw__row">
               {row.map((k) => (
-                <button key={k} className={`cw__key ${k === 'back' ? 'is-wide' : ''}`} onClick={() => press(k)} aria-label={k === 'back' ? 'מחיקה' : k}>
+                <button key={k} className={`cw__key ${k === 'back' ? 'is-wide' : ''}`} onClick={() => press(keyValue(k))} aria-label={k === 'back' ? 'מחיקה' : k}>
                   {k === 'back' ? '⌫' : k}
                 </button>
               ))}

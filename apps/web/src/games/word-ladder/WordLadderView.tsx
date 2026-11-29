@@ -1,4 +1,5 @@
 import type { LadderError, LadderMove, LadderPuzzle, LadderState } from '@krazy/game-word-ladder';
+import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { displayWord, normalize } from '@krazy/lexicon';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameViewProps } from '../../app/views';
@@ -6,11 +7,8 @@ import { GameTools } from '../shared/GameTools';
 import '../crossword/crossword.css';
 import './word-ladder.css';
 
-const KEYS: string[][] = [
-  ['ק', 'ר', 'א', 'ט', 'ו', 'פ', 'back'],
-  ['ש', 'ד', 'ג', 'כ', 'ע', 'י', 'ח', 'ל'],
-  ['ז', 'ס', 'ב', 'ה', 'נ', 'מ', 'צ', 'ת', 'enter'],
-];
+/** The standard Israeli layout, final letters included. */
+const KEYS = keyRows(true);
 
 const ERRORS: Record<LadderError, string> = {
   'not-word': 'זו לא מילה שאני מכיר',
@@ -94,14 +92,14 @@ export function WordLadderView({ puzzle, state, onMove, disabled, solved, contro
         </div>
       )}
       {toast && <div className="wl__toast">{toast}</div>}
-      <div className="cw__keys wl__keys" dir="rtl">
+      <div className="cw__keys wl__keys" dir="ltr">
         {KEYS.map((row, r) => (
           <div key={r} className="cw__row">
             {row.map((k) => (
               <button
                 key={k}
                 className={`cw__key ${k === 'back' || k === 'enter' ? 'is-wide' : ''}`}
-                onClick={() => press(k)}
+                onClick={() => press(keyValue(k))}
                 disabled={disabled}
                 aria-label={k === 'back' ? 'מחיקה' : k === 'enter' ? 'אישור' : k}
               >

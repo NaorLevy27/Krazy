@@ -1,4 +1,5 @@
 import type { EscapeMove, EscapePuzzle, EscapeState } from '@krazy/game-escape-room';
+import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { displayWord } from '@krazy/lexicon';
 import { useCallback, useEffect, useState } from 'react';
 import type { GameViewProps } from '../../app/views';
@@ -6,11 +7,8 @@ import { GameTools } from '../shared/GameTools';
 import '../crossword/crossword.css';
 import './escape-room.css';
 
-const LETTER_KEYS: string[][] = [
-  ['ק', 'ר', 'א', 'ט', 'ו', 'פ', 'back'],
-  ['ש', 'ד', 'ג', 'כ', 'ע', 'י', 'ח', 'ל'],
-  ['ז', 'ס', 'ב', 'ה', 'נ', 'מ', 'צ', 'ת'],
-];
+/** The standard Israeli layout, final letters included. */
+const LETTER_KEYS = keyRows();
 const DIGIT_KEYS: string[][] = [
   ['1', '2', '3', '4', '5'],
   ['6', '7', '8', '9', '0', 'back'],
@@ -97,17 +95,17 @@ export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, contro
 
       {lock && !solved && (
         <>
-          <div className="er__answer" dir={lock.input === 'digits' ? 'ltr' : 'rtl'}>
+          <div className="er__answer" dir="ltr">
             <span className="er__typed">{typed || <i>התשובה…</i>}</span>
             <button className="k-btn k-btn--primary er__go" onClick={() => onMove({ kind: 'answer', text: typed })} disabled={!typed || disabled}>
               לפתוח
             </button>
           </div>
-          <div className="cw__keys" dir={lock.input === 'digits' ? 'ltr' : 'rtl'}>
+          <div className="cw__keys" dir="ltr">
             {(lock.input === 'digits' ? DIGIT_KEYS : LETTER_KEYS).map((row, r) => (
               <div key={r} className="cw__row">
                 {row.map((k) => (
-                  <button key={k} className={`cw__key ${k === 'back' ? 'is-wide' : ''}`} onClick={() => press(k)} aria-label={k === 'back' ? 'מחיקה' : k}>
+                  <button key={k} className={`cw__key ${k === 'back' ? 'is-wide' : ''}`} onClick={() => press(keyValue(k))} aria-label={k === 'back' ? 'מחיקה' : k}>
                     {k === 'back' ? '⌫' : k}
                   </button>
                 ))}
