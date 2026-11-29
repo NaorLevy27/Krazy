@@ -11,6 +11,8 @@ import { Guide } from '../screens/Guide';
 import { Settings } from '../screens/Settings';
 import { Welcome } from '../screens/Welcome';
 import { Wheel } from '../screens/Wheel';
+import { Me } from '../screens/Me';
+import { House } from '../screens/House';
 import { useSettings } from './settings';
 import { WalletProvider } from './wallet';
 import { UpdatePrompt } from '../components/UpdatePrompt';
@@ -35,6 +37,8 @@ export function App() {
         <Route path="/guide" element={<Guide />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/wheel" element={<Wheel />} />
+        <Route path="/me" element={<Me />} />
+        <Route path="/house" element={<House />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>

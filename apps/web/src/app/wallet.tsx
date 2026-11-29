@@ -84,6 +84,8 @@ interface Wallet {
   spin(): Promise<SpinResult>;
   /** Colour sets bought (the rose one is always there). */
   palettes: ReadonlySet<string>;
+  /** Buys a one-off cosmetic (a wardrobe piece, furniture): `itemId` once, for `price`. */
+  buyOnce(itemId: string, price: number): Promise<BuyCheck>;
   /** Upgrade level of each building by placement id (missing = 1). */
   levels: ReadonlyMap<string, number>;
   /** Buys the next level of a building. */
@@ -270,6 +272,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [palettes],
   );
 
+  const buyOnce = useCallback(
+    async (itemId: string, price: number): Promise<BuyCheck> => {
+      if (purchases.some((p) => p.itemId === itemId)) return { ok: false, reason: 'owned' };
+      if (live.current < price) return { ok: false, reason: 'stars', missing: price - live.current };
+      const purchase: Purchase = { id: itemId, itemId, price, at: Date.now() };
+      setPurchases((ps) => [...ps, purchase]);
+      if (price) setSpent({ amount: price, at: Date.now() });
+      live.current -= price;
+      await store.addPurchase(purchase);
+      return { ok: true };
+    },
+    [purchases],
+  );
+
   const levels = useMemo(() => levelsFrom(purchases), [purchases]);
   const upgrade = useCallback(
     async (placementId: string): Promise<BuyCheck> => {
@@ -361,6 +377,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       buyPalette,
       levels,
       upgrade,
+      buyOnce,
       restoreLayout: commitLayout,
       refresh,
       requests: book.active,
@@ -368,7 +385,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       collect,
       spent,
     }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, refresh, book, isDone, collect, spent],
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, refresh, book, isDone, collect, spent],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

@@ -15,10 +15,12 @@ import { TabBar } from '../components/TabBar';
 import { Tour } from '../components/Tour';
 import { WORLD_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
-import { isBirthday, useSettings } from '../app/settings';
+import { gx, isBirthday, useSettings } from '../app/settings';
 import { Confetti } from '../components/Confetti';
 import { HelpButton } from '../components/HelpButton';
 import { KindChips, type KindFilter } from '../components/KindChips';
+import { useAvatar } from '../app/avatar';
+import { AvatarArt } from '../world/AvatarArt';
 import { BuildingCard } from '../world/BuildingCard';
 import { deleteDesign, loadDesigns, saveDesign, usable, type Design } from '../app/designs';
 import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
@@ -197,6 +199,31 @@ export function World() {
     if (!r.ok) say(r.reason === 'stars' ? `חסרים ${r.missing} ★` : `אי אפשר להניח ${item.name} כאן`);
   };
 
+  // The player stands at her front door: the hill house once it's built, else her first home.
+  const avatar = useAvatar();
+  const [meOpen, setMeOpen] = useState(false);
+  const [cheer, setCheer] = useState(false);
+  useEffect(() => {
+    if (!freshId) return;
+    setCheer(true);
+    const t = window.setTimeout(() => setCheer(false), 1800);
+    return () => window.clearTimeout(t);
+  }, [freshId]);
+  const meTile = useMemo(() => {
+    const homes = ['hill-house', 'pink-house', 'beach-house'];
+    const home = homes.map((id) => wallet.layout.find((p) => p.itemId === id)).find(Boolean) ?? wallet.layout.find((p) => !itemById(p.itemId)?.flat);
+    if (!home) return { c: 2, r: 3 };
+    const size = itemById(home.itemId)?.size ?? 1;
+    const taken = occupancy(wallet.layout);
+    const spots = [
+      { c: home.c, r: home.r + size },
+      { c: home.c + size, r: home.r },
+      { c: home.c - 1, r: home.r },
+      { c: home.c, r: home.r - 1 },
+    ];
+    return spots.find((t) => !taken.has(`${t.c},${t.r}`) && districtAt(t.c, t.r) !== null) ?? spots[0]!;
+  }, [wallet.layout]);
+
   const onTap = (tile: { c: number; r: number }, hitId: string | null) => {
     if (mode.kind === 'paint') {
       void layGround(mode.itemId, tile);
@@ -215,6 +242,11 @@ export function World() {
       if (hitId === mode.id) return;
       if (wallet.move(mode.id, tile.c, tile.r)) cancelMode();
       else say('אי אפשר להזיז לכאן');
+      return;
+    }
+    if (!hitId && meTile && Math.abs(tile.c - meTile.c) + Math.abs(tile.r - meTile.r) <= 1) {
+      setSelectedId(null);
+      setMeOpen(true);
       return;
     }
     const k = districtAt(tile.c, tile.r);
@@ -306,6 +338,7 @@ export function World() {
         }
         layout={wallet.layout}
         levels={wallet.levels}
+        me={mode.kind === 'view' ? { ...meTile, avatar, cheer, name: settings.name.trim() || 'אני' } : null}
         asking={asking}
         editing={mode.kind !== 'view'}
         open={wallet.open}
@@ -462,6 +495,24 @@ export function World() {
           </div>
         </div>
       )}
+
+      <Sheet open={meOpen} onClose={() => setMeOpen(false)} label="הדמות שלי">
+        <div className="me-card">
+          <svg viewBox="-34 -78 68 84" width={92} height={114} aria-hidden="true">
+            <AvatarArt a={avatar} cheer />
+          </svg>
+          <div>
+            <h2 className="build__name">{settings.name.trim() || 'הדמות שלי'}</h2>
+            <p className="build__blurb">{gx('[גרה|גר] כאן, ליד הבית. אפשר לשנות [לה|לו] בגדים, שיער וכובע, או להיכנס הביתה.')}</p>
+          </div>
+          <PrimaryButton block onClick={() => navigate('/me')}>
+            לעצב את הדמות
+          </PrimaryButton>
+          <SecondaryButton block onClick={() => navigate('/house')}>
+            להיכנס הביתה
+          </SecondaryButton>
+        </div>
+      </Sheet>
 
       <Sheet
         open={designOpen}

@@ -1,0 +1,41 @@
+import { cleanAvatar, wardrobe, type Avatar } from '@krazy/economy';
+import { useMemo, useSyncExternalStore } from 'react';
+import { useWallet } from './wallet';
+
+/* The player's character, kept on this device (and in the backup file, with the other krazy.* keys). */
+
+const KEY = 'krazy.avatar';
+const listeners = new Set<() => void>();
+let raw: Partial<Avatar> | null = read();
+
+function read(): Partial<Avatar> | null {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Avatar> | null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAvatar(a: Avatar): void {
+  raw = a;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(a));
+  } catch {
+    // Storage off: the look lasts this visit.
+  }
+  listeners.forEach((l) => l());
+}
+
+/** The avatar as it can be worn: only pieces she owns. */
+export function useAvatar(): Avatar {
+  const wallet = useWallet();
+  const saved = useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => raw,
+  );
+  const owned = useMemo(() => wardrobe(wallet.purchases), [wallet.purchases]);
+  return useMemo(() => cleanAvatar(saved, owned), [saved, owned]);
+}

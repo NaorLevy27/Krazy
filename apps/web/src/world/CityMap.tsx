@@ -1,6 +1,8 @@
 import { depthSorted, district, districtTiles, itemById, occupancy, population, terrainAt, walkersFor, type Layout } from '@krazy/economy';
 import { IsoEdge, IsoFootprint, IsoItem, IsoTile, isoTile, isGroundItem, TH, tileAt, TW } from '@krazy/ui';
 import type { ChatterContext } from './chatter';
+import type { Avatar } from '@krazy/economy';
+import { AvatarArt } from './AvatarArt';
 import { useResidents, type Asking } from './Residents';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 
@@ -39,6 +41,8 @@ interface Props {
   chatter: ChatterContext;
   /** Upgrade levels by placement id, drawn on the map. */
   levels?: ReadonlyMap<string, number>;
+  /** The player's own character, standing on a tile. */
+  me?: { c: number; r: number; avatar: Avatar; cheer: boolean; name: string } | null;
   /** What residents asked for, shown over their heads. */
   asking: readonly Asking[];
   /** While building or laying paths, a tap is for the tile, never a chat with a resident. */
@@ -69,7 +73,7 @@ interface View {
 }
 
 export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
-  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels },
+  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels, me },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -333,6 +337,27 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                 };
               }),
             ...people.sprites,
+            ...(me
+              ? [
+                  {
+                    key: 'me',
+                    depth: me.c + me.r + 0.6,
+                    node: (
+                      <g key="me" className="city__me" transform={`translate(${isoTile(me.c, me.r).x} ${isoTile(me.c, me.r).y})`}>
+                        <g transform="scale(0.42)">
+                          <AvatarArt a={me.avatar} cheer={me.cheer} />
+                        </g>
+                        <g transform="translate(0 -36)">
+                          <rect x={-(me.name.length * 3.2 + 9)} y={-7} width={me.name.length * 6.4 + 18} height={13} rx={6.5} fill="#FFFFFF" opacity={0.92} />
+                          <text y={2.6} textAnchor="middle" fontSize={8} fontWeight={700} fill="#B86E7B" fontFamily="Rubik Variable, sans-serif">
+                            {me.name} ♥
+                          </text>
+                        </g>
+                      </g>
+                    ),
+                  },
+                ]
+              : []),
           ]
             .sort((a, b) => a.depth - b.depth)
             .map((s) => s.node)}
