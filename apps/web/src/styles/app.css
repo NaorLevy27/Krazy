@@ -4062,3 +4062,151 @@
 :root[data-theme='dark'] .world-city {
   background: #1b1718;
 }
+
+.settings__save.is-quiet {
+  background: var(--surface-2);
+  color: var(--ink-strong);
+}
+
+.settings__note {
+  font-size: 13px;
+  color: var(--rose-ink);
+}
+
+/* Tall sheets (the whole store, say) scroll inside, so their top and close button stay on screen. */
+.sheet__panel {
+  max-height: calc(100dvh - 56px - env(safe-area-inset-top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet__close {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  float: inline-end;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: calc(-1 * var(--s-4)) calc(-1 * var(--s-2)) 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* ---------------- colour sets ---------------- */
+
+.palettes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+.palette {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font: inherit;
+  color: var(--ink-strong);
+}
+
+.palette.is-on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.palette small {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.palette__swatch {
+  display: flex;
+}
+
+.palette__swatch i {
+  width: 18px;
+  height: 18px;
+  margin-inline-start: -5px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+}
+
+:root[data-palette='mint'] {
+  --blush: #bfdccb;
+  --dusty-rose: #8fbca2;
+  --rose-ink: #4f8a6a;
+  --blush-50: #eef7f1;
+  --blush-100: #dcefe3;
+  --accent-soft: rgba(143, 188, 162, 0.26);
+  --accent-softer: rgba(191, 220, 203, 0.24);
+}
+
+:root[data-palette='lavender'] {
+  --blush: #d4c6ea;
+  --dusty-rose: #ab97cf;
+  --rose-ink: #7a62a8;
+  --blush-50: #f4f0fb;
+  --blush-100: #e8e0f5;
+  --accent-soft: rgba(171, 151, 207, 0.26);
+  --accent-softer: rgba(212, 198, 234, 0.24);
+}
+
+:root[data-palette='sea'] {
+  --blush: #bbd9e6;
+  --dusty-rose: #86b6cc;
+  --rose-ink: #3f7f9c;
+  --blush-50: #eef6fa;
+  --blush-100: #dcecf3;
+  --accent-soft: rgba(134, 182, 204, 0.26);
+  --accent-softer: rgba(187, 217, 230, 0.24);
+}
+
+:root[data-palette='sunset'] {
+  --blush: #f4cda8;
+  --dusty-rose: #e3a575;
+  --rose-ink: #b5683a;
+  --blush-50: #fdf2e8;
+  --blush-100: #f9e4d2;
+  --accent-soft: rgba(227, 165, 117, 0.26);
+  --accent-softer: rgba(244, 205, 168, 0.24);
+}
+
+:root[data-theme='dark'][data-palette='mint'] {
+  --blush: #3f5e4d;
+  --dusty-rose: #74a88b;
+  --rose-ink: #9fd4b5;
+  --blush-50: #26302a;
+  --blush-100: #2e3a33;
+}
+
+:root[data-theme='dark'][data-palette='lavender'] {
+  --blush: #554a6e;
+  --dusty-rose: #9a87c2;
+  --rose-ink: #c8b8ec;
+  --blush-50: #2b2735;
+  --blush-100: #332e40;
+}
+
+:root[data-theme='dark'][data-palette='sea'] {
+  --blush: #3d5966;
+  --dusty-rose: #73a6bd;
+  --rose-ink: #a3d3e8;
+  --blush-50: #252e33;
+  --blush-100: #2c373d;
+}
+
+:root[data-theme='dark'][data-palette='sunset'] {
+  --blush: #6b4c35;
+  --dusty-rose: #c98d5f;
+  --rose-ink: #f0b98c;
+  --blush-50: #332a23;
+  --blush-100: #3d3129;
+}

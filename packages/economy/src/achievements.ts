@@ -1,7 +1,9 @@
 import { DIFFICULTY_MULTIPLIER } from './stars';
-import { FINALE } from './world';
+import { FINALE, itemById } from './world';
 
 /*
+ * Names may hold "[feminine|masculine]" forms; the app picks one for the player.
+ *
  * Achievements: worked out from what is already stored (results and purchases), so there is
  * nothing extra to save and nothing to fall out of sync. Each has a goal and current progress.
  */
@@ -73,27 +75,27 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   count('solve-50', 'על גלגלים', 'לפתור 50 פאזלים', '🚲', 50),
   count('solve-100', 'מאה!', 'לפתור 100 פאזלים', '💯', 100),
   count('solve-500', 'אגדה', 'לפתור 500 פאזלים', '👑', 500),
-  { id: 'all-games', name: 'סקרנית', description: 'לפתור כל משחק לפחות פעם אחת', icon: '🧭', goal: 1, progress: (ctx) => (new Set(solved(ctx).map((r) => r.gameId)).size >= ctx.gameCount ? 1 : 0) },
-  { id: 'variety-5', name: 'טועמת מהכול', description: 'לפתור חמישה משחקים שונים', icon: '🎨', goal: 5, progress: (ctx) => new Set(solved(ctx).map((r) => r.gameId)).size },
+  { id: 'all-games', name: '[סקרנית|סקרן]', description: 'לפתור כל משחק לפחות פעם אחת', icon: '🧭', goal: 1, progress: (ctx) => (new Set(solved(ctx).map((r) => r.gameId)).size >= ctx.gameCount ? 1 : 0) },
+  { id: 'variety-5', name: '[טועמת|טועם] מהכול', description: 'לפתור חמישה משחקים שונים', icon: '🎨', goal: 5, progress: (ctx) => new Set(solved(ctx).map((r) => r.gameId)).size },
   { id: 'clean-10', name: 'בלי עזרה', description: '10 פאזלים בלי רמזים', icon: '🧠', goal: 10, progress: (ctx) => solved(ctx).filter((r) => !r.result.hintsUsed).length },
   { id: 'perfect-10', name: 'שלושה כוכבים', description: '10 פאזלים בשלושה כוכבים מלאים', icon: '⭐', goal: 10, progress: (ctx) => solved(ctx).filter((r) => r.stars >= 3 * (DIFFICULTY_MULTIPLIER[r.difficulty as keyof typeof DIFFICULTY_MULTIPLIER] ?? 1)).length },
-  { id: 'hard-1', name: 'לא מפחדת', description: 'לפתור פאזל ברמת Krazy', icon: '⚡', goal: 1, progress: (ctx) => solved(ctx).filter((r) => r.difficulty >= 5).length },
+  { id: 'hard-1', name: 'לא [מפחדת|מפחד]', description: 'לפתור פאזל ברמת Krazy', icon: '⚡', goal: 1, progress: (ctx) => solved(ctx).filter((r) => r.difficulty >= 5).length },
   { id: 'hard-10', name: 'Krazy באמת', description: '10 פאזלים ברמת Krazy', icon: '🌪️', goal: 10, progress: (ctx) => solved(ctx).filter((r) => r.difficulty >= 5).length },
-  { id: 'flawless-hard', name: 'מושלמת', description: 'פאזל קשה בלי טעויות ובלי רמזים', icon: '💎', goal: 1, progress: (ctx) => solved(ctx).filter((r) => r.difficulty >= 4 && !r.result.mistakes && !r.result.hintsUsed).length },
+  { id: 'flawless-hard', name: '[מושלמת|מושלם]', description: 'פאזל קשה בלי טעויות ובלי רמזים', icon: '💎', goal: 1, progress: (ctx) => solved(ctx).filter((r) => r.difficulty >= 4 && !r.result.mistakes && !r.result.hintsUsed).length },
   { id: 'streak-3', name: 'שלושה ברצף', description: 'לשחק שלושה ימים ברצף', icon: '📅', goal: 3, progress: (ctx) => ctx.streak },
   { id: 'streak-7', name: 'שבוע שלם', description: 'שבעה ימים ברצף', icon: '🗓️', goal: 7, progress: (ctx) => ctx.streak },
   { id: 'streak-30', name: 'חודש של אתגרים', description: '30 ימים ברצף', icon: '🏆', goal: 30, progress: (ctx) => ctx.streak },
   { id: 'daily-1', name: 'יום מלא', description: 'לפתור את שלושת האתגרים של היום', icon: '☀️', goal: 1, progress: fullDays },
   { id: 'daily-7', name: 'שבוע של יומיים', description: 'שבעה ימים מלאים', icon: '🌈', goal: 7, progress: fullDays },
-  { id: 'crossword-10', name: 'מלכת התשבצים', description: 'לפתור 10 תשבצים', icon: '✏️', goal: 10, progress: (ctx) => of(ctx, 'crossword').length },
-  { id: 'wordle-2', name: 'קוראת מחשבות', description: 'וורדל בשני ניחושים או פחות', icon: '🔮', goal: 1, progress: (ctx) => of(ctx, 'wordle').filter((r) => (r.result.attempts ?? 9) <= 2).length },
+  { id: 'crossword-10', name: '[מלכת|מלך] התשבצים', description: 'לפתור 10 תשבצים', icon: '✏️', goal: 10, progress: (ctx) => of(ctx, 'crossword').length },
+  { id: 'wordle-2', name: '[קוראת|קורא] מחשבות', description: 'וורדל בשני ניחושים או פחות', icon: '🔮', goal: 1, progress: (ctx) => of(ctx, 'wordle').filter((r) => (r.result.attempts ?? 9) <= 2).length },
   { id: 'worldle-1', name: 'בול!', description: 'וורלדל בניחוש הראשון', icon: '🎯', goal: 1, progress: (ctx) => of(ctx, 'worldle').filter((r) => r.result.attempts === 1).length },
   { id: 'globle-3', name: 'מצפן פנימי', description: 'גלובל בשלושה ניחושים או פחות', icon: '🌍', goal: 1, progress: (ctx) => of(ctx, 'globle').filter((r) => (r.result.attempts ?? 99) <= 3).length },
   { id: 'connections-0', name: 'רואה קשרים', description: 'קשרים בלי אף טעות', icon: '🧩', goal: 1, progress: (ctx) => of(ctx, 'connections').filter((r) => !r.result.mistakes && !r.result.hintsUsed).length },
-  { id: 'night-owl', name: 'ינשופה', description: 'לפתור פאזל אחרי חצות', icon: '🦉', goal: 1, progress: (ctx) => solved(ctx).filter((r) => hour(r) < 5).length },
+  { id: 'night-owl', name: '[ינשופה|ינשוף]', description: 'לפתור פאזל אחרי חצות', icon: '🦉', goal: 1, progress: (ctx) => solved(ctx).filter((r) => hour(r) < 5).length },
   { id: 'early-bird', name: 'ציפור בוקר', description: 'לפתור פאזל לפני שמונה בבוקר', icon: '🐦', goal: 1, progress: (ctx) => solved(ctx).filter((r) => hour(r) >= 5 && hour(r) < 8).length },
-  { id: 'builder-1', name: 'הלבנה הראשונה', description: 'לקנות משהו ראשון לעיר', icon: '🧱', goal: 1, progress: (ctx) => ctx.purchases.filter((p) => !p.itemId.startsWith('land:')).length },
-  { id: 'builder-20', name: 'אדריכלית', description: '20 דברים בעיר', icon: '🏗️', goal: 20, progress: (ctx) => ctx.purchases.filter((p) => !p.itemId.startsWith('land:')).length },
+  { id: 'builder-1', name: 'הלבנה הראשונה', description: 'לקנות משהו ראשון לעיר', icon: '🧱', goal: 1, progress: (ctx) => ctx.purchases.filter((p) => itemById(p.itemId) !== undefined).length },
+  { id: 'builder-20', name: '[אדריכלית|אדריכל]', description: '20 דברים בעיר', icon: '🏗️', goal: 20, progress: (ctx) => ctx.purchases.filter((p) => itemById(p.itemId) !== undefined).length },
   { id: 'land-1', name: 'שטח חדש', description: 'לקנות שכונה חדשה', icon: '🗺️', goal: 1, progress: (ctx) => ctx.purchases.filter((p) => p.itemId.startsWith('land:')).length },
   { id: 'finale', name: 'הבית על הגבעה', description: 'לבנות את הבית על הגבעה', icon: '🏡', goal: 1, progress: (ctx) => (ctx.purchases.some((p) => p.itemId === FINALE) ? 1 : 0) },
 ];

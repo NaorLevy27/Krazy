@@ -1,12 +1,10 @@
 import { PRIZE_ITEMS } from './world';
 
 /*
- * The wheel of fortune: a second thing to spend stars on. One free spin a day, then each
- * spin costs SPIN_PRICE. On average it pays back less than it costs, so it is a place to
- * spend stars for fun, and the only way to win the wheel's own decorations.
+ * The daily spin: once a day, free. It lands on a few stars, a near miss, or a special
+ * decoration. There is no paying for more spins: it is a small daily gift, not a game of chance.
  */
 
-export const SPIN_PRICE = 10;
 export const SPIN_PREFIX = 'spin:';
 
 export type WheelPrize = { readonly kind: 'stars'; readonly stars: number } | { readonly kind: 'item' };
@@ -41,7 +39,7 @@ export function sliceFor(roll: number): number {
   return WHEEL.length - 1;
 }
 
-/** Average stars a spin gives back (decorations aside). */
+/** Average stars a spin gives (decorations aside). */
 export function expectedStars(): number {
   const total = WHEEL.reduce((s, w) => s + w.weight, 0);
   return WHEEL.reduce((s, w) => s + (w.prize.kind === 'stars' ? w.prize.stars * w.weight : 0), 0) / total;

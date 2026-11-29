@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, achievementStars, DAILY_BONUS, landPrice, SPIN_PRICE, TOWN_SIZES } from '@krazy/economy';
+import { ACHIEVEMENTS, achievementStars, DAILY_BONUS, landPrice, PALETTES, PRIZE_ITEMS, TOWN_SIZES } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -114,13 +114,12 @@ const PARTS: readonly Part[] = [
   },
   {
     id: 'wheel',
-    icon: '🎡',
-    title: 'גלגל המזל',
+    icon: '🎁',
+    title: 'הסיבוב היומי ומה עוד קונים',
     lines: [
-      'עוד מקום לבזבז בו כוכבים, מכפתור "גלגל המזל" במסך הבית.',
-      `סיבוב אחד ביום חינם, ואחר כך כל סיבוב עולה ${SPIN_PRICE} ★.`,
-      'הגלגל נותן כוכבים, "כמעט", או 🎁: קישוט לעיר שאין בחנות (פסל הכוכב, כדור פורח, קרוסלה, ביתן הנגינה). הקישוט מחכה במחסן.',
-      'בממוצע הגלגל מחזיר פחות ממה שהוא עולה: זה בשביל הכיף ובשביל הקישוטים.',
+      'פעם ביום, חינם: סיבוב שנותן כמה כוכבים, "כמעט", או קישוט מיוחד לעיר. אי אפשר לקנות עוד סיבובים.',
+      `קישוטים מיוחדים (${PRIZE_ITEMS.map((i) => i.name).join(', ')}) נמכרים בחנות בלשונית "מיוחדים", ב־${Math.min(...PRIZE_ITEMS.map((i) => i.price))} עד ${Math.max(...PRIZE_ITEMS.map((i) => i.price))} ★.`,
+      `ערכות צבע לכל האפליקציה בהגדרות: ${PALETTES.filter((p) => p.price).map((p) => `${p.name} (${p.price} ★)`).join(', ')}. קונים פעם אחת ומחליפים מתי שרוצים.`,
     ],
   },
   {

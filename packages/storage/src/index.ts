@@ -181,3 +181,4 @@ export function streak(records: readonly ResultRecord[], today = new Date()): nu
 }
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+export * from './backup';

@@ -21,10 +21,11 @@ import {
   type Placement,
   type RequestBook,
   freeSpinId,
+  PALETTE_PREFIX,
+  paletteById,
+  paletteId,
   prizeItem,
   sliceFor,
-  SPIN_PREFIX,
-  SPIN_PRICE,
   WHEEL,
 } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
@@ -35,7 +36,7 @@ import { DAILY_COUNT } from './daily';
 import { store } from './store';
 
 export type BuyResult = BuyCheck & { placementId?: string };
-export type SpinResult = { ok: false; missing: number } | { ok: true; slice: number; stars: number; itemId?: string };
+export type SpinResult = { ok: false } | { ok: true; slice: number; stars: number; itemId?: string };
 
 interface Wallet {
   ready: boolean;
@@ -72,10 +73,13 @@ interface Wallet {
   /** Whether today's free spin of the wheel is still there. */
   freeSpin: boolean;
   /**
-   * Spins the wheel: free once a day, else SPIN_PRICE stars. The cost goes at once; stars won
-   * are saved but only show after refresh(), so the screen can land the wheel first.
+   * The daily spin, free, once a day. Stars won are saved but only show after refresh(), so
+   * the screen can land the wheel first.
    */
   spin(): Promise<SpinResult>;
+  /** Colour sets bought (the rose one is always there). */
+  palettes: ReadonlySet<string>;
+  buyPalette(id: string): Promise<BuyCheck>;
   /** The latest spend, for the "−N ★" that leaves the counter. */
   spent: { amount: number; at: number } | null;
 }
@@ -224,26 +228,38 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const today = localDay();
   const freeSpin = !purchases.some((p) => p.id === freeSpinId(today));
   const spin = useCallback(async (): Promise<SpinResult> => {
-    const free = !purchases.some((p) => p.id === freeSpinId(localDay()));
-    if (!free && live.current < SPIN_PRICE) return { ok: false, missing: SPIN_PRICE - live.current };
+    const id = freeSpinId(localDay());
+    if (purchases.some((p) => p.id === id)) return { ok: false };
     const at = Date.now();
-    const id = free ? freeSpinId(localDay()) : `${SPIN_PREFIX}${at.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const slice = sliceFor(Math.random());
     const prize = WHEEL[slice]!.prize;
-    const paid: Purchase = { id, itemId: id, price: free ? 0 : SPIN_PRICE, at };
+    const paid: Purchase = { id, itemId: id, price: 0, at };
     const itemId = prize.kind === 'item' ? prizeItem(new Set(purchases.map((p) => p.itemId)), Math.random()) : undefined;
     const won: Purchase | null = itemId ? { id: newId(itemId), itemId, price: 0, at } : null;
     setPurchases((ps) => [...ps, paid, ...(won ? [won] : [])]);
-    if (paid.price) {
-      live.current -= paid.price;
-      setSpent({ amount: paid.price, at });
-    }
     await store.addPurchase(paid);
     if (won) await store.addPurchase(won);
     const stars = prize.kind === 'stars' ? prize.stars : 0;
     if (stars) await store.addBonus({ id: `wheel:${id}`, stars, at, reason: 'wheel' });
     return { ok: true, slice, stars, itemId };
   }, [purchases]);
+
+  const palettes = useMemo(() => new Set(['rose', ...purchases.filter((p) => p.itemId.startsWith(PALETTE_PREFIX)).map((p) => p.itemId.slice(PALETTE_PREFIX.length))]), [purchases]);
+  const buyPalette = useCallback(
+    async (id: string): Promise<BuyCheck> => {
+      const pal = paletteById(id);
+      if (!pal) return { ok: false, reason: 'unknown' };
+      if (palettes.has(id)) return { ok: false, reason: 'owned' };
+      if (live.current < pal.price) return { ok: false, reason: 'stars', missing: pal.price - live.current };
+      const purchase: Purchase = { id: paletteId(id), itemId: paletteId(id), price: pal.price, at: Date.now() };
+      setPurchases((ps) => [...ps, purchase]);
+      setSpent({ amount: pal.price, at: Date.now() });
+      live.current -= pal.price;
+      await store.addPurchase(purchase);
+      return { ok: true };
+    },
+    [palettes],
+  );
 
   const clearLayout = useCallback(() => {
     const before = layoutRef.current;
@@ -311,6 +327,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       clearLayout,
       freeSpin,
       spin,
+      palettes,
+      buyPalette,
       restoreLayout: commitLayout,
       refresh,
       requests: book.active,
@@ -318,7 +336,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       collect,
       spent,
     }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, commitLayout, freeSpin, spin, refresh, book, isDone, collect, spent],
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, commitLayout, freeSpin, spin, palettes, buyPalette, refresh, book, isDone, collect, spent],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loadAchievements } from '../app/achievements';
 import { TabBar } from '../components/TabBar';
+import { gx } from '../app/settings';
 import { Tour } from '../components/Tour';
 import { HelpButton } from '../components/HelpButton';
 import { ACHIEVEMENTS_TOUR } from '../app/tours';
@@ -44,7 +45,7 @@ export function Achievements() {
             <span className="ach__icon" aria-hidden="true">
               {a.icon}
             </span>
-            <strong>{a.name}</strong>
+            <strong>{gx(a.name)}</strong>
             <span className="ach__desc">{a.description}</span>
             {!on && a.goal > 1 && <ProgressBar value={value / a.goal} label={`${value} מתוך ${a.goal}`} />}
             <span className={`ach__stars ${on ? 'is-paid' : ''}`}>{on ? `קיבלת ${achievementStars(a.id)} ★` : `+${achievementStars(a.id)} ★`}</span>

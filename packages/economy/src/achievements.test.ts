@@ -19,7 +19,7 @@ describe('achievements', () => {
   it('unlocks from stored results and purchases', () => {
     const ctx: AchievementContext = {
       results: [result('worldle', { attempts: 1 }), result('crossword'), result('sudoku', {}, 5, new Date(2026, 11, 2, 1).getTime())],
-      purchases: [{ itemId: 'bench', at: 1 }, { itemId: 'land:4', at: 2 }],
+      purchases: [{ itemId: 'tree', at: 1 }, { itemId: 'land:4', at: 2 }],
       gameCount: 3,
       streak: 3,
     };

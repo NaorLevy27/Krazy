@@ -1,4 +1,4 @@
-import { byKind, CHAPTERS, isChapterEarned, isChapterOpen, itemsIn, landPrice } from '@krazy/economy';
+import { byKind, CHAPTERS, isChapterEarned, isChapterOpen, itemsIn, landPrice, PRIZE_ITEMS } from '@krazy/economy';
 import { KindChips, type KindFilter } from '../components/KindChips';
 import { WalletStars } from '../components/WalletStars';
 import { Tour } from '../components/Tour';
@@ -17,18 +17,20 @@ export function Shop() {
   const tour = useTour('shop');
   const [selected, setSelected] = useState<string | null>(null);
   const chapters = CHAPTERS.filter((c) => isChapterOpen(c, wallet.owned));
+  // Each open stage is a shelf, and the special decorations one more at the end.
+  const shelves = [...chapters.map((c) => ({ id: c.id, name: c.name, items: itemsIn(c.id) })), { id: 'special', name: '✨ מיוחדים', items: [...PRIZE_ITEMS] }];
   // Only the stages she has reached; the next one is a promise, shown as a locked last tab.
   const next = CHAPTERS.find((c) => !isChapterOpen(c, wallet.owned));
-  const pages = chapters.length + (next ? 1 : 0);
+  const pages = shelves.length + (next ? 1 : 0);
   // Opens on the newest stage: that is where the new things are.
   const [tab, setTab] = useState(() => {
     const kept = Number(sessionStorage.getItem('krazy.shop.tab'));
     return Number.isInteger(kept) && kept > 0 && kept < pages ? kept : Math.max(0, chapters.length - 1);
   });
   const [dir, setDir] = useState<'fwd' | 'back' | 'none'>('none');
-  const chapter = chapters[tab];
+  const chapter = shelves[tab];
   const [kind, setKind] = useState<KindFilter>('all');
-  const groups = chapter ? byKind(itemsIn(chapter.id), (i) => i) : [];
+  const groups = chapter ? byKind(chapter.items, (i) => i) : [];
   // A kind this stage doesn't have falls back to everything.
   const shown: KindFilter = kind === 'all' || groups.some((g) => g.kind === kind) ? kind : 'all';
   const visible = shown === 'all' ? groups.flatMap((g) => g.items) : groups.find((g) => g.kind === shown)!.items;
@@ -70,13 +72,13 @@ export function Shop() {
       <p className="shop__sub">כל מה שקונים מוצב מיד בעיר, ואפשר להזיז אחר כך</p>
 
       <nav className="shop-tabs" role="tablist" aria-label="פרקים">
-        {chapters.map((c, i) => (
+        {shelves.map((c, i) => (
           <button key={c.id} role="tab" aria-selected={i === tab} className={i === tab ? 'is-on' : ''} onClick={() => go(i)}>
             {c.name}
           </button>
         ))}
         {next && (
-          <button role="tab" aria-selected={tab === chapters.length} className={`is-next ${tab === chapters.length ? 'is-on' : ''}`} onClick={() => go(chapters.length)}>
+          <button role="tab" aria-selected={tab === shelves.length} className={`is-next ${tab === shelves.length ? 'is-on' : ''}`} onClick={() => go(shelves.length)}>
             <IconLock size={13} />
             {next.name}
           </button>

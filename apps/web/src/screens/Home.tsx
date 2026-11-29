@@ -166,8 +166,8 @@ export function Home() {
           קטגוריות
         </button>
         <button onClick={() => navigate('/wheel')} className={wallet.freeSpin ? 'is-fresh' : ''}>
-          <span aria-hidden="true">🎡</span>
-          גלגל המזל
+          <span aria-hidden="true">🎁</span>
+          סיבוב יומי
         </button>
       </nav>
 

@@ -4,6 +4,10 @@ import { useNavigate } from 'react-router-dom';
 import { updateSettings, useSettings, type ThemeChoice } from '../app/settings';
 import { TabBar } from '../components/TabBar';
 import { BirthdayPicker, GenderPicker } from './Welcome';
+import { exportAll, importAll, isBackup } from '@krazy/storage';
+import { PALETTES } from '@krazy/economy';
+import { useWallet } from '../app/wallet';
+import { useRef } from 'react';
 
 const THEMES: readonly { id: ThemeChoice; label: string; icon: string }[] = [
   { id: 'light', label: 'בהיר', icon: '☀️' },
@@ -16,6 +20,41 @@ export function Settings() {
   const settings = useSettings();
   const [name, setName] = useState(settings.name);
   const [saved, setSaved] = useState(false);
+
+  const wallet = useWallet();
+  const [paletteNote, setPaletteNote] = useState<string | null>(null);
+  const pickPalette = async (id: string, price: number) => {
+    setPaletteNote(null);
+    if (!wallet.palettes.has(id)) {
+      const r = await wallet.buyPalette(id);
+      if (!r.ok) return setPaletteNote(r.reason === 'stars' ? `חסרים ${r.missing} ★ לערכה הזאת` : 'אי אפשר לקנות כרגע');
+      setPaletteNote(`נקנתה ב־${price} ★`);
+    }
+    updateSettings({ palette: id });
+  };
+  const file = useRef<HTMLInputElement>(null);
+  const [backupNote, setBackupNote] = useState<string | null>(null);
+  const download = async () => {
+    const blob = new Blob([JSON.stringify(await exportAll())], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `krazy-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    setBackupNote('הקובץ נשמר. כדאי לשמור אותו במקום בטוח.');
+  };
+  const restore = async (f?: File) => {
+    if (!f) return;
+    try {
+      const data: unknown = JSON.parse(await f.text());
+      if (!isBackup(data)) return setBackupNote('זה לא קובץ גיבוי של Krazy.');
+      if (!window.confirm('לשחזר מהקובץ? מה שיש עכשיו על המכשיר יוחלף.')) return;
+      await importAll(data);
+      window.location.reload();
+    } catch {
+      setBackupNote('לא הצלחתי לקרוא את הקובץ.');
+    }
+  };
 
   const saveName = () => {
     updateSettings({ name: name.trim().slice(0, 20) });
@@ -88,6 +127,43 @@ export function Settings() {
           <button className="settings__link" onClick={() => navigate('/achievements')}>
             🏆 הישגים
           </button>
+        </section>
+
+        <section className="settings__card">
+          <h2>ערכות צבע</h2>
+          <p>צבעים אחרים לכל האפליקציה. קונים פעם אחת בכוכבים, ומחליפים מתי שרוצים.</p>
+          <div className="palettes" role="radiogroup" aria-label="ערכת צבע">
+            {PALETTES.map((p) => {
+              const owned = wallet.palettes.has(p.id);
+              return (
+                <button key={p.id} role="radio" aria-checked={settings.palette === p.id} className={`palette ${settings.palette === p.id ? 'is-on' : ''}`} onClick={() => void pickPalette(p.id, p.price)}>
+                  <span className="palette__swatch" aria-hidden="true">
+                    {p.swatch.map((c) => (
+                      <i key={c} style={{ background: c }} />
+                    ))}
+                  </span>
+                  <b>{p.name}</b>
+                  <small>{settings.palette === p.id ? 'בשימוש' : owned ? 'שלך' : `${p.price} ★`}</small>
+                </button>
+              );
+            })}
+          </div>
+          {paletteNote && <p className="settings__note">{paletteNote}</p>}
+        </section>
+
+        <section className="settings__card">
+          <h2>גיבוי</h2>
+          <p>ההתקדמות שמורה רק על המכשיר הזה. קובץ גיבוי שומר הכול: כוכבים, עיר, משחקים פתוחים והישגים, ומחזיר אותם בכל מכשיר.</p>
+          <div className="settings__row">
+            <button className="settings__save" onClick={() => void download()}>
+              לשמור גיבוי
+            </button>
+            <button className="settings__save is-quiet" onClick={() => file.current?.click()}>
+              לשחזר מקובץ
+            </button>
+            <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void restore(e.target.files?.[0])} />
+          </div>
+          {backupNote && <p className="settings__note">{backupNote}</p>}
         </section>
 
         <section className="settings__card settings__credits">

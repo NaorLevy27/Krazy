@@ -70,9 +70,9 @@ export const SHOP_TOUR: readonly TourStep[] = [
 ];
 
 export const WHEEL_TOUR: readonly TourStep[] = [
-  { target: '.wheel__stage', title: 'גלגל המזל', text: 'עוד מקום לבזבז בו כוכבים. כל יום יש סיבוב אחד חינם, ואחר כך כל סיבוב עולה כוכבים.' },
-  { target: '.wheel__go', title: 'לסובב', text: 'הגלגל עוצר על כוכבים, על "כמעט", או על 🎁: קישוט לעיר שאי אפשר לקנות בחנות.' },
-  { target: '.wheel__prizes', title: 'רק מהגלגל', text: 'הקישוטים שאפשר לזכות בהם. מה שזוכים בו מחכה במחסן בעיר.' },
+  { target: '.wheel__stage', title: 'הסיבוב היומי', text: 'מתנה קטנה פעם ביום, חינם. אין מה לשלם ואין סיבובים נוספים.' },
+  { target: '.wheel__go', title: 'לסובב', text: 'הגלגל עוצר על כמה כוכבים, על "כמעט", או על 🎁: קישוט מיוחד לעיר.' },
+  { target: '.wheel__prizes', title: 'קישוטים מיוחדים', text: 'אפשר לזכות בהם כאן, או לקנות אותם בחנות בלשונית "מיוחדים". מה שזוכים בו מחכה במחסן.' },
 ];
 
 export const DAILY_TOUR: readonly TourStep[] = [

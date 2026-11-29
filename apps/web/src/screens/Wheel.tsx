@@ -1,4 +1,4 @@
-import { itemById, PRIZE_ITEMS, SPIN_PRICE, WHEEL } from '@krazy/economy';
+import { itemById, PRIZE_ITEMS, WHEEL } from '@krazy/economy';
 import { IconBack, IsoThumb, PrimaryButton, SecondaryButton } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -22,7 +22,7 @@ const at = (deg: number, r: number) => {
 
 type Outcome = { stars: number; itemId?: string };
 
-/** The wheel of fortune: a free spin a day, then stars for more. Stars back, or a decoration only it gives. */
+/** The daily spin: once a day, free, a small gift. Never a thing to pay for. */
 export function Wheel() {
   const wallet = useWallet();
   const navigate = useNavigate();
@@ -30,14 +30,12 @@ export function Wheel() {
   const [turn, setTurn] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [short, setShort] = useState<number | null>(null);
 
   const go = async () => {
     if (spinning) return;
     setOutcome(null);
-    setShort(null);
     const r = await wallet.spin();
-    if (!r.ok) return setShort(r.missing);
+    if (!r.ok) return;
     setSpinning(true);
     // Land the slice's middle under the pointer, give or take, after five full turns.
     const jitter = (Math.random() - 0.5) * SLICE * 0.6;
@@ -60,13 +58,13 @@ export function Wheel() {
         <button className="icon-btn" onClick={() => navigate(-1)} aria-label="חזרה">
           <IconBack />
         </button>
-        <h1 className="shop__title">גלגל המזל</h1>
+        <h1 className="shop__title">הסיבוב היומי</h1>
         <span className="head-end">
           <HelpButton onClick={tour.start} />
           <WalletStars />
         </span>
       </header>
-      <p className="shop__sub">{wallet.freeSpin ? 'סיבוב אחד חינם כל יום' : `כל סיבוב ${SPIN_PRICE} ★. מחר יש שוב סיבוב חינם`}</p>
+      <p className="shop__sub">מתנה קטנה כל יום: כמה כוכבים, או קישוט מיוחד לעיר</p>
 
       <div className="wheel__stage">
         <span className="wheel__pointer" aria-hidden="true" />
@@ -117,23 +115,22 @@ export function Wheel() {
           ) : outcome.stars ? (
             <div className="wheel__won">
               <b dir="ltr">+{outcome.stars} ★</b>
-              <span>{outcome.stars >= 50 ? 'הקופה הגדולה!' : outcome.stars > SPIN_PRICE ? 'יפה!' : outcome.stars === SPIN_PRICE ? 'הכוכבים חזרו' : 'משהו קטן'}</span>
+              <span>{outcome.stars >= 50 ? 'מתנה גדולה!' : outcome.stars >= 15 ? 'יפה!' : 'מתנה קטנה להיום'}</span>
             </div>
           ) : (
             <div className="wheel__won is-miss">
               <b>כמעט!</b>
-              <span>בפעם הבאה</span>
+              <span>מחר יש עוד סיבוב</span>
             </div>
           ))}
-        {short !== null && <p className="wheel__short">חסרים {short} ★ לסיבוב. משחק אחד ויש.</p>}
       </div>
 
-      <PrimaryButton block className="wheel__go" onClick={() => void go()} disabled={spinning}>
-        {spinning ? 'מסתובב…' : wallet.freeSpin ? 'סיבוב חינם להיום 🎁' : `לסובב · ${SPIN_PRICE} ★`}
+      <PrimaryButton block className="wheel__go" onClick={() => void go()} disabled={spinning || !wallet.freeSpin}>
+        {spinning ? 'מסתובב…' : wallet.freeSpin ? 'לסובב את הסיבוב של היום 🎁' : 'הסיבוב הבא מחר'}
       </PrimaryButton>
 
-      <section className="wheel__prizes" aria-label="הפרסים של הגלגל">
-        <h2 className="shop-kind__name">רק מהגלגל</h2>
+      <section className="wheel__prizes" aria-label="הקישוטים המיוחדים">
+        <h2 className="shop-kind__name">הקישוטים המיוחדים · אפשר גם לקנות בחנות</h2>
         <div className="wheel__prize-row">
           {PRIZE_ITEMS.map((p) => {
             const n = counts.get(p.id) ?? 0;

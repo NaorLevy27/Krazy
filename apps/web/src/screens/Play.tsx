@@ -11,6 +11,7 @@ import { achievementStars } from '@krazy/economy';
 import { newlyUnlocked } from '../app/achievements';
 import { store } from '../app/store';
 import { Tour } from '../components/Tour';
+import { gx } from '../app/settings';
 import { HelpButton } from '../components/HelpButton';
 import { gameTour } from '../app/tours';
 import { decodeResult, playPath } from '../session/challenge';
@@ -63,7 +64,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
       if (!first) return;
       void wallet.refresh();
       const stars = fresh.reduce((n, a) => n + achievementStars(a.achievement.id), 0);
-      setUnlocked({ icon: first.achievement.icon, name: first.achievement.name, more: fresh.length - 1, stars });
+      setUnlocked({ icon: first.achievement.icon, name: gx(first.achievement.name), more: fresh.length - 1, stars });
       window.setTimeout(() => setUnlocked(null), 3600);
     });
   }, [wallet]);

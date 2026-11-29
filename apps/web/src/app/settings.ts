@@ -16,12 +16,14 @@ export interface Settings {
   /** Day and month only, "MM-DD", or empty. */
   readonly birthday: string;
   readonly gender: Gender;
+  /** The colour set in use (bought with stars; 'rose' is the original). */
+  readonly palette: string;
   /** The first-run welcome has been answered (or skipped). */
   readonly welcomed: boolean;
 }
 
 const KEY = 'krazy.settings';
-const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', welcomed: false };
+const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false };
 
 function read(): Settings {
   try {
@@ -40,6 +42,7 @@ const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-
 export function applyTheme(choice: ThemeChoice = current.theme): void {
   const dark = choice === 'dark' || (choice === 'system' && !!media?.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.palette = current.palette || 'rose';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1f1a1b' : '#f8f3ef');
 }
 

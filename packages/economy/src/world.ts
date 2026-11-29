@@ -80,14 +80,15 @@ export const ITEMS: readonly WorldItem[] = [
 export const FINALE: ArtId = 'hill-house';
 
 /**
- * Things only the wheel of fortune gives: never in the shop, never asked for, not part of
+ * Special decorations: bought in the shop's "מיוחדים" tab (dear, a place to spend stars once
+ * the stages are built), or won on the daily spin. Never asked for by residents, not part of
  * unlocking stages or finishing the world. They stand anywhere a building can.
  */
 export const PRIZE_ITEMS: readonly WorldItem[] = [
-  { id: 'statue', name: 'פסל הכוכב', blurb: 'זהב, ורק מהגלגל', chapter: 'street', price: 0, size: 1, repeatable: true },
-  { id: 'balloon', name: 'כדור פורח', blurb: 'קשור לקרקע, בינתיים', chapter: 'street', price: 0, size: 1, repeatable: true },
-  { id: 'carousel', name: 'קרוסלה', blurb: 'סיבוב אחד ועוד אחד', chapter: 'street', price: 0, size: 1, repeatable: true },
-  { id: 'gazebo', name: 'ביתן הנגינה', blurb: 'מוזיקה בערבי קיץ', chapter: 'street', price: 0, size: 1, repeatable: true },
+  { id: 'statue', name: 'פסל הכוכב', blurb: 'זהב טהור, כמעט', chapter: 'street', price: 80, size: 1, repeatable: true },
+  { id: 'balloon', name: 'כדור פורח', blurb: 'קשור לקרקע, בינתיים', chapter: 'street', price: 60, size: 1, repeatable: true },
+  { id: 'carousel', name: 'קרוסלה', blurb: 'סיבוב אחד ועוד אחד', chapter: 'street', price: 100, size: 1, repeatable: true },
+  { id: 'gazebo', name: 'ביתן הנגינה', blurb: 'מוזיקה בערבי קיץ', chapter: 'street', price: 90, size: 1, repeatable: true },
 ];
 
 export const isPrizeItem = (id: string) => PRIZE_ITEMS.some((i) => i.id === id);

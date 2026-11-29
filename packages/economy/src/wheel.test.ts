@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { expectedStars, prizeItem, sliceFor, SPIN_PRICE, WHEEL } from './wheel';
+import { expectedStars, prizeItem, sliceFor, WHEEL } from './wheel';
 import { inventory } from './city';
 import { isChapterEarned, CHAPTERS, ITEMS, PRIZE_ITEMS } from './world';
 
 describe('wheel of fortune', () => {
-  it('pays back less than a spin costs, on average', () => {
-    expect(expectedStars()).toBeLessThan(SPIN_PRICE);
-    expect(expectedStars()).toBeGreaterThan(SPIN_PRICE / 2);
+  it('gives a modest daily gift on average', () => {
+    expect(expectedStars()).toBeGreaterThan(3);
+    expect(expectedStars()).toBeLessThan(12);
   });
 
   it('maps every roll to a slice, edges included', () => {
