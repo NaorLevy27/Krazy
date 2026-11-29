@@ -7,7 +7,13 @@ import { useNavigate } from 'react-router-dom';
 import { dailyGames } from '../app/daily';
 import { registry } from '../app/games';
 import { CATEGORY_LABEL, DAILY_DIFFICULTY, DIFFICULTY_LABEL, hebrewDate } from '../app/labels';
-import { greeting, PLAYER_NAME } from '../app/personal';
+import { greeting } from '../app/personal';
+import { isBirthday, useSettings } from '../app/settings';
+import { BIRTHDAY_STARS, grantBirthday } from '../app/birthday';
+import { Confetti } from '../components/Confetti';
+import { Tour } from '../components/Tour';
+import { HOME_TOUR } from '../app/tours';
+import { useTour } from '../app/useTour';
 import { store } from '../app/store';
 import { useWallet } from '../app/wallet';
 import { Sheet } from '../components/Sheet';
@@ -36,6 +42,20 @@ export function Home() {
   const [statuses, setStatuses] = useState<Record<string, DailyStatus>>({});
   const [unfinished, setUnfinished] = useState<SavedGame | null>(null);
   const [catsOpen, setCatsOpen] = useState(false);
+  const settings = useSettings();
+  const name = settings.name.trim();
+  const bday = isBirthday(settings.birthday);
+  const [gift, setGift] = useState(false);
+  useEffect(() => {
+    if (!bday) return;
+    void grantBirthday().then((n) => {
+      if (!n) return;
+      void wallet.refresh();
+      setGift(true);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bday]);
+  const tour = useTour('home', true);
 
   useEffect(() => {
     let alive = true;
@@ -60,14 +80,22 @@ export function Home() {
   return (
     <div className="hm">
       <header className="hm__top">
-        <button className="hm__help" onClick={() => navigate('/guide')} aria-label="איך זה עובד">
-          ?
-        </button>
+        <span className="hm__corner">
+          <button className="hm__help" onClick={() => navigate('/settings')} aria-label="הגדרות">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2.1 1.2M17.7 15.3l2.1 1.2M4.2 16.5l2.1-1.2M17.7 8.7l2.1-1.2" />
+            </svg>
+          </button>
+          <button className="hm__help" onClick={tour.start} aria-label="הסבר על המסך">
+            ?
+          </button>
+        </span>
         <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp`} alt="Krazy" width={960} height={475} decoding="async" />
         <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
           <CurrencyIndicator amount={wallet.stars} />
         </button>
-        <p className="hm__hello">{PLAYER_NAME ? `${greeting()}, ${PLAYER_NAME}` : `${greeting()} · ${hebrewDate()}`}</p>
+        <p className={`hm__hello ${bday ? 'is-bday' : ''}`}>{bday ? `🎂 יום הולדת שמח${name ? `, ${name}` : ''}!` : name ? `${greeting()}, ${name}` : `${greeting()} · ${hebrewDate()}`}</p>
       </header>
 
       {/* The main game: what she left half way, else the next daily. */}
@@ -158,7 +186,28 @@ export function Home() {
         </div>
       </Sheet>
 
+      {bday && <Confetti pieces={28} balloons={3} />}
+      <Sheet open={gift} onClose={() => setGift(false)} label="מתנת יום הולדת">
+        <div className="bday-gift">
+          <span className="bday-gift__cake" aria-hidden="true">
+            🎂
+          </span>
+          <h2>יום הולדת שמח{name ? `, ${name}` : ''}!</h2>
+          <p>כל העיירה התכוננה להיום. בינתיים, מתנה קטנה מכולם:</p>
+          <b className="bday-gift__stars" dir="ltr">+{BIRTHDAY_STARS} ★</b>
+          <PrimaryButton
+            block
+            onClick={() => {
+              setGift(false);
+              navigate('/world');
+            }}
+          >
+            לעיירה, לחגוג
+          </PrimaryButton>
+        </div>
+      </Sheet>
       <TabBar />
+      <Tour open={tour.open && !gift} steps={HOME_TOUR} onClose={tour.close} finish={{ label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
     </div>
   );
 }

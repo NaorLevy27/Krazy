@@ -230,3 +230,32 @@
   color: var(--chocolate-mute);
   box-shadow: none;
 }
+
+/* The answer, after a loss: it flips in once the last guess has finished turning. */
+.wdl-answer {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.wdl-answer__label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  animation: wdl-fade 300ms ease-out both;
+}
+
+.wdl-answer.is-late .wdl-answer__label {
+  animation-delay: 1500ms;
+}
+
+.wdl-answer.is-late .wdl-tile.is-reveal {
+  animation-delay: calc(1700ms + var(--i) * 260ms);
+}
+
+@keyframes wdl-fade {
+  from {
+    opacity: 0;
+  }
+}

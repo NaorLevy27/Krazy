@@ -1,3 +1,4 @@
+import { birthdayLine } from '../app/birthday';
 import { CITY_LINES } from '../app/personal';
 
 /*
@@ -14,6 +15,9 @@ export interface ChatterContext {
   readonly nextLandPrice: number | null;
   readonly streak: number;
   readonly dailyLeft: number;
+  /** Today is her birthday: the town says little else. */
+  readonly birthday?: boolean;
+  readonly name?: string;
 }
 
 const NAMES = ['נועה', 'יובל', 'מאיה', 'איתי', 'שירה', 'עומר', 'תמר', 'רון', 'ליה', 'אורי', 'הדס', 'גיל', 'יעל', 'עידו', 'רוני', 'אלון'];
@@ -41,6 +45,7 @@ const ALWAYS = [
 export const nameOf = (index: number) => NAMES[index % NAMES.length]!;
 
 export function lineFor(ctx: ChatterContext, rand: () => number): string {
+  if (ctx.birthday && rand() < 0.85) return birthdayLine(ctx.name ?? '', rand);
   if (CITY_LINES.length && rand() < 0.22) return CITY_LINES[Math.floor(rand() * CITY_LINES.length)]!;
   const lines: string[] = [...ALWAYS];
   const has = (id: string) => ctx.owned.has(id);

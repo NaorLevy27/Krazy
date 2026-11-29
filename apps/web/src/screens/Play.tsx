@@ -5,12 +5,13 @@ import { attachPinchZoom } from '../games/shared/pinchZoom';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
-import { views } from '../app/views';
+import { ENDING_MS, views } from '../app/views';
 import { CompletionSheet } from '../components/CompletionSheet';
-import { HowToSheet } from '../components/HowToSheet';
 import { achievementStars } from '@krazy/economy';
 import { newlyUnlocked } from '../app/achievements';
 import { store } from '../app/store';
+import { Tour } from '../components/Tour';
+import { gameTour } from '../app/tours';
 import { decodeResult, playPath } from '../session/challenge';
 import { freshSeed } from '../worker/client';
 import { useGameSession } from '../session/useGameSession';
@@ -69,10 +70,14 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
   const rival = useMemo(() => decodeResult(vs), [vs]);
   const stage = stageOf(seed);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [shown, setShown] = useState(false);
   const View = views[game.meta.id]!;
 
-  // First time with a game: show its rules before the clock starts counting.
+  const loaded = session.phase !== 'loading';
+  const tour = useMemo(() => gameTour(game.meta), [game.meta]);
+  // First time with a game: walk over its rules before the clock starts counting.
   useEffect(() => {
+    if (!loaded) return;
     let live = true;
     const key = `howto:${game.meta.id}`;
     void store.seen(key).then((seen) => {
@@ -83,7 +88,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
     return () => {
       live = false;
     };
-  }, [game.meta.id]);
+  }, [game.meta.id, loaded]);
 
   // The balance the moment this game ends, before its stars land: the sheet counts up from it.
   const [balanceBefore, setBalanceBefore] = useState<number | null>(null);
@@ -93,9 +98,15 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
 
   useEffect(() => {
     if (session.phase !== 'solved') return;
-    const t = window.setTimeout(() => setSheetOpen(true), 900);
+    const ending = ENDING_MS[game.meta.id];
+    // A game restored already finished has nothing left to show.
+    const wait = ending && session.fresh ? (session.result?.solved ? ending.win : ending.loss) : 900;
+    const t = window.setTimeout(() => {
+      setSheetOpen(true);
+      setShown(true);
+    }, wait);
     return () => window.clearTimeout(t);
-  }, [session.phase]);
+  }, [session.phase, session.fresh, session.result?.solved, game.meta.id]);
 
   const pageRef = useRef<HTMLDivElement>(null);
   useEffect(() => (pageRef.current ? attachPinchZoom(pageRef.current) : undefined), []);
@@ -146,7 +157,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
         />
       )}
 
-      {session.phase === 'solved' && !sheetOpen && session.result && (
+      {session.phase === 'solved' && shown && !sheetOpen && session.result && (
         <button className="k-btn k-btn--primary reopen" onClick={() => setSheetOpen(true)}>
           {session.result.solved ? `פתרת ב-${formatClock(session.result.timeMs)}` : 'הפעם לא, לסיכום'}
         </button>
@@ -162,7 +173,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
         </div>
       )}
 
-      <HowToSheet open={rulesOpen} meta={game.meta} onClose={() => setRulesOpen(false)} />
+      <Tour open={rulesOpen} steps={tour} onClose={() => setRulesOpen(false)} />
 
       {session.result && (
         <CompletionSheet

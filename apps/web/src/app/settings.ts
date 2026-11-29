@@ -1,0 +1,78 @@
+import { useSyncExternalStore } from 'react';
+import { PLAYER_NAME } from './personal';
+
+/*
+ * Her settings, kept on this device: what to call her, and light or dark. The theme is applied
+ * to <html data-theme>, so every screen and game picks it up from the tokens.
+ */
+
+export type ThemeChoice = 'light' | 'dark' | 'system';
+
+export interface Settings {
+  readonly name: string;
+  readonly theme: ThemeChoice;
+  /** Day and month only, "MM-DD", or empty. */
+  readonly birthday: string;
+  /** The first-run welcome has been answered (or skipped). */
+  readonly welcomed: boolean;
+}
+
+const KEY = 'krazy.settings';
+const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', welcomed: false };
+
+function read(): Settings {
+  try {
+    return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>) };
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+let current = read();
+const listeners = new Set<() => void>();
+
+const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+/** Sets data-theme on the page from the choice (and the device, for "system"). */
+export function applyTheme(choice: ThemeChoice = current.theme): void {
+  const dark = choice === 'dark' || (choice === 'system' && !!media?.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1f1a1b' : '#f8f3ef');
+}
+
+media?.addEventListener('change', () => current.theme === 'system' && applyTheme());
+
+export function updateSettings(patch: Partial<Settings>): void {
+  current = { ...current, ...patch };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(current));
+  } catch {
+    // Storage may be off; settings last this visit.
+  }
+  applyTheme();
+  listeners.forEach((l) => l());
+}
+
+export function useSettings(): Settings {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => current,
+  );
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+export const monthDay = (d = new Date()) => `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** Today is her birthday (29 February counts on the 28th in other years). */
+export function isBirthday(birthday = current.birthday, d = new Date()): boolean {
+  if (!birthday) return false;
+  if (birthday === monthDay(d)) return true;
+  const leap = new Date(d.getFullYear(), 1, 29).getMonth() === 1;
+  return birthday === '02-29' && !leap && monthDay(d) === '02-28';
+}
+
+/** The name to call her by, or empty. */
+export const playerName = () => current.name.trim();

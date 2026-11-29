@@ -8,6 +8,10 @@ import { allDaily, dailyGames } from '../app/daily';
 import { DAILY_DIFFICULTY, hebrewDate } from '../app/labels';
 import { store } from '../app/store';
 import { TabBar } from '../components/TabBar';
+import { Tour } from '../components/Tour';
+import { HelpButton } from '../components/HelpButton';
+import { DAILY_TOUR } from '../app/tours';
+import { useTour } from '../app/useTour';
 import { playPath } from '../session/challenge';
 
 /**
@@ -16,6 +20,7 @@ import { playPath } from '../session/challenge';
  */
 export function Daily() {
   const navigate = useNavigate();
+  const tour = useTour('daily');
   const games = useMemo(() => allDaily(), []);
   const [saved, setSaved] = useState<Record<string, SavedGame | undefined>>({});
 
@@ -74,8 +79,11 @@ export function Daily() {
             {hebrewDate()}
           </p>
         </div>
-        <span className="daily__count">
-          {done}/{main.length}
+        <span className="head-end">
+          <HelpButton onClick={tour.start} />
+          <span className="daily__count">
+            {done}/{main.length}
+          </span>
         </span>
       </header>
       <ProgressBar value={main.length ? done / main.length : 0} label="כמה מהאתגר היומי נפתר" />
@@ -94,6 +102,7 @@ export function Daily() {
         {extras.map(row)}
       </div>
       <TabBar />
+      <Tour open={tour.open} steps={DAILY_TOUR} onClose={tour.close} />
     </div>
   );
 }

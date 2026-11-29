@@ -8,11 +8,16 @@ import { Play } from '../screens/Play';
 import { Shop } from '../screens/Shop';
 import { World } from '../screens/World';
 import { Guide } from '../screens/Guide';
+import { Settings } from '../screens/Settings';
+import { Welcome } from '../screens/Welcome';
+import { useSettings } from './settings';
 import { WalletProvider } from './wallet';
 import { UpdatePrompt } from '../components/UpdatePrompt';
 
 /** Hash routing: works on any static host and inside the installed PWA without rewrites. */
 export function App() {
+  const { welcomed } = useSettings();
+  if (!welcomed) return <Welcome />;
   return (
     <WalletProvider>
     <UpdatePrompt />
@@ -27,6 +32,7 @@ export function App() {
         <Route path="/world" element={<World />} />
         <Route path="/shop" element={<Shop />} />
         <Route path="/guide" element={<Guide />} />
+        <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>

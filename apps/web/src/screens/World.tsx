@@ -1,4 +1,4 @@
-import { CHAPTERS, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, type CityRequest, type Theme } from '@krazy/economy';
+import { CHAPTERS, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, type CityRequest, type Layout, type Theme } from '@krazy/economy';
 import { WalletStars } from '../components/WalletStars';
 import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,6 +12,11 @@ import { streak } from '@krazy/storage';
 import { nameOf, type ChatterContext } from '../world/chatter';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
+import { Tour } from '../components/Tour';
+import { WORLD_TOUR } from '../app/tours';
+import { useTour } from '../app/useTour';
+import { isBirthday, useSettings } from '../app/settings';
+import { Confetti } from '../components/Confetti';
 import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
 
 const THEME_LABEL: Record<Theme, string> = {
@@ -44,6 +49,9 @@ type Mode = { kind: 'view' } | { kind: 'move'; id: string } | { kind: 'place'; p
 export function World() {
   const wallet = useWallet();
   const navigate = useNavigate();
+  const tour = useTour('world', true);
+  const settings = useSettings();
+  const bday = isBirthday(settings.birthday);
   const [params, setParams] = useSearchParams();
   const map = useRef<CityMapHandle>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -61,6 +69,8 @@ export function World() {
   }, []);
   const [toast, setToast] = useState<string | null>(null);
   const [storeOpen, setStoreOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [undo, setUndo] = useState<Layout | null>(null);
   const [celebrate, setCelebrate] = useState(false);
   const [lit, setLit] = useState(false);
   const [requestsOpen, setRequestsOpen] = useState(false);
@@ -221,6 +231,25 @@ export function World() {
     setGhost({ itemId: p.itemId, c: tile.c, r: tile.r, ok: wallet.canPlaceAt(p.itemId, tile.c, tile.r, id) });
   };
 
+  // The store, one card per kind: "path × 24" rather than twenty-four cards.
+  const storedKinds = useMemo(() => {
+    const kinds = new Map<string, { itemId: string; first: string; count: number }>();
+    for (const p of wallet.stored) {
+      const k = kinds.get(p.itemId);
+      if (k) k.count += 1;
+      else kinds.set(p.itemId, { itemId: p.itemId, first: p.id, count: 1 });
+    }
+    return [...kinds.values()];
+  }, [wallet.stored]);
+
+  const redesign = () => {
+    setUndo(wallet.clearLayout());
+    setResetOpen(false);
+    setSelectedId(null);
+    cancelMode();
+    setStoreOpen(true);
+  };
+
   const startPlacing = (purchaseId: string, itemId: string) => {
     setStoreOpen(false);
     setSelectedId(null);
@@ -241,6 +270,8 @@ export function World() {
             nextLandPrice: wallet.nextLand !== null ? landPrice(wallet.nextLand) : null,
             streak: day.streak,
             dailyLeft: day.dailyLeft,
+            birthday: bday,
+            name: settings.name.trim(),
           } satisfies ChatterContext
         }
         layout={wallet.layout}
@@ -272,7 +303,7 @@ export function World() {
               </h1>
               <p>
                 {wallet.open.size} רובעים ·{' '}
-                <button className="city-hud__help" onClick={() => navigate('/guide')}>
+                <button className="city-hud__help tour-help" onClick={tour.start}>
                   איך זה עובד?
                 </button>
               </p>
@@ -297,6 +328,11 @@ export function World() {
             </span>
             <span className="city-pop__next">{size.next ? `עוד ${size.missing} תושבים ל${size.next.name}` : 'העיר בגודל המרבי'}</span>
           </div>
+          {bday && (
+            <div className="bday-banner" role="status">
+              🎂 יום הולדת שמח{settings.name.trim() ? `, ${settings.name.trim()}` : ''}! כל העיירה חוגגת
+            </div>
+          )}
           <div className="city-hud__actions">
             <SecondaryButton small onClick={() => navigate('/shop')}>
               <IconShop size={18} />
@@ -310,6 +346,15 @@ export function World() {
               מחסן
               {wallet.stored.length > 0 && <span className="city-hud__badge">{wallet.stored.length}</span>}
             </SecondaryButton>
+            {wallet.layout.length > 0 && (
+              <SecondaryButton small onClick={() => setResetOpen(true)} aria-label="לעצב את העיר מאפס">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 20h4L19 9l-4-4L4 16z" />
+                  <path d="M13.5 6.5l4 4" />
+                </svg>
+                מאפס
+              </SecondaryButton>
+            )}
             {complete && (
               <SecondaryButton small onClick={() => setLit((v) => !v)}>
                 {lit ? 'בוקר' : 'ערב'}
@@ -386,22 +431,63 @@ export function World() {
         </div>
       )}
 
+      <Sheet open={resetOpen} onClose={() => setResetOpen(false)} label="לעצב את העיר מאפס">
+        <div className="build">
+          <h2 className="build__name">לעצב את העיר מאפס?</h2>
+          <p className="build__blurb">כל הבניינים, השבילים והפרחים יחזרו למחסן, ומשם מציבים הכול מחדש איפה שרוצים. שום דבר לא נמחק, הכוכבים והרובעים נשארים, ואפשר להתחרט.</p>
+          <PrimaryButton block onClick={redesign}>
+            לפנות את העיר
+          </PrimaryButton>
+          <SecondaryButton block onClick={() => setResetOpen(false)} className="build__close">
+            ביטול
+          </SecondaryButton>
+        </div>
+      </Sheet>
+
       <Sheet open={storeOpen} onClose={() => setStoreOpen(false)} label="מחסן">
         <div className="store-sheet">
           <h2 className="store-sheet__title">מחסן</h2>
-          {wallet.stored.length === 0 ? (
+          {undo && (
+            <div className="redo">
+              <p>העיר פונתה וכל מה שבנית מחכה כאן. בוחרים פריט ומציבים אותו איפה שרוצים.</p>
+              <button
+                className="redo__undo"
+                onClick={() => {
+                  wallet.restoreLayout(undo);
+                  setUndo(null);
+                  setStoreOpen(false);
+                }}
+              >
+                התחרטת? להחזיר את העיר כמו שהייתה
+              </button>
+            </div>
+          )}
+          {storedKinds.length === 0 ? (
             <p className="store-sheet__empty">המחסן ריק. כל מה שקונים מוצב ישר בעיר.</p>
           ) : (
             <div className="shop-grid">
-              {wallet.stored.map((p) => (
-                <button key={p.id} className="shop-item" onClick={() => startPlacing(p.id, p.itemId)}>
-                  <span className="shop-item__art">
-                    <IsoThumb id={p.itemId} size={76} />
-                  </span>
-                  <span className="shop-item__name">{itemById(p.itemId)?.name}</span>
-                  <span className="shop-item__tag is-price is-affordable">להציב</span>
-                </button>
-              ))}
+              {storedKinds.map((k) => {
+                const flat = itemById(k.itemId)?.flat;
+                return (
+                  <button
+                    key={k.itemId}
+                    className="shop-item"
+                    onClick={() => {
+                      if (!flat) return startPlacing(k.first, k.itemId);
+                      setStoreOpen(false);
+                      setSelectedId(null);
+                      setMode({ kind: 'paint', itemId: k.itemId });
+                    }}
+                  >
+                    <span className="shop-item__art">
+                      <IsoThumb id={k.itemId} size={76} />
+                      {k.count > 1 && <span className="store-count">×{k.count}</span>}
+                    </span>
+                    <span className="shop-item__name">{itemById(k.itemId)?.name}</span>
+                    <span className="shop-item__tag is-price is-affordable">{flat ? 'לפרוס' : 'להציב'}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
@@ -550,7 +636,11 @@ export function World() {
         </div>
       </Sheet>
 
+      {bday && (
+        <Confetti />
+      )}
       <TabBar />
+      <Tour open={tour.open} steps={WORLD_TOUR} onClose={tour.close} finish={{ label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
     </div>
   );
 }

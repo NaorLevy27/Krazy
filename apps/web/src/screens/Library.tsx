@@ -9,6 +9,10 @@ import { CATEGORY_LABEL, DAILY_DIFFICULTY, DIFFICULTY_LABEL } from '../app/label
 import { store } from '../app/store';
 import { DifficultySheet } from '../components/DifficultySheet';
 import { TabBar } from '../components/TabBar';
+import { Tour } from '../components/Tour';
+import { HelpButton } from '../components/HelpButton';
+import { LIBRARY_TOUR } from '../app/tours';
+import { useTour } from '../app/useTour';
 import { playPath } from '../session/challenge';
 
 const ORDER: GameCategory[] = ['challenges', 'logic', 'spatial', 'words', 'numbers', 'geography', 'memory'];
@@ -16,6 +20,7 @@ type Filter = 'all' | 'favorites' | GameCategory;
 
 export function Library() {
   const navigate = useNavigate();
+  const tour = useTour('library');
   const [picking, setPicking] = useState<AnyGameModule | null>(null);
   // A category chosen on the home screen arrives as ?cat=.
   const [params] = useSearchParams();
@@ -48,6 +53,7 @@ export function Library() {
       <header className="page__head">
         <h1 className="page__title">משחקים</h1>
         <p className="page__sub">כל פאזל נוצר מחדש, בלי סוף</p>
+        <HelpButton onClick={tour.start} />
       </header>
 
       <div className="chips" role="tablist" aria-label="סינון משחקים">
@@ -139,6 +145,7 @@ export function Library() {
         }}
       />
       <TabBar />
+      <Tour open={tour.open} steps={LIBRARY_TOUR} onClose={tour.close} />
     </div>
   );
 }

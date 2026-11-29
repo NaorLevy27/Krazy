@@ -13,10 +13,12 @@ const ROWS = keyRows(true);
 
 const PRAISE = ['גאוני', 'מדהים', 'מצוין', 'יפה מאוד', 'יש!', 'בדיוק בזמן'];
 
-export function WordleView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<WordlePuzzle, WordleState, WordleMove>) {
+export function WordleView({ puzzle, state, onMove, disabled, solved: finished, controls }: GameViewProps<WordlePuzzle, WordleState, WordleMove>) {
   const [toast, setToast] = useState<string | null>(null);
   const seenGuesses = useRef(state.guesses.length);
   const [revealRow, setRevealRow] = useState(-1);
+  // "finished" is true for any ending; a win is the answer among the guesses.
+  const solved = finished && state.marks.some((row) => row.every((m) => m === 'correct'));
   const lost = !solved && state.guesses.length >= puzzle.maxGuesses;
 
   // Flip only rows submitted in this session, never rows restored from storage.
@@ -35,7 +37,7 @@ export function WordleView({ puzzle, state, onMove, disabled, solved, controls }
   useEffect(() => {
     if (!solved && !lost) return;
     const delay = revealRow >= 0 ? 1700 : 0;
-    const t = window.setTimeout(() => setToast(solved ? PRAISE[state.guesses.length - 1] ?? 'יש!' : `המילה: ${displayWordFor(puzzle.answer)}`), delay);
+    const t = window.setTimeout(() => setToast(solved ? PRAISE[state.guesses.length - 1] ?? 'יש!' : 'הפעם לא'), solved ? delay : delay + 1500);
     return () => window.clearTimeout(t);
   }, [solved, lost, puzzle.answer, state.guesses.length, revealRow]);
 
@@ -100,6 +102,17 @@ export function WordleView({ puzzle, state, onMove, disabled, solved, controls }
             );
           })}
         </div>
+        {lost && (
+          // Out of guesses: the answer turns over under the board before anything else happens.
+          <div className={`wdl-answer ${revealRow >= 0 ? 'is-late' : ''}`} aria-label={`המילה הייתה ${displayWordFor(puzzle.answer)}`}>
+            <span className="wdl-answer__label">המילה הייתה</span>
+            <div className="wdl-row" role="row">
+              {[...puzzle.answer].map((ch, i) => (
+                <Tile key={i} letter={displayLetter(ch, i === LENGTH - 1)} mark="correct" hinted={false} filled reveal index={i} />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="wdl-bar">

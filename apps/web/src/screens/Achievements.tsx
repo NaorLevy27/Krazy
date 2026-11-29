@@ -5,9 +5,14 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loadAchievements } from '../app/achievements';
 import { TabBar } from '../components/TabBar';
+import { Tour } from '../components/Tour';
+import { HelpButton } from '../components/HelpButton';
+import { ACHIEVEMENTS_TOUR } from '../app/tours';
+import { useTour } from '../app/useTour';
 
 export function Achievements() {
   const navigate = useNavigate();
+  const tour = useTour('achievements');
   const [list, setList] = useState<AchievementStatus[]>([]);
   useEffect(() => {
     void loadAchievements().then(setList);
@@ -26,8 +31,11 @@ export function Achievements() {
           <h1 className="daily__title">הישגים</h1>
           <p className="daily__date">מה כבר עשית בעולם הקטן</p>
         </div>
-        <span className="daily__count">
-          {done}/{list.length}
+        <span className="head-end">
+          <HelpButton onClick={tour.start} />
+          <span className="daily__count">
+            {done}/{list.length}
+          </span>
         </span>
       </header>
       <div className="ach__grid">
@@ -44,6 +52,7 @@ export function Achievements() {
         ))}
       </div>
       <TabBar />
+      <Tour open={tour.open} steps={ACHIEVEMENTS_TOUR} onClose={tour.close} />
     </div>
   );
 }

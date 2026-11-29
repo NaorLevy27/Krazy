@@ -68,3 +68,11 @@ export const views: Record<GameId, AnyView> = {
   glance: GlanceView,
   sequence: SequenceView,
 };
+
+/**
+ * How long a game's own ending plays before the summary sheet comes up, when it has one:
+ * Wordle turns its last row over (and, after a loss, the answer) first.
+ */
+export const ENDING_MS: Partial<Record<GameId, { win: number; loss: number }>> = {
+  wordle: { win: 2700, loss: 4300 },
+};

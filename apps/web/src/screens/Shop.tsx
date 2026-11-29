@@ -1,7 +1,11 @@
 import { CHAPTERS, isChapterEarned, isChapterOpen, itemsIn, landPrice } from '@krazy/economy';
 import { WalletStars } from '../components/WalletStars';
+import { Tour } from '../components/Tour';
+import { HelpButton } from '../components/HelpButton';
+import { SHOP_TOUR } from '../app/tours';
+import { useTour } from '../app/useTour';
 import { IconBack, IconCheck, IconLock, IconStar, IsoThumb } from '@krazy/ui';
-import { useState } from 'react';
+import { useRef, useState, type TouchEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
 import { BuildSheet } from '../components/BuildSheet';
@@ -9,7 +13,41 @@ import { BuildSheet } from '../components/BuildSheet';
 export function Shop() {
   const wallet = useWallet();
   const navigate = useNavigate();
+  const tour = useTour('shop');
   const [selected, setSelected] = useState<string | null>(null);
+  const chapters = CHAPTERS.filter((c) => isChapterOpen(c, wallet.owned));
+  // Only the stages she has reached; the next one is a promise, shown as a locked last tab.
+  const next = CHAPTERS.find((c) => !isChapterOpen(c, wallet.owned));
+  const pages = chapters.length + (next ? 1 : 0);
+  // Opens on the newest stage: that is where the new things are.
+  const [tab, setTab] = useState(() => {
+    const kept = Number(sessionStorage.getItem('krazy.shop.tab'));
+    return Number.isInteger(kept) && kept > 0 && kept < pages ? kept : Math.max(0, chapters.length - 1);
+  });
+  const [dir, setDir] = useState<'fwd' | 'back' | 'none'>('none');
+  const chapter = chapters[tab];
+  const go = (i: number) => {
+    if (i < 0 || i >= pages || i === tab) return;
+    setDir(i > tab ? 'fwd' : 'back');
+    setTab(i);
+    sessionStorage.setItem('krazy.shop.tab', String(i));
+    window.scrollTo({ top: 0 });
+  };
+  // A sideways swipe turns the page. Right to left: a swipe to the right goes forward.
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: TouchEvent) => {
+    const t = e.touches[0];
+    touch.current = t ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const from = touch.current;
+    const t = e.changedTouches[0];
+    touch.current = null;
+    if (!from || !t) return;
+    const dx = t.clientX - from.x;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(t.clientY - from.y) * 1.5) return;
+    go(tab + (dx > 0 ? 1 : -1));
+  };
 
   return (
     <div className="page shop">
@@ -18,29 +56,37 @@ export function Shop() {
           <IconBack />
         </button>
         <h1 className="shop__title">חנות</h1>
-        <WalletStars />
+        <span className="head-end">
+          <HelpButton onClick={tour.start} />
+          <WalletStars />
+        </span>
       </header>
       <p className="shop__sub">כל מה שקונים מוצב מיד בעיר, ואפשר להזיז אחר כך</p>
 
-      {CHAPTERS.filter((chapter) => isChapterOpen(chapter, wallet.owned)).map((chapter) => {
-        const open = true;
-        return (
-          <section key={chapter.id} className="shop-ch">
-            <h2 className="shop-ch__name">
-              {chapter.name}
-              {!open && <IconLock size={15} className="shop-ch__lock" />}
-            </h2>
+      <nav className="shop-tabs" role="tablist" aria-label="פרקים">
+        {chapters.map((c, i) => (
+          <button key={c.id} role="tab" aria-selected={i === tab} className={i === tab ? 'is-on' : ''} onClick={() => go(i)}>
+            {c.name}
+          </button>
+        ))}
+        {next && (
+          <button role="tab" aria-selected={tab === chapters.length} className={`is-next ${tab === chapters.length ? 'is-on' : ''}`} onClick={() => go(chapters.length)}>
+            <IconLock size={13} />
+            {next.name}
+          </button>
+        )}
+      </nav>
+
+      <div className="shop-pages" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        {chapter ? (
+          <section key={chapter.id} className={`shop-ch is-${dir}`} role="tabpanel" aria-label={chapter.name}>
             <div className="shop-grid">
               {itemsIn(chapter.id).map((item) => {
                 const owned = wallet.owned.has(item.id) && item.landmark;
                 const count = wallet.purchases.filter((p) => p.itemId === item.id).length;
                 const affordable = wallet.stars >= item.price;
                 return (
-                  <button
-                    key={item.id}
-                    className={`shop-item ${owned ? 'is-owned' : ''} ${!open ? 'is-locked' : ''}`}
-                    onClick={() => (item.flat ? navigate(`/world?paint=${item.id}`) : setSelected(item.id))}
-                  >
+                  <button key={item.id} className={`shop-item ${owned ? 'is-owned' : ''}`} onClick={() => (item.flat ? navigate(`/world?paint=${item.id}`) : setSelected(item.id))}>
                     <span className="shop-item__art">
                       <IsoThumb id={item.id} size={84} />
                     </span>
@@ -50,11 +96,6 @@ export function Shop() {
                       <span className="shop-item__tag is-owned">
                         <IconCheck size={14} />
                         נבנה
-                      </span>
-                    ) : !open ? (
-                      <span className="shop-item__tag">
-                        <IconLock size={13} />
-                        נעול
                       </span>
                     ) : (
                       <span className={`shop-item__tag is-price ${affordable ? 'is-affordable' : ''}`}>
@@ -67,39 +108,37 @@ export function Shop() {
               })}
             </div>
           </section>
-        );
-      })}
-
-      {(() => {
-        // Only the stages she has reached; the next one is a promise, not a shop window.
-        const next = CHAPTERS.find((c) => !isChapterOpen(c, wallet.owned));
-        if (!next) return null;
-        const after = CHAPTERS.find((c) => c.id === next.unlockAfter?.chapter);
-        const need = next.unlockAfter
-          ? Math.max(0, next.unlockAfter.built - itemsIn(next.unlockAfter.chapter).filter((i) => !i.flat && wallet.owned.has(i.id)).length)
-          : 0;
-        return (
-          <section
-            className={`shop-next ${isChapterEarned(next, wallet.owned) ? 'is-ready' : ''}`}
-            aria-label="השלב הבא"
-            onClick={() => isChapterEarned(next, wallet.owned) && navigate('/world')}
-          >
-            <IconLock size={18} />
-            <div>
-              <b>השלב הבא: {next.name}</b>
-              <p>
-                {isChapterEarned(next, wallet.owned) && wallet.nextLand !== null
-                  ? `אפשר לפתוח אותו בעולם ב־${landPrice(wallet.nextLand)} ★`
-                  : next.unlockAfter
-                  ? `נפתח אחרי שבונים עוד ${need} ${need === 1 ? 'בניין שונה' : 'בניינים שונים'} ב${(after?.name ?? '').replace(/^ה/, '')}`
-                  : 'נפתח כשכל הבניינים בעיר עומדים'}
-              </p>
-            </div>
-          </section>
-        );
-      })()}
+        ) : (
+          next && (
+            <section key="next" className={`shop-ch is-${dir}`} role="tabpanel" aria-label={next.name}>
+              {(() => {
+                const after = CHAPTERS.find((c) => c.id === next.unlockAfter?.chapter);
+                const need = next.unlockAfter ? Math.max(0, next.unlockAfter.built - itemsIn(next.unlockAfter.chapter).filter((i) => !i.flat && wallet.owned.has(i.id)).length) : 0;
+                const earned = isChapterEarned(next, wallet.owned);
+                return (
+                  <div className={`shop-next ${earned ? 'is-ready' : ''}`} aria-label="השלב הבא" onClick={() => earned && navigate('/world')}>
+                    <IconLock size={18} />
+                    <div>
+                      <b>השלב הבא: {next.name}</b>
+                      <p>
+                        {earned && wallet.nextLand !== null
+                          ? `אפשר לפתוח אותו בעולם ב־${landPrice(wallet.nextLand)} ★`
+                          : next.unlockAfter
+                          ? `נפתח אחרי שבונים עוד ${need} ${need === 1 ? 'בניין שונה' : 'בניינים שונים'} ב${(after?.name ?? '').replace(/^ה/, '')}`
+                          : 'נפתח כשכל הבניינים בעיר עומדים'}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
+              <p className="shop-next__more">עוד {itemsIn(next.id).filter((i) => !i.flat).length} בניינים מחכים כאן.</p>
+            </section>
+          )
+        )}
+      </div>
 
       <BuildSheet itemId={selected} onClose={() => setSelected(null)} onBuilt={(id) => navigate(`/world?fresh=${id}`)} />
+      <Tour open={tour.open} steps={SHOP_TOUR} onClose={tour.close} />
     </div>
   );
 }

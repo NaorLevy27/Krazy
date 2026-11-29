@@ -7,6 +7,10 @@ import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { store } from '../app/store';
 import { TabBar } from '../components/TabBar';
+import { Tour } from '../components/Tour';
+import { HelpButton } from '../components/HelpButton';
+import { STAGES_TOUR } from '../app/tours';
+import { useTour } from '../app/useTour';
 import { playPath } from '../session/challenge';
 
 /** Best rating (0–3 stars) per solved stage. */
@@ -24,6 +28,7 @@ async function stageRatings(gameId: string): Promise<Map<number, number>> {
 export function Stages() {
   const { gameId = '' } = useParams();
   const navigate = useNavigate();
+  const tour = useTour('stages');
   const game = registry.has(gameId) ? registry.get(gameId) : null;
   const [ratings, setRatings] = useState<Map<number, number> | null>(null);
   const current = useRef<HTMLButtonElement>(null);
@@ -60,9 +65,12 @@ export function Stages() {
             {ratings?.size ?? 0} מתוך {STAGE_COUNT} שלבים · {stars} כוכבים
           </p>
         </div>
-        <button className="k-btn k-btn--primary stages__go" onClick={() => open(next)}>
-          שלב {next}
-        </button>
+        <span className="head-end">
+          <HelpButton onClick={tour.start} />
+          <button className="k-btn k-btn--primary stages__go" onClick={() => open(next)}>
+            שלב {next}
+          </button>
+        </span>
       </header>
       <div className="stages__list">
         {DIFFICULTIES.map((d) => (
@@ -100,6 +108,7 @@ export function Stages() {
         ))}
       </div>
       <TabBar />
+      <Tour open={tour.open} steps={STAGES_TOUR} onClose={tour.close} />
     </div>
   );
 }

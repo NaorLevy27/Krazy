@@ -35,7 +35,7 @@ export function ToolButton({
   children: ReactNode;
 }) {
   return (
-    <button className={`gt__btn ${active ? 'is-active' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={active}>
+    <button className={`gt__btn ${active ? 'is-active' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={active} data-tool={label}>
       <span className="gt__icon">{children}</span>
       <span className="gt__label">{label}</span>
     </button>

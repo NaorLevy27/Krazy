@@ -9,9 +9,12 @@ import './styles/app.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { applyTheme } from './app/settings';
 import { startUpdates } from './app/update';
 
 // Offline support and update checks for the installed app (none inside the preview frame).
+// Before the first paint, so a dark-mode page never flashes light.
+applyTheme();
 startUpdates();
 
 // Ask the browser to keep Krazy's data even when the phone is low on space.

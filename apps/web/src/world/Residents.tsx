@@ -255,6 +255,15 @@ export function useResidents(
     return () => window.clearInterval(talk);
   }, [walkers.length, say]);
 
+  // Her birthday: the moment she arrives, the whole town shouts it, one after another.
+  const birthday = !!context.birthday;
+  useEffect(() => {
+    if (!birthday || !walkers.length) return;
+    const timers = walkers.slice(0, 14).map((_, i) => window.setTimeout(() => say(i), 500 + i * 260));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [birthday, walkers.length > 0, say]);
+
   // A tap near a resident makes them say something.
   const speakNear = useCallback(
     (c: number, r: number) => {

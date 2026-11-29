@@ -51,6 +51,9 @@ interface Wallet {
   move(placementId: string, c: number, r: number): boolean;
   flip(placementId: string): void;
   store(placementId: string): void;
+  /** Everything back to the store, to lay the city out again. Returns the old layout, for undo. */
+  clearLayout(): Layout;
+  restoreLayout(layout: Layout): void;
   refresh(): Promise<void>;
   /** What the residents asked for, oldest first. */
   requests: readonly CityRequest[];
@@ -203,6 +206,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [commitLayout],
   );
 
+  const clearLayout = useCallback(() => {
+    const before = layoutRef.current;
+    commitLayout([]);
+    return before;
+  }, [commitLayout]);
+
   const storeBack = useCallback(
     (placementId: string) => commitLayout(layoutRef.current.filter((p) => p.id !== placementId)),
     [commitLayout],
@@ -260,13 +269,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       move,
       flip,
       store: storeBack,
+      clearLayout,
+      restoreLayout: commitLayout,
       refresh,
       requests: book.active,
       isDone,
       collect,
       spent,
     }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, refresh, book, isDone, collect, spent],
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, commitLayout, refresh, book, isDone, collect, spent],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
