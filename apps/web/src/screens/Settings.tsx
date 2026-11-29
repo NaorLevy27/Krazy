@@ -139,7 +139,7 @@ export function Settings() {
               <h2>ערכות צבע</h2>
               <p>צבעים אחרים לכל האפליקציה. קונים פעם אחת בכוכבים, ומחליפים מתי שרוצים.</p>
               <div className="palettes" role="radiogroup" aria-label="ערכת צבע">
-                {PALETTES.map((p) => {
+                {PALETTES.filter((p) => !p.prestige || wallet.palettes.has(p.id)).map((p) => {
                   const owned = wallet.palettes.has(p.id);
                   return (
                     <button key={p.id} role="radio" aria-checked={settings.palette === p.id} className={`palette ${settings.palette === p.id ? 'is-on' : ''}`} onClick={() => void pickPalette(p.id, p.price)}>

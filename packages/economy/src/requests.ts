@@ -35,7 +35,7 @@ export const MAX_REQUESTS = 3;
 export const REQUEST_EVERY_MS = 40 * 60_000;
 
 /** What residents say when they ask; addressed to her. */
-const ASKS: Record<Exclude<ArtId, 'path' | 'grass' | 'wildflowers' | 'statue' | 'balloon' | 'carousel' | 'gazebo' | 'bench' | 'bush' | 'mailbox' | 'signpost' | 'picnic'>, readonly string[]> = {
+const ASKS: Record<Exclude<ArtId, 'path' | 'grass' | 'wildflowers' | 'statue' | 'balloon' | 'carousel' | 'gazebo' | 'bench' | 'bush' | 'mailbox' | 'signpost' | 'picnic' | 'arcade' | 'museum' | 'observatory'>, readonly string[]> = {
   'pink-house': ['החברים שלי רוצים לעבור לגור פה. אפשר עוד בית?', 'קשה למצוא פה דירה. עוד בית ורוד?'],
   tree: ['חם נורא ברחוב. אפשר עץ צל?', 'העיר צריכה עוד ירוק. עץ אחד?'],
   cafe: ['אין לי איפה לשתות קפה בבוקר. בית קפה?', 'נפגשים על קפה? רק צריך עוד בית קפה'],

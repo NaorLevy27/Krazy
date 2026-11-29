@@ -8,6 +8,7 @@ export type ArtId =
   | 'hill-house'
   | 'statue' | 'balloon' | 'carousel' | 'gazebo'
   | 'bench' | 'bush' | 'mailbox' | 'signpost' | 'picnic'
+  | 'arcade' | 'museum' | 'observatory'
   | 'path'
   | 'grass'
   | 'wildflowers';
@@ -28,6 +29,10 @@ export interface WorldItem {
   readonly onWater?: boolean;
   /** Ground pieces (paths, grass, flowers): drawn flat, laid tile by tile, not counted as buildings. */
   readonly flat?: boolean;
+  /** City buildings open with the city's level. */
+  readonly minLevel?: number;
+  /** A building with something to do inside: its screen. */
+  readonly visit?: 'arcade' | 'museum' | 'observatory';
 }
 
 export interface Chapter {
@@ -106,7 +111,17 @@ export const EXTRA_ITEMS: readonly WorldItem[] = [
   { id: 'picnic', name: 'שולחן פיקניק', blurb: 'סנדוויצ\'ים בצל', chapter: 'garden', price: 6, size: 1, repeatable: true },
 ];
 
-const CATALOG: readonly WorldItem[] = [...ITEMS, ...EXTRA_ITEMS, ...PRIZE_ITEMS];
+/**
+ * City buildings: one of each, opened by the city's level, each with a place to visit inside.
+ * Outside the story, so finishing the world never waits on them.
+ */
+export const CIVIC_ITEMS: readonly WorldItem[] = [
+  { id: 'arcade', landmark: true, name: 'מכון המשחקים', blurb: 'משחקים קצרים בין פאזל לפאזל', chapter: 'street', price: 60, size: 1, minLevel: 3, visit: 'arcade' },
+  { id: 'museum', landmark: true, name: 'המוזיאון', blurb: 'כל ההישגים, השיאים והאוספים שלך', chapter: 'street', price: 90, size: 1, minLevel: 5, visit: 'museum' },
+  { id: 'observatory', landmark: true, name: 'מצפה הכוכבים', blurb: 'מכאן רואים כמה רחוק הגעת', chapter: 'street', price: 150, size: 1, minLevel: 8, visit: 'observatory' },
+];
+
+const CATALOG: readonly WorldItem[] = [...ITEMS, ...EXTRA_ITEMS, ...PRIZE_ITEMS, ...CIVIC_ITEMS];
 
 export const itemById = (id: string): WorldItem | undefined => CATALOG.find((i) => i.id === id);
 /** What a stage's shelf sells: its story items and its small extras. */

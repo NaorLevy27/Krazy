@@ -10,3 +10,5 @@ export * from './palettes';
 export * from './upgrades';
 export * from './avatar';
 export * from './home';
+export * from './progress';
+export * from './collections';

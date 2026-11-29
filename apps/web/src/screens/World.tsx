@@ -402,7 +402,15 @@ export function World() {
                   </svg>
                 </button>
               </h1>
-              <p>{wallet.open.size} רובעים</p>
+              <p>
+                {wallet.open.size} רובעים ·{' '}
+                <button className="city-hud__level" onClick={() => navigate('/progress')} aria-label={`רמת העיר ${wallet.city.level}`}>
+                  רמה {wallet.city.level}
+                  <span className="city-hud__xp">
+                    <span style={{ width: `${Math.round(wallet.city.progress * 100)}%` }} />
+                  </span>
+                </button>
+              </p>
             </div>
             <span className="head-end">
               <button className="icon-btn" onClick={() => void snap()} aria-label="תמונה של העיר">

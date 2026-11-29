@@ -133,6 +133,44 @@ const ART: Record<string, (p: ArtProps) => ReactNode> = {
       <path d="M-8 -66c4-6 12-6 16 0-3-2-5-2-8-1-3-1-5-1-8 1z" fill={GOLD} {...stroke} strokeWidth={1.2} />
     </g>
   ),
+  arcade: ({ lit }) => (
+    <g>
+      <rect x={-32} y={-62} width={64} height={62} rx={3} fill={B100} {...stroke} />
+      <path d="M-36 -62h72l-6 -14h-60z" fill={ROSE} {...stroke} />
+      <rect x={-24} y={-90} width={48} height={16} rx={4} fill="#5E423B" {...stroke} />
+      {[-16, -8, 0, 8, 16].map((x, i) => (
+        <circle key={x} cx={x} cy={-82} r={2.6} fill={lit || i % 2 ? GOLD : '#E9A3AE'} />
+      ))}
+      <rect x={-24} y={-50} width={16} height={18} rx={3} fill={lit ? GOLD : SEA} {...stroke} />
+      <rect x={8} y={-50} width={16} height={18} rx={3} fill={lit ? GOLD : SEA} {...stroke} />
+      <path d="M-20 -38h8M-16 -42v8M14 -40a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" stroke={ROSE_INK} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+      <Door x={-7} w={14} h={22} fill={ROSE_INK} />
+    </g>
+  ),
+  museum: ({ lit }) => (
+    <g>
+      <rect x={-38} y={-8} width={76} height={8} fill={BEIGE} {...stroke} />
+      <rect x={-34} y={-14} width={68} height={6} fill={CREAM} {...stroke} />
+      {[-26, -13, 0, 13, 26].map((x) => (
+        <rect key={x} x={x - 3.5} y={-58} width={7} height={44} fill={WHITE} {...stroke} strokeWidth={1.2} />
+      ))}
+      <rect x={-36} y={-64} width={72} height={6} fill={CREAM} {...stroke} />
+      <path d="M-40 -64L0 -88L40 -64z" fill={CREAM} {...stroke} />
+      <circle cx={0} cy={-73} r={4} fill={lit ? GOLD : ROSE} {...stroke} strokeWidth={1.1} />
+    </g>
+  ),
+  observatory: ({ lit }) => (
+    <g>
+      <rect x={-26} y={-44} width={52} height={44} fill={BEIGE} {...stroke} />
+      <Win x={-18} y={-34} w={10} h={12} lit={lit} round />
+      <Door x={6} w={12} h={18} fill={SEA_D} />
+      <path d="M-30 -44a30 30 0 0 1 60 0z" fill={WHITE} {...stroke} />
+      <path d="M-4 -73l10 0l-2 29h-6z" fill="#5E423B" opacity={0.85} />
+      <path d="M4 -66l20 -18" stroke={INK} strokeWidth={5} strokeLinecap="round" />
+      <path d="M4 -66l20 -18" stroke={SEA_D} strokeWidth={3} strokeLinecap="round" />
+      <path d="M26 -96l1.4 3.2 3.2 1.4-3.2 1.4-1.4 3.2-1.4-3.2-3.2-1.4 3.2-1.4z" fill={GOLD} />
+    </g>
+  ),
   bench: () => (
     <g>
       <path d="M-20 0v-10M18 0v-10M-16 -2v-10M22 -2v-10" stroke={INK} strokeWidth={1.8} strokeLinecap="round" />

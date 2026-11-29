@@ -1,11 +1,13 @@
 import { canUpgrade, itemById, MAX_LEVEL, STAGES, upgradePrice } from '@krazy/economy';
 import { IconStar } from '@krazy/ui';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
 
 /** What a tapped building is, how far it is upgraded, and the next upgrade. */
 export function BuildingCard({ placementId, itemId, onSay }: { placementId: string; itemId: string; onSay(text: string): void }) {
   const wallet = useWallet();
+  const navigate = useNavigate();
   const item = itemById(itemId);
   const [busy, setBusy] = useState(false);
   if (!item) return null;
@@ -25,6 +27,11 @@ export function BuildingCard({ placementId, itemId, onSay }: { placementId: stri
   return (
     <div className="bcard">
       <p className="bcard__blurb">{item.blurb}</p>
+      {item.visit && (
+        <button className="bcard__visit" onClick={() => navigate(item.visit === 'observatory' ? '/progress' : `/${item.visit}`)}>
+          {item.visit === 'arcade' ? '🕹️ להיכנס למכון' : item.visit === 'museum' ? '🖼️ להיכנס למוזיאון' : '🔭 להסתכל בטלסקופ'}
+        </button>
+      )}
       {upgradable && (
         <>
           <div className="bcard__level" aria-label={`שלב ${level} מתוך ${MAX_LEVEL}`}>

@@ -1,4 +1,4 @@
-import { byKind, CHAPTERS, isChapterEarned, isChapterOpen, itemsIn, landPrice, PRIZE_ITEMS } from '@krazy/economy';
+import { byKind, CHAPTERS, isChapterEarned, isChapterOpen, itemsIn, landPrice, PRIZE_ITEMS, CIVIC_ITEMS } from '@krazy/economy';
 import { KindChips, type KindFilter } from '../components/KindChips';
 import { WalletStars } from '../components/WalletStars';
 import { Tour } from '../components/Tour';
@@ -18,7 +18,7 @@ export function Shop() {
   const [selected, setSelected] = useState<string | null>(null);
   const chapters = CHAPTERS.filter((c) => isChapterOpen(c, wallet.owned));
   // Each open stage is a shelf, and the special decorations one more at the end.
-  const shelves = [...chapters.map((c) => ({ id: c.id, name: c.name, items: itemsIn(c.id) })), { id: 'special', name: '✨ מיוחדים', items: [...PRIZE_ITEMS] }];
+  const shelves = [...chapters.map((c) => ({ id: c.id, name: c.name, items: itemsIn(c.id) })), { id: 'civic', name: '🏛️ מבני העיר', items: [...CIVIC_ITEMS] }, { id: 'special', name: '✨ מיוחדים', items: [...PRIZE_ITEMS] }];
   // Only the stages she has reached; the next one is a promise, shown as a locked last tab.
   const next = CHAPTERS.find((c) => !isChapterOpen(c, wallet.owned));
   const pages = shelves.length + (next ? 1 : 0);
@@ -94,14 +94,25 @@ export function Shop() {
                 const owned = wallet.owned.has(item.id) && item.landmark;
                 const count = wallet.purchases.filter((p) => p.itemId === item.id).length;
                 const affordable = wallet.stars >= item.price;
+                const locked = (item.minLevel ?? 0) > wallet.city.level;
                 return (
-                  <button key={item.id} className={`shop-item ${owned ? 'is-owned' : ''}`} onClick={() => (item.flat ? navigate(`/world?paint=${item.id}`) : setSelected(item.id))}>
+                  <button
+                    key={item.id}
+                    className={`shop-item ${owned ? 'is-owned' : ''} ${locked ? 'is-locked' : ''}`}
+                    onClick={() => (locked ? undefined : item.flat ? navigate(`/world?paint=${item.id}`) : setSelected(item.id))}
+                    aria-disabled={locked}
+                  >
                     <span className="shop-item__art">
                       <IsoThumb id={item.id} size={84} />
                     </span>
                     <span className="shop-item__name">{item.name}</span>
                     {!item.landmark && count > 0 && <span className="shop-item__count">יש לך {count}</span>}
-                    {owned ? (
+                    {locked ? (
+                      <span className="shop-item__tag">
+                        <IconLock size={13} />
+                        ברמה {item.minLevel}
+                      </span>
+                    ) : owned ? (
                       <span className="shop-item__tag is-owned">
                         <IconCheck size={14} />
                         נבנה

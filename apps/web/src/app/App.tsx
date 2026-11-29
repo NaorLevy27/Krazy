@@ -13,6 +13,9 @@ import { Welcome } from '../screens/Welcome';
 import { Wheel } from '../screens/Wheel';
 import { Me } from '../screens/Me';
 import { House } from '../screens/House';
+import { Arcade } from '../screens/Arcade';
+import { Museum } from '../screens/Museum';
+import { Progress } from '../screens/Progress';
 import { useSettings } from './settings';
 import { WalletProvider } from './wallet';
 import { UpdatePrompt } from '../components/UpdatePrompt';
@@ -39,6 +42,9 @@ export function App() {
         <Route path="/wheel" element={<Wheel />} />
         <Route path="/me" element={<Me />} />
         <Route path="/house" element={<House />} />
+        <Route path="/arcade" element={<Arcade />} />
+        <Route path="/museum" element={<Museum />} />
+        <Route path="/progress" element={<Progress />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>

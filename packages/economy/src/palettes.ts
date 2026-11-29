@@ -9,6 +9,8 @@ export interface Palette {
   readonly price: number;
   /** Swatches for the picker: main, soft, ink. */
   readonly swatch: readonly [string, string, string];
+  /** Opened by the city's prestige, never sold. */
+  readonly prestige?: boolean;
 }
 
 export const PALETTES: readonly Palette[] = [
@@ -17,6 +19,7 @@ export const PALETTES: readonly Palette[] = [
   { id: 'lavender', name: 'לבנדר', price: 40, swatch: ['#D4C6EA', '#F4F0FB', '#7A62A8'] },
   { id: 'sea', name: 'ים', price: 50, swatch: ['#BBD9E6', '#EEF6FA', '#3F7F9C'] },
   { id: 'sunset', name: 'שקיעה', price: 60, swatch: ['#F4CDA8', '#FDF2E8', '#B5683A'] },
+  { id: 'gold', name: 'זהב', price: 0, prestige: true, swatch: ['#F0D9A0', '#FBF5E6', '#A8812E'] },
 ];
 
 export const PALETTE_PREFIX = 'palette:';

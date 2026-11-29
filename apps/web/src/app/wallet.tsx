@@ -21,6 +21,10 @@ import {
   type Placement,
   type RequestBook,
   freeSpinId,
+  prestigeRank,
+  cityLevel,
+  cityXp,
+  type CityLevel,
   canUpgrade,
   levelsFrom,
   MAX_LEVEL,
@@ -86,6 +90,12 @@ interface Wallet {
   palettes: ReadonlySet<string>;
   /** Buys a one-off cosmetic (a wardrobe piece, furniture): `itemId` once, for `price`. */
   buyOnce(itemId: string, price: number): Promise<BuyCheck>;
+  /** Ids of every bonus already paid (achievements, collections, quests). */
+  bonusIds: ReadonlySet<string>;
+  /** Pays a one-time bonus (a finished collection or quest). */
+  claim(id: string, stars: number, reason: 'quest' | 'collection'): Promise<boolean>;
+  /** The city's level and XP. */
+  city: CityLevel;
   /** Upgrade level of each building by placement id (missing = 1). */
   levels: ReadonlyMap<string, number>;
   /** Buys the next level of a building. */
@@ -159,6 +169,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (itemId: string): Promise<BuyResult> => {
       const verdict = canBuy(itemId, owned, live.current);
       if (!verdict.ok) return verdict;
+      if ((itemById(itemId)!.minLevel ?? 0) > city.level) return { ok: false, reason: 'locked' };
       const purchase: Purchase = { id: newId(itemId), itemId, price: itemById(itemId)!.price, at: Date.now() };
       // The stars go at once; the save follows.
       setPurchases((ps) => [...ps, purchase]);
@@ -170,7 +181,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       await store.addPurchase(purchase);
       return { ok: true, placementId: spot ? purchase.id : undefined };
     },
-    [owned, stars, commitLayout],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [owned, stars, commitLayout, purchases, bonuses],
   );
 
   const buyAt = useCallback(
@@ -255,7 +267,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return { ok: true, slice, stars, itemId };
   }, [purchases]);
 
-  const palettes = useMemo(() => new Set(['rose', ...purchases.filter((p) => p.itemId.startsWith(PALETTE_PREFIX)).map((p) => p.itemId.slice(PALETTE_PREFIX.length))]), [purchases]);
+  const palettes = useMemo(() => new Set([...(prestigeRank(cityLevel(cityXp(purchases, bonuses.filter((b) => b.reason === 'quest' || b.reason === 'collection').length)).level) > 0 ? ['gold'] : []), 'rose', ...purchases.filter((p) => p.itemId.startsWith(PALETTE_PREFIX)).map((p) => p.itemId.slice(PALETTE_PREFIX.length))]), [purchases, bonuses]);
   const buyPalette = useCallback(
     async (id: string): Promise<BuyCheck> => {
       const pal = paletteById(id);
@@ -287,6 +299,19 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   const levels = useMemo(() => levelsFrom(purchases), [purchases]);
+  const bonusIds = useMemo(() => new Set(bonuses.map((b) => b.id)), [bonuses]);
+  const claim = useCallback(
+    async (id: string, stars: number, reason: 'quest' | 'collection') => {
+      if (bonusIds.has(id)) return false;
+      const bonus: Bonus = { id, stars, at: Date.now(), reason };
+      setBonuses((bs) => [...bs, bonus]);
+      live.current += stars;
+      await store.addBonus(bonus);
+      return true;
+    },
+    [bonusIds],
+  );
+  const city = useMemo(() => cityLevel(cityXp(purchases, bonuses.filter((b) => b.reason === 'quest' || b.reason === 'collection').length)), [purchases, bonuses]);
   const upgrade = useCallback(
     async (placementId: string): Promise<BuyCheck> => {
       const base = purchases.find((p) => p.id === placementId);
@@ -377,6 +402,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       buyPalette,
       levels,
       upgrade,
+      city,
+      bonusIds,
+      claim,
       buyOnce,
       restoreLayout: commitLayout,
       refresh,
@@ -385,7 +413,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       collect,
       spent,
     }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, refresh, book, isDone, collect, spent],
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, city, bonusIds, claim, refresh, book, isDone, collect, spent],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

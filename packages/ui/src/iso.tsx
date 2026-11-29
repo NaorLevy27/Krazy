@@ -248,6 +248,9 @@ const SPRITE_SCALE: Record<string, number> = {
   mailbox: 0.5,
   signpost: 0.5,
   picnic: 0.5,
+  arcade: 0.55,
+  museum: 0.55,
+  observatory: 0.55,
 };
 
 /** A path tile: flat stepping stones on a sandy bed, drawn on the ground. */
