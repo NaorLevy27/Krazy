@@ -12,6 +12,7 @@ import { isBirthday, useSettings } from '../app/settings';
 import { BIRTHDAY_STARS, grantBirthday } from '../app/birthday';
 import { Confetti } from '../components/Confetti';
 import { Tour } from '../components/Tour';
+import { HelpButton } from '../components/HelpButton';
 import { HOME_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { store } from '../app/store';
@@ -81,15 +82,13 @@ export function Home() {
     <div className="hm">
       <header className="hm__top">
         <span className="hm__corner">
-          <button className="hm__help" onClick={() => navigate('/settings')} aria-label="הגדרות">
+          <button className="icon-btn" onClick={() => navigate('/settings')} aria-label="הגדרות">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3.2" />
               <path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2.1 1.2M17.7 15.3l2.1 1.2M4.2 16.5l2.1-1.2M17.7 8.7l2.1-1.2" />
             </svg>
           </button>
-          <button className="hm__help" onClick={tour.start} aria-label="הסבר על המסך">
-            ?
-          </button>
+          <HelpButton onClick={tour.start} />
         </span>
         <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp`} alt="Krazy" width={960} height={475} decoding="async" />
         <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>

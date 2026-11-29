@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { updateSettings, useSettings, type ThemeChoice } from '../app/settings';
 import { TabBar } from '../components/TabBar';
-import { BirthdayPicker } from './Welcome';
+import { BirthdayPicker, GenderPicker } from './Welcome';
 
 const THEMES: readonly { id: ThemeChoice; label: string; icon: string }[] = [
   { id: 'light', label: 'בהיר', icon: '☀️' },
@@ -37,7 +37,7 @@ export function Settings() {
 
       <div className="settings__list">
         <section className="settings__card">
-          <h2>איך לפנות אלייך?</h2>
+          <h2>איך לקרוא לך?</h2>
           <p>השם יופיע בברכה במסך הבית.</p>
           <form
             className="settings__row"
@@ -51,6 +51,12 @@ export function Settings() {
               {saved ? 'נשמר ✓' : 'לשמור'}
             </button>
           </form>
+        </section>
+
+        <section className="settings__card">
+          <h2>פנייה</h2>
+          <p>בלשון נקבה או זכר: כך יפנו התושבים וההסברים.</p>
+          <GenderPicker value={settings.gender} onChange={(gender) => updateSettings({ gender })} />
         </section>
 
         <section className="settings__card">

@@ -1,5 +1,6 @@
 import { birthdayLine } from '../app/birthday';
 import { CITY_LINES } from '../app/personal';
+import { gx } from '../app/settings';
 
 /*
  * What the residents say. Lines react to the city and to her day: what's built, the time,
@@ -28,11 +29,11 @@ const ALWAYS = [
   'שמעתי שעוד מעט נפתחת פה שכונה חדשה',
   'הייתי פותר עוד תשחץ, אבל הקפה נגמר',
   'אני גר פה רק שבוע וכבר התאהבתי בעיר',
-  'מי בנתה את העיר הזאת? כל הכבוד לה',
+  'מי [בנתה|בנה] את העיר הזאת? כל הכבוד [לה|לו]',
   'אפשר עוד ספסל פה? הרגליים עייפות',
   'אני מתאמנת לטורניר זוגות',
   'ראיתי מישהו פותר סודוקו בשתי דקות!',
-  'תגידי, ״גוזר שיער או שומר סיפור״, שלוש אותיות. מה זה?',
+  '[תגידי|תגיד], ״גוזר שיער או שומר סיפור״, שלוש אותיות. מה זה?',
   'יש לך שנייה? אני תקוע בסולם מילים',
   'הוורדל של היום היה קשה, לא?',
   'אני הולך לגלות את חדר הבריחה החדש',
@@ -45,16 +46,20 @@ const ALWAYS = [
 export const nameOf = (index: number) => NAMES[index % NAMES.length]!;
 
 export function lineFor(ctx: ChatterContext, rand: () => number): string {
+  return gx(pickLine(ctx, rand));
+}
+
+function pickLine(ctx: ChatterContext, rand: () => number): string {
   if (ctx.birthday && rand() < 0.85) return birthdayLine(ctx.name ?? '', rand);
   if (CITY_LINES.length && rand() < 0.22) return CITY_LINES[Math.floor(rand() * CITY_LINES.length)]!;
   const lines: string[] = [...ALWAYS];
   const has = (id: string) => ctx.owned.has(id);
   const h = ctx.hour;
-  if (h >= 5 && h < 11) lines.push('בוקר טוב! כבר פתרת את התשחץ של היום?', 'בוקר! מתחילה את היום עם פאזל?');
+  if (h >= 5 && h < 11) lines.push('בוקר טוב! כבר פתרת את התשחץ של היום?', 'בוקר! [מתחילה|מתחיל] את היום עם פאזל?');
   else if (h >= 18 && h < 23) lines.push('ערב נעים. עוד שלב אחד לפני שינה?', 'השקיעה מהרחוב הזה מושלמת');
-  else if (h >= 23 || h < 5) lines.push('עוד ערה? גם אני. עוד שלב אחד ודי', 'כולם ישנים, רק אנחנו פה');
+  else if (h >= 23 || h < 5) lines.push('עוד [ערה|ער]? גם אני. עוד שלב אחד ודי', 'כולם ישנים, רק אנחנו פה');
   if (ctx.dailyLeft > 0) lines.push(`נשארו לך עוד ${ctx.dailyLeft} אתגרים להיום`, 'האתגר היומי מחכה לך');
-  else lines.push('סיימת את כל אתגרי היום? אלופה!', 'שמעתי שסגרת את כל היומיים היום 👏');
+  else lines.push('סיימת את כל אתגרי היום? [אלופה|אלוף]!', 'שמעתי שסגרת את כל היומיים היום 👏');
   if (ctx.streak >= 3) lines.push(`${ctx.streak} ימים ברצף! לא עוצרים עכשיו`);
   if (ctx.nextLandPrice !== null && ctx.stars >= ctx.nextLandPrice) lines.push('יש לך מספיק כוכבים לשכונה חדשה 👀', 'פותחים שכונה? אני כבר אורז');
   if (ctx.population > 0) lines.push(`ידעת שגרים פה כבר ${ctx.population} תושבים?`);

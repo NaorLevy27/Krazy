@@ -1,5 +1,5 @@
 import { store } from './store';
-import { isBirthday } from './settings';
+import { gx, isBirthday } from './settings';
 
 /** Stars the town gives on her birthday, once a year. */
 export const BIRTHDAY_STARS = 50;
@@ -22,12 +22,12 @@ export const BIRTHDAY_LINES = [
   'מזל טוב! כל העיירה חוגגת היום',
   'שתהיה לך שנה מלאה בפאזלים פתורים',
   'הבאנו בלונים! 🎈',
-  'היום רק את חוגגת, אנחנו מוחאים כפיים 👏',
+  'היום רק [את חוגגת|אתה חוגג], אנחנו מוחאים כפיים 👏',
   'שנה של אושר, אהבה ותשחצים קלים',
-  'מי בת יום הולדת? את! 🥳',
-  'תעצמי עיניים ותבקשי משאלה ✨',
+  'מי [בת|בן] יום הולדת? [את|אתה]! 🥳',
+  '[תעצמי עיניים ותבקשי|תעצום עיניים ותבקש] משאלה ✨',
   'מזל טוב מכל השכנים!',
 ];
 
 export const birthdayLine = (name: string, rand: () => number) =>
-  BIRTHDAY_LINES[Math.floor(rand() * BIRTHDAY_LINES.length)]!.replace('{name}', name ? `, ${name}` : '');
+  gx(BIRTHDAY_LINES[Math.floor(rand() * BIRTHDAY_LINES.length)]!.replace('{name}', name ? `, ${name}` : ''));

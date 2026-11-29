@@ -1,4 +1,4 @@
-import { CHAPTERS, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, type CityRequest, type Layout, type Theme } from '@krazy/economy';
+import { CHAPTERS, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, byKind, type CityRequest, type Layout, type Theme } from '@krazy/economy';
 import { WalletStars } from '../components/WalletStars';
 import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -17,6 +17,9 @@ import { WORLD_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { isBirthday, useSettings } from '../app/settings';
 import { Confetti } from '../components/Confetti';
+import { HelpButton } from '../components/HelpButton';
+import { KindChips, type KindFilter } from '../components/KindChips';
+import { deleteDesign, loadDesigns, saveDesign, usable, type Design } from '../app/designs';
 import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
 
 const THEME_LABEL: Record<Theme, string> = {
@@ -69,8 +72,12 @@ export function World() {
   }, []);
   const [toast, setToast] = useState<string | null>(null);
   const [storeOpen, setStoreOpen] = useState(false);
-  const [resetOpen, setResetOpen] = useState(false);
+  const [designOpen, setDesignOpen] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [designing, setDesigning] = useState(false);
   const [undo, setUndo] = useState<Layout | null>(null);
+  const [designs, setDesigns] = useState<Design[]>(() => loadDesigns());
+  const [designName, setDesignName] = useState('');
   const [celebrate, setCelebrate] = useState(false);
   const [lit, setLit] = useState(false);
   const [requestsOpen, setRequestsOpen] = useState(false);
@@ -148,7 +155,7 @@ export function World() {
   useEffect(() => {
     if (!freshId || !wallet.ready) return;
     const p = wallet.layout.find((x) => x.id === freshId);
-    if (p) {
+    if (p && !designing) {
       map.current?.focusTile(p.c, p.r, 1.2);
       setSelectedId(p.id);
       if (p.itemId === FINALE) window.setTimeout(() => setCelebrate(true), 900);
@@ -197,7 +204,8 @@ export function World() {
     if (mode.kind === 'place') {
       if (wallet.place(mode.purchaseId, tile.c, tile.r)) {
         setFreshId(mode.purchaseId);
-        setSelectedId(mode.purchaseId);
+        // Laying the city out again: straight back to the tray for the next piece.
+        if (!designing) setSelectedId(mode.purchaseId);
         cancelMode();
       } else say('אי אפשר להציב כאן');
       return;
@@ -231,23 +239,44 @@ export function World() {
     setGhost({ itemId: p.itemId, c: tile.c, r: tile.r, ok: wallet.canPlaceAt(p.itemId, tile.c, tile.r, id) });
   };
 
-  // The store, one card per kind: "path × 24" rather than twenty-four cards.
-  const storedKinds = useMemo(() => {
+  // The store, one card per thing ("path × 24", not twenty-four cards), sorted by kind.
+  const storedGroups = useMemo(() => {
     const kinds = new Map<string, { itemId: string; first: string; count: number }>();
     for (const p of wallet.stored) {
       const k = kinds.get(p.itemId);
       if (k) k.count += 1;
       else kinds.set(p.itemId, { itemId: p.itemId, first: p.id, count: 1 });
     }
-    return [...kinds.values()];
+    return byKind([...kinds.values()], (k) => itemById(k.itemId));
   }, [wallet.stored]);
+  const [storeKind, setStoreKind] = useState<KindFilter>('all');
+  const storeShown: KindFilter = storeKind === 'all' || storedGroups.some((g) => g.kind === storeKind) ? storeKind : 'all';
 
-  const redesign = () => {
+  /** Everything back to the store, and the tray opens to lay the city out again. */
+  const startOver = () => {
     setUndo(wallet.clearLayout());
-    setResetOpen(false);
+    setConfirmReset(false);
+    setDesignOpen(false);
     setSelectedId(null);
     cancelMode();
-    setStoreOpen(true);
+    setDesigning(true);
+    map.current?.overview();
+  };
+
+  const pickStored = (first: string, itemId: string) => {
+    setStoreOpen(false);
+    setSelectedId(null);
+    if (itemById(itemId)?.flat) setMode({ kind: 'paint', itemId });
+    else setMode({ kind: 'place', purchaseId: first, itemId });
+  };
+
+  const applyDesign = (d: Design) => {
+    const owned = new Set(wallet.purchases.map((p) => p.id));
+    setUndo(wallet.layout);
+    wallet.restoreLayout(usable(d, owned));
+    setDesignOpen(false);
+    setDesigning(false);
+    say(`העיצוב "${d.name}" הוצב`);
   };
 
   const startPlacing = (purchaseId: string, itemId: string) => {
@@ -301,14 +330,12 @@ export function World() {
                   </svg>
                 </button>
               </h1>
-              <p>
-                {wallet.open.size} רובעים ·{' '}
-                <button className="city-hud__help tour-help" onClick={tour.start}>
-                  איך זה עובד?
-                </button>
-              </p>
+              <p>{wallet.open.size} רובעים</p>
             </div>
-            <WalletStars />
+            <span className="head-end">
+              <HelpButton onClick={tour.start} />
+              <WalletStars />
+            </span>
           </div>
           <div className="city-pop" role="meter" aria-valuemin={0} aria-valuemax={size.next?.at ?? pop} aria-valuenow={pop} aria-label={`${pop} תושבים, ${size.name}`}>
             <div className="city-pop__top">
@@ -346,15 +373,13 @@ export function World() {
               מחסן
               {wallet.stored.length > 0 && <span className="city-hud__badge">{wallet.stored.length}</span>}
             </SecondaryButton>
-            {wallet.layout.length > 0 && (
-              <SecondaryButton small onClick={() => setResetOpen(true)} aria-label="לעצב את העיר מאפס">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4 20h4L19 9l-4-4L4 16z" />
-                  <path d="M13.5 6.5l4 4" />
-                </svg>
-                מאפס
-              </SecondaryButton>
-            )}
+            <SecondaryButton small onClick={() => setDesignOpen(true)} aria-label="עיצוב העיר">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 20h4L19 9l-4-4L4 16z" />
+                <path d="M13.5 6.5l4 4" />
+              </svg>
+              עיצוב
+            </SecondaryButton>
             {complete && (
               <SecondaryButton small onClick={() => setLit((v) => !v)}>
                 {lit ? 'בוקר' : 'ערב'}
@@ -388,7 +413,11 @@ export function World() {
         <div className="city-banner">
           <span>
             {mode.kind === 'paint'
-              ? `נגיעה במשבצת מניחה ${itemById(mode.itemId)?.name} (${itemById(mode.itemId)?.price} ★), נגיעה נוספת מרימה`
+              ? (() => {
+                  const left = wallet.stored.filter((p) => p.itemId === mode.itemId).length;
+                  const name = itemById(mode.itemId)?.name;
+                  return left ? `נגיעה במשבצת מניחה ${name} מהמחסן (נשארו ${left}), נגיעה נוספת מרימה` : `נגיעה במשבצת מניחה ${name} (${itemById(mode.itemId)?.price} ★), נגיעה נוספת מרימה`;
+                })()
               : mode.kind === 'place'
                 ? `לגעת במשבצת כדי להציב: ${itemById(mode.itemId)?.name}`
                 : 'לגעת במשבצת או לגרור את הבניין'}
@@ -431,64 +460,107 @@ export function World() {
         </div>
       )}
 
-      <Sheet open={resetOpen} onClose={() => setResetOpen(false)} label="לעצב את העיר מאפס">
-        <div className="build">
-          <h2 className="build__name">לעצב את העיר מאפס?</h2>
-          <p className="build__blurb">כל הבניינים, השבילים והפרחים יחזרו למחסן, ומשם מציבים הכול מחדש איפה שרוצים. שום דבר לא נמחק, הכוכבים והרובעים נשארים, ואפשר להתחרט.</p>
-          <PrimaryButton block onClick={redesign}>
-            לפנות את העיר
-          </PrimaryButton>
-          <SecondaryButton block onClick={() => setResetOpen(false)} className="build__close">
-            ביטול
-          </SecondaryButton>
+      <Sheet
+        open={designOpen}
+        onClose={() => {
+          setDesignOpen(false);
+          setConfirmReset(false);
+        }}
+        label="עיצוב העיר"
+      >
+        <div className="design">
+          <h2 className="store-sheet__title">עיצוב העיר</h2>
+
+          <section className="design__card">
+            <h3>לבנות מההתחלה</h3>
+            <p>כל הבניינים, השבילים והפרחים חוזרים למחסן, ומציבים אותם מחדש אחד אחרי השני, איפה שרוצים. שום דבר לא נמחק והכוכבים נשארים.</p>
+            {confirmReset ? (
+              <div className="design__row">
+                <PrimaryButton onClick={startOver}>כן, לפנות את העיר</PrimaryButton>
+                <SecondaryButton onClick={() => setConfirmReset(false)}>ביטול</SecondaryButton>
+              </div>
+            ) : (
+              <SecondaryButton block onClick={() => setConfirmReset(true)} disabled={wallet.layout.length === 0}>
+                לפנות ולהתחיל מאפס
+              </SecondaryButton>
+            )}
+          </section>
+
+          <section className="design__card">
+            <h3>עיצובים שמורים</h3>
+            <p>שומרים את העיר כמו שהיא, ואפשר לחזור לעיצוב הזה מתי שרוצים.</p>
+            <form
+              className="design__row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setDesigns(saveDesign(designName || `עיצוב ${designs.length + 1}`, wallet.layout));
+                setDesignName('');
+                say('העיצוב נשמר');
+              }}
+            >
+              <input className="city-name__input" value={designName} onChange={(e) => setDesignName(e.target.value)} placeholder={`עיצוב ${designs.length + 1}`} maxLength={24} dir="rtl" aria-label="שם לעיצוב" />
+              <button type="submit" className="settings__save" disabled={wallet.layout.length === 0}>
+                לשמור
+              </button>
+            </form>
+            {designs.length > 0 && (
+              <ul className="design__list">
+                {designs.map((d) => (
+                  <li key={d.id}>
+                    <span className="design__name">
+                      <b>{d.name}</b>
+                      <small>
+                        {d.layout.length} פריטים · {new Date(d.at).toLocaleDateString('he-IL', { day: 'numeric', month: 'short' })}
+                      </small>
+                    </span>
+                    <button className="design__use" onClick={() => applyDesign(d)}>
+                      להציב
+                    </button>
+                    <button className="design__del" onClick={() => setDesigns(deleteDesign(d.id))} aria-label={`למחוק את ${d.name}`}>
+                      ✕
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          {undo && (
+            <button
+              className="redo__undo"
+              onClick={() => {
+                wallet.restoreLayout(undo);
+                setUndo(null);
+                setDesigning(false);
+                setDesignOpen(false);
+              }}
+            >
+              להחזיר את העיר כמו שהייתה לפני רגע
+            </button>
+          )}
         </div>
       </Sheet>
 
       <Sheet open={storeOpen} onClose={() => setStoreOpen(false)} label="מחסן">
         <div className="store-sheet">
           <h2 className="store-sheet__title">מחסן</h2>
-          {undo && (
-            <div className="redo">
-              <p>העיר פונתה וכל מה שבנית מחכה כאן. בוחרים פריט ומציבים אותו איפה שרוצים.</p>
-              <button
-                className="redo__undo"
-                onClick={() => {
-                  wallet.restoreLayout(undo);
-                  setUndo(null);
-                  setStoreOpen(false);
-                }}
-              >
-                התחרטת? להחזיר את העיר כמו שהייתה
-              </button>
-            </div>
-          )}
-          {storedKinds.length === 0 ? (
+          {storedGroups.length === 0 ? (
             <p className="store-sheet__empty">המחסן ריק. כל מה שקונים מוצב ישר בעיר.</p>
           ) : (
-            <div className="shop-grid">
-              {storedKinds.map((k) => {
-                const flat = itemById(k.itemId)?.flat;
-                return (
-                  <button
-                    key={k.itemId}
-                    className="shop-item"
-                    onClick={() => {
-                      if (!flat) return startPlacing(k.first, k.itemId);
-                      setStoreOpen(false);
-                      setSelectedId(null);
-                      setMode({ kind: 'paint', itemId: k.itemId });
-                    }}
-                  >
+            <>
+              <KindChips kinds={storedGroups.map((g) => ({ kind: g.kind, count: g.items.reduce((n, k) => n + k.count, 0) }))} value={storeShown} onChange={setStoreKind} />
+              <div className="shop-grid">
+                {(storeShown === 'all' ? storedGroups.flatMap((g) => g.items) : storedGroups.find((g) => g.kind === storeShown)!.items).map((k) => (
+                  <button key={k.itemId} className="shop-item" onClick={() => pickStored(k.first, k.itemId)}>
                     <span className="shop-item__art">
                       <IsoThumb id={k.itemId} size={76} />
                       {k.count > 1 && <span className="store-count">×{k.count}</span>}
                     </span>
                     <span className="shop-item__name">{itemById(k.itemId)?.name}</span>
-                    <span className="shop-item__tag is-price is-affordable">{flat ? 'לפרוס' : 'להציב'}</span>
+                    <span className="shop-item__tag is-price is-affordable">{itemById(k.itemId)?.flat ? 'לפרוס' : 'להציב'}</span>
                   </button>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            </>
           )}
         </div>
       </Sheet>
@@ -636,9 +708,42 @@ export function World() {
         </div>
       </Sheet>
 
-      {bday && (
-        <Confetti />
+      {designing && mode.kind === 'view' && !selected && (
+        <div className="design-tray" role="region" aria-label="מציבים מחדש">
+          <div className="design-tray__head">
+            <b>{wallet.stored.length ? `נשארו במחסן ${wallet.stored.length}` : 'הכול מוצב ✨'}</b>
+            <span>
+              {undo && (
+                <button
+                  className="redo__undo"
+                  onClick={() => {
+                    wallet.restoreLayout(undo);
+                    setUndo(null);
+                    setDesigning(false);
+                  }}
+                >
+                  לבטל
+                </button>
+              )}
+              <button className="design-tray__done" onClick={() => setDesigning(false)}>
+                סיום
+              </button>
+            </span>
+          </div>
+          {wallet.stored.length > 0 && (
+            <div className="design-tray__list">
+              {storedGroups.flatMap((g) => g.items).map((k) => (
+                <button key={k.itemId} onClick={() => pickStored(k.first, k.itemId)}>
+                  <IsoThumb id={k.itemId} size={46} />
+                  {k.count > 1 && <span className="store-count">×{k.count}</span>}
+                  <small>{itemById(k.itemId)?.name}</small>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       )}
+      {bday && <Confetti />}
       <TabBar />
       <Tour open={tour.open} steps={WORLD_TOUR} onClose={tour.close} finish={{ label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
     </div>

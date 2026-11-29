@@ -1,5 +1,5 @@
 import { randomSeed, stageDifficulty, stageOf, stageSeed, STAGE_COUNT, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
-import { formatClock, IconBack, IconHelp } from '@krazy/ui';
+import { formatClock, IconBack } from '@krazy/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { attachPinchZoom } from '../games/shared/pinchZoom';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -11,6 +11,7 @@ import { achievementStars } from '@krazy/economy';
 import { newlyUnlocked } from '../app/achievements';
 import { store } from '../app/store';
 import { Tour } from '../components/Tour';
+import { HelpButton } from '../components/HelpButton';
 import { gameTour } from '../app/tours';
 import { decodeResult, playPath } from '../session/challenge';
 import { freshSeed } from '../worker/client';
@@ -125,9 +126,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
           <span className="playbar__clock" aria-label="זמן">
             {formatClock(session.elapsedMs)}
           </span>
-          <button className="icon-btn" onClick={() => setRulesOpen(true)} aria-label="איך משחקים">
-            <IconHelp />
-          </button>
+          <HelpButton onClick={() => setRulesOpen(true)} label="איך משחקים" />
         </div>
       </header>
 

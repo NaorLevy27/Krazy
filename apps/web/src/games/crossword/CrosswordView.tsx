@@ -286,41 +286,90 @@ function slotOf(puzzle: CrosswordPuzzle, e: Entry): number {
   return here.length > 1 ? here.indexOf(puzzle.entries.indexOf(e)) : -1;
 }
 
+type Pt = readonly [number, number];
+interface ArrowShape {
+  readonly pts: readonly Pt[];
+  readonly head: 'left' | 'down';
+}
+
 /**
- * An arrow from a clue square into its answer, in grid pixels (column 0 on the right). It
- * leaves the clue square from the side facing the answer, at the height of its own half, and
- * ends with a clear head inside the answer's first square; bent arrows turn in that square's
- * corner, clear of the letter.
+ * A clue's arrow, in units of one square (0..1 inside the answer's first square), with
+ * alternatives to fall back on when another arrow already sits there. It stays inside that
+ * square, against the edge it shares with the clue (or in the corner a bent arrow turns in),
+ * so it never crosses a grid line and stays clear of the letter in the middle.
  */
-function arrowPath(e: Entry, slot: number, cols: number, u: number, gap: number): { line: string; head: string } {
-  const pitch = u + gap;
-  const cr = Math.floor(e.clueCell / cols), cc = e.clueCell % cols;
-  const L = (cols - 1 - cc) * pitch, T = cr * pitch, R = L + u, B = T + u;
-  const len = u * 0.3, bend = u * 0.15, inset = u * 0.06, h = Math.max(3, u * 0.11);
-  const yMid = slot === 0 ? T + u * 0.27 : slot === 1 ? T + u * 0.73 : T + u / 2;
-  const yBent = slot === 1 ? T + u * 0.68 : slot === 0 ? T + u * 0.22 : T + u * 0.3;
-  const left = (x: number, y: number) => `M${x + h} ${y - h}L${x} ${y}L${x + h} ${y + h}`;
-  const down = (x: number, y: number) => `M${x - h} ${y - h}L${x} ${y}L${x + h} ${y - h}`;
-  switch (e.arrow) {
-    case 'w':
-      return { line: `M${L + inset} ${yMid}H${L - len}`, head: left(L - len, yMid) };
-    case 's': {
-      const x = slot === 0 ? L + u * 0.32 : slot === 1 ? L + u * 0.68 : L + u / 2;
-      return { line: `M${x} ${B - inset}V${B + len}`, head: down(x, B + len) };
+function arrowShapes(arrow: Entry['arrow'], slot: number): readonly ArrowShape[] {
+  const e = 0.05;
+  const yS = slot === 0 ? 0.25 : slot === 1 ? 0.75 : 0.5;
+  const xS = slot === 0 ? 0.62 : slot === 1 ? 0.34 : 0.5;
+  switch (arrow) {
+    case 'w': // answer to the left: just inside its right edge, at the clue's own height
+      return [0, 0.13, -0.13, 0.25, -0.25].map((d) => ({ pts: [[1 - e, yS + d], [0.8, yS + d]] as Pt[], head: 'left' as const }));
+    case 's': // answer below: just inside its top edge
+      return [0, -0.14, 0.14, -0.24, 0.24].map((d) => ({ pts: [[xS + d, e], [xS + d, 0.21]] as Pt[], head: 'down' as const }));
+    case 'sw': // below, then left: turns near the top edge
+      return [
+        { pts: [[0.88, e], [0.88, 0.15], [0.72, 0.15]], head: 'left' },
+        { pts: [[0.5, e], [0.5, 0.15], [0.34, 0.15]], head: 'left' },
+        { pts: [[0.88, e], [0.88, 0.3], [0.72, 0.3]], head: 'left' },
+      ];
+    case 'nw': // above, then left: turns near the bottom edge
+      return [
+        { pts: [[0.88, 1 - e], [0.88, 0.85], [0.72, 0.85]], head: 'left' },
+        { pts: [[0.5, 1 - e], [0.5, 0.85], [0.34, 0.85]], head: 'left' },
+      ];
+    case 'ws': {
+      // left, then down: turns near the right edge
+      const y = slot === 1 ? 0.56 : 0.14;
+      return [y, y === 0.14 ? 0.56 : 0.14, 0.36].map((yy) => ({ pts: [[1 - e, yy], [0.88, yy], [0.88, yy + 0.22]] as Pt[], head: 'down' as const }));
     }
-    case 'sw': {
-      const x = L + u * 0.8;
-      return { line: `M${x} ${B - inset}V${B + bend}H${x - len}`, head: left(x - len, B + bend) };
+    case 'es': {
+      // right, then down: turns near the left edge
+      const y = slot === 1 ? 0.56 : 0.14;
+      return [y, y === 0.14 ? 0.56 : 0.14, 0.36].map((yy) => ({ pts: [[e, yy], [0.12, yy], [0.12, yy + 0.22]] as Pt[], head: 'down' as const }));
     }
-    case 'nw': {
-      const x = L + u * 0.8;
-      return { line: `M${x} ${T + inset}V${T - bend}H${x - len}`, head: left(x - len, T - bend) };
-    }
-    case 'ws':
-      return { line: `M${L + inset} ${yBent}H${L - bend}V${yBent + len}`, head: down(L - bend, yBent + len) };
-    case 'es':
-      return { line: `M${R - inset} ${yBent}H${R + bend}V${yBent + len}`, head: down(R + bend, yBent + len) };
   }
+}
+
+/** Where the answer's first square is, in squares from the clue (column 0 on the right). */
+const STEP: Record<Entry['arrow'], readonly [number, number]> = { w: [0, 1], s: [1, 0], sw: [1, 0], nw: [-1, 0], ws: [0, 1], es: [0, -1] };
+
+interface Placed {
+  readonly d: string;
+  readonly box: readonly [number, number, number, number];
+}
+
+const HEAD = 0.075;
+
+function boxOf(pts: readonly Pt[]): [number, number, number, number] {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return [Math.min(...xs) - HEAD, Math.min(...ys) - HEAD, Math.max(...xs) + HEAD, Math.max(...ys) + HEAD];
+}
+
+const overlap = (a: readonly number[], b: readonly number[]) => a[0]! < b[2]! && b[0]! < a[2]! && a[1]! < b[3]! && b[1]! < a[3]!;
+
+/** Lays every arrow out, giving way where two would meet in the same square. */
+function layArrows(puzzle: CrosswordPuzzle, u: number, gap: number): Placed[] {
+  const pitch = u + gap;
+  const inCell = new Map<number, (readonly number[])[]>();
+  const h = Math.max(2.5, u * HEAD);
+  return puzzle.entries.map((e) => {
+    const cr = Math.floor(e.clueCell / puzzle.cols), cc = e.clueCell % puzzle.cols;
+    const [dr, dc] = STEP[e.arrow];
+    const tr = cr + dr, tc = cc + dc;
+    const key = tr * puzzle.cols + tc;
+    const taken = inCell.get(key) ?? [];
+    const options = arrowShapes(e.arrow, slotOf(puzzle, e));
+    const pick = options.find((o) => !taken.some((t) => overlap(boxOf(o.pts), t))) ?? options[0]!;
+    inCell.set(key, [...taken, boxOf(pick.pts)]);
+    const x0 = (puzzle.cols - 1 - tc) * pitch, y0 = tr * pitch;
+    const pts = pick.pts.map(([x, y]) => [x0 + x * u, y0 + y * u] as const);
+    const [ex, ey] = pts[pts.length - 1]!;
+    const head = pick.head === 'left' ? `M${ex + h} ${ey - h}L${ex} ${ey}L${ex + h} ${ey + h}` : `M${ex - h} ${ey - h}L${ex} ${ey}L${ex + h} ${ey - h}`;
+    const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('');
+    const b = boxOf(pts.map(([x, y]) => [(x - x0) / u, (y - y0) / u]));
+    return { d: line + head, box: [x0 + b[0] * u, y0 + b[1] * u, x0 + b[2] * u, y0 + b[3] * u] };
+  });
 }
 
 /** Every clue's arrow, drawn over the grid; the selected clue's in rose, solved ones faded. */
@@ -328,15 +377,14 @@ function Arrows({ puzzle, u, active, done }: { puzzle: CrosswordPuzzle; u: numbe
   const gap = 1;
   const w = puzzle.cols * u + (puzzle.cols - 1) * gap;
   const hgt = puzzle.rows * u + (puzzle.rows - 1) * gap;
+  const arrows = useMemo(() => layArrows(puzzle, u, gap), [puzzle, u]);
   return (
     <svg className="cw__arrows" width={w} height={hgt} viewBox={`0 0 ${w} ${hgt}`} aria-hidden="true">
       {puzzle.entries.map((e, i) => {
-        const { line, head } = arrowPath(e, slotOf(puzzle, e), puzzle.cols, u, gap);
         const cls = e === active ? 'is-on' : done.has(i) ? 'is-done' : '';
         return (
           <g key={i} className={cls}>
-            <path className="cw__arrow-halo" d={`${line}${head}`} />
-            <path className="cw__arrow-line" d={`${line}${head}`} />
+            <path className="cw__arrow-line" d={arrows[i]!.d} />
           </g>
         );
       })}

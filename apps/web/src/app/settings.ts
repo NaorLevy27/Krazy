@@ -7,18 +7,21 @@ import { PLAYER_NAME } from './personal';
  */
 
 export type ThemeChoice = 'light' | 'dark' | 'system';
+/** How the town speaks to her (or him): feminine or masculine forms. */
+export type Gender = 'f' | 'm';
 
 export interface Settings {
   readonly name: string;
   readonly theme: ThemeChoice;
   /** Day and month only, "MM-DD", or empty. */
   readonly birthday: string;
+  readonly gender: Gender;
   /** The first-run welcome has been answered (or skipped). */
   readonly welcomed: boolean;
 }
 
 const KEY = 'krazy.settings';
-const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', welcomed: false };
+const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', welcomed: false };
 
 function read(): Settings {
   try {
@@ -72,6 +75,14 @@ export function isBirthday(birthday = current.birthday, d = new Date()): boolean
   if (birthday === monthDay(d)) return true;
   const leap = new Date(d.getFullYear(), 1, 29).getMonth() === 1;
   return birthday === '02-29' && !leap && monthDay(d) === '02-28';
+}
+
+/**
+ * Picks the form for the player in text written as "[feminine|masculine]":
+ * "[בואי|בוא] לאסוף" becomes "בואי לאסוף" or "בוא לאסוף".
+ */
+export function gx(text: string, gender: Gender = current.gender): string {
+  return text.replace(/\[([^|\]]*)\|([^\]]*)\]/g, (_, f: string, m: string) => (gender === 'm' ? m : f));
 }
 
 /** The name to call her by, or empty. */

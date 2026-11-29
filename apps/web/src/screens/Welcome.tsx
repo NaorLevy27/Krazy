@@ -1,6 +1,6 @@
 import { PrimaryButton } from '@krazy/ui';
 import { useState } from 'react';
-import { updateSettings, useSettings } from '../app/settings';
+import { updateSettings, useSettings, type Gender } from '../app/settings';
 
 export const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 const DAYS_IN = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -38,6 +38,25 @@ export function BirthdayPicker({ value, onChange }: { value: string; onChange(v:
   );
 }
 
+/** Feminine or masculine address, for everything the town says. */
+export function GenderPicker({ value, onChange }: { value: Gender; onChange(g: Gender): void }) {
+  return (
+    <div className="gender-pick" role="radiogroup" aria-label="איך לפנות">
+      {(
+        [
+          ['f', 'בלשון נקבה', 'בואי נשחק'],
+          ['m', 'בלשון זכר', 'בוא נשחק'],
+        ] as const
+      ).map(([id, label, sample]) => (
+        <button key={id} type="button" role="radio" aria-checked={value === id} className={value === id ? 'is-on' : ''} onClick={() => onChange(id)}>
+          <b>{label}</b>
+          <small>״{sample}״</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** A full "MM-DD": both parts picked. */
 export const fullBirthday = (v: string) => (/^\d\d-\d\d$/.test(v) ? v : '');
 
@@ -46,9 +65,10 @@ export function Welcome() {
   const settings = useSettings();
   const [name, setName] = useState(settings.name);
   const [birthday, setBirthday] = useState(settings.birthday);
+  const [gender, setGender] = useState<Gender>(settings.gender);
 
   const done = (save: boolean) =>
-    updateSettings(save ? { name: name.trim().slice(0, 20), birthday: fullBirthday(birthday), welcomed: true } : { welcomed: true });
+    updateSettings(save ? { name: name.trim().slice(0, 20), birthday: fullBirthday(birthday), gender, welcomed: true } : { welcomed: true });
 
   return (
     <div className="welcome">
@@ -67,6 +87,10 @@ export function Welcome() {
           <span>איך לקרוא לך?</span>
           <input className="city-name__input" value={name} onChange={(e) => setName(e.target.value)} placeholder="השם שלך" maxLength={20} dir="rtl" autoComplete="given-name" />
         </label>
+        <div className="welcome__field">
+          <span>איך לפנות?</span>
+          <GenderPicker value={gender} onChange={setGender} />
+        </div>
         <div className="welcome__field">
           <span>מתי יום ההולדת?</span>
           <BirthdayPicker value={birthday} onChange={setBirthday} />

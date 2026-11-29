@@ -1,5 +1,6 @@
 import { categoryOf, DARTS, remaining, valueOf, type DartleMove, type DartlePuzzle, type DartleState } from '@krazy/game-dartle';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { gx } from '../../app/settings';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import { keyRows } from '../shared/hebrewKeys';
@@ -108,7 +109,7 @@ export function DartleView({ puzzle, state, onMove, disabled, controls }: GameVi
       </ol>
       {!disabled && (
         <div className="dt__input">
-          {state.hint && <p className="dt__hint">רמז: נסי את {state.hint}</p>}
+          {state.hint && <p className="dt__hint">{gx('רמז: [נסי|נסה] את')} {state.hint}</p>}
           <div className="dt__typed" dir={latin ? 'ltr' : 'rtl'} aria-live="polite">
             {typed || <span className="dt__placeholder">{latin ? 'הקלידי תשובה' : 'כתבי תשובה מהקטגוריה'}</span>}
           </div>

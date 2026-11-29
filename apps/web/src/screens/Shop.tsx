@@ -1,4 +1,5 @@
-import { CHAPTERS, isChapterEarned, isChapterOpen, itemsIn, landPrice } from '@krazy/economy';
+import { byKind, CHAPTERS, isChapterEarned, isChapterOpen, itemsIn, landPrice } from '@krazy/economy';
+import { KindChips, type KindFilter } from '../components/KindChips';
 import { WalletStars } from '../components/WalletStars';
 import { Tour } from '../components/Tour';
 import { HelpButton } from '../components/HelpButton';
@@ -26,6 +27,11 @@ export function Shop() {
   });
   const [dir, setDir] = useState<'fwd' | 'back' | 'none'>('none');
   const chapter = chapters[tab];
+  const [kind, setKind] = useState<KindFilter>('all');
+  const groups = chapter ? byKind(itemsIn(chapter.id), (i) => i) : [];
+  // A kind this stage doesn't have falls back to everything.
+  const shown: KindFilter = kind === 'all' || groups.some((g) => g.kind === kind) ? kind : 'all';
+  const visible = shown === 'all' ? groups.flatMap((g) => g.items) : groups.find((g) => g.kind === shown)!.items;
   const go = (i: number) => {
     if (i < 0 || i >= pages || i === tab) return;
     setDir(i > tab ? 'fwd' : 'back');
@@ -80,8 +86,9 @@ export function Shop() {
       <div className="shop-pages" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {chapter ? (
           <section key={chapter.id} className={`shop-ch is-${dir}`} role="tabpanel" aria-label={chapter.name}>
+            <KindChips kinds={groups.map((g) => ({ kind: g.kind, count: g.items.length }))} value={shown} onChange={setKind} />
             <div className="shop-grid">
-              {itemsIn(chapter.id).map((item) => {
+              {visible.map((item) => {
                 const owned = wallet.owned.has(item.id) && item.landmark;
                 const count = wallet.purchases.filter((p) => p.itemId === item.id).length;
                 const affordable = wallet.stars >= item.price;

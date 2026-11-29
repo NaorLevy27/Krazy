@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { gx } from '../app/settings';
 
 /**
  * One stop on a tour. `target` is a CSS selector (or a list tried in order); the first
@@ -164,7 +165,7 @@ export function Tour({ open, steps, onClose, finish }: Props) {
           </button>
         </div>
         <h2 className="tour__title">{step.title}</h2>
-        <div className="tour__text">{step.text}</div>
+        <div className="tour__text">{typeof step.text === 'string' ? gx(step.text) : step.text}</div>
         <div className="tour__dots" aria-hidden="true">
           {live.map((_, i) => (
             <span key={i} className={i === index ? 'is-on' : i < index ? 'is-past' : ''} />

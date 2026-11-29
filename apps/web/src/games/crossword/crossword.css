@@ -304,19 +304,18 @@
 }
 
 .cw__arrow-halo {
-  stroke: #fff;
-  stroke-width: 4.2;
-  opacity: 0.9;
+  /* Arrows now sit inside a square, off the grid lines: no halo needed. */
+  display: none;
 }
 
 .cw__arrow-line {
   stroke: var(--chocolate-strong);
-  stroke-width: 1.7;
+  stroke-width: 1.6;
 }
 
 .cw__arrows .is-on .cw__arrow-line {
   stroke: var(--rose-ink);
-  stroke-width: 2.6;
+  stroke-width: 2.2;
 }
 
 .cw__arrows .is-on .cw__arrow-halo {

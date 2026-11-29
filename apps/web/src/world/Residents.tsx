@@ -2,6 +2,7 @@ import { districtTiles, footprint, itemById, occupancy, RESIDENTS, terrainAt, ty
 import { isoTile } from '@krazy/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { lineFor, nameOf, type ChatterContext } from './chatter';
+import { gx } from '../app/settings';
 
 /*
  * The people of the city. They walk the roads of the open districts, and now and then one
@@ -238,7 +239,7 @@ export function useResidents(
   askingRef.current = asking;
   const say = useCallback((index: number) => {
     const ask = askingRef.current.find((a) => a.resident === index);
-    const text = ask ? (ask.done ? 'תודה! בואי לאסוף את הכוכבים בבקשות' : ask.text) : lineFor(ctxRef.current, Math.random);
+    const text = ask ? (ask.done ? gx('תודה! [בואי|בוא] לאסוף את הכוכבים בבקשות') : ask.text) : lineFor(ctxRef.current, Math.random);
     setSpeech((now) => new Map(now).set(index, { text, until: Date.now() + SAY_MS }));
   }, []);
 

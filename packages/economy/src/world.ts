@@ -117,3 +117,32 @@ export function canBuy(id: string, owned: ReadonlySet<string>, balance: number):
 }
 
 export const totalWorldPrice = (): number => ITEMS.filter((i) => !i.flat).reduce((s, i) => s + i.price, 0);
+
+/** What a thing is, for sorting the shop and the store: buildings, nature, decor, water, ground. */
+export type ItemKind = 'building' | 'nature' | 'decor' | 'water' | 'ground';
+
+export const KIND_ORDER: readonly ItemKind[] = ['building', 'nature', 'decor', 'water', 'ground'];
+
+export const KIND_LABEL: Record<ItemKind, string> = {
+  building: 'מבנים',
+  nature: 'טבע',
+  decor: 'קישוטים',
+  water: 'על המים',
+  ground: 'שבילים ומשטחים',
+};
+
+const NATURE = new Set<string>(['tree', 'pond', 'flower-bed']);
+const DECOR = new Set<string>(['lamp', 'fountain', 'ice-cream', 'swing', 'parasol']);
+
+export function kindOf(item: WorldItem): ItemKind {
+  if (item.flat) return 'ground';
+  if (item.onWater) return 'water';
+  if (NATURE.has(item.id)) return 'nature';
+  if (DECOR.has(item.id)) return 'decor';
+  return 'building';
+}
+
+/** Items grouped by kind, in kind order, empty kinds left out. */
+export function byKind<T>(things: readonly T[], item: (t: T) => WorldItem | undefined): { kind: ItemKind; items: T[] }[] {
+  return KIND_ORDER.map((kind) => ({ kind, items: things.filter((t) => { const i = item(t); return i ? kindOf(i) === kind : false; }) })).filter((g) => g.items.length > 0);
+}
