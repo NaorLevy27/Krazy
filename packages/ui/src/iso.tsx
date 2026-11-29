@@ -332,7 +332,7 @@ function tileFill(t: IsoTerrain, c: number, r: number): string {
     case 'garden': return alt ? '#CDDCC7' : '#C6D6C0';
     case 'beach': return alt ? '#F5E9DB' : '#F2E4D4';
     case 'road': return '#E4D3C9';
-    case 'water': return alt ? '#CFE0E2' : '#C8DBDE';
+    case 'water': return alt ? '#C3E2E8' : '#BCDDE4';
     case 'meadow': return alt ? '#DDE8C8' : '#D6E3C0';
     case 'forest': return alt ? '#B9CFB4' : '#B1C8AC';
     case 'lake': return alt ? '#D3E2CE' : '#CCDDC7';
@@ -340,17 +340,49 @@ function tileFill(t: IsoTerrain, c: number, r: number): string {
   }
 }
 
-export function IsoTile({ c, r, terrain, dusk }: { c: number; r: number; terrain: IsoTerrain; dusk?: boolean }) {
+/** Sea depth by distance from the shore: shallow, open, deep. */
+const SEA = ['#C9E7EC', '#B4DCE5', '#A2D1DE'];
+
+/**
+ * One ground tile. For water, `shore` marks the sides that touch land (1: c+1, 2: c−1,
+ * 4: r+1, 8: r−1), drawn as a line of foam, and `depth` darkens it away from the shore.
+ * A beach tile with `shore` set is wet sand.
+ */
+export function IsoTile({ c, r, terrain, dusk, shore = 0, depth = 0 }: { c: number; r: number; terrain: IsoTerrain; dusk?: boolean; shore?: number; depth?: number }) {
   const { x, y } = isoTile(c, r);
   const h = hash(c, r);
+  const T: [number, number] = [x, y - HH], R: [number, number] = [x + HW, y], B: [number, number] = [x, y + HH], L: [number, number] = [x - HW, y];
+  const water = terrain === 'water';
+  const fill = water ? SEA[Math.min(2, depth)]! : terrain === 'beach' && shore ? (h % 2 ? '#EEDCC4' : '#ECD8BF') : tileFill(terrain, c, r);
+  // Foam a little inside each land-facing side.
+  const foam = (a: [number, number], b: [number, number]) => {
+    const k = 0.16;
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    const ix = (x - mx) * k, iy = (y - my) * k;
+    return `M${a[0] + ix} ${a[1] + iy}L${b[0] + ix} ${b[1] + iy}`;
+  };
   return (
     <g>
-      <polygon points={pts([x, y - HH], [x + HW, y], [x, y + HH], [x - HW, y])} fill={tileFill(terrain, c, r)} stroke={terrain === 'water' ? '#BFD6DA' : '#EADBD4'} strokeWidth={0.6} />
+      <polygon points={pts(T, R, B, L)} fill={fill} stroke={water ? fill : '#EADBD4'} strokeWidth={0.6} />
+      {water && shore > 0 && (
+        <path
+          className="iso-foam"
+          d={[shore & 1 ? foam(R, B) : '', shore & 2 ? foam(T, L) : '', shore & 4 ? foam(B, L) : '', shore & 8 ? foam(T, R) : ''].join('')}
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth={2.2}
+          strokeLinecap="round"
+          opacity={0.85}
+        />
+      )}
       {terrain === 'meadow' && h % 2 === 0 && <circle cx={x + ((h >> 3) % 22) - 11} cy={y + ((h >> 6) % 10) - 5} r={1.6} fill={h % 3 ? '#F0CF8E' : '#FFFFFF'} />}
       {terrain === 'forest' && h % 4 === 0 && <path d={`M${x - 3} ${y + 2}l3 -7l3 7z`} fill="#93AF91" />}
       {terrain === 'market' && <path d={`M${x - HW / 2} ${y - HH / 2}L${x + HW / 2} ${y + HH / 2}`} stroke="#FFFFFF" strokeWidth={0.8} opacity={0.6} />}
       {terrain === 'garden' && h % 3 === 0 && <circle cx={x + ((h >> 3) % 20) - 10} cy={y + ((h >> 6) % 10) - 5} r={1.4} fill={h % 2 ? '#D99DA5' : '#FFFFFF'} opacity={0.8} />}
-      {terrain === 'water' && h % 2 === 0 && <path d={`M${x - 8} ${y}q4 -3 8 0t8 0`} fill="none" stroke="#A9C7CC" strokeWidth={1} strokeLinecap="round" />}
+      {water && h % 3 !== 0 && (
+        <path className="iso-wave" d={`M${x - 9 + (h % 5)} ${y + ((h >> 4) % 5) - 2}q4.5 -3 9 0t9 0`} fill="none" stroke={depth ? '#E6F4F6' : '#9FCAD3'} strokeWidth={1.1} strokeLinecap="round" opacity={0.9} style={{ animationDelay: `${-(h % 40) / 10}s` }} />
+      )}
+      {terrain === 'beach' && !shore && h % 5 === 0 && <circle cx={x + ((h >> 3) % 18) - 9} cy={y + ((h >> 6) % 8) - 4} r={1.2} fill="#FFFFFF" opacity={0.8} />}
       {terrain === 'road' && <path d={c === 6 ? `M${x - 5} ${y + 2.5}L${x + 5} ${y - 2.5}` : `M${x - 5} ${y - 2.5}L${x + 5} ${y + 2.5}`} stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" opacity={0.9} />}
       {dusk && terrain === 'road' && (c + r) % 4 === 0 && <circle cx={x} cy={y} r={6} fill={GOLD} opacity={0.18} />}
     </g>

@@ -245,12 +245,26 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
     const all = visible.flatMap((k) => districtTiles(k));
     const have = new Set(all.map((t) => `${t.c},${t.r}`));
     all.sort((a, b) => a.c + a.r - (b.c + b.r) || a.c - b.c);
-    return all.map(({ c, r }) => (
+    const isWater = (c: number, r: number) => terrainAt(c, r) === 'water';
+    const land = (c: number, r: number) => have.has(`${c},${r}`) && !isWater(c, r);
+    const STEPS = [[1, 0, 1], [-1, 0, 2], [0, 1, 4], [0, -1, 8]] as const;
+    const shoreOf = (c: number, r: number) => STEPS.reduce((m, [dc, dr, bit]) => (land(c + dc, r + dr) ? m | bit : m), 0);
+    // How far a water tile is from land, up to 2: the open sea gets deeper.
+    const depthOf = (c: number, r: number) => {
+      for (let d = 1; d <= 2; d++) for (let dc = -d; dc <= d; dc++) for (let dr = -d; dr <= d; dr++) if (land(c + dc, r + dr)) return d - 1;
+      return 2;
+    };
+    const wetSand = (c: number, r: number) => STEPS.some(([dc, dr]) => have.has(`${c + dc},${r + dr}`) && isWater(c + dc, r + dr));
+    return all.map(({ c, r }) => {
+      const t = terrainAt(c, r);
+      const shore = t === 'water' ? shoreOf(c, r) : t === 'beach' && wetSand(c, r) ? 1 : 0;
+      return (
       <g key={`${c},${r}`}>
-        <IsoTile c={c} r={r} terrain={terrainAt(c, r)} dusk={lit} />
+        <IsoTile c={c} r={r} terrain={t} dusk={lit} shore={shore} depth={t === 'water' ? depthOf(c, r) : 0} />
         <IsoEdge c={c} r={r} left={!have.has(`${c},${r + 1}`)} right={!have.has(`${c + 1},${r}`)} />
       </g>
-    ));
+      );
+    });
   }, [visible, lit]);
 
   const selected = layout.find((p) => p.id === selectedId);

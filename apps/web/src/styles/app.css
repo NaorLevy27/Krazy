@@ -3838,3 +3838,32 @@
   background: var(--chocolate);
   color: var(--bg);
 }
+
+/* The sea moves a little: waves drift, foam breathes. */
+.iso-wave {
+  animation: iso-wave 4s ease-in-out infinite alternate;
+}
+
+@keyframes iso-wave {
+  to {
+    transform: translateX(3px);
+    opacity: 0.45;
+  }
+}
+
+.iso-foam {
+  animation: iso-foam 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes iso-foam {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iso-wave,
+  .iso-foam {
+    animation: none;
+  }
+}

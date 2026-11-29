@@ -91,9 +91,25 @@ export function districtOfRoad(c: number, r: number): number | null {
   return INDEX.get(`${cx},${cy}`) ?? null;
 }
 
+const isBeach = (k: number | null) => k !== null && district(k).theme === 'beach';
+
+/** Water of a beach district, its own road strip included: the sea runs out to the edge there. */
+function beachWater(c: number, r: number): boolean {
+  const k = districtAt(c, r);
+  if (k === null) return isBeach(districtOfRoad(c, r));
+  const d = district(k);
+  if (d.theme !== 'beach') return false;
+  const lc = c - d.cx * STRIDE, lr = r - d.cy * STRIDE;
+  return lc >= CHUNK - 2 || lr >= CHUNK - 2;
+}
+
 export function terrainAt(c: number, r: number): Terrain {
   const k = districtAt(c, r);
-  if (k === null) return 'road';
+  if (k === null) {
+    // No road along the sea: a road square beside the beach's water is water too, so roads end at the shore.
+    if (beachWater(c, r) || beachWater(c + 1, r) || beachWater(c - 1, r) || beachWater(c, r + 1) || beachWater(c, r - 1)) return 'water';
+    return 'road';
+  }
   const d = district(k);
   const lc = c - d.cx * STRIDE, lr = r - d.cy * STRIDE;
   if (d.theme === 'beach' && (lc >= CHUNK - 2 || lr >= CHUNK - 2)) return 'water';
@@ -185,7 +201,8 @@ export function canPlace(layout: Layout, itemId: string, c: number, r: number, o
   const taken = occupancy(layout, exceptId);
   return footprint(item, c, r).every(([tc, tr]) => {
     if (taken.has(`${tc},${tr}`)) return false;
-    const k = districtAt(tc, tr);
+    // Open sea where a road would be belongs to its beach, so boats can sail there too.
+    const k = districtAt(tc, tr) ?? (terrainAt(tc, tr) === 'water' ? districtOfRoad(tc, tr) : null);
     if (k === null || !open.has(k)) return false;
     return item.onWater ? terrainAt(tc, tr) === 'water' : terrainAt(tc, tr) !== 'water';
   });
