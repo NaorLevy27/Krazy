@@ -332,13 +332,28 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                   key: p.id,
                   depth: p.c + p.r + (size - 1),
                   node: (
-                    <g key={p.id} className={`city__item ${p.id === selectedId ? 'is-selected' : ''} ${p.id === freshId ? 'is-fresh' : ''}`}>
+                    <g key={p.id} data-item={p.itemId} className={`city__item ${p.id === selectedId ? 'is-selected' : ''} ${p.id === freshId ? 'is-fresh' : ''}`}>
                       <IsoItem id={p.itemId} x={x} y={y} flip={p.flip} lit={lit} level={levels?.get(p.id) ?? 1} size={size} />
                     </g>
                   ),
                 };
               }),
             ...people.sprites,
+            // Someone sits on every bench and picnic table once the town has people.
+            ...(population(layout) > 0 ? sorted.filter((p) => (p.itemId === 'bench' || p.itemId === 'picnic') && p.id !== draggingId) : []).map((p) => {
+              const { x, y } = centerOf(p.itemId, p.c, p.r);
+              return {
+                key: `sit-${p.id}`,
+                depth: p.c + p.r + 0.3,
+                node: (
+                  <g key={`sit-${p.id}`} className="city__sitter" transform={`translate(${x + (p.flip ? 3 : -3)} ${y - 3})`} pointerEvents="none">
+                    <g transform="scale(0.3)">
+                      <AvatarArt a={SITTERS.at(hashOf(p.id) % SITTERS.length)!} mayor={false} sit />
+                    </g>
+                  </g>
+                ),
+              };
+            }),
             ...(npcs ?? []).map((n) => {
               const { x, y } = isoTile(n.c, n.r);
               return {
@@ -383,6 +398,37 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
           ]
             .sort((a, b) => a.depth - b.depth)
             .map((s) => s.node)}
+
+          {/* A few butterflies over the flower beds and bushes, by day. */}
+          {!lit &&
+            sorted
+              .filter((p) => p.itemId === 'flower-bed' || p.itemId === 'bush')
+              .slice(0, 6)
+              .map((p, i) => {
+                const { x, y } = centerOf(p.itemId, p.c, p.r);
+                return (
+                  <g key={`fly-${p.id}`} className="city__fly" transform={`translate(${x} ${y - 20})`} pointerEvents="none" style={{ animationDelay: `${-i * 1.7}s` }}>
+                    <g className="city__fly-path" style={{ animationDelay: `${-i * 2.3}s` }}>
+                      <path className="city__wing" d="M0 0c-3 -4 -6 -3 -5 0c-1 3 2 4 5 0z" fill={BUTTERFLY.at(i % BUTTERFLY.length)} />
+                      <path className="city__wing is-right" d="M0 0c3 -4 6 -3 5 0c1 3 -2 4 -5 0z" fill={BUTTERFLY.at(i % BUTTERFLY.length)} />
+                    </g>
+                  </g>
+                );
+              })}
+
+          {/* Now and then a few birds cross the sky, by day. */}
+          {!lit && open.size > 0 && (() => {
+            const home = isoTile(district(Math.max(...open)).cx * 7 + 2, district(Math.max(...open)).cy * 7 + 2);
+            return (
+              <g className="city__birds" transform={`translate(${home.x - 260} ${home.y - 150})`} pointerEvents="none">
+                <g className="city__birds-path">
+                  <path d="M0 0q4 -4 8 0q4 -4 8 0" className="city__bird" />
+                  <path d="M14 -10q3 -3 6 0q3 -3 6 0" className="city__bird" style={{ animationDelay: '-0.3s' }} />
+                  <path d="M-12 -14q3 -3 6 0q3 -3 6 0" className="city__bird" style={{ animationDelay: '-0.6s' }} />
+                </g>
+              </g>
+            );
+          })()}
 
           {ghost && (() => {
             const { x, y } = centerOf(ghost.itemId, ghost.c, ghost.r);
@@ -440,3 +486,13 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
 
 /** Her tag on the map: she is the mayor. */
 const mayorTag = (name: string) => (name.trim() ? `👑 ראש העיר ${name.trim()}` : '👑 ראש העיר');
+
+/** Who sits on the benches: townsfolk drawn in the player's own character art. */
+const SITTERS: readonly Avatar[] = [
+  { hair: 'long', hairColor: '#76564E', skin: '#F7DCC9', top: 'tee-sea', hat: null, glasses: null, extra: null },
+  { hair: 'short', hairColor: '#3B2A25', skin: '#D9A47E', top: 'stripes', hat: 'cap', glasses: null, extra: null },
+  { hair: 'bun', hairColor: '#B5804F', skin: '#EEC6A8', top: 'dress', hat: null, glasses: 'round', extra: null },
+  { hair: 'curly', hairColor: '#3B2A25', skin: '#B07A55', top: 'tee-sage', hat: null, glasses: null, extra: 'bag' },
+];
+const BUTTERFLY = ['#E9A3AE', '#F0CF8E', '#B9A3D6', '#9CC3D3'];
+const hashOf = (id: string) => [...id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);

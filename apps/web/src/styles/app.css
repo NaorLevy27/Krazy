@@ -6247,3 +6247,133 @@ a.settings__save {
   border-radius: inherit;
   background: var(--rose-ink);
 }
+
+/* ---------- one look for every short message (toast) ----------
+ * Where each appears stays with its screen; how it looks is the same everywhere:
+ * a chocolate pill, light ink, one size of type, the same shadow and entrance. */
+.city-toast,
+.ach-toast,
+.wdl-toast,
+.cn__toast,
+.wl__toast,
+.arc__toast {
+  max-width: min(88vw, 420px);
+  padding: 10px 18px;
+  border-radius: var(--r-pill);
+  background: var(--chocolate);
+  color: var(--white);
+  font: var(--text-label);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  box-shadow: var(--shadow-2);
+}
+
+.city-toast,
+.cn__toast,
+.wl__toast,
+.wdl-toast,
+.arc__toast {
+  animation: toast-in 220ms var(--ease-spring);
+}
+
+.arc__toast {
+  inset-inline: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom) + 24px);
+  width: max-content;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; translate: 0 6px; }
+}
+
+/* ---------- the city breathes: trees sway, butterflies flutter, birds pass ---------- */
+.city__item[data-item='tree'],
+.city__item[data-item='bush'],
+.city__item[data-item='tree-house'] {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: city-sway 5.5s ease-in-out infinite;
+}
+
+.city__item[data-item='bush'] {
+  animation-duration: 4.2s;
+}
+
+@keyframes city-sway {
+  0%, 100% { rotate: 0deg; }
+  50% { rotate: 1.2deg; }
+}
+
+.city__fly-path {
+  animation: city-fly 9s ease-in-out infinite;
+}
+
+.city__wing {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: city-flap 0.28s ease-in-out infinite alternate;
+}
+
+.city__wing.is-right {
+  transform-origin: 0% 50%;
+}
+
+@keyframes city-flap {
+  to { scale: 0.35 1; }
+}
+
+@keyframes city-fly {
+  0%, 100% { translate: 0 0; }
+  25% { translate: 10px -6px; }
+  50% { translate: 2px -12px; }
+  75% { translate: -9px -4px; }
+}
+
+.city__bird {
+  fill: none;
+  stroke: #76564e;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.65;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: city-flap-bird 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes city-flap-bird {
+  to { scale: 1 0.4; }
+}
+
+/* the flock crosses once every 40 seconds, and is gone most of the time */
+.city__birds-path {
+  opacity: 0;
+  animation: city-birds 40s linear infinite;
+}
+
+@keyframes city-birds {
+  0% { translate: 0 0; opacity: 0; }
+  2% { opacity: 1; }
+  28% { opacity: 1; }
+  30% { translate: 560px -70px; opacity: 0; }
+  100% { translate: 560px -70px; opacity: 0; }
+}
+
+:root[data-theme='dark'] .city__bird {
+  stroke: #e4d4cd;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city__item[data-item],
+  .city__fly-path,
+  .city__wing,
+  .city__bird,
+  .city__birds-path {
+    animation: none;
+  }
+}
