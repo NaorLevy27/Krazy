@@ -27,9 +27,26 @@ export interface NonoState {
   readonly moves: number;
   readonly mistakes: number;
   readonly hintsUsed: number;
+  /**
+   * With strikes (the default): every mark is checked, a wrong one is corrected and counts as a
+   * strike, and the third strike ends the game. Without: nothing is checked until the picture
+   * matches, as on paper. Older saves have no flag and play with strikes.
+   */
+  readonly strikes?: boolean;
+  /** Cells a strike corrected, shown in red. */
+  readonly wrong?: readonly number[];
 }
 
-export type NonoMove = { readonly kind: 'set'; readonly cell: number; readonly value: Cell } | { readonly kind: 'hint' };
+export type NonoMove =
+  | { readonly kind: 'set'; readonly cell: number; readonly value: Cell }
+  | { readonly kind: 'hint' }
+  /** Chosen before the first mark. */
+  | { readonly kind: 'strikes'; readonly on: boolean };
+
+/** Strikes allowed: the third one ends the game. */
+export const LIVES = 3;
+export const withStrikes = (s: NonoState) => s.strikes !== false;
+const outOfLives = (s: NonoState) => withStrikes(s) && s.mistakes >= LIVES;
 
 /** Board sizes per level; a level may mix two so hand-drawn pictures fit in. */
 const SIZES: Record<Difficulty, readonly number[]> = { 1: [7, 8], 2: [9, 10], 3: [10, 12], 4: [12, 13], 5: [13, 14] };
@@ -134,19 +151,26 @@ function generate(rng: Rng, difficulty: Difficulty): NonoPuzzle {
 }
 
 function applyMove(p: NonoPuzzle, s: NonoState, move: NonoMove): NonoState {
+  if (isSolved(p, s) || outOfLives(s)) return s;
+  if (move.kind === 'strikes') return s.moves === 0 ? { ...s, strikes: move.on } : s;
   if (move.kind === 'hint') {
-    const cell = p.solution.findIndex((v, i) => v === 1 && s.cells[i] !== 1);
+    const cell = p.solution.findIndex((v, i) => (v === 1) !== (s.cells[i] === 1));
     if (cell === -1) return s;
     const cells = s.cells.slice();
-    cells[cell] = 1;
+    cells[cell] = p.solution[cell] === 1 ? 1 : 2;
     return { ...s, cells, moves: s.moves + 1, hintsUsed: s.hintsUsed + 1 };
   }
   if (s.cells[move.cell] === move.value) return s;
   const cells = s.cells.slice();
-  // Shading a cell that should stay empty marks it crossed and counts a mistake.
-  if (move.value === 1 && p.solution[move.cell] === 0) {
-    cells[move.cell] = 2;
-    return { ...s, cells, moves: s.moves + 1, mistakes: s.mistakes + 1 };
+  if (withStrikes(s)) {
+    // A corrected mark stays put: it is known now, so it can't be changed back.
+    if (s.wrong?.includes(move.cell)) return s;
+    const shouldFill = p.solution[move.cell] === 1;
+    // Shading a cell that stays empty, or crossing out one that is part of the picture: a strike.
+    if ((move.value === 1 && !shouldFill) || (move.value === 2 && shouldFill)) {
+      cells[move.cell] = shouldFill ? 1 : 2;
+      return { ...s, cells, moves: s.moves + 1, mistakes: s.mistakes + 1, wrong: [...(s.wrong ?? []), move.cell] };
+    }
   }
   cells[move.cell] = move.value;
   return { ...s, cells, moves: s.moves + 1 };
@@ -170,7 +194,9 @@ export const nonogram: GameModule<NonoPuzzle, NonoState, NonoMove> = {
       'המספרים ליד כל שורה וטור מראים רצפים של משבצות צבועות, לפי הסדר.',
       'מספר 3 הוא רצף של שלוש משבצות צמודות. כמה מספרים יחד הם כמה רצפים, עם לפחות משבצת ריקה ביניהם.',
       'בוחרים למטה ״צביעה״ או ״איקס״. איקס מסמן משבצת שבטוח ריקה. אפשר לגרור על כמה משבצות.',
-      'צביעה במקום שצריך להישאר ריק הופכת לאיקס ונחשבת טעות.',
+      'בוחרים לפני הסימון הראשון: עם פסילות או בלי.',
+      'עם פסילות: כל סימון נבדק. צביעה במקום ריק, או איקס במקום שצריך לצבוע, מתוקנת באדום ונחשבת פסילה. שלוש פסילות והמשחק נגמר.',
+      'בלי פסילות: שום דבר לא נבדק עד שהציור שלם, כמו על דף.',
       'בסוף מתגלה ציור אמיתי, ותמיד אפשר לפתור בלי לנחש.',
     ],
     category: 'logic',
@@ -190,7 +216,8 @@ export const nonogram: GameModule<NonoPuzzle, NonoState, NonoMove> = {
   createState: (p) => ({ cells: new Array<Cell>(p.rows * p.cols).fill(0), moves: 0, mistakes: 0, hintsUsed: 0 }),
   applyMove,
   isSolved,
-  hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
+  isOver: (p, s) => isSolved(p, s) || outOfLives(s),
+  hint: (p, s) => (isSolved(p, s) || outOfLives(s) ? null : { kind: 'hint' }),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as NonoPuzzle,
   serializeState: (s) => JSON.stringify(s),

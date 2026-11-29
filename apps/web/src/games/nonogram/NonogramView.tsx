@@ -1,5 +1,5 @@
-import { lineDone, type Cell, type NonoMove, type NonoPuzzle, type NonoState } from '@krazy/game-nonogram';
-import { useRef, useState, type CSSProperties } from 'react';
+import { LIVES, lineDone, withStrikes, type Cell, type NonoMove, type NonoPuzzle, type NonoState } from '@krazy/game-nonogram';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import { usePointerCells } from '../shared/usePointerCells';
@@ -7,11 +7,39 @@ import './nonogram.css';
 
 type Mode = 'fill' | 'cross';
 
+/** The last choice is remembered for the next picture. */
+const PREF = 'krazy.nonogram.strikes';
+const readPref = () => {
+  try {
+    return localStorage.getItem(PREF) !== 'off';
+  } catch {
+    return true;
+  }
+};
+
 export function NonogramView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<NonoPuzzle, NonoState, NonoMove>) {
   const { rows, cols } = puzzle;
   const [mode, setMode] = useState<Mode>('fill');
   // A drag applies one value: whatever the first cell turned into, so it paints or erases a line.
   const paint = useRef<Cell>(1);
+  // A strike stops the drag, so one slip doesn't cost three.
+  const dragMistakes = useRef(0);
+  const strikes = withStrikes(state);
+
+  useEffect(() => {
+    if (state.moves === 0 && readPref() !== strikes) onMove({ kind: 'strikes', on: readPref() });
+    // Only when a fresh picture opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [puzzle]);
+
+  const choose = (on: boolean) => {
+    try {
+      localStorage.setItem(PREF, on ? 'on' : 'off');
+    } catch {
+      /* not remembered, still applied */
+    }
+    onMove({ kind: 'strikes', on });
+  };
 
   const target = (cell: number): Cell | null => {
     const now = state.cells[cell]!;
@@ -25,10 +53,11 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved, controls
       const next = target(cell);
       if (next === null) return;
       paint.current = next;
+      dragMistakes.current = state.mistakes;
       onMove({ kind: 'set', cell, value: next });
     },
     onEnter(cell) {
-      if (disabled) return;
+      if (disabled || state.mistakes > dragMistakes.current) return;
       const now = state.cells[cell]!;
       // Paint over blanks only, erase only what matches, never flip a fill into a cross mid-drag.
       if (paint.current === 0 ? now === (mode === 'fill' ? 1 : 2) : now === 0) onMove({ kind: 'set', cell, value: paint.current });
@@ -76,6 +105,7 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved, controls
                 'nono__cell',
                 v === 1 ? 'is-on' : '',
                 v === 2 ? 'is-x' : '',
+                state.wrong?.includes(cell) ? 'is-wrong' : '',
                 c % 5 === 4 && c < cols - 1 ? 'edge-r' : '',
                 r % 5 === 4 && r < rows - 1 ? 'edge-b' : '',
               ].join(' ');
@@ -92,6 +122,26 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved, controls
           </div>
         </div>
       </div>
+      {!solved && state.moves === 0 && (
+        <div className="nono__rules" role="radiogroup" aria-label="פסילות">
+          <button role="radio" aria-checked={strikes} className={strikes ? 'is-on' : ''} onClick={() => choose(true)}>
+            עם פסילות
+          </button>
+          <button role="radio" aria-checked={!strikes} className={!strikes ? 'is-on' : ''} onClick={() => choose(false)}>
+            בלי פסילות
+          </button>
+        </div>
+      )}
+      {!solved && state.moves > 0 && strikes && (
+        <p className="nono__strikes" aria-label={`${state.mistakes} פסילות מתוך ${LIVES}`}>
+          פסילות
+          {Array.from({ length: LIVES }, (_, i) => (
+            <span key={i} className={i < state.mistakes ? 'is-on' : ''}>
+              ✕
+            </span>
+          ))}
+        </p>
+      )}
       {solved ? (
         <p className="nono__title">ציירת: {puzzle.title}</p>
       ) : (
@@ -110,7 +160,8 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved, controls
           </button>
         </div>
       )}
-      <GameTools controls={controls} />
+      {/* With strikes, an undo would take a strike back. */}
+      <GameTools controls={strikes ? { ...controls, canUndo: false } : controls} />
     </div>
   );
 }

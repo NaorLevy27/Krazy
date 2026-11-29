@@ -1,6 +1,7 @@
 import { createRng, DIFFICULTIES } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { cluesOf, lineSolve, nonogram, PICTURES } from './index';
+import { LIVES } from './index';
 
 describe('nonogram', () => {
   it('reads clues from a line', () => {
@@ -51,5 +52,38 @@ describe('nonogram', () => {
     let s = nonogram.createState(p);
     for (let m = nonogram.hint!(p, s); m; m = nonogram.hint!(p, s)) s = nonogram.applyMove(p, s, m);
     expect(nonogram.isSolved(p, s)).toBe(true);
+  });
+});
+
+describe('strikes', () => {
+  const p = nonogram.generate(createRng('strikes'), 1);
+  const empty = p.solution.findIndex((v) => v === 0);
+  const full = p.solution.findIndex((v) => v === 1);
+
+  it('corrects a wrong mark, counts a strike and locks the cell', () => {
+    let s = nonogram.createState(p);
+    s = nonogram.applyMove(p, s, { kind: 'set', cell: empty, value: 1 });
+    expect(s.cells[empty]).toBe(2);
+    expect(s.mistakes).toBe(1);
+    s = nonogram.applyMove(p, s, { kind: 'set', cell: full, value: 2 });
+    expect(s.cells[full]).toBe(1);
+    expect(s.mistakes).toBe(2);
+    expect(nonogram.applyMove(p, s, { kind: 'set', cell: full, value: 0 })).toBe(s);
+  });
+
+  it('ends the game on the third strike', () => {
+    let s = nonogram.createState(p);
+    const empties = p.solution.map((v, i) => (v === 0 ? i : -1)).filter((i) => i >= 0);
+    for (const cell of empties.slice(0, LIVES)) s = nonogram.applyMove(p, s, { kind: 'set', cell, value: 1 });
+    expect(nonogram.isOver!(p, s)).toBe(true);
+    expect(nonogram.isSolved(p, s)).toBe(false);
+  });
+
+  it('without strikes nothing is checked, and the choice is only open before the first mark', () => {
+    let s = nonogram.applyMove(p, nonogram.createState(p), { kind: 'strikes', on: false });
+    s = nonogram.applyMove(p, s, { kind: 'set', cell: empty, value: 1 });
+    expect(s.cells[empty]).toBe(1);
+    expect(s.mistakes).toBe(0);
+    expect(nonogram.applyMove(p, s, { kind: 'strikes', on: true })).toBe(s);
   });
 });
