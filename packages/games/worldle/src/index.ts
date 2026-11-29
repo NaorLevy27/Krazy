@@ -1,5 +1,5 @@
 import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { ANSWERS, bearing, byId, distanceKm, proximity, type Country } from '@krazy/geo';
+import { ANSWERS, bearing, byId, distanceKm, proximity, regionOf, sizeWord, type Country } from '@krazy/geo';
 
 /*
  * Worldle: name the country from its silhouette. Each wrong guess says how far away it is and
@@ -82,9 +82,16 @@ export const worldle: GameModule<WorldlePuzzle, WorldleState, WorldleMove> = {
   isSolved,
   isOver,
   hint: (p, s) => (isOver(p, s) ? null : { kind: 'hint' }),
+  nudge: (p, s) => (isOver(p, s) ? null : countryNudge(p.answer, s.guesses.length)),
   describeSolution: (p) => byId.get(p.answer)!.he,
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as WorldlePuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as WorldleState,
+};
+
+/** The region first, then its size: a direction on the map, never the name. */
+const countryNudge = (answer: string, guesses: number) => {
+  const c = byId.get(answer)!;
+  return guesses < 2 ? `המדינה נמצאת ב${regionOf(c)}.` : `המדינה נמצאת ב${regionOf(c)}, והיא ${sizeWord(c.area)}.`;
 };

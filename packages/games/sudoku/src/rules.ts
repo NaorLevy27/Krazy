@@ -114,3 +114,37 @@ export function hint(puzzle: SudokuPuzzle, state: SudokuState): SudokuMove | nul
 export function isUnique(puzzle: SudokuPuzzle): boolean {
   return countSolutions(puzzle.givens, 2) === 1;
 }
+
+
+const ROW_NAME = (cell: number) => Math.floor(cell / 9) + 1;
+const COL_NAME = (cell: number) => (cell % 9) + 1;
+const BOX_NAME = (cell: number) => Math.floor(Math.floor(cell / 9) / 3) * 3 + Math.floor((cell % 9) / 3) + 1;
+
+/**
+ * Points the way without giving a digit: a wrong digit's row first, else the line or box
+ * where a square has only one option left (or a digit has only one home).
+ */
+export function nudge(puzzle: SudokuPuzzle, state: SudokuState): string | null {
+  const wrong = state.values.findIndex((v, i) => v !== 0 && v !== puzzle.solution[i]);
+  if (wrong >= 0) return `משהו לא מסתדר בשורה ${ROW_NAME(wrong)}. כדאי לבדוק שם שוב את הספרות.`;
+  // A square with a single option left.
+  for (let cell = 0; cell < CELLS; cell++) {
+    if (state.values[cell]) continue;
+    let used = 0;
+    for (const peer of PEERS[cell]!) if (state.values[peer]) used |= bit(state.values[peer]!);
+    if (9 - popcount(used) === 1) {
+      return `בשורה ${ROW_NAME(cell)} יש משבצת שנשארה לה רק אפשרות אחת. [חפשי|חפש] אותה בעמודה ${COL_NAME(cell)}, ו[תבדקי|תבדוק] אילו ספרות כבר בשורה, בעמודה ובריבוע.`;
+    }
+  }
+  // A digit with one home in a box.
+  for (let box = 0; box < 9; box++) {
+    const cells = Array.from({ length: 9 }, (_, k) => (Math.floor(box / 3) * 3 + Math.floor(k / 3)) * 9 + (box % 3) * 3 + (k % 3));
+    for (let d = 1; d <= 9; d++) {
+      if (cells.some((c) => state.values[c] === d)) continue;
+      const homes = cells.filter((c) => !state.values[c] && !PEERS[c]!.some((p) => state.values[p] === d));
+      if (homes.length === 1) return `בריבוע ${BOX_NAME(homes[0]!)} יש ספרה שיש לה רק מקום אחד. [נסי|נסה] לעבור על הספרות שחסרות בו.`;
+    }
+  }
+  const empty = state.values.findIndex((v) => v === 0);
+  return empty >= 0 ? `כדאי להתחיל מהריבוע ${BOX_NAME(empty)}: [כתבי|כתוב] בעיפרון את האפשרויות בכל משבצת ריקה, ו[תראי|תראה] מה נשאר.` : null;
+}

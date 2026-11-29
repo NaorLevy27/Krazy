@@ -1,5 +1,5 @@
 import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { THEMES } from '@krazy/lexicon';
+import { normalize, THEMES } from '@krazy/lexicon';
 
 /*
  * Word search (תפזורת) on a themed list. Column 0 is drawn on the right, so "forward" along a
@@ -45,7 +45,8 @@ const DIRS: Record<Difficulty, readonly Dir[]> = {
 };
 
 /** Filler roughly follows Hebrew letter frequency, so hidden words don't stand out. */
-const FILLER = 'אאאבבגדדהההההוווווזחחטיייייככלללללמממממנננססעעפפצקקררררשששתתתםןך';
+/** No final letters anywhere in the grid: a letter can end one word and sit inside another. */
+const FILLER = 'אאאבבגדדהההההוווווזחחטיייייככלללללמממממנננססעעפפצקקררררשששתתתמנכ';
 
 /** The cells from `from` to `to`, if they lie on one straight row, column or diagonal. */
 export function lineCells(size: number, from: number, to: number): number[] | null {
@@ -58,7 +59,7 @@ export function lineCells(size: number, from: number, to: number): number[] | nu
 }
 
 function occurrences(size: number, letters: readonly string[], word: string): number {
-  const chars = [...word];
+  const chars = [...normalize(word)];
   let n = 0;
   for (let cell = 0; cell < size * size; cell++) {
     const r = Math.floor(cell / size), c = cell % size;
@@ -90,18 +91,29 @@ function generate(rng: Rng, difficulty: Difficulty): WordSearchPuzzle {
       if (words.length === target) break;
       // Skip words hidden inside one already placed, or containing one: they'd be found twice.
       if (words.some((p) => p.word.includes(word) || word.includes(p.word))) continue;
-      const chars = [...word];
-      for (let tries = 0; tries < 120; tries++) {
-        const [dr, dc] = sub.pick(DIRS[difficulty]);
-        const r = sub.int(0, size - 1), c = sub.int(0, size - 1);
-        const rEnd = r + dr * (chars.length - 1), cEnd = c + dc * (chars.length - 1);
-        if (rEnd < 0 || cEnd < 0 || rEnd >= size || cEnd >= size) continue;
-        const cells = chars.map((_, k) => (r + dr * k) * size + c + dc * k);
-        if (!cells.every((cell, k) => grid[cell] === null || grid[cell] === chars[k])) continue;
-        cells.forEach((cell, k) => (grid[cell] = chars[k]!));
-        words.push({ word, start: cells[0]!, end: cells[cells.length - 1]! });
-        break;
+      const chars = [...normalize(word)];
+      // Every spot the word fits; crossing letters already on the board is preferred, so
+      // words climb over one another and share letters, like a real word search.
+      const fits: { cells: number[]; shared: number }[] = [];
+      for (const [dr, dc] of DIRS[difficulty]) {
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const rEnd = r + dr * (chars.length - 1), cEnd = c + dc * (chars.length - 1);
+            if (rEnd < 0 || cEnd < 0 || rEnd >= size || cEnd >= size) continue;
+            const cells = chars.map((_, k) => (r + dr * k) * size + c + dc * k);
+            if (!cells.every((cell, k) => grid[cell] === null || grid[cell] === chars[k])) continue;
+            const shared = cells.filter((cell) => grid[cell] !== null).length;
+            // Never lay a word entirely on top of letters already there.
+            if (shared === cells.length) continue;
+            fits.push({ cells, shared });
+          }
+        }
       }
+      if (!fits.length) continue;
+      const crossing = fits.filter((f) => f.shared > 0);
+      const pick = crossing.length && (words.length > 0 && sub.next() < 0.75) ? sub.pick(crossing) : sub.pick(fits);
+      pick.cells.forEach((cell, k) => (grid[cell] = chars[k]!));
+      words.push({ word, start: pick.cells[0]!, end: pick.cells[pick.cells.length - 1]! });
     }
     if (words.length < target) continue;
     const letters = grid.map((ch) => ch ?? FILLER[sub.int(0, FILLER.length - 1)]!);
@@ -159,8 +171,23 @@ export const wordSearch: GameModule<WordSearchPuzzle, WordSearchState, WordSearc
   applyMove,
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
+  nudge: (p, s) => wordSearchNudge(p, s),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as WordSearchPuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as WordSearchState,
 };
+
+/** Which part of the board a word hides in, and which way it runs; never its cells. */
+export function wordSearchNudge(p: WordSearchPuzzle, s: WordSearchState): string | null {
+  const i = p.words.findIndex((_, k) => !s.found.includes(k));
+  if (i < 0) return null;
+  const w = p.words[i]!;
+  const r = Math.floor(w.start / p.size), c = w.start % p.size;
+  const top = r < p.size / 2 ? 'בחצי העליון' : 'בחצי התחתון';
+  // Column 0 is drawn on the right.
+  const side = c < p.size / 2 ? 'מימין' : 'משמאל';
+  const r1 = Math.floor(w.end / p.size), c1 = w.end % p.size;
+  const way = r === r1 ? 'בשורה' : c === c1 ? 'בטור' : 'באלכסון';
+  return `״${w.word}״ מתחילה ${top} של הלוח, ${side}, ונקראת ${way}.`;
+}

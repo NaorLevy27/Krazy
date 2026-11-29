@@ -92,3 +92,20 @@ export function findCountry(text: string): Country | undefined {
 }
 
 export const WORLD = worldData as unknown as Topology;
+
+/** A rough region, in Hebrew, for nudges: "it's in Europe", never the country. */
+export function regionOf(c: Pick<Country, 'lon' | 'lat'>): string {
+  const { lon, lat } = c;
+  if (lon < -30) return lat > 23 ? 'צפון אמריקה' : lat > 7 ? 'מרכז אמריקה והקריביים' : 'דרום אמריקה';
+  if (lat < -10 && lon > 110) return 'אוקיאניה';
+  if (lon > 150 || (lon > 120 && lat < -5)) return 'אוקיאניה';
+  if (lat > 35 && lon < 45) return 'אירופה';
+  if (lon >= 34 && lon <= 63 && lat >= 12 && lat <= 42) return 'המזרח התיכון';
+  if (lon < 52 && lat < 37) return 'אפריקה';
+  return 'אסיה';
+}
+
+/** How big, in words. */
+export function sizeWord(area: number): string {
+  return area > 1_000_000 ? 'גדולה מאוד' : area > 300_000 ? 'גדולה' : area > 50_000 ? 'בגודל בינוני' : 'קטנה';
+}

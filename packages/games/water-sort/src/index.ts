@@ -137,8 +137,18 @@ export const waterSort: GameModule<WaterPuzzle, WaterState, WaterMove> = {
   applyMove,
   isSolved: (_p, s) => solvedTubes(s.tubes),
   hint: (_p, s) => (solvedTubes(s.tubes) ? null : { kind: 'hint' }),
+  nudge: (_p, s) => waterNudge(s),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as WaterPuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as WaterState,
 };
+
+/** Which tube to work on first, not where to pour it. */
+export function waterNudge(s: WaterState): string | null {
+  const plan = s.plan && s.planFor === snapshot(s.tubes) ? s.plan : solve(s.tubes);
+  if (!plan) return 'נראה שנתקעת. אפשר לבטל כמה מזיגות אחורה ולנסות סדר אחר.';
+  if (!plan.length) return null;
+  const [from] = plan[0]!;
+  return `כדאי להתחיל מהמבחנה ה־${from + 1} (מימין): מה שלמעלה בה מחכה למקום משלו.`;
+}

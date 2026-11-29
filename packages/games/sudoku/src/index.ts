@@ -1,6 +1,6 @@
 import { compareBy, type GameModule } from '@krazy/game-sdk';
 import { generateSudoku } from './generator';
-import { applyMove, createState, hint, isSolved } from './rules';
+import { applyMove, createState, hint, isSolved, nudge } from './rules';
 import type { SudokuMove, SudokuPuzzle, SudokuState } from './types';
 
 export type { SudokuMove, SudokuPuzzle, SudokuState } from './types';
@@ -52,6 +52,7 @@ export const sudoku: GameModule<SudokuPuzzle, SudokuState, SudokuMove> = {
   applyMove,
   isSolved,
   hint,
+  nudge,
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as SudokuPuzzle,
   serializeState: (s) => JSON.stringify(s),

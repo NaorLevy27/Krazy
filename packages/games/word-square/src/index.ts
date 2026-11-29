@@ -141,9 +141,22 @@ export const wordSquare: GameModule<WordSquarePuzzle, WordSquareState, WordSquar
   applyMove,
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
+  nudge: (p, s) => wordSquareNudge(p, s),
   describeSolution: (p) => p.rows.join(' · '),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as WordSquarePuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as WordSquareState,
 };
+
+/** A line to look at again, by its clue; never a letter. */
+export function wordSquareNudge(p: WordSquarePuzzle, s: WordSquareState): string | null {
+  for (let r = 0; r < N; r++) {
+    const cells = Array.from({ length: N }, (_, c) => r * N + c);
+    if (cells.every((c) => s.letters[c]) && cells.some((c) => s.letters[c] !== solutionAt(p, c))) return `בשורה ${r + 1} (״${p.rowClues[r]}״) יש אות שלא מתאימה.`;
+  }
+  const empty = s.letters.findIndex((ch) => !ch);
+  if (empty < 0) return null;
+  const r = Math.floor(empty / N);
+  return `[חשבי|חשוב] על ״${p.rowClues[r]}״ (שורה ${r + 1}): האותיות שכבר בעמודות יכולות לעזור.`;
+}

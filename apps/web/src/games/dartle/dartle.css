@@ -128,7 +128,7 @@
 
 .dt__chips button.is-hint {
   background: var(--chocolate);
-  color: #fff;
+  color: var(--white);
 }
 
 /* Typed answers: nothing to pick from, she has to know it. */
@@ -175,7 +175,7 @@
   flex: 3;
   max-width: 170px;
   background: var(--dusty-rose);
-  color: var(--white);
+  color: #fff;
   font-size: 15px;
 }
 

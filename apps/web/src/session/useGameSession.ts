@@ -34,6 +34,9 @@ export function useGameSession<P, S, M>(
 
   // Undo must never erase a mistake or a hint from the scoreboard.
   const peak = useRef({ mistakes: 0, hintsUsed: 0 });
+  /** Nudges asked for this session: two count as one hint on the scoreboard. */
+  const nudges = useRef(0);
+  const [nudgeText, setNudgeText] = useState<string | null>(null);
 
   const clock = useClock(phase === 'playing' && !paused, initialMs);
   const state = history.index >= 0 ? (history.stack[history.index] as S) : null;
@@ -44,6 +47,8 @@ export function useGameSession<P, S, M>(
     setFresh(false);
     setResult(null);
     peak.current = { mistakes: 0, hintsUsed: 0 };
+    nudges.current = 0;
+    setNudgeText(null);
 
     (async () => {
       const saved = await store.loadGame(seed);
@@ -103,7 +108,7 @@ export function useGameSession<P, S, M>(
       hintsUsed: Math.max(peak.current.hintsUsed, r.hintsUsed),
     };
     if (game.isSolved(puzzle, state) || game.isOver?.(puzzle, state)) {
-      const final: GameResult = { ...r, ...peak.current };
+      const final: GameResult = { ...r, ...peak.current, hintsUsed: peak.current.hintsUsed + Math.floor(nudges.current / 2) };
       const reward = rewardFor(game, difficulty, final);
       setResult(final);
       setPhase('solved');
@@ -147,11 +152,25 @@ export function useGameSession<P, S, M>(
     setHistory((h) => (h.index > 0 ? { ...h, index: h.index - 1 } : h));
   }, [phase]);
 
-  const hint = useCallback(() => {
+  /** The real hint: may fill something in. Offered only after a nudge, or where a game has none. */
+  const reveal = useCallback(() => {
+    setNudgeText(null);
     if (!puzzle || !state || !game.hint) return;
     const move = game.hint(puzzle, state) as M | null;
     if (move) dispatch(move);
   }, [game, puzzle, state, dispatch]);
+
+  /** The hint button: a nudge in the right direction first, never the answer. */
+  const hint = useCallback(() => {
+    if (!puzzle || !state || phase !== 'playing') return;
+    const text = game.nudge?.(puzzle, state);
+    if (text) {
+      nudges.current++;
+      setNudgeText(text);
+      return;
+    }
+    reveal();
+  }, [game, puzzle, state, phase, reveal]);
 
   const reward: Reward | null = useMemo(() => (result ? rewardFor(game, difficulty, result) : null), [game, difficulty, result]);
 
@@ -169,8 +188,12 @@ export function useGameSession<P, S, M>(
       undo,
       canUndo: history.index > 0 && phase === 'playing',
       hint,
-      canHint: Boolean(game.hint) && phase === 'playing',
+      canHint: Boolean(game.hint || game.nudge) && phase === 'playing',
+      nudgeText,
+      closeNudge: () => setNudgeText(null),
+      reveal,
+      canReveal: Boolean(game.hint) && phase === 'playing',
     }),
-    [reward, fresh, phase, puzzle, state, result, clock.ms, game, dispatch, undo, history.index, hint],
+    [reward, fresh, phase, puzzle, state, result, clock.ms, game, dispatch, undo, history.index, hint, nudgeText, reveal],
   );
 }

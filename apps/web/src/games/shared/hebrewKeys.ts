@@ -10,9 +10,10 @@ export const HEBREW_ROWS: readonly (readonly string[])[] = [
   ['ז', 'ס', 'ב', 'ה', 'נ', 'מ', 'צ', 'ת', 'ץ'],
 ];
 
-/** Rows with the control keys: delete at the end of the top row, confirm at the start of the bottom one. */
-export function keyRows(withEnter = false): string[][] {
-  const [top, middle, bottom] = HEBREW_ROWS;
+/** Rows with the control keys (`finals: false` for grids that never show final letters): delete at the end of the top row, confirm at the start of the bottom one. */
+export function keyRows(withEnter = false, finals = true): string[][] {
+  const rows = finals ? HEBREW_ROWS : HEBREW_ROWS.map((r) => r.filter((k) => !'ךםןףץ'.includes(k)));
+  const [top, middle, bottom] = rows;
   return [[...top!, 'back'], [...middle!], withEnter ? ['enter', ...bottom!] : [...bottom!]];
 }
 

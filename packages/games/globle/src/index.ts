@@ -1,5 +1,5 @@
 import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { ANSWERS, borderKm, byId, COUNTRIES } from '@krazy/geo';
+import { ANSWERS, borderKm, byId, COUNTRIES, regionOf, sizeWord } from '@krazy/geo';
 
 /*
  * Globle: find the mystery country on a globe. Every guess is coloured by how close its
@@ -65,9 +65,16 @@ export const globle: GameModule<GloblePuzzle, GlobleState, GlobleMove> = {
   },
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
+  nudge: (p, s) => (isSolved(p, s) ? null : countryNudge(p.answer, s.guesses.length)),
   describeSolution: (p) => byId.get(p.answer)!.he,
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as GloblePuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as GlobleState,
+};
+
+/** The region first, then its size: a direction on the map, never the name. */
+const countryNudge = (answer: string, guesses: number) => {
+  const c = byId.get(answer)!;
+  return guesses < 2 ? `המדינה נמצאת ב${regionOf(c)}.` : `המדינה נמצאת ב${regionOf(c)}, והיא ${sizeWord(c.area)}.`;
 };

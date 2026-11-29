@@ -140,8 +140,24 @@ export const flow: GameModule<FlowPuzzle, FlowState, FlowMove> = {
   applyMove,
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
+  nudge: (p, s) => flowNudge(p, s),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as FlowPuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as FlowState,
 };
+
+const rowName = (i: number, cols: number) => Math.floor(i / cols) + 1;
+const colName = (i: number, cols: number) => (i % cols) + 1;
+
+/** Which pair of dots to join next (the shortest one still open), not the way to go. */
+export function flowNudge(p: FlowPuzzle, s: FlowState): string | null {
+  const open = p.solution.map((path, color) => ({ path, color })).filter(({ path, color }) => {
+    const mine = s.paths[color] ?? [];
+    return !(mine.length === path.length && mine.every((c, i) => c === path[i] || c === path[path.length - 1 - i]));
+  });
+  if (!open.length) return null;
+  const { color } = open.sort((a, b) => a.path.length - b.path.length)[0]!;
+  const [a, b] = p.ends[color]!;
+  return `[נסי|נסה] קודם לחבר את הצבע שהנקודות שלו בשורה ${rowName(a, p.cols)} ובשורה ${rowName(b, p.cols)}. קווים קצרים פותחים מקום לארוכים.`;
+}

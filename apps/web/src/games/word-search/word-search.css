@@ -30,7 +30,7 @@
 }
 
 .ws__cell.is-sel {
-  color: var(--white, #fff);
+  color: #fff;
 }
 
 .ws__cell.is-hint {

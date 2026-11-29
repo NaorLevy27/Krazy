@@ -139,8 +139,20 @@ export const loops: GameModule<LoopsPuzzle, LoopsState, LoopsMove> = {
   applyMove,
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
+  nudge: (p, s) => loopsNudge(p, s),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as LoopsPuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as LoopsState,
 };
+
+const rowName = (i: number, cols: number) => Math.floor(i / cols) + 1;
+const colName = (i: number, cols: number) => (i % cols) + 1;
+
+/** Which line has a tile facing the wrong way: a place to look, not a turn to make. */
+export function loopsNudge(p: LoopsPuzzle, s: LoopsState): string | null {
+  const ok = connectedTiles(p, s);
+  const loose = ok.findIndex((v) => !v);
+  if (loose < 0) return null;
+  return `בשורה ${rowName(loose, p.cols)} (מלמעלה) יש אריח שהקווים שלו לא נפגשים עם השכנים. [התחילי|התחל] מהפינות ומהקצוות: שם יש פחות כיוונים אפשריים.`;
+}

@@ -132,7 +132,7 @@
 
 .mg__scales button.is-on {
   background: var(--chocolate);
-  color: #fff;
+  color: var(--white);
 }
 
 .mg__pad {
@@ -164,7 +164,7 @@
   margin-inline: auto;
   border-radius: var(--r-pill);
   background: var(--chocolate);
-  color: #fff;
+  color: var(--white);
   font-size: 16px;
   font-weight: 600;
 }

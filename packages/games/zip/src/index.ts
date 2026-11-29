@@ -104,8 +104,23 @@ export const zip: GameModule<ZipPuzzle, ZipState, ZipMove> = {
   applyMove,
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
+  nudge: (p, s) => zipNudge(p, s),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as ZipPuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as ZipState,
 };
+
+/** Where the path went off, or which way it goes next from where it stands. */
+export function zipNudge(p: ZipPuzzle, s: ZipState): string | null {
+  let k = 0;
+  while (k < s.path.length && s.path[k] === p.solution[k]) k++;
+  if (k >= p.solution.length) return null;
+  if (k < s.path.length) return `הדרך סטתה אחרי ${k} משבצות. [חזרי|חזור] לשם ו[נסי|נסה] לפנות לכיוון אחר.`;
+  const at = p.solution[k - 1] ?? p.solution[0]!;
+  const next = p.solution[k]!;
+  const dr = Math.floor(next / p.cols) - Math.floor(at / p.cols);
+  const dc = (next % p.cols) - (at % p.cols);
+  const way = dr < 0 ? 'למעלה' : dr > 0 ? 'למטה' : dc > 0 ? 'ימינה' : 'שמאלה';
+  return k === 0 ? 'מתחילים מהנקודה 1.' : `מהמשבצת שבה הדרך נגמרת, הצעד הבא הוא ${way}. אחר כך הלאה לבד!`;
+}

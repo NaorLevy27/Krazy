@@ -32,7 +32,7 @@
   /* Derived shades of the same family, for text contrast and tints. */
   --chocolate-strong: #5e423b; /* text on blush: 5.6:1 */
   --chocolate-soft: #8c7068; /* secondary text: 4.6:1 on off-white */
-  --chocolate-mute: #b9a49c; /* placeholders, disabled */
+  --chocolate-mute: #9c8780; /* placeholders, disabled, small counts: 3:1 on off-white */
   --rose-ink: #b86e7b; /* rose that is legible as text and digits */
   --blush-50: #fbeeee;
   --blush-100: #f6dfe0;

@@ -68,7 +68,7 @@
 .wdl-tile.is-hinted {
   border-style: dashed;
   border-color: var(--dusty-rose);
-  color: var(--dusty-rose);
+  color: var(--rose-ink);
 }
 
 .wdl-tile.is-correct {

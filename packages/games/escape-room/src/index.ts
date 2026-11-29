@@ -383,6 +383,7 @@ export const escapeRoom: GameModule<EscapePuzzle, EscapeState, EscapeMove> = {
   createState: () => ({ at: 0, revealed: 0, wrong: false, moves: 0, mistakes: 0, hintsUsed: 0 }),
   applyMove,
   isSolved,
+  nudge: (p, s) => escapeNudge(p, s),
   hint: (p, s) => {
     const lock = p.locks[s.at];
     if (!lock) return null;
@@ -394,3 +395,18 @@ export const escapeRoom: GameModule<EscapePuzzle, EscapeState, EscapeMove> = {
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as EscapeState,
 };
+
+/** How to think about the lock, by its kind; never its letters or digits. */
+const ESCAPE_NUDGE: Record<LockKind, (l: Lock) => string> = {
+  cipher: () => 'כל סימן מחליף אות אחת, תמיד את אותה אות. [חפשי|חפש] מילה קצרה שכבר מזהים, ומשם הלאה.',
+  anagram: (l) => `אותן אותיות, בסדר אחר. ${l.input === 'letters' ? `התשובה היא מילה של ${[...l.answer].length} אותיות.` : ''} [נסי|נסה] להתחיל מהאות שהכי מתאימה לסוף מילה.`,
+  sequence: () => '[בדקי|בדוק] מה ההפרש בין כל שני מספרים צמודים, ואם ההפרשים עצמם משתנים לפי חוק.',
+  symbols: () => '[התחילי|התחל] מהשורה שיש בה סמל אחד בלבד: היא אומרת כמה הוא שווה, ומשם מציבים בשאר.',
+  riddle: (l) => `[קראי|קרא] את החידה מילה במילה: יש בה משמעות כפולה. התשובה: ${[...l.answer].length} אותיות.`,
+  code: () => 'כל רמז מספר כמה ספרות נכונות ובמקום. [התחילי|התחל] מהרמז שפוסל הכי הרבה ספרות.',
+};
+
+export function escapeNudge(p: EscapePuzzle, s: EscapeState): string | null {
+  const lock = p.locks[s.at];
+  return lock ? ESCAPE_NUDGE[lock.kind](lock) : null;
+}

@@ -173,6 +173,25 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
         </div>
       )}
 
+      {session.nudgeText && session.phase === 'playing' && (
+        <div className="nudge" role="dialog" aria-label="רמז">
+          <span className="nudge__bulb" aria-hidden="true">
+            💡
+          </span>
+          <p className="nudge__text">{gx(session.nudgeText)}</p>
+          <div className="nudge__row">
+            <button className="nudge__ok" onClick={session.closeNudge}>
+              הבנתי
+            </button>
+            {session.canReveal && (
+              <button className="nudge__more" onClick={session.reveal}>
+                {gx('עדיין [תקועה|תקוע]? לגלות קצת')}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <Tour open={rulesOpen} steps={tour} onClose={() => setRulesOpen(false)} />
 
       {session.result && (

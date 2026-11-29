@@ -1,6 +1,5 @@
-import { endsAllWords, lockedCells, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
+import { lockedCells, wordCandidates, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
-import { displayLetter } from '@krazy/lexicon';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
 import { GameTools, ToolButton } from '../shared/GameTools';
@@ -8,7 +7,7 @@ import { useFit } from '../shared/useFit';
 import './crossword.css';
 
 /** The standard Israeli layout, final letters included. */
-const KEYS = keyRows();
+const KEYS = keyRows(false, false);
 
 const DIR_LABEL = { across: 'מאוזן', down: 'מאונך' } as const;
 
@@ -140,6 +139,23 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
 
   const inActive = new Set(active.cells);
 
+  // As soon as she writes in a word, a few words that fit what's there so far. Options to
+  // think with, in plain alphabetical order: nothing says which one, if any, is right.
+  const activeDone = done.has(activeIndex);
+  const pattern = active.cells.map((c) => state.letters[c] || '');
+  const full = pattern.every(Boolean);
+  const suggestions = useMemo(
+    () => (disabled || activeDone || full || pin !== null ? [] : wordCandidates(pattern)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [disabled, activeDone, full, pin, pattern.join('|')],
+  );
+  const fillWith = (word: string) => {
+    const chars = [...word];
+    active.cells.forEach((c, i) => {
+      if (!locked.has(c) && state.letters[c] !== chars[i]) onMove({ kind: 'type', cell: c, letter: chars[i]! });
+    });
+  };
+
   return (
     <div className="pz cw">
       <div className="cw__clue">
@@ -152,7 +168,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
           <span className="cw__pattern" dir="rtl" aria-label="האותיות שכבר במילה">
             {active.cells.map((c, k) => (
               <span key={c} className={`cw__slot ${state.letters[c] ? 'is-filled' : ''} ${c === (pin ?? cursor.cell) ? 'is-here' : ''} ${wrong.has(c) ? 'is-wrong' : ''}`}>
-                {state.letters[c] ? displayLetter(state.letters[c]!, k === active.cells.length - 1) : '_'}
+                {state.letters[c] || '_'}
               </span>
             ))}
           </span>
@@ -161,6 +177,16 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
           ›
         </button>
       </div>
+
+      {suggestions.length > 0 && (
+        <div className="cw__sugg" role="listbox" aria-label="מילים שמתאימות למה שכתוב">
+          {suggestions.map((w) => (
+            <button key={w} role="option" aria-selected={false} onClick={() => fillWith(w)}>
+              {w}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="pz__stage cw__stage" ref={fit.ref}>
         <div
@@ -215,7 +241,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
             ].join(' ');
             return (
               <button key={cell} className={cls} onClick={() => tap(cell)} aria-label={`משבצת ${cell}`}>
-                {letter ? displayLetter(letter, endsAllWords(puzzle, cell)) : ''}
+                {letter ?? ''}
                 {cell === pin && <LockMark />}
               </button>
             );

@@ -128,6 +128,7 @@ export const dartle: GameModule<DartlePuzzle, DartleState, DartleMove> = {
   isSolved,
   isOver,
   hint: (p, s) => (isOver(p, s) || s.hint ? null : { kind: 'hint' }),
+  nudge: (p, s) => dartleNudge(p, s),
   describeSolution: (p) => {
     const w = solutions(categoryOf(p), p.target)[0] ?? [];
     return w.map((n) => `${n} (${valueOf(p, n)})`).join(' + ');
@@ -137,3 +138,15 @@ export const dartle: GameModule<DartlePuzzle, DartleState, DartleMove> = {
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as DartleState,
 };
+
+/** How many darts it can still be done in, and whether to aim high or low; never a name. */
+export function dartleNudge(p: DartlePuzzle, s: DartleState): string | null {
+  if (isOver(p, s)) return null;
+  const left = remaining(p, s).left;
+  const darts = DARTS - s.darts.length;
+  for (let n = 1; n <= darts; n++) {
+    const ways = solutions(categoryOf(p), left, n).filter((w) => w.every((x) => !s.darts.includes(x)));
+    if (ways.length) return n === 1 ? `נשאר ${left}: אפשר לסגור את זה בחץ אחד!` : `נשאר ${left}: אפשר לסגור בעוד ${n} חצים. [כווני|כוון] קודם לגבוה, ואחר כך לדיוק.`;
+  }
+  return `נשאר ${left}, וזה כבר קשה לסגור. [נסי|נסה] להתקרב כמה שאפשר.`;
+}

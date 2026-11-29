@@ -29,7 +29,7 @@
 
 .wq__cell.is-sel {
   background: var(--dusty-rose);
-  color: var(--white, #fff);
+  color: #fff;
 }
 
 .wq__cell.is-given {
@@ -78,4 +78,9 @@
   .wq__grid {
     --u: min(76px, calc((100dvh - 390px) / 3), calc((100vw - 80px) / 3));
   }
+}
+
+.wq__cell.is-given.is-sel {
+  background: var(--dusty-rose);
+  color: #fff;
 }

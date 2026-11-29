@@ -159,9 +159,37 @@ export const wordle: GameModule<WordlePuzzle, WordleState, WordleMove> = {
   isSolved: solved,
   isOver: over,
   hint: (puzzle, state) => (over(puzzle, state) ? null : { kind: 'reveal' }),
+  nudge: (p, s) => wordleNudge(p, s),
   describeSolution: (puzzle) => displayWord(puzzle.answer),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as WordlePuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as WordleState,
 };
+
+/**
+ * Three letters, one of them in the word: a direction, not a letter. Prefers a letter of the
+ * answer she hasn't found yet; the other two are letters she hasn't tried.
+ */
+export function wordleNudge(p: WordlePuzzle, s: WordleState): string | null {
+  const known = new Set<string>();
+  const tried = new Set<string>();
+  s.guesses.forEach((g, gi) => [...g].forEach((ch, i) => {
+    tried.add(ch);
+    if (s.marks[gi]?.[i] !== 'absent') known.add(ch);
+  }));
+  const answer = [...p.answer];
+  const hidden = answer.filter((ch) => !known.has(ch));
+  if (!hidden.length) {
+    const spot = answer.findIndex((ch, i) => !s.guesses.some((g) => g[i] === ch));
+    return spot >= 0 ? `כל האותיות כבר אצלך! עכשיו רק לסדר: המקום ה${['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי'][spot]} (מימין) עוד לא במקומו.` : null;
+  }
+  // Deterministic per puzzle and stage, so asking again gives the same nudge.
+  const seed = [...p.answer].reduce((n, ch) => n * 31 + ch.charCodeAt(0), s.guesses.length) >>> 0;
+  const pick = hidden[seed % hidden.length]!;
+  const decoys = [...LETTERS].filter((ch) => !tried.has(ch) && !answer.includes(ch));
+  const a = decoys[seed % decoys.length] ?? 'ש', b = decoys[(seed >> 3) % decoys.length] ?? 'ר';
+  const three = [...new Set([pick, a, b])];
+  three.sort((x, y) => ((x.charCodeAt(0) * 7 + seed) % 11) - ((y.charCodeAt(0) * 7 + seed) % 11));
+  return `אחת מהאותיות ${three.join(', ')} נמצאת במילה (ורק אחת).`;
+}

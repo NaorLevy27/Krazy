@@ -6,6 +6,8 @@ import type { Subject, Tier } from './editorial';
 export { setRecentAnswers };
 export * from './editorial';
 import { BANK } from './bank';
+import { EXTRA } from './extra';
+import { cluesByAnswer, SUBJECTS } from './editorial';
 
 export type { Arrow };
 
@@ -213,6 +215,7 @@ function makeCrossword(mode: ClueMode, meta: GameModule<CrosswordPuzzle, Crosswo
     applyMove,
     isSolved,
     hint: (p, s) => (isSolved(p, s) ? null : { kind: 'reveal' }),
+    nudge: (p, s) => crosswordNudge(p, s),
     serializePuzzle: (p) => JSON.stringify(p),
     deserializePuzzle: (raw) => JSON.parse(raw) as CrosswordPuzzle,
     serializeState: (s) => JSON.stringify(s),
@@ -287,4 +290,52 @@ export function puzzleProblems(p: CrosswordPuzzle): string[] {
   const covered = new Set(p.entries.flatMap((e) => e.cells));
   p.solution.forEach((ch, i) => ch && !covered.has(i) && out.push(`orphan letter at ${i}`));
   return out;
+}
+
+let wordPool: Map<number, string[]> | null = null;
+
+/**
+ * Words that fit what she has written so far: same length, the same letters in the same
+ * squares (empty squares match anything). A list of options to think with, sorted, never
+ * marked: the answer may be among them or not, and nothing says which.
+ */
+export function wordCandidates(pattern: readonly string[], limit = 6): string[] {
+  if (!wordPool) {
+    const all = new Set<string>();
+    for (const [w] of BANK) all.add(normalize(w));
+    for (const [w] of EXTRA) all.add(normalize(w));
+    for (const w of cluesByAnswer().keys()) all.add(normalize(w));
+    wordPool = new Map();
+    for (const w of all) {
+      const n = [...w].length;
+      wordPool.set(n, [...(wordPool.get(n) ?? []), w]);
+    }
+    for (const list of wordPool.values()) list.sort((a, b) => a.localeCompare(b, 'he'));
+  }
+  const want = pattern.map((ch) => (ch ? normalize(ch) : ''));
+  if (!want.some(Boolean)) return [];
+  const out: string[] = [];
+  for (const w of wordPool.get(want.length) ?? []) {
+    const chars = [...w];
+    if (want.every((ch, i) => !ch || chars[i] === ch)) out.push(w);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+
+/**
+ * A pointer, never a letter: wrong letters first (which word to look at again), else the
+ * word closest to done, with the field its clue comes from.
+ */
+export function crosswordNudge(p: CrosswordPuzzle, s: CrosswordState): string | null {
+  const done = new Set(s.done ?? []);
+  const wrongIn = p.entries.findIndex((e, i) => !done.has(i) && e.cells.every((c) => s.letters[c]) && e.cells.some((c) => s.letters[c] !== p.solution[c]));
+  if (wrongIn >= 0) return `במילה של ״${p.entries[wrongIn]!.short}״ יש אות שלא מתאימה. אולי מילה אחרת עם אותו מספר אותיות?`;
+  const open = p.entries.map((e, i) => ({ e, i, have: e.cells.filter((c) => s.letters[c]).length })).filter((x) => !done.has(x.i) && x.have < x.e.cells.length);
+  if (!open.length) return null;
+  const best = open.sort((a, b) => b.have / b.e.cells.length - a.have / a.e.cells.length || a.e.cells.length - b.e.cells.length)[0]!;
+  const field = best.e.subject ? ` (מתחום ${SUBJECTS[best.e.subject]})` : '';
+  if (best.have > 0) return `[נסי|נסה] את ״${best.e.short}״${field}: כבר יש בה ${best.have} מתוך ${best.e.cells.length} אותיות, והן יעזרו לנחש.`;
+  return `[התחילי|התחל] מ״${best.e.short}״${field}, מילה של ${best.e.cells.length} אותיות. מילים קצרות פותחות את הלוח.`;
 }

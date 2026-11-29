@@ -219,8 +219,36 @@ export const nonogram: GameModule<NonoPuzzle, NonoState, NonoMove> = {
   isSolved,
   isOver: (p, s) => isSolved(p, s) || outOfLives(s),
   hint: (p, s) => (isSolved(p, s) || outOfLives(s) ? null : { kind: 'hint' }),
+  nudge: (p, s) => nonoNudge(p, s),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as NonoPuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as NonoState,
 };
+
+/** Cells forced by overlap alone in a line of `len` with these clues. */
+function overlapCells(clues: readonly number[], len: number): number[] {
+  const total = clues.reduce((a, b) => a + b, 0) + Math.max(0, clues.length - 1);
+  const slack = len - total;
+  const out: number[] = [];
+  let at = 0;
+  for (const n of clues) {
+    for (let k = slack; k < n; k++) out.push(at + k);
+    at += n + 1;
+  }
+  return out;
+}
+
+/** A line where some squares must be filled, by counting alone: where to look, not what. */
+export function nonoNudge(p: NonoPuzzle, s: NonoState): string | null {
+  for (let r = 0; r < p.rows; r++) {
+    const forced = overlapCells(p.rowClues[r]!, p.cols).map((c) => r * p.cols + c);
+    if (forced.some((i) => s.cells[i] !== 1)) return `[ספרי|ספור] בשורה ${r + 1}: לפי המספרים, יש בה משבצות שחייבות להיות צבועות, לא משנה איך מסדרים את הקבוצות.`;
+  }
+  for (let c = 0; c < p.cols; c++) {
+    const forced = overlapCells(p.colClues[c]!, p.rows).map((r) => r * p.cols + c);
+    if (forced.some((i) => s.cells[i] !== 1)) return `[ספרי|ספור] בעמודה ${c + 1} (משמאל): לפי המספרים, יש בה משבצות שחייבות להיות צבועות.`;
+  }
+  const row = Array.from({ length: p.rows }, (_, r) => r).find((r) => Array.from({ length: p.cols }, (_, c) => r * p.cols + c).some((i) => (p.solution[i] === 1) !== (s.cells[i] === 1)));
+  return row === undefined ? null : `שורה ${row + 1} עוד לא גמורה. [השווי|השווה] בין המספרים שלה לבין העמודות שחוצות אותה.`;
+}

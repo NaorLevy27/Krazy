@@ -97,7 +97,7 @@
 
 .cw__cell.is-cursor {
   background: var(--dusty-rose);
-  color: var(--white, #fff);
+  color: #fff;
   box-shadow: none;
 }
 
@@ -427,4 +427,45 @@
   .cw__keys .cw__key {
     height: 34px;
   }
+}
+
+/* words that fit the letters so far: a short strip of options under the clue */
+.cw__sugg {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 4px;
+  scrollbar-width: none;
+}
+
+.cw__sugg::-webkit-scrollbar {
+  display: none;
+}
+
+.cw__sugg button {
+  flex: none;
+  padding: 6px 12px;
+  border: 1.5px solid var(--line, rgba(94, 66, 59, 0.15));
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-strong);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.cw__sugg button:active {
+  background: var(--blush);
+}
+
+/* the clue bar sits on blush: its small labels need the strong ink to stay legible */
+.cw__clue .cw__num,
+.cw__clue .cw__len,
+.cw__clue .cw__slot {
+  color: var(--chocolate);
+}
+
+.cw__clue .cw__slot.is-here {
+  color: var(--chocolate-strong);
 }

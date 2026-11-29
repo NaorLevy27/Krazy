@@ -41,6 +41,12 @@ export interface GameModule<TPuzzle, TState, TMove> {
   /** For games that can be lost (out of guesses): finished without a solve. */
   isOver?(puzzle: TPuzzle, state: TState): boolean;
   hint?(puzzle: TPuzzle, state: TState): TMove | null;
+  /**
+   * A nudge: a pointer in the right direction, never the answer itself ("look at row 4: one
+   * square there has a single option"). The hint button offers this first; `hint` (which may
+   * fill something in) only comes on a second, explicit ask. Text may use [feminine|masculine].
+   */
+  nudge?(puzzle: TPuzzle, state: TState): string | null;
   /** Shown after a loss, e.g. Wordle's hidden word. */
   describeSolution?(puzzle: TPuzzle): string;
   serializePuzzle(puzzle: TPuzzle): string;

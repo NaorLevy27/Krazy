@@ -10,6 +10,10 @@ import { useQuests } from '../app/quests';
 import { gx, useSettings } from '../app/settings';
 import { useWallet } from '../app/wallet';
 import { TabBar } from '../components/TabBar';
+import { HelpButton } from '../components/HelpButton';
+import { Tour } from '../components/Tour';
+import { PROFILE_TOUR } from '../app/tours';
+import { useTour } from '../app/useTour';
 import { WalletStars } from '../components/WalletStars';
 import { AvatarArt } from '../world/AvatarArt';
 
@@ -23,6 +27,7 @@ export function Profile() {
   const wallet = useWallet();
   const arcade = useArcade();
   const quests = useQuests();
+  const tour = useTour('profile', true);
   const [ach, setAch] = useState<{ done: number; all: number } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -58,6 +63,7 @@ export function Profile() {
       <header className="shop__head">
         <h1 className="shop__title">אני</h1>
         <WalletStars />
+        <HelpButton onClick={tour.start} />
       </header>
 
       <section className="prof__card">
@@ -112,6 +118,7 @@ export function Profile() {
         ))}
       </section>
       <TabBar />
+      <Tour steps={PROFILE_TOUR} open={tour.open} onClose={tour.close} />
     </div>
   );
 }

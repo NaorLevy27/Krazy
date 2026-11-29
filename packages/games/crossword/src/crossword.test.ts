@@ -1,6 +1,6 @@
 import { createRng, DIFFICULTIES } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
-import { crossword, editorial, lockedCells, mixError, puzzleProblems, setRecentAnswers, subjectSpread } from './index';
+import { crossword, editorial, lockedCells, mixError, puzzleProblems, setRecentAnswers, subjectSpread, wordCandidates } from './index';
 
 describe('crossword', () => {
   it.each(DIFFICULTIES)('level %i: a connected grid where every run of letters is a real entry', (d) => {
@@ -208,5 +208,18 @@ describe('editorial engine', () => {
     setRecentAnswers([]);
     expect(overlap(steered)).toBeLessThanOrEqual(overlap(free));
     expect(overlap(steered)).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('wordCandidates', () => {
+  it('lists words that fit the letters written so far', () => {
+    const list = wordCandidates(['ש', '', '', 'ם']);
+    expect(list.length).toBeGreaterThan(0);
+    for (const w of list) {
+      expect([...w]).toHaveLength(4);
+      expect(w[0]).toBe('ש');
+      expect(w[3]).toBe('מ');
+    }
+    expect(wordCandidates(['', '', ''])).toEqual([]);
   });
 });

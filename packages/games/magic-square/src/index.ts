@@ -187,8 +187,25 @@ export const magicSquare: GameModule<MagicPuzzle, MagicState, MagicMove> = {
   applyMove,
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
+  nudge: (p, s) => magicNudge(p, s),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as MagicPuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as MagicState,
 };
+
+/** A line whose sum is off, or one with a single gap: the arithmetic is hers to do. */
+export function magicNudge(p: MagicPuzzle, s: MagicState): string | null {
+  const n = p.n;
+  const lines: { name: string; cells: number[] }[] = [];
+  for (let r = 0; r < n; r++) lines.push({ name: `בשורה ${r + 1}`, cells: Array.from({ length: n }, (_, c) => r * n + c) });
+  for (let c = 0; c < n; c++) lines.push({ name: `בעמודה ${c + 1} (משמאל)`, cells: Array.from({ length: n }, (_, r) => r * n + c) });
+  lines.push({ name: 'באלכסון היורד', cells: Array.from({ length: n }, (_, i) => i * n + i) });
+  lines.push({ name: 'באלכסון העולה', cells: Array.from({ length: n }, (_, i) => i * n + (n - 1 - i)) });
+  const sum = (cells: number[]) => cells.reduce((t, c) => t + (s.cells[c] ?? 0), 0);
+  const off = lines.find((l) => l.cells.every((c) => s.cells[c] !== null) && sum(l.cells) !== p.target);
+  if (off) return `${off.name} הסכום יוצא ${sum(off.cells)}, ולא ${p.target}. משהו שם צריך להתחלף.`;
+  const gap = lines.find((l) => l.cells.filter((c) => s.cells[c] === null).length === 1);
+  if (gap) return `${gap.name} חסר מספר אחד בלבד. כמה חסר כדי להגיע ל־${p.target}?`;
+  return `כל שורה, עמודה ואלכסון מסתכמים ב־${p.target}. כדאי להתחיל מהמשבצת האמצעית: היא נמצאת בהכי הרבה קווים.`;
+}

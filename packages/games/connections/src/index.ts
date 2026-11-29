@@ -188,9 +188,18 @@ export const connections: GameModule<ConnectionsPuzzle, ConnectionsState, Connec
   isSolved,
   isOver: (p, s) => isSolved(p, s) || s.mistakes >= MAX_MISTAKES,
   hint: (p, s) => (isSolved(p, s) || s.mistakes >= MAX_MISTAKES ? null : { kind: 'hint' }),
+  nudge: (p, s) => connectionsNudge(p, s),
   describeSolution: (p) => p.groups.map((g) => `${g.name}: ${g.words.join(', ')}`).join('\n'),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as ConnectionsPuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as ConnectionsState,
 };
+
+/** Names one group's theme (the easiest left), never its words. */
+export function connectionsNudge(p: ConnectionsPuzzle, s: ConnectionsState): string | null {
+  const left = p.groups.map((g, i) => ({ g, i })).filter((x) => !s.solved.includes(x.i));
+  if (!left.length) return null;
+  const { g } = left.sort((a, b) => a.g.tier - b.g.tier)[0]!;
+  return `אחת הקבוצות: ״${g.name}״. אילו ארבע מילים מתאימות לה?`;
+}
