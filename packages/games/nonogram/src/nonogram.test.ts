@@ -79,11 +79,15 @@ describe('strikes', () => {
     expect(nonogram.isSolved(p, s)).toBe(false);
   });
 
-  it('without strikes nothing is checked, and the choice is only open before the first mark', () => {
+  it('freestyle refuses a wrong mark with a flash, and the choice is only open before the first mark', () => {
     let s = nonogram.applyMove(p, nonogram.createState(p), { kind: 'strikes', on: false });
     s = nonogram.applyMove(p, s, { kind: 'set', cell: empty, value: 1 });
-    expect(s.cells[empty]).toBe(1);
-    expect(s.mistakes).toBe(0);
+    expect(s.cells[empty]).toBe(0);
+    expect(s.flash).toEqual({ cell: empty, n: 1 });
+    for (let i = 0; i < 5; i++) s = nonogram.applyMove(p, s, { kind: 'set', cell: empty, value: 1 });
+    expect(nonogram.isOver!(p, s)).toBe(false);
+    s = nonogram.applyMove(p, s, { kind: 'set', cell: full, value: 1 });
+    expect(s.cells[full]).toBe(1);
     expect(nonogram.applyMove(p, s, { kind: 'strikes', on: true })).toBe(s);
   });
 });

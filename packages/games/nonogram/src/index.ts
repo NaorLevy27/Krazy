@@ -28,13 +28,15 @@ export interface NonoState {
   readonly mistakes: number;
   readonly hintsUsed: number;
   /**
-   * With strikes (the default): every mark is checked, a wrong one is corrected and counts as a
-   * strike, and the third strike ends the game. Without: nothing is checked until the picture
-   * matches, as on paper. Older saves have no flag and play with strikes.
+   * Every mark is checked. With lives (the default): a wrong mark is corrected in red and costs a
+   * heart, and losing the third ends the game. Freestyle: a wrong mark just flashes red and is
+   * not placed; no hearts to lose. Older saves have no flag and play with lives.
    */
   readonly strikes?: boolean;
-  /** Cells a strike corrected, shown in red. */
+  /** Cells a lost heart corrected, shown in red. */
   readonly wrong?: readonly number[];
+  /** The last mark freestyle refused, to flash it; n changes on every refusal. */
+  readonly flash?: { readonly cell: number; readonly n: number };
 }
 
 export type NonoMove =
@@ -162,15 +164,14 @@ function applyMove(p: NonoPuzzle, s: NonoState, move: NonoMove): NonoState {
   }
   if (s.cells[move.cell] === move.value) return s;
   const cells = s.cells.slice();
-  if (withStrikes(s)) {
-    // A corrected mark stays put: it is known now, so it can't be changed back.
-    if (s.wrong?.includes(move.cell)) return s;
-    const shouldFill = p.solution[move.cell] === 1;
-    // Shading a cell that stays empty, or crossing out one that is part of the picture: a strike.
-    if ((move.value === 1 && !shouldFill) || (move.value === 2 && shouldFill)) {
-      cells[move.cell] = shouldFill ? 1 : 2;
-      return { ...s, cells, moves: s.moves + 1, mistakes: s.mistakes + 1, wrong: [...(s.wrong ?? []), move.cell] };
-    }
+  // A corrected mark stays put: it is known now, so it can't be changed back.
+  if (withStrikes(s) && s.wrong?.includes(move.cell)) return s;
+  const shouldFill = p.solution[move.cell] === 1;
+  // Shading a cell that stays empty, or crossing out one that is part of the picture.
+  if ((move.value === 1 && !shouldFill) || (move.value === 2 && shouldFill)) {
+    if (!withStrikes(s)) return { ...s, moves: s.moves + 1, mistakes: s.mistakes + 1, flash: { cell: move.cell, n: (s.flash?.n ?? 0) + 1 } };
+    cells[move.cell] = shouldFill ? 1 : 2;
+    return { ...s, cells, moves: s.moves + 1, mistakes: s.mistakes + 1, wrong: [...(s.wrong ?? []), move.cell] };
   }
   cells[move.cell] = move.value;
   return { ...s, cells, moves: s.moves + 1 };
@@ -194,9 +195,9 @@ export const nonogram: GameModule<NonoPuzzle, NonoState, NonoMove> = {
       'המספרים ליד כל שורה וטור מראים רצפים של משבצות צבועות, לפי הסדר.',
       'מספר 3 הוא רצף של שלוש משבצות צמודות. כמה מספרים יחד הם כמה רצפים, עם לפחות משבצת ריקה ביניהם.',
       'בוחרים למטה ״צביעה״ או ״איקס״. איקס מסמן משבצת שבטוח ריקה. אפשר לגרור על כמה משבצות.',
-      'בוחרים לפני הסימון הראשון: עם פסילות או בלי.',
-      'עם פסילות: כל סימון נבדק. צביעה במקום ריק, או איקס במקום שצריך לצבוע, מתוקנת באדום ונחשבת פסילה. שלוש פסילות והמשחק נגמר.',
-      'בלי פסילות: שום דבר לא נבדק עד שהציור שלם, כמו על דף.',
+      'כל סימון נבדק. טעות היא צביעה במקום שצריך להישאר ריק, או איקס במקום שצריך לצבוע.',
+      'בוחרים לפני הסימון הראשון. 3 לבבות: טעות מתוקנת באדום ועולה לב, ובלי לבבות המשחק נגמר.',
+      'פריסטייל: טעות רק מהבהבת באדום ולא נרשמת על הלוח. אין לבבות לאבד.',
       'בסוף מתגלה ציור אמיתי, ותמיד אפשר לפתור בלי לנחש.',
     ],
     category: 'logic',

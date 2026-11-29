@@ -3,12 +3,38 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { HE, NOT_ANSWERS } from './names.mjs';
 const require = createRequire('/tmp/geo/');
-const { feature, neighbors } = require('topojson-client');
+const { feature, neighbors, mergeArcs } = require('topojson-client');
 const { presimplify, simplify, quantile } = require('topojson-simplify');
 const d3 = require('d3-geo');
 
 const topo50 = JSON.parse(readFileSync('/tmp/geo/node_modules/world-atlas/countries-50m.json', 'utf8'));
 const topo110 = JSON.parse(readFileSync('/tmp/geo/node_modules/world-atlas/countries-110m.json', 'utf8'));
+
+/**
+ * Israel is drawn with Judea and Samaria: the West Bank part of Natural Earth's feature 275 is
+ * merged into Israel (376). Gaza, the other part of 275, stays a separate unnamed shape.
+ */
+function withJudeaAndSamaria(topo) {
+  const geoms = topo.objects.countries.geometries;
+  const il = geoms.find((g) => g.id === '376');
+  const ps = geoms.find((g) => g.id === '275');
+  if (!il || !ps) return;
+  const parts = ps.type === 'Polygon' ? [ps.arcs] : ps.arcs;
+  // The West Bank is the part whose centroid lies east of 34.9°E; Gaza sits at about 34.4°E.
+  const east = (poly) => d3.geoCentroid(feature(topo, { type: 'Polygon', arcs: poly })) [0] > 34.9;
+  const westBank = parts.filter(east);
+  const gaza = parts.filter((p) => !east(p));
+  const ilParts = il.type === 'Polygon' ? [il.arcs] : il.arcs;
+  const merged = mergeArcs(topo, [
+    { type: 'MultiPolygon', arcs: ilParts },
+    { type: 'MultiPolygon', arcs: westBank },
+  ]);
+  Object.assign(il, merged.arcs.length === 1 ? { type: 'Polygon', arcs: merged.arcs[0] } : merged);
+  if (gaza.length) Object.assign(ps, gaza.length === 1 ? { type: 'Polygon', arcs: gaza[0] } : { type: 'MultiPolygon', arcs: gaza });
+  else geoms.splice(geoms.indexOf(ps), 1);
+}
+withJudeaAndSamaria(topo50);
+withJudeaAndSamaria(topo110);
 const simple = simplify(presimplify(topo50), 0.0006);
 const f50 = feature(simple, simple.objects.countries).features;
 const in110 = new Set(feature(topo110, topo110.objects.countries).features.map((f) => f.id));

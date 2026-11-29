@@ -1,6 +1,7 @@
 import { randomSeed, stageDifficulty, stageOf, stageSeed, STAGE_COUNT, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
 import { formatClock, IconBack, IconHelp } from '@krazy/ui';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { attachPinchZoom } from '../games/shared/pinchZoom';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
@@ -79,8 +80,11 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
     return () => window.clearTimeout(t);
   }, [session.phase]);
 
+  const pageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => (pageRef.current ? attachPinchZoom(pageRef.current) : undefined), []);
+
   return (
-    <div className="page page--play">
+    <div className="page page--play" ref={pageRef}>
       <header className="playbar">
         <button className="icon-btn" onClick={() => navigate('/')} aria-label="חזרה">
           <IconBack />

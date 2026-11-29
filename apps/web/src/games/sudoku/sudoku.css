@@ -13,6 +13,12 @@
 
 /* ---------- board ---------- */
 
+.sdk-zoom {
+  width: 100%;
+  border-radius: var(--r-md);
+  touch-action: none;
+}
+
 .sdk-board {
   --cell: calc((min(100vw, var(--page-max)) - 2 * var(--s-4) - 4px) / 9);
   display: grid;

@@ -105,3 +105,9 @@
   color: var(--chocolate-strong);
   font-weight: 600;
 }
+
+/* Pinch zoom: the zoomed board stays inside its own area. */
+.pz__stage.is-zoomed,
+.sdk-zoom.is-zoomed {
+  overflow: hidden;
+}

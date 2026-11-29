@@ -1,3 +1,4 @@
+import { isPinching } from '../shared/pinchZoom';
 import { closenessKm, type GlobleMove, type GloblePuzzle, type GlobleState } from '@krazy/game-globle';
 import { byId, globeFeatures } from '@krazy/geo';
 import { geoGraticule10, geoOrthographic, geoPath } from 'd3-geo';
@@ -47,6 +48,10 @@ export function GlobleView({ puzzle, state, onMove, disabled, solved, controls }
           onPointerMove={(e) => {
             const d = drag.current;
             if (!d) return;
+            if (isPinching()) {
+              drag.current = null;
+              return;
+            }
             setRot([d.rot[0] + (e.clientX - d.x) * 0.45, Math.max(-80, Math.min(80, d.rot[1] - (e.clientY - d.y) * 0.45))]);
           }}
           onPointerUp={() => (drag.current = null)}

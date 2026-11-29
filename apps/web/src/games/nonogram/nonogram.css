@@ -199,10 +199,31 @@
 }
 
 .nono__strikes span {
-  font-weight: 800;
+  font-size: 17px;
   color: rgba(118, 86, 78, 0.22);
 }
 
+
+
+/* Freestyle: a refused mark flashes red. Two class names alternate so a repeat flashes again. */
+.nono__cell.is-flash.flash-0 {
+  animation: nono-flash-a 700ms ease-out;
+}
+
+.nono__cell.is-flash.flash-1 {
+  animation: nono-flash-b 700ms ease-out;
+}
+
+@keyframes nono-flash-a {
+  0%, 40% { background: #e06a62; }
+  100% { background: transparent; }
+}
+
+@keyframes nono-flash-b {
+  0%, 40% { background: #e06a62; }
+  100% { background: transparent; }
+}
+
 .nono__strikes span.is-on {
-  color: #c0504a;
+  color: var(--dusty-rose);
 }

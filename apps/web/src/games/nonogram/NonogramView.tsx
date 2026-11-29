@@ -106,6 +106,7 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved, controls
                 v === 1 ? 'is-on' : '',
                 v === 2 ? 'is-x' : '',
                 state.wrong?.includes(cell) ? 'is-wrong' : '',
+                state.flash?.cell === cell ? `is-flash flash-${state.flash.n % 2}` : '',
                 c % 5 === 4 && c < cols - 1 ? 'edge-r' : '',
                 r % 5 === 4 && r < rows - 1 ? 'edge-b' : '',
               ].join(' ');
@@ -123,21 +124,20 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved, controls
         </div>
       </div>
       {!solved && state.moves === 0 && (
-        <div className="nono__rules" role="radiogroup" aria-label="פסילות">
+        <div className="nono__rules" role="radiogroup" aria-label="מצב משחק">
           <button role="radio" aria-checked={strikes} className={strikes ? 'is-on' : ''} onClick={() => choose(true)}>
-            עם פסילות
+            ♥ 3 לבבות
           </button>
           <button role="radio" aria-checked={!strikes} className={!strikes ? 'is-on' : ''} onClick={() => choose(false)}>
-            בלי פסילות
+            פריסטייל
           </button>
         </div>
       )}
       {!solved && state.moves > 0 && strikes && (
-        <p className="nono__strikes" aria-label={`${state.mistakes} פסילות מתוך ${LIVES}`}>
-          פסילות
+        <p className="nono__strikes" aria-label={`נשארו ${LIVES - state.mistakes} לבבות`}>
           {Array.from({ length: LIVES }, (_, i) => (
-            <span key={i} className={i < state.mistakes ? 'is-on' : ''}>
-              ✕
+            <span key={i} className={i < LIVES - state.mistakes ? 'is-on' : ''}>
+              ♥
             </span>
           ))}
         </p>
