@@ -111,3 +111,25 @@
 .sdk-zoom.is-zoomed {
   overflow: hidden;
 }
+
+/* Short phones (SE and the like): tighter tools and gaps, so the board gets the height. */
+@media (max-height: 740px) {
+  .pz {
+    gap: var(--s-2);
+  }
+
+  .gt {
+    gap: var(--s-4);
+  }
+
+  .gt__btn {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .gt__icon,
+  .cw .gt__icon {
+    width: 40px;
+    height: 40px;
+  }
+}

@@ -182,3 +182,30 @@
 .dt__throw:disabled {
   opacity: 0.45;
 }
+
+/* Short phones: a smaller target and slimmer dart rows, so the keyboard and tools stay on screen. */
+@media (max-height: 740px) {
+  .dt__board {
+    width: 92px;
+    height: 92px;
+    margin-top: 2px;
+  }
+
+  .dt__left {
+    font-size: 26px;
+  }
+
+  .dt__of {
+    font-size: 10px;
+  }
+
+  .dt__darts > * {
+    min-height: 34px;
+    padding-block: 5px;
+  }
+
+  .dt__input {
+    min-height: 40px;
+    padding-block: 6px;
+  }
+}

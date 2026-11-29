@@ -16,7 +16,8 @@
 }
 
 .ms__frame {
-  --u: min(calc((100vw - 2 * var(--gutter)) / (var(--n) + 1.4)), calc((100dvh - 420px) / (var(--n) + 1.4)), 76px);
+  /* The gaps count too: n + 1 of them across, 6px each. */
+  --u: min(calc((100vw - 2 * var(--gutter) - 6px * (var(--n) + 1)) / (var(--n) + 1.4)), calc((100dvh - 420px) / (var(--n) + 1.4)), 76px);
   display: grid;
   grid-template-columns: calc(var(--u) * 0.7) repeat(var(--n), var(--u)) calc(var(--u) * 0.7);
   gap: 6px;

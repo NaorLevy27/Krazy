@@ -4053,3 +4053,12 @@
   direction: ltr;
   unicode-bidi: plaintext;
 }
+
+/* Dark mode: the city at dusk, so it doesn't glare beside the dark panels. */
+:root[data-theme='dark'] .city__svg {
+  filter: brightness(0.78) saturate(0.92) contrast(1.04);
+}
+
+:root[data-theme='dark'] .world-city {
+  background: #1b1718;
+}

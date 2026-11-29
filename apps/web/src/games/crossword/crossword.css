@@ -407,3 +407,24 @@
   25% { transform: translateX(-2px); }
   75% { transform: translateX(2px); }
 }
+
+@media (max-height: 740px) {
+  .cw__clue {
+    min-height: 46px;
+    padding: 3px 4px;
+  }
+
+  .cw__pattern {
+    gap: 5px;
+    margin-top: 1px;
+    font-size: 14px;
+  }
+
+  .cw__keys {
+    gap: 4px;
+  }
+
+  .cw__keys .cw__key {
+    height: 34px;
+  }
+}
