@@ -2446,3 +2446,217 @@
 .city-banner__kinds button.is-on {
   box-shadow: inset 0 0 0 2px var(--rose-ink);
 }
+
+/* ---------------- home: one screen, never scrolled ---------------- */
+
+.hm {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.6dvh, 14px);
+  max-width: var(--page-max);
+  height: 100dvh;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 10px) var(--gutter) calc(env(safe-area-inset-bottom) + 96px);
+  overflow: hidden;
+}
+
+.hm__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.hm__hello {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hm__logo {
+  width: auto;
+  height: clamp(30px, 5dvh, 44px);
+}
+
+.hm__hello p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hm__hero {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+.hm__card {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  max-height: 300px;
+  padding: clamp(14px, 2.4dvh, 22px);
+  border-radius: var(--r-lg, 22px);
+  background: linear-gradient(135deg, var(--blush), #f5d9db 60%, #fbeeee);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+
+.hm__card--done {
+  background: linear-gradient(135deg, #e5efe6, #f3f7f1);
+}
+
+.hm__card-body {
+  display: grid;
+  gap: clamp(4px, 0.8dvh, 8px);
+  justify-items: start;
+}
+
+.hm__eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rose-ink);
+}
+
+.hm__title {
+  margin: 0;
+  font: var(--text-h1);
+  font-size: clamp(24px, 4dvh, 32px);
+  color: var(--chocolate-strong);
+}
+
+.hm__meta {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--chocolate);
+}
+
+.hm__play {
+  margin-top: clamp(4px, 1dvh, 10px);
+}
+
+.hm__art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: clamp(96px, 15dvh, 132px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.hm__daily {
+  padding: clamp(10px, 1.8dvh, 14px);
+  border-radius: var(--r-lg, 22px);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.hm__daily-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.hm__daily-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--chocolate-strong);
+}
+
+.hm__daily-head button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-digits);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--rose-ink);
+}
+
+.hm__daily-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.hm__daily-item {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: clamp(6px, 1.2dvh, 10px) 4px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--chocolate-strong);
+}
+
+.hm__daily-item.is-done {
+  background: #f1f7f3;
+}
+
+.hm__daily-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hm__daily-status {
+  min-height: 16px;
+  font-family: var(--font-digits);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.hm__daily-item.is-done .hm__daily-status {
+  color: #5f9277;
+}
+
+.hm__doors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.hm__doors button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: clamp(8px, 1.4dvh, 12px) 4px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--chocolate-strong);
+}
+
+.hm__doors span {
+  font-size: clamp(20px, 3dvh, 26px);
+}
+
+.hm__cats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+/* On tall screens the main card sits in the middle of the space it has, not at its top. */
+.hm__hero {
+  align-items: center;
+}
+
+.hm__card {
+  max-height: 340px;
+  height: 100%;
+}

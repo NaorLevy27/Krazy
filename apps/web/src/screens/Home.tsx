@@ -1,21 +1,7 @@
 import { DAILY_BONUS } from '@krazy/economy';
 import { dailySeed, type AnyGameModule, type GameCategory } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
-import {
-  CategoryIllustration,
-  CurrencyIndicator,
-  DecorativePattern,
-  formatClock,
-  GameCard,
-  Heart,
-  IconCheck,
-  IconPlay,
-  PlayerHeader,
-  PrimaryButton,
-  ProgressBar,
-  Sparkle,
-  SudokuIllustration,
-} from '@krazy/ui';
+import { CategoryIllustration, CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, PrimaryButton, SudokuIllustration } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dailyGames } from '../app/daily';
@@ -24,6 +10,7 @@ import { CATEGORY_LABEL, DAILY_DIFFICULTY, DIFFICULTY_LABEL, hebrewDate } from '
 import { greeting, PLAYER_NAME } from '../app/personal';
 import { store } from '../app/store';
 import { useWallet } from '../app/wallet';
+import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { playPath } from '../session/challenge';
 
@@ -38,18 +25,28 @@ function statusOf(saved: SavedGame | undefined): DailyStatus {
 
 const dailyPath = (g: AnyGameModule) => playPath(g.meta.id, dailySeed(g.meta.id, DAILY_DIFFICULTY), DAILY_DIFFICULTY);
 
-/** One screen, no scrolling: brand, the next daily, the day's three, and the categories strip. */
+/**
+ * One screen, never scrolled: the main game (or the one she left half way), the day's
+ * dailies, and three doors: more games, achievements, categories.
+ */
 export function Home() {
   const navigate = useNavigate();
   const wallet = useWallet();
   const games = useMemo(() => dailyGames(), []);
   const [statuses, setStatuses] = useState<Record<string, DailyStatus>>({});
+  const [unfinished, setUnfinished] = useState<SavedGame | null>(null);
+  const [catsOpen, setCatsOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
     void Promise.all(games.map(async (g) => [g.meta.id, statusOf(await store.loadGame(dailySeed(g.meta.id, DAILY_DIFFICULTY)))] as const)).then(
       (entries) => alive && setStatuses(Object.fromEntries(entries)),
     );
+    void store.recentGames(10).then((recent) => {
+      if (!alive) return;
+      // The game she left half way, if it was touched at all.
+      setUnfinished(recent.find((g) => !g.solved && g.elapsedMs > 3000 && registry.has(g.gameId)) ?? null);
+    });
     return () => {
       alive = false;
     };
@@ -58,132 +55,126 @@ export function Home() {
   const status = (g: AnyGameModule) => statuses[g.meta.id] ?? { kind: 'new' as const };
   const solved = games.filter((g) => status(g).kind === 'solved').length;
   const next = games.find((g) => status(g).kind !== 'solved');
+  const resume = unfinished ? registry.get(unfinished.gameId) : null;
 
   return (
-    <div className="page page--tabs home">
-      <DecorativePattern className="home__checker" width={170} height={150} cell={13} corner="top-left" />
-
-      <header className="home__top">
-        <PlayerHeader
-          name={PLAYER_NAME || greeting()}
-          greeting={PLAYER_NAME ? greeting() : hebrewDate()}
-          avatar={<Heart size={22} color="var(--chocolate-strong)" filled />}
-          trailing={
-            <button className="home__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
-              <CurrencyIndicator amount={wallet.stars} />
-            </button>
-          }
-        />
+    <div className="hm">
+      <header className="hm__top">
+        <div className="hm__hello">
+          <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp`} alt="Krazy" width={960} height={475} decoding="async" />
+          <p>{PLAYER_NAME ? `${greeting()}, ${PLAYER_NAME}` : `${greeting()} · ${hebrewDate()}`}</p>
+        </div>
+        <button className="home__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
+          <CurrencyIndicator amount={wallet.stars} />
+        </button>
       </header>
 
-      <section className="home__brand">
-        <h1 className="logo">
-          <img className="logo__img" src={`${import.meta.env.BASE_URL}brand/logo.webp`} alt="Krazy" width={960} height={475} decoding="async" />
-        </h1>
-        <p className="home__tagline">
-          עולם קטן של אתגרים
-          <Heart size={14} color="var(--dusty-rose)" />
-        </p>
-      </section>
-
-      <section className="home__section">
-        {next ? (
-          <GameCard className="featured">
-            <div className="featured__body">
-              <p className="featured__eyebrow">הבא בתור היום</p>
-              <h2 className="featured__title">{next.meta.name}</h2>
-              <p className="featured__meta">
-                {DIFFICULTY_LABEL[DAILY_DIFFICULTY]} · כ-{next.meta.minutes} דק׳
-              </p>
-              <PrimaryButton onClick={() => navigate(dailyPath(next))} className="featured__play">
-                <IconPlay size={18} />
-                {status(next).kind === 'playing' ? `להמשיך · ${formatClock((status(next) as { ms: number }).ms)}` : 'לשחק'}
-              </PrimaryButton>
-            </div>
-            <div className="featured__art">
-              {next.meta.id === 'sudoku' ? <SudokuIllustration size={132} /> : <FeaturedArt category={next.meta.category} />}
-            </div>
-          </GameCard>
+      {/* The main game: what she left half way, else the next daily. */}
+      <section className="hm__hero">
+        {resume && unfinished ? (
+          <HeroCard
+            eyebrow="להמשיך מאיפה שעצרת"
+            title={resume.meta.name}
+            meta={`${DIFFICULTY_LABEL[unfinished.difficulty as keyof typeof DIFFICULTY_LABEL] ?? ''} · ${formatClock(unfinished.elapsedMs)}`}
+            action={`להמשיך`}
+            category={resume.meta.category}
+            sudoku={resume.meta.id === 'sudoku'}
+            onPlay={() => navigate(playPath(unfinished.gameId, unfinished.seed, unfinished.difficulty as never))}
+          />
+        ) : next ? (
+          <HeroCard
+            eyebrow="המשחק הראשי של היום"
+            title={next.meta.name}
+            meta={`${DIFFICULTY_LABEL[DAILY_DIFFICULTY]} · כ-${next.meta.minutes} דק׳`}
+            action={status(next).kind === 'playing' ? `להמשיך · ${formatClock((status(next) as { ms: number }).ms)}` : 'לשחק'}
+            category={next.meta.category}
+            sudoku={next.meta.id === 'sudoku'}
+            onPlay={() => navigate(dailyPath(next))}
+          />
         ) : (
-          <GameCard className="featured featured--done">
-            <div className="featured__body">
-              <p className="featured__eyebrow">כל הפאזלים של היום נפתרו</p>
-              <h2 className="featured__title">כל הכבוד</h2>
-              <p className="featured__meta">{DAILY_BONUS} כוכבים בונוס נוספו. מחר יש עוד</p>
+          <div className="hm__card hm__card--done">
+            <div>
+              <p className="hm__eyebrow">כל הפאזלים של היום נפתרו</p>
+              <h2 className="hm__title">כל הכבוד</h2>
+              <p className="hm__meta">{DAILY_BONUS} כוכבים בונוס נוספו. מחר יש עוד</p>
             </div>
-            <div className="featured__art">
-              <FeaturedArt category="memory" />
-            </div>
-          </GameCard>
+            <Heart size={46} color="var(--dusty-rose)" filled />
+          </div>
         )}
       </section>
 
-      <section className="home__section">
-        <GameCard tone="beige" className="today">
-          <div className="today__head">
-            <p className="today__title">האתגר היומי</p>
-            <span className="today__count">
-              {solved}/{games.length}
-            </span>
-          </div>
-          <ProgressBar value={solved / games.length} label="התקדמות באתגר היומי" />
-          <div className="today__links">
-            <button className="today__all" onClick={() => navigate('/daily')}>
-              כל היומיים של היום ←
-            </button>
-            <button className="today__all" onClick={() => navigate('/achievements')}>
-              🏆 הישגים
-            </button>
-          </div>
-          <div className="today__list">
-            {games.map((g) => {
-              const st = status(g);
-              return (
-                <button key={g.meta.id} className={`today__item ${st.kind === 'solved' ? 'is-done' : ''}`} onClick={() => navigate(dailyPath(g))}>
-                  <span className="today__art">
-                    <CategoryIllustration category={g.meta.category} size={30} />
-                  </span>
-                  <span className="today__name">{g.meta.name}</span>
-                  <span className="today__status">
-                    {st.kind === 'solved' ? <IconCheck size={15} /> : st.kind === 'playing' ? formatClock(st.ms) : ''}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </GameCard>
-      </section>
-
-      <section className="home__section home__section--cats">
-        <div className="home__section-head">
-          <h2 className="home__h2">קטגוריות</h2>
-          <button className="home__link" onClick={() => navigate('/games')}>
-            כל המשחקים
+      <section className="hm__daily" aria-label="משחקים יומיים">
+        <div className="hm__daily-head">
+          <h2>משחקים יומיים</h2>
+          <button onClick={() => navigate('/daily')}>
+            {solved}/{games.length} ←
           </button>
         </div>
-        <div className="cats-strip">
-          {CATEGORIES.map((c) => {
-            const count = registry.byCategory(c).length;
+        <div className="hm__daily-list">
+          {games.map((g) => {
+            const st = status(g);
             return (
-              <button key={c} className={`cat-chip ${count === 0 ? 'is-muted' : ''}`} onClick={() => navigate('/games')} disabled={count === 0}>
-                <CategoryIllustration category={c} size={40} />
-                <span className="cat-chip__name">{CATEGORY_LABEL[c]}</span>
-                <span className="cat-chip__meta">{count === 0 ? 'בקרוב' : `${count} משחקים`}</span>
+              <button key={g.meta.id} className={`hm__daily-item ${st.kind === 'solved' ? 'is-done' : ''}`} onClick={() => navigate(dailyPath(g))}>
+                <CategoryIllustration category={g.meta.category} size={34} />
+                <span className="hm__daily-name">{g.meta.name}</span>
+                <span className="hm__daily-status">{st.kind === 'solved' ? <IconCheck size={14} /> : st.kind === 'playing' ? formatClock(st.ms) : 'חדש'}</span>
               </button>
             );
           })}
         </div>
       </section>
 
+      <nav className="hm__doors" aria-label="עוד">
+        <button onClick={() => navigate('/games')}>
+          <span aria-hidden="true">🎲</span>
+          עוד משחקים
+        </button>
+        <button onClick={() => navigate('/achievements')}>
+          <span aria-hidden="true">🏆</span>
+          הישגים
+        </button>
+        <button onClick={() => setCatsOpen(true)}>
+          <span aria-hidden="true">🗂️</span>
+          קטגוריות
+        </button>
+      </nav>
+
+      <Sheet open={catsOpen} onClose={() => setCatsOpen(false)} label="קטגוריות">
+        <div className="hm__cats">
+          <h2 className="store-sheet__title">קטגוריות</h2>
+          <div className="hm__cats-grid">
+            {CATEGORIES.map((c) => {
+              const count = registry.byCategory(c).length;
+              return (
+                <button key={c} className="cat-chip" disabled={count === 0} onClick={() => navigate(`/games?cat=${c}`)}>
+                  <CategoryIllustration category={c} size={40} />
+                  <span className="cat-chip__name">{CATEGORY_LABEL[c]}</span>
+                  <span className="cat-chip__meta">{count === 0 ? 'בקרוב' : `${count} משחקים`}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </Sheet>
+
       <TabBar />
     </div>
   );
 }
 
-function FeaturedArt({ category }: { category: GameCategory }) {
+function HeroCard(props: { eyebrow: string; title: string; meta: string; action: string; category: GameCategory; sudoku: boolean; onPlay(): void }) {
   return (
-    <div className="featured__blob">
-      <CategoryIllustration category={category} size={92} />
+    <div className="hm__card">
+      <div className="hm__card-body">
+        <p className="hm__eyebrow">{props.eyebrow}</p>
+        <h2 className="hm__title">{props.title}</h2>
+        <p className="hm__meta">{props.meta}</p>
+        <PrimaryButton onClick={props.onPlay} className="hm__play">
+          <IconPlay size={18} />
+          {props.action}
+        </PrimaryButton>
+      </div>
+      <div className="hm__art">{props.sudoku ? <SudokuIllustration size={118} /> : <CategoryIllustration category={props.category} size={96} />}</div>
     </div>
   );
 }

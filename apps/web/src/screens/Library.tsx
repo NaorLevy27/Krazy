@@ -3,7 +3,7 @@ import { freshSeed } from '../worker/client';
 import type { SavedGame } from '@krazy/storage';
 import { CategoryIllustration, formatClock, Heart, IconChevron, IconPlay } from '@krazy/ui';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
 import { CATEGORY_LABEL, DAILY_DIFFICULTY, DIFFICULTY_LABEL } from '../app/labels';
 import { store } from '../app/store';
@@ -17,7 +17,9 @@ type Filter = 'all' | 'favorites' | GameCategory;
 export function Library() {
   const navigate = useNavigate();
   const [picking, setPicking] = useState<AnyGameModule | null>(null);
-  const [filter, setFilter] = useState<Filter>('all');
+  // A category chosen on the home screen arrives as ?cat=.
+  const [params] = useSearchParams();
+  const [filter, setFilter] = useState<Filter>(() => (params.get('cat') as Filter | null) ?? 'all');
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recent, setRecent] = useState<SavedGame[]>([]);
 
