@@ -25,3 +25,6 @@ export const RESIDENTS: Readonly<Record<string, number>> = {
 export function population(layout: Layout): number {
   return layout.reduce((sum, p) => sum + (RESIDENTS[p.itemId] ?? 0), 0);
 }
+
+/** People out walking: one for every two residents, capped so older phones keep up. */
+export const walkersFor = (pop: number) => Math.min(36, Math.ceil(pop / 2));

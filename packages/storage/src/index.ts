@@ -38,6 +38,14 @@ export interface Purchase {
   readonly at: number;
 }
 
+/** Stars given outside puzzles, such as a resident's thanks. One per id. */
+export interface Bonus {
+  readonly id: string;
+  readonly stars: number;
+  readonly at: number;
+  readonly reason: string;
+}
+
 /** What the app needs from persistence. The shell depends on this, never on IndexedDB. */
 export interface ProgressStore {
   loadGame(seed: Seed): Promise<SavedGame | undefined>;
@@ -57,6 +65,12 @@ export interface ProgressStore {
   /** One-time moments, like a game's rules shown on first play. */
   seen(key: string): Promise<boolean>;
   markSeen(key: string): Promise<void>;
+  bonuses(): Promise<Bonus[]>;
+  /** Appends once per bonus id, so a reward is never collected twice. */
+  addBonus(bonus: Bonus): Promise<void>;
+  /** The residents' open requests, as the economy package shapes them. */
+  requestBook(): Promise<unknown>;
+  saveRequestBook(book: unknown): Promise<void>;
 }
 
 export class IdbProgressStore implements ProgressStore {
@@ -127,6 +141,24 @@ export class IdbProgressStore implements ProgressStore {
   async markSeen(key: string) {
     const all = (await get<string[]>('seen', this.meta)) ?? [];
     if (!all.includes(key)) await set('seen', [...all, key], this.meta);
+  }
+
+  async bonuses() {
+    return (await get<Bonus[]>('bonuses', this.meta)) ?? [];
+  }
+
+  async addBonus(bonus: Bonus) {
+    const all = await this.bonuses();
+    if (all.some((b) => b.id === bonus.id)) return;
+    await set('bonuses', [...all, bonus], this.meta);
+  }
+
+  requestBook() {
+    return get<unknown>('requests', this.meta);
+  }
+
+  async saveRequestBook(book: unknown) {
+    await set('requests', book, this.meta);
   }
 
   async recentGames(limit = 6) {

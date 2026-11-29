@@ -1,22 +1,33 @@
-import { districtTiles, terrainAt } from '@krazy/economy';
+import { districtTiles, footprint, itemById, occupancy, RESIDENTS, terrainAt, type Layout } from '@krazy/economy';
 import { isoTile } from '@krazy/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { lineFor, nameOf, type ChatterContext } from './chatter';
 
 /*
- * The people of the city, walking the roads of the open districts. Each step goes to a
- * neighbouring road tile; CSS eases the move, so a slow timer is enough.
+ * The people of the city. They walk the roads of the open districts, and now and then one
+ * heads for a house or a shop, crosses the grass to its door, goes in for a while and comes
+ * back out. Each step goes to a neighbouring tile; CSS eases the move, so a slow timer is enough.
  */
 
 const SHIRTS = ['#D98C99', '#8FB3A0', '#E8B86B', '#8FAFCB', '#B39CD0', '#E6967A', '#7FC4C0'];
 const HAIR = ['#5E423B', '#2E2523', '#B7835B', '#E2C18D', '#8C5A3C'];
 const STEP_MS = 1500;
 
+type Tile = readonly [number, number];
+
 interface Walker {
   c: number;
   r: number;
   pc: number;
   pr: number;
+  /** Tiles still to walk, the last one being the building when heading inside. */
+  path?: readonly Tile[];
+  /** The building they are walking to. */
+  goal?: string;
+  /** Stepping through the door this tick. */
+  entering?: boolean;
+  /** Inside a building until a moment, then out through the door they came in by. */
+  inside?: { id: string; until: number; door: Tile };
   shirt: string;
   hair: string;
   /** Offset inside the road tile, so people don't stack on one line. */
@@ -42,6 +53,48 @@ interface Speech {
 
 const SAY_MS = 3800;
 
+/** Places people go into: homes, shops and landmarks. Boats and piers stay outside. */
+const ENTERABLE = new Set(Object.keys(RESIDENTS).filter((id) => !itemById(id)?.onWater));
+const key = (c: number, r: number) => `${c},${r}`;
+const NEAR: readonly Tile[] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
+/** Shortest walk over open ground to any goal tile, not counting the start. */
+function route(from: Tile, goals: ReadonlySet<string>, walkable: ReadonlySet<string>, limit = 900): Tile[] | null {
+  const prev = new Map<string, string | null>([[key(from[0], from[1]), null]]);
+  const queue: Tile[] = [from];
+  for (let i = 0; i < queue.length && i < limit; i++) {
+    const [c, r] = queue[i]!;
+    const k = key(c, r);
+    if (goals.has(k) && i > 0) {
+      const out: Tile[] = [];
+      for (let at: string | null = k; at && at !== key(from[0], from[1]); at = prev.get(at) ?? null) {
+        const [x, y] = at.split(',').map(Number);
+        out.unshift([x!, y!]);
+      }
+      return out;
+    }
+    for (const [dc, dr] of NEAR) {
+      const n = key(c + dc, r + dr);
+      if (prev.has(n) || !walkable.has(n)) continue;
+      prev.set(n, k);
+      queue.push([c + dc, r + dr]);
+    }
+  }
+  return null;
+}
+
+/** What a resident asked for, shown over their head. */
+export interface Asking {
+  readonly resident: number;
+  readonly text: string;
+  readonly done: boolean;
+}
+
 /** Splits a line in two near the middle, so bubbles stay narrow. */
 function wrap(text: string): string[] {
   if (text.length <= 20) return [text];
@@ -56,11 +109,43 @@ export function useResidents(
   open: ReadonlySet<number>,
   count: number,
   context: ChatterContext,
-): { sprites: ResidentSprite[]; bubbles: JSX.Element[]; speakNear(c: number, r: number): boolean } {
+  layout: Layout,
+  asking: readonly Asking[],
+): {
+  sprites: ResidentSprite[];
+  bubbles: JSX.Element[];
+  /** How many people are inside each building right now, by placement id. */
+  inside: ReadonlyMap<string, number>;
+  speakNear(c: number, r: number): boolean;
+} {
   const roads = useMemo(() => {
     const list = [...open].flatMap((k) => districtTiles(k)).filter((t) => terrainAt(t.c, t.r) === 'road');
     return { list, set: new Set(list.map((t) => `${t.c},${t.r}`)) };
   }, [open]);
+
+  // Open ground anyone can cross, and every building's doorways onto it.
+  const ground = useMemo(() => {
+    const taken = occupancy(layout);
+    const walkable = new Set(
+      [...open]
+        .flatMap((k) => districtTiles(k))
+        .filter((t) => terrainAt(t.c, t.r) !== 'water' && !taken.has(key(t.c, t.r)))
+        .map((t) => key(t.c, t.r)),
+    );
+    const places = layout
+      .filter((p) => ENTERABLE.has(p.itemId))
+      .map((p) => {
+        const item = itemById(p.itemId)!;
+        const doors = new Map<string, Tile>();
+        for (const [c, r] of footprint(item, p.c, p.r))
+          for (const [dc, dr] of NEAR) if (walkable.has(key(c + dc, r + dr))) doors.set(key(c + dc, r + dr), [c, r]);
+        return { id: p.id, doors };
+      })
+      .filter((b) => b.doors.size > 0);
+    return { walkable, places };
+  }, [layout, open]);
+  const groundRef = useRef(ground);
+  groundRef.current = ground;
 
   const [walkers, setWalkers] = useState<Walker[]>([]);
 
@@ -68,7 +153,8 @@ export function useResidents(
   useEffect(() => {
     if (!roads.list.length) return setWalkers([]);
     setWalkers((now) => {
-      const keep = now.filter((w) => roads.set.has(`${w.c},${w.r}`)).slice(0, count);
+      const ok = (w: Walker) => w.inside || w.path?.length || roads.set.has(`${w.c},${w.r}`);
+      const keep = now.filter(ok).slice(0, count);
       const rand = seeded(keep.length + roads.list.length);
       while (keep.length < count) {
         const t = roads.list[Math.floor(rand() * roads.list.length)]!;
@@ -81,8 +167,43 @@ export function useResidents(
   useEffect(() => {
     if (!walkers.length) return;
     const timer = window.setInterval(() => {
-      setWalkers((now) =>
-        now.map((w) => {
+      const { walkable, places } = groundRef.current;
+      const now = Date.now();
+      setWalkers((all) =>
+        all.map((w): Walker => {
+          if (w.inside) {
+            if (now < w.inside.until) return w;
+            // Out through the door, then back towards the road.
+            const [dc, dr] = w.inside.door;
+            const home = route([dc, dr], roads.set, walkable) ?? [];
+            return { ...w, inside: undefined, goal: undefined, c: dc, r: dr, pc: w.c, pr: w.r, path: home };
+          }
+          if (w.entering) {
+            return { ...w, entering: false, inside: { id: w.goal!, until: now + 7000 + Math.random() * 14000, door: [w.pc, w.pr] } };
+          }
+          if (w.path?.length) {
+            const [c, r] = w.path[0]!;
+            const rest = w.path.slice(1);
+            const intoBuilding = rest.length === 0 && w.goal;
+            // The way may have been built over since: give up and wander on.
+            if (!intoBuilding && !walkable.has(key(c, r))) return { ...w, path: undefined, goal: undefined };
+            return { ...w, c, r, pc: w.c, pr: w.r, path: rest, entering: !!intoBuilding };
+          }
+          const onRoad = roads.set.has(key(w.c, w.r));
+          if (!onRoad) {
+            const back = route([w.c, w.r], roads.set, walkable);
+            return back ? { ...w, path: back } : w;
+          }
+          // Now and then, somewhere to go: a home, a shop, the library.
+          if (places.length && Math.random() < 0.09) {
+            const place = places[Math.floor(Math.random() * places.length)]!;
+            const way = route([w.c, w.r], new Set(place.doors.keys()), walkable);
+            if (way) {
+              const last = way.length ? way[way.length - 1]! : ([w.c, w.r] as Tile);
+              const inside = place.doors.get(key(last[0], last[1]));
+              if (inside) return { ...w, path: [...way, inside], goal: place.id };
+            }
+          }
           // Mostly keep going the same way; turn at junctions; turn back only at dead ends.
           const options = [
             [w.c + 1, w.r],
@@ -105,8 +226,11 @@ export function useResidents(
   const ctxRef = useRef(context);
   ctxRef.current = context;
 
+  const askingRef = useRef(asking);
+  askingRef.current = asking;
   const say = useCallback((index: number) => {
-    const text = lineFor(ctxRef.current, Math.random);
+    const ask = askingRef.current.find((a) => a.resident === index);
+    const text = ask ? (ask.done ? 'תודה! בואי לאסוף את הכוכבים בבקשות' : ask.text) : lineFor(ctxRef.current, Math.random);
     setSpeech((now) => new Map(now).set(index, { text, until: Date.now() + SAY_MS }));
   }, []);
 
@@ -128,6 +252,7 @@ export function useResidents(
     (c: number, r: number) => {
       let best = -1, bestD = 2.2;
       walkers.forEach((w, i) => {
+        if (w.inside) return;
         const d = Math.hypot(w.c - c, w.r - r);
         if (d < bestD) (bestD = d), (best = i);
       });
@@ -138,15 +263,21 @@ export function useResidents(
     [walkers, say],
   );
 
+  const asks = new Map(asking.map((a) => [a.resident, a]));
   const sprites = walkers.map((w, i) => {
     const { x, y } = isoTile(w.c, w.r);
     // Face the way they walk.
     const flip = w.c - w.pc - (w.r - w.pr) < 0 ? -1 : 1;
+    const hidden = !!(w.inside || w.entering);
+    const ask = asks.get(i);
+    // Off the road they keep to the middle of the tile, so they line up with doors.
+    const ox = w.goal || w.path?.length ? 0 : w.ox;
+    const oy = w.goal || w.path?.length ? 0 : w.oy;
     return {
       key: `walker-${i}`,
       depth: w.c + w.r + 0.5,
       node: (
-        <g key={`walker-${i}`} className="city__walker" style={{ transform: `translate(${x + w.ox}px, ${y + w.oy}px)` }}>
+        <g key={`walker-${i}`} className={`city__walker ${hidden ? 'is-inside' : ''}`} style={{ transform: `translate(${x + ox}px, ${y + oy}px)` }}>
           <g transform={`scale(${flip} 1)`}>
             <ellipse cx={0} cy={0} rx={4.6} ry={1.8} fill="rgba(94,66,59,0.22)" />
             <rect x={-2.6} y={-12} width={5.2} height={8.5} rx={2.4} fill={w.shirt} />
@@ -154,14 +285,28 @@ export function useResidents(
             <circle cx={0} cy={-15} r={3.1} fill="#F4D3C0" />
             <path d="M-3.1 -15.4a3.1 3.1 0 016.2 0c-1-1.4-2.4-1.9-3.1-1.9s-2.2.5-3.1 1.9z" fill={w.hair} />
           </g>
+          {ask && !hidden && (
+            <g className={`city__ask ${ask.done ? 'is-done' : ''}`} transform="translate(0 -27)">
+              <circle r={6.2} fill={ask.done ? '#8FB3A0' : '#D98C99'} stroke="#FFFFFF" strokeWidth={1.4} />
+              <text y={3.4} textAnchor="middle" fontSize={9} fontWeight={800} fill="#FFFFFF" fontFamily="Rubik Variable, sans-serif">
+                {ask.done ? '✓' : '!'}
+              </text>
+            </g>
+          )}
         </g>
       ),
     };
   });
 
+  const inside = new Map<string, number>();
+  for (const w of walkers) {
+    const id = w.inside?.id ?? (w.entering ? w.goal : undefined);
+    if (id) inside.set(id, (inside.get(id) ?? 0) + 1);
+  }
+
   const bubbles = [...speech].flatMap(([i, s]) => {
     const w = walkers[i];
-    if (!w || s.until < Date.now()) return [];
+    if (!w || w.inside || s.until < Date.now()) return [];
     const { x, y } = isoTile(w.c, w.r);
     const lines = wrap(s.text);
     const width = Math.min(190, Math.max(...lines.map((l) => l.length)) * 6.4 + 26);
@@ -188,5 +333,5 @@ export function useResidents(
     ];
   });
 
-  return { sprites, bubbles, speakNear };
+  return { sprites, bubbles, inside, speakNear };
 }

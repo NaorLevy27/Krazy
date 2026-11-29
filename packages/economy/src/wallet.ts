@@ -31,6 +31,11 @@ export function earnedTotal(records: readonly EarnRecord[], dailyGameCount: numb
   return records.reduce((s, r) => s + r.stars, 0) + dailyBonus(records, dailyGameCount);
 }
 
-export function balance(records: readonly EarnRecord[], purchases: readonly PurchaseRecord[], dailyGameCount: number): number {
-  return earnedTotal(records, dailyGameCount) - purchases.reduce((s, p) => s + p.price, 0);
+/** Stars given outside puzzles, like a resident's thanks for a building they asked for. */
+export interface BonusRecord {
+  readonly stars: number;
+}
+
+export function balance(records: readonly EarnRecord[], purchases: readonly PurchaseRecord[], dailyGameCount: number, bonuses: readonly BonusRecord[] = []): number {
+  return earnedTotal(records, dailyGameCount) + bonuses.reduce((s, b) => s + b.stars, 0) - purchases.reduce((s, p) => s + p.price, 0);
 }

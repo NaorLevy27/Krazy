@@ -1,7 +1,7 @@
-import { depthSorted, district, districtTiles, itemById, occupancy, population, terrainAt, type Layout } from '@krazy/economy';
+import { depthSorted, district, districtTiles, itemById, occupancy, population, terrainAt, walkersFor, type Layout } from '@krazy/economy';
 import { IsoEdge, IsoFootprint, IsoItem, IsoTile, isoTile, TH, tileAt, TW } from '@krazy/ui';
 import type { ChatterContext } from './chatter';
-import { useResidents } from './Residents';
+import { useResidents, type Asking } from './Residents';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 
 export interface CityMapHandle {
@@ -37,6 +37,8 @@ interface Props {
   onTap(tile: { c: number; r: number }, hitId: string | null): void;
   /** What the residents know about her day, for what they say. */
   chatter: ChatterContext;
+  /** What residents asked for, shown over their heads. */
+  asking: readonly Asking[];
   onDrag(id: string, tile: { c: number; r: number }, phase: 'start' | 'move' | 'end'): void;
 }
 
@@ -63,7 +65,7 @@ interface View {
 }
 
 export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
-  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter },
+  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -252,7 +254,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
   const selected = layout.find((p) => p.id === selectedId);
   const sorted = depthSorted(layout);
   // A walker for every few residents, capped so older phones keep up.
-  const people = useResidents(open, Math.min(36, Math.ceil(population(layout) / 2)), chatter);
+  const people = useResidents(open, walkersFor(population(layout)), chatter, layout, asking);
 
   return (
     <div
@@ -314,6 +316,25 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
               </g>
             );
           })()}
+
+          {sorted.map((p) => {
+            const n = people.inside.get(p.id);
+            if (!n || p.id === draggingId) return null;
+            const { x, y } = centerOf(p.itemId, p.c, p.r);
+            const lift = sizeOf(p.itemId) === 2 ? 70 : 46;
+            return (
+              <g key={`in-${p.id}`} className="city__inside" transform={`translate(${x} ${y - lift})`} aria-label={`${n} בפנים`}>
+                <rect x={-15} y={-9} width={30} height={18} rx={9} fill="#FFFFFF" stroke="#EADBD4" />
+                <g transform="translate(-7 0)" fill="#B86E7B">
+                  <circle cy={-3.2} r={2.3} />
+                  <path d="M-3.6 5a3.6 3.6 0 017.2 0z" />
+                </g>
+                <text x={5} y={4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#5E423B" fontFamily="Rubik Variable, sans-serif">
+                  {n}
+                </text>
+              </g>
+            );
+          })}
 
           {people.bubbles}
 

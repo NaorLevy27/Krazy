@@ -1,5 +1,27 @@
-import { autoPlace, balance, canBuy, canPlace, inventory, itemById, landId, landPrice, nextLand, openDistricts, type BuyCheck, type Layout, type Placement } from '@krazy/economy';
-import type { Purchase, ResultRecord } from '@krazy/storage';
+import {
+  autoPlace,
+  balance,
+  canBuy,
+  canPlace,
+  EMPTY_BOOK,
+  inventory,
+  isFulfilled,
+  itemById,
+  landId,
+  landPrice,
+  nextLand,
+  openDistricts,
+  population,
+  serve,
+  tickRequests,
+  walkersFor,
+  type BuyCheck,
+  type CityRequest,
+  type Layout,
+  type Placement,
+  type RequestBook,
+} from '@krazy/economy';
+import type { Bonus, Purchase, ResultRecord } from '@krazy/storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DAILY_COUNT } from './daily';
 import { store } from './store';
@@ -27,6 +49,12 @@ interface Wallet {
   flip(placementId: string): void;
   store(placementId: string): void;
   refresh(): Promise<void>;
+  /** What the residents asked for, oldest first. */
+  requests: readonly CityRequest[];
+  /** Whether the city already has what a request asks for. */
+  isDone(request: CityRequest): boolean;
+  /** Collects a fulfilled request's bonus stars. */
+  collect(requestId: string): Promise<number>;
 }
 
 const WalletContext = createContext<Wallet | null>(null);
@@ -41,14 +69,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [results, setResults] = useState<ResultRecord[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [layout, setLayout] = useState<Layout>([]);
+  const [bonuses, setBonuses] = useState<Bonus[]>([]);
+  const [book, setBook] = useState<RequestBook>(EMPTY_BOOK);
   const [ready, setReady] = useState(false);
   const layoutRef = useRef<Layout>([]);
 
   const refresh = useCallback(async () => {
-    const [r, p, l] = await Promise.all([store.results(), store.purchases(), store.layout()]);
+    const [r, p, l, b, rb] = await Promise.all([store.results(), store.purchases(), store.layout(), store.bonuses(), store.requestBook()]);
     setResults(r);
     setPurchases(p);
     setLayout(l);
+    setBonuses(b);
+    setBook((rb as RequestBook | undefined) ?? EMPTY_BOOK);
     layoutRef.current = l;
     setReady(true);
   }, []);
@@ -69,8 +101,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         results.map((r) => ({ seed: r.seed, gameId: r.gameId, solved: r.result.solved, stars: r.stars ?? 0 })),
         purchases,
         DAILY_COUNT,
+        bonuses,
       ) + PREVIEW_STARS,
-    [results, purchases],
+    [results, purchases, bonuses],
   );
   const owned = useMemo(() => new Set(purchases.map((p) => p.itemId)), [purchases]);
   const open = useMemo(() => openDistricts(owned), [owned]);
@@ -142,9 +175,63 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [commitLayout],
   );
 
+  // Residents ask for things as time goes by: check when the city changes and once a minute.
+  const walkers = walkersFor(population(layout));
+  useEffect(() => {
+    if (!ready) return;
+    const tick = () =>
+      setBook((now) => {
+        const after = tickRequests(now, { owned, open, layout: layoutRef.current, walkers, nextLand: next }, Date.now(), Math.random);
+        if (after !== now) void store.saveRequestBook(after);
+        return after;
+      });
+    tick();
+    const timer = window.setInterval(tick, 60_000);
+    return () => window.clearInterval(timer);
+  }, [ready, owned, open, walkers, next]);
+
+  const isDone = useCallback((r: CityRequest) => isFulfilled(r, layout, open), [layout, open]);
+
+  const collect = useCallback(
+    async (requestId: string) => {
+      const r = book.active.find((x) => x.id === requestId);
+      if (!r || !isFulfilled(r, layoutRef.current, open)) return 0;
+      const bonus: Bonus = { id: r.id, stars: r.reward, at: Date.now(), reason: r.kind === 'land' ? 'land' : (r.itemId ?? '') };
+      await store.addBonus(bonus);
+      setBonuses((bs) => (bs.some((b) => b.id === bonus.id) ? bs : [...bs, bonus]));
+      const after = serve(book, r.id, Date.now());
+      setBook(after);
+      void store.saveRequestBook(after);
+      return r.reward;
+    },
+    [book, open],
+  );
+
   const value = useMemo(
-    () => ({ ready, stars, owned, open, nextLand: next, results, purchases, layout, stored, check, buy, buyLand, canPlaceAt, place, move, flip, store: storeBack, refresh }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, canPlaceAt, place, move, flip, storeBack, refresh],
+    () => ({
+      ready,
+      stars,
+      owned,
+      open,
+      nextLand: next,
+      results,
+      purchases,
+      layout,
+      stored,
+      check,
+      buy,
+      buyLand,
+      canPlaceAt,
+      place,
+      move,
+      flip,
+      store: storeBack,
+      refresh,
+      requests: book.active,
+      isDone,
+      collect,
+    }),
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, canPlaceAt, place, move, flip, storeBack, refresh, book, isDone, collect],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

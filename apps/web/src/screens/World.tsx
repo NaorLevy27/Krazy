@@ -1,4 +1,4 @@
-import { CHAPTERS, district, districtAt, FINALE, itemById, landPrice, population, visibleDistricts, type Theme } from '@krazy/economy';
+import { CHAPTERS, district, districtAt, FINALE, itemById, landPrice, population, townSize, visibleDistricts, type CityRequest, type Theme } from '@krazy/economy';
 import { CurrencyIndicator, Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -8,7 +8,7 @@ import { DAILY_DIFFICULTY } from '../app/labels';
 import { store } from '../app/store';
 import { dailySeed } from '@krazy/game-sdk';
 import { streak } from '@krazy/storage';
-import type { ChatterContext } from '../world/chatter';
+import { nameOf, type ChatterContext } from '../world/chatter';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
@@ -49,8 +49,31 @@ export function World() {
   const [storeOpen, setStoreOpen] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [lit, setLit] = useState(false);
+  const [requestsOpen, setRequestsOpen] = useState(false);
 
   const complete = wallet.owned.has(FINALE);
+  const pop = population(wallet.layout);
+  const size = townSize(pop);
+  const ready = wallet.requests.filter((r) => wallet.isDone(r)).length;
+  const asking = useMemo(() => wallet.requests.map((r) => ({ resident: r.resident, text: r.text, done: wallet.isDone(r) })), [wallet]);
+
+  const collect = async (r: CityRequest) => {
+    const got = await wallet.collect(r.id);
+    if (got) say(`תודה מ${nameOf(r.resident)}: +${got} ★`);
+  };
+
+  const fulfil = async (r: CityRequest) => {
+    if (r.kind === 'land') {
+      setRequestsOpen(false);
+      setLandOpen(true);
+      return;
+    }
+    const res = await wallet.buy(r.itemId!);
+    if (!res.ok) return;
+    setRequestsOpen(false);
+    if (res.placementId) setFreshId(res.placementId);
+    say(`נבנה: ${itemById(r.itemId!)?.name}. אפשר לאסוף את התודה`);
+  };
 
   // What the residents know about her day.
   const [day, setDay] = useState({ streak: 0, dailyLeft: 0 });
@@ -149,7 +172,7 @@ export function World() {
         chatter={
           {
             hour: new Date().getHours(),
-            population: population(wallet.layout),
+            population: pop,
             owned: wallet.owned,
             districts: wallet.open.size,
             stars: wallet.stars,
@@ -159,6 +182,7 @@ export function World() {
           } satisfies ChatterContext
         }
         layout={wallet.layout}
+        asking={asking}
         open={wallet.open}
         visible={visible}
         locks={locks}
@@ -176,16 +200,36 @@ export function World() {
           <div className="city-hud__row">
             <div className="city-hud__title">
               <h1>העולם שלי</h1>
-              <p>
-                {wallet.open.size} רובעים · {population(wallet.layout)} תושבים
-              </p>
+              <p>{wallet.open.size} רובעים</p>
             </div>
             <CurrencyIndicator amount={wallet.stars} />
+          </div>
+          <div className="city-pop" role="meter" aria-valuemin={0} aria-valuemax={size.next?.at ?? pop} aria-valuenow={pop} aria-label={`${pop} תושבים, ${size.name}`}>
+            <div className="city-pop__top">
+              <span className="city-pop__count">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <circle cx="9" cy="7.5" r="3.4" />
+                  <path d="M2.5 19.5a6.5 6.5 0 0113 0z" />
+                  <circle cx="17" cy="8.5" r="2.7" opacity="0.6" />
+                  <path d="M15.6 13.6a5.4 5.4 0 016.4 5.9h-4.6a8 8 0 00-1.8-5.9z" opacity="0.6" />
+                </svg>
+                <b>{pop}</b> תושבים
+              </span>
+              <span className="city-pop__size">{size.name}</span>
+            </div>
+            <span className="city-pop__bar">
+              <span style={{ width: `${Math.round(size.progress * 100)}%` }} />
+            </span>
+            <span className="city-pop__next">{size.next ? `עוד ${size.missing} תושבים ל${size.next.name}` : 'העיר בגודל המרבי'}</span>
           </div>
           <div className="city-hud__actions">
             <SecondaryButton small onClick={() => navigate('/shop')}>
               <IconShop size={18} />
               חנות
+            </SecondaryButton>
+            <SecondaryButton small onClick={() => setRequestsOpen(true)}>
+              בקשות
+              {wallet.requests.length > 0 && <span className={`city-hud__badge ${ready ? 'is-ready' : ''}`}>{ready || wallet.requests.length}</span>}
             </SecondaryButton>
             <SecondaryButton small onClick={() => setStoreOpen(true)}>
               מחסן
@@ -270,6 +314,54 @@ export function World() {
               ))}
             </div>
           )}
+        </div>
+      </Sheet>
+
+      <Sheet open={requestsOpen} onClose={() => setRequestsOpen(false)} label="בקשות התושבים">
+        <div className="asks">
+          <h2 className="store-sheet__title">בקשות התושבים</h2>
+          {wallet.requests.length === 0 ? (
+            <p className="store-sheet__empty">{pop === 0 ? 'עוד אין תושבים. בית ראשון יביא את המשפחה הראשונה.' : 'כולם מרוצים כרגע. בקשה חדשה תגיע בקרוב.'}</p>
+          ) : (
+            <ul className="asks__list">
+              {wallet.requests.map((r) => {
+                const done = wallet.isDone(r);
+                const item = r.itemId ? itemById(r.itemId) : undefined;
+                const price = r.kind === 'land' ? (wallet.nextLand !== null ? landPrice(wallet.nextLand) : 0) : (item?.price ?? 0);
+                const check = r.kind === 'build' ? wallet.check(r.itemId!) : null;
+                return (
+                  <li key={r.id} className={`asks__item ${done ? 'is-done' : ''}`}>
+                    <span className="asks__art">
+                      {item ? <IsoThumb id={item.id} size={52} /> : <span className="asks__land" aria-hidden="true">🗺️</span>}
+                    </span>
+                    <span className="asks__body">
+                      <b>{nameOf(r.resident)}</b>
+                      <span>״{r.text}״</span>
+                      <small>
+                        {item ? item.name : 'רובע חדש'} · תודה של {r.reward} ★
+                      </small>
+                    </span>
+                    {done ? (
+                      <PrimaryButton small onClick={() => void collect(r)}>
+                        לאסוף {r.reward} ★
+                      </PrimaryButton>
+                    ) : r.kind === 'land' ? (
+                      <SecondaryButton small onClick={() => void fulfil(r)}>
+                        להרחיב
+                      </SecondaryButton>
+                    ) : check?.ok ? (
+                      <SecondaryButton small onClick={() => void fulfil(r)}>
+                        לבנות ב-{price} ★
+                      </SecondaryButton>
+                    ) : (
+                      <span className="asks__need">{check && !check.ok && check.reason === 'stars' ? `חסרים ${check.missing} ★` : 'עוד לא זמין'}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="asks__hint">תושבים עם סימן ! מעל הראש מחכים למשהו. נגיעה בהם והם יספרו מה.</p>
         </div>
       </Sheet>
 
