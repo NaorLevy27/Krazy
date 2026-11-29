@@ -15,12 +15,14 @@ const THEMES: readonly { id: ThemeChoice; label: string; icon: string }[] = [
   { id: 'system', label: 'לפי המכשיר', icon: '📱' },
 ];
 
-type Section = 'profile' | 'look' | 'backup' | 'more';
+type Section = 'profile' | 'look' | 'play' | 'access' | 'backup' | 'more';
 const SECTIONS: readonly { id: Section; label: string }[] = [
-  { id: 'profile', label: 'פרופיל' },
+  { id: 'profile', label: 'חשבון' },
   { id: 'look', label: 'מראה' },
-  { id: 'backup', label: 'גיבוי' },
-  { id: 'more', label: 'עוד' },
+  { id: 'play', label: 'משחק' },
+  { id: 'access', label: 'נגישות' },
+  { id: 'backup', label: 'נתונים' },
+  { id: 'more', label: 'עזרה' },
 ];
 
 export function Settings() {
@@ -158,6 +160,64 @@ export function Settings() {
             </section>
           </>
         )}
+        {section === 'play' && (
+          <>
+            <section className="settings__card">
+              <h2>צלילים</h2>
+              <p>צלילים רכים בארקייד ובמשחקים.</p>
+              <Toggle on={settings.sound !== false} onChange={(sound) => updateSettings({ sound })} label="צלילים" />
+            </section>
+            <section className="settings__card">
+              <h2>רטט</h2>
+              <p>רטט קצר בטעות ובפתרון, במכשירים שיודעים לרטוט.</p>
+              <Toggle on={settings.haptics !== false} onChange={(haptics) => updateSettings({ haptics })} label="רטט" />
+            </section>
+          </>
+        )}
+        {section === 'access' && (
+          <>
+            <section className="settings__card">
+              <h2>גודל טקסט</h2>
+              <p>מגדיל את כל האפליקציה, כולל הלוחות.</p>
+              <Choice
+                value={settings.textSize ?? 'normal'}
+                onChange={(textSize) => updateSettings({ textSize })}
+                options={[
+                  { id: 'normal', label: 'רגיל' },
+                  { id: 'large', label: 'גדול' },
+                  { id: 'xlarge', label: 'גדול מאוד' },
+                ]}
+                label="גודל טקסט"
+              />
+            </section>
+            <section className="settings__card">
+              <h2>ניגודיות</h2>
+              <p>טקסט משני וקווים כהים יותר, לקריאה קלה.</p>
+              <Choice
+                value={settings.contrast ?? 'normal'}
+                onChange={(contrast) => updateSettings({ contrast })}
+                options={[
+                  { id: 'normal', label: 'רגילה' },
+                  { id: 'high', label: 'גבוהה' },
+                ]}
+                label="ניגודיות"
+              />
+            </section>
+            <section className="settings__card">
+              <h2>תנועה</h2>
+              <p>פחות אנימציות: בלי קונפטי, מעברים וקפיצות. ״לפי המכשיר״ מכבד את הגדרת הנגישות של הטלפון.</p>
+              <Choice
+                value={settings.motion ?? 'system'}
+                onChange={(motion) => updateSettings({ motion })}
+                options={[
+                  { id: 'system', label: 'לפי המכשיר' },
+                  { id: 'reduce', label: 'מינימום' },
+                ]}
+                label="תנועה"
+              />
+            </section>
+          </>
+        )}
         {section === 'backup' && (
           <>
             <section className="settings__card">
@@ -196,6 +256,19 @@ export function Settings() {
                 🏆 הישגים
               </button>
             </section>
+            <section className="settings__card">
+              <h2>משהו לא עובד?</h2>
+              <p>פותח דיווח עם פרטי הגרסה והמכשיר, כדי שיהיה קל לתקן.</p>
+              <a className="settings__save" href={reportUrl()} target="_blank" rel="noreferrer">
+                לדווח על בעיה
+              </a>
+            </section>
+            <section className="settings__card settings__credits">
+              <h2>אודות</h2>
+              <p>
+                Krazy · גרסה {__APP_VERSION__} · {__BUILD_DATE__}
+              </p>
+            </section>
             <section className="settings__card settings__credits">
               <h2>תודות</h2>
               <p>
@@ -208,4 +281,31 @@ export function Settings() {
       <TabBar />
     </div>
   );
+}
+
+function Toggle({ on, onChange, label }: { on: boolean; onChange(v: boolean): void; label: string }) {
+  return (
+    <button role="switch" aria-checked={on} aria-label={label} className={`settings__toggle ${on ? 'is-on' : ''}`} onClick={() => onChange(!on)}>
+      <span className="settings__knob" aria-hidden="true" />
+      {on ? 'פועל' : 'כבוי'}
+    </button>
+  );
+}
+
+function Choice<T extends string>({ value, onChange, options, label }: { value: T; onChange(v: T): void; options: readonly { id: T; label: string }[]; label: string }) {
+  return (
+    <div className="settings__themes" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.id} role="radio" aria-checked={value === o.id} className={value === o.id ? 'is-on' : ''} onClick={() => onChange(o.id)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A new GitHub issue, filled in with the version and the device. */
+function reportUrl(): string {
+  const body = `מה קרה?\n\n\nמה ציפיתי שיקרה?\n\n\n---\nגרסה: ${__APP_VERSION__} (${__BUILD_DATE__})\nמסך: ${location.hash}\nמכשיר: ${navigator.userAgent}`;
+  return `https://github.com/NaorLevy27/Krazy/issues/new?title=${encodeURIComponent('דיווח על בעיה')}&body=${encodeURIComponent(body)}`;
 }

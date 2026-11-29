@@ -1,3 +1,4 @@
+import { buzz } from '../app/settings';
 import type { AnyGameModule, Difficulty, GameResult, Seed } from '@krazy/game-sdk';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { rewardFor, type Reward } from '../app/rewards';
@@ -103,11 +104,13 @@ export function useGameSession<P, S, M>(
     if (!puzzle || !state || phase !== 'playing') return;
     const elapsed = clock.read();
     const r = game.competition.result(puzzle, state, elapsed);
+    if (r.mistakes > peak.current.mistakes) buzz(40);
     peak.current = {
       mistakes: Math.max(peak.current.mistakes, r.mistakes),
       hintsUsed: Math.max(peak.current.hintsUsed, r.hintsUsed),
     };
     if (game.isSolved(puzzle, state) || game.isOver?.(puzzle, state)) {
+      if (r.solved) buzz([20, 60, 30]);
       const final: GameResult = { ...r, ...peak.current, hintsUsed: peak.current.hintsUsed + Math.floor(nudges.current / 2) };
       const reward = rewardFor(game, difficulty, final);
       setResult(final);

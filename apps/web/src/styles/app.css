@@ -6094,3 +6094,113 @@
 :root[data-theme='dark'] .cw__grid.is-solved .cw__cell {
   background: var(--surface-2);
 }
+
+/* settings: switches, and six tabs that scroll sideways on a narrow phone */
+.settings__tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.settings__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.settings__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px 0 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 700;
+}
+
+.settings__knob {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  transition: background 0.18s var(--ease);
+}
+
+.settings__knob::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: inset-inline-start 0.18s var(--ease);
+}
+
+.settings__toggle.is-on {
+  color: var(--ink-strong);
+}
+
+.settings__toggle.is-on .settings__knob {
+  background: var(--primary);
+}
+
+.settings__toggle.is-on .settings__knob::after {
+  inset-inline-start: 21px;
+}
+
+a.settings__save {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+/* text size: the whole app grows together, boards included */
+:root[data-text='large'] body {
+  zoom: 1.1;
+}
+
+:root[data-text='xlarge'] body {
+  zoom: 1.22;
+}
+
+/* high contrast: secondary ink and lines stronger */
+:root[data-contrast='high'] {
+  --chocolate-soft: #6c544d;
+  --chocolate-mute: #7a645d;
+  --ink-2: #5a433c;
+  --ink-3: #6c544d;
+  --line: #c9b6ae;
+}
+
+:root[data-contrast='high'][data-theme='dark'] {
+  --chocolate-soft: #e0d0c9;
+  --chocolate-mute: #c4b1aa;
+  --ink-2: #eadbd4;
+  --ink-3: #d2c0b9;
+  --line: #6d5c5e;
+}
+
+/* minimum motion: everything settles at once */
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+.settings__toggle.is-on .settings__knob {
+  background: var(--rose-ink);
+}
+
+a.settings__save {
+  min-height: 46px;
+  padding: 0 20px;
+  justify-self: start;
+}

@@ -20,10 +20,20 @@ export interface Settings {
   readonly palette: string;
   /** The first-run welcome has been answered (or skipped). */
   readonly welcomed: boolean;
+  /** Sound effects (arcade, taps). */
+  readonly sound: boolean;
+  /** A short buzz on a mistake and on a solve, where the device can. */
+  readonly haptics: boolean;
+  /** Bigger text across the app. */
+  readonly textSize: 'normal' | 'large' | 'xlarge';
+  /** Stronger ink for secondary text and lines. */
+  readonly contrast: 'normal' | 'high';
+  /** Motion: follow the device, or keep it to a minimum. */
+  readonly motion: 'system' | 'reduce';
 }
 
 const KEY = 'krazy.settings';
-const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false };
+const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, haptics: true, textSize: 'normal', contrast: 'normal', motion: 'system' };
 
 function read(): Settings {
   try {
@@ -43,6 +53,9 @@ export function applyTheme(choice: ThemeChoice = current.theme): void {
   const dark = choice === 'dark' || (choice === 'system' && !!media?.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.dataset.palette = current.palette || 'rose';
+  document.documentElement.dataset.text = current.textSize ?? 'normal';
+  document.documentElement.dataset.contrast = current.contrast ?? 'normal';
+  document.documentElement.dataset.motion = current.motion ?? 'system';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1f1a1b' : '#f8f3ef');
 }
 
@@ -90,3 +103,13 @@ export function gx(text: string, gender: Gender = current.gender): string {
 
 /** The name to call her by, or empty. */
 export const playerName = () => current.name.trim();
+
+/** A short vibration, if she allows it and the device can. */
+export function buzz(pattern: number | number[]): void {
+  if (current.haptics === false) return;
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    // Not every browser has it.
+  }
+}
