@@ -1,3 +1,5 @@
+import type { Avatar } from '@krazy/economy';
+
 /*
  * The town's five regulars. Each has a name, a role, a corner of the city and a voice.
  * Their lines are short and use "[feminine|masculine]" forms for the player.
@@ -25,3 +27,21 @@ export const NPCS: Record<NpcId, Npc> = {
 };
 
 export const NPC_ORDER: readonly NpcId[] = ['maya', 'alon', 'max', 'leo', 'lily'];
+
+/** How each of them looks on the map, drawn with the player's own character art. */
+export const NPC_LOOKS: Record<NpcId, Avatar> = {
+  maya: { hair: 'bun', hairColor: '#3B2A25', skin: '#EEC6A8', top: 'tee-cream', hat: null, glasses: 'round', extra: 'scarf' },
+  alon: { hair: 'short', hairColor: '#76564E', skin: '#D9A47E', top: 'overalls', hat: 'cap', glasses: null, extra: null },
+  max: { hair: 'curly', hairColor: '#3B2A25', skin: '#B07A55', top: 'hoodie', hat: null, glasses: 'sun', extra: null },
+  leo: { hair: 'short', hairColor: '#B5804F', skin: '#F7DCC9', top: 'stripes', hat: null, glasses: 'round', extra: 'bag' },
+  lily: { hair: 'long', hairColor: '#C2564B', skin: '#F7DCC9', top: 'tee-sage', hat: 'straw', glasses: null, extra: 'flower' },
+};
+
+/** Where to look for each, in order: the first of these she has built. */
+export const NPC_SPOTS: Record<NpcId, readonly string[]> = {
+  maya: ['clock-tower', 'fountain', 'library', 'cafe', 'pink-house'],
+  alon: ['library', 'bakery', 'cafe', 'flower-shop'],
+  max: ['arcade'],
+  leo: ['museum'],
+  lily: ['greenhouse', 'flower-bed', 'pond', 'tree', 'bush'],
+};

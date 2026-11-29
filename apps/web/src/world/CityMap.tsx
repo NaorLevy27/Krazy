@@ -43,6 +43,8 @@ interface Props {
   levels?: ReadonlyMap<string, number>;
   /** The player's own character, standing on a tile. */
   me?: { c: number; r: number; avatar: Avatar; cheer: boolean; name: string } | null;
+  /** The town's regulars, each by a building, with a badge when they have something for her. */
+  npcs?: readonly { id: string; c: number; r: number; avatar: Avatar; emoji: string; ready: boolean }[];
   /** What residents asked for, shown over their heads. */
   asking: readonly Asking[];
   /** While building or laying paths, a tap is for the tile, never a chat with a resident. */
@@ -73,7 +75,7 @@ interface View {
 }
 
 export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
-  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels, me },
+  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels, me, npcs },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -337,6 +339,26 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                 };
               }),
             ...people.sprites,
+            ...(npcs ?? []).map((n) => {
+              const { x, y } = isoTile(n.c, n.r);
+              return {
+                key: `npc-${n.id}`,
+                depth: n.c + n.r + 0.55,
+                node: (
+                  <g key={`npc-${n.id}`} className="city__npc" transform={`translate(${x} ${y})`}>
+                    <g transform="scale(0.38)">
+                      <AvatarArt a={n.avatar} />
+                    </g>
+                    <g transform="translate(0 -32)" className={n.ready ? 'city__npc-badge is-ready' : 'city__npc-badge'}>
+                      <circle r={8} fill={n.ready ? '#D98C99' : '#FFFFFF'} stroke="#FFFFFF" strokeWidth={1.4} />
+                      <text y={3.6} textAnchor="middle" fontSize={n.ready ? 10 : 9} fontWeight={800} fill={n.ready ? '#FFFFFF' : '#76564E'} fontFamily="Rubik Variable, sans-serif">
+                        {n.ready ? '!' : n.emoji}
+                      </text>
+                    </g>
+                  </g>
+                ),
+              };
+            }),
             ...(me
               ? [
                   {

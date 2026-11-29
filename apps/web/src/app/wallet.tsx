@@ -94,6 +94,8 @@ interface Wallet {
   bonusIds: ReadonlySet<string>;
   /** Pays a one-time bonus (a finished collection or quest). */
   claim(id: string, stars: number, reason: 'quest' | 'collection'): Promise<boolean>;
+  /** Gives a city item for free (a quest's gift); it waits in storage. */
+  grant(itemId: string): Promise<void>;
   /** The city's level and XP. */
   city: CityLevel;
   /** Upgrade level of each building by placement id (missing = 1). */
@@ -298,6 +300,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [purchases],
   );
 
+  const grant = useCallback(async (itemId: string) => {
+    const purchase: Purchase = { id: newId(itemId), itemId, price: 0, at: Date.now() };
+    setPurchases((ps) => [...ps, purchase]);
+    await store.addPurchase(purchase);
+  }, []);
+
   const levels = useMemo(() => levelsFrom(purchases), [purchases]);
   const bonusIds = useMemo(() => new Set(bonuses.map((b) => b.id)), [bonuses]);
   const claim = useCallback(
@@ -405,6 +413,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       city,
       bonusIds,
       claim,
+      grant,
       buyOnce,
       restoreLayout: commitLayout,
       refresh,
@@ -413,7 +422,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       collect,
       spent,
     }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, city, bonusIds, claim, refresh, book, isDone, collect, spent],
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, city, bonusIds, claim, grant, refresh, book, isDone, collect, spent],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

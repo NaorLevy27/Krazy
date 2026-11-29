@@ -20,6 +20,9 @@ import { Confetti } from '../components/Confetti';
 import { HelpButton } from '../components/HelpButton';
 import { KindChips, type KindFilter } from '../components/KindChips';
 import { useAvatar } from '../app/avatar';
+import { useQuests } from '../app/quests';
+import { NPC_LOOKS, NPC_ORDER, NPC_SPOTS, NPCS, type NpcId } from '../world/npcs';
+import { NpcLine } from '../world/NpcLine';
 import { AvatarArt } from '../world/AvatarArt';
 import { BuildingCard } from '../world/BuildingCard';
 import { cityPolaroid } from '../world/polaroid';
@@ -261,6 +264,30 @@ export function World() {
     return spots.find((t) => !taken.has(`${t.c},${t.r}`) && districtAt(t.c, t.r) !== null) ?? spots[0]!;
   }, [wallet.layout]);
 
+  // The regulars, each by the first of their buildings she has built.
+  const quests = useQuests();
+  const [npcOpen, setNpcOpen] = useState<NpcId | null>(null);
+  const npcs = useMemo(() => {
+    const taken = occupancy(wallet.layout);
+    const used = new Set([`${meTile.c},${meTile.r}`]);
+    const out: { id: NpcId; c: number; r: number; avatar: (typeof NPC_LOOKS)[NpcId]; emoji: string; ready: boolean }[] = [];
+    for (const id of NPC_ORDER) {
+      const at = NPC_SPOTS[id].map((item) => wallet.layout.find((p) => p.itemId === item)).find(Boolean);
+      if (!at) continue;
+      const size = itemById(at.itemId)?.size ?? 1;
+      const spot = [
+        { c: at.c + size, r: at.r },
+        { c: at.c, r: at.r + size },
+        { c: at.c - 1, r: at.r },
+        { c: at.c, r: at.r - 1 },
+      ].find((t) => !taken.has(`${t.c},${t.r}`) && !used.has(`${t.c},${t.r}`) && districtAt(t.c, t.r) !== null);
+      if (!spot) continue;
+      used.add(`${spot.c},${spot.r}`);
+      out.push({ id, ...spot, avatar: NPC_LOOKS[id], emoji: NPCS[id].emoji, ready: quests.board.some((s) => s.quest.npc === id && s.done && !s.claimed) });
+    }
+    return out;
+  }, [wallet.layout, meTile, quests.board]);
+
   const onTap = (tile: { c: number; r: number }, hitId: string | null) => {
     if (mode.kind === 'paint') {
       void layGround(mode.itemId, tile);
@@ -279,6 +306,12 @@ export function World() {
       if (hitId === mode.id) return;
       if (wallet.move(mode.id, tile.c, tile.r)) cancelMode();
       else say('אי אפשר להזיז לכאן');
+      return;
+    }
+    const npcHit = !hitId && npcs.find((n) => n.c === tile.c && n.r === tile.r);
+    if (npcHit && mode.kind === 'view') {
+      setSelectedId(null);
+      setNpcOpen(npcHit.id);
       return;
     }
     if (!hitId && meTile && Math.abs(tile.c - meTile.c) + Math.abs(tile.r - meTile.r) <= 1) {
@@ -376,6 +409,7 @@ export function World() {
         layout={wallet.layout}
         levels={wallet.levels}
         me={mode.kind === 'view' ? { ...meTile, avatar, cheer, name: settings.name.trim() || 'אני' } : null}
+        npcs={mode.kind === 'view' ? npcs : []}
         asking={asking}
         editing={mode.kind !== 'view'}
         open={wallet.open}
@@ -419,6 +453,13 @@ export function World() {
                   <circle cx="12" cy="13" r="3.6" />
                   <path d="M8 6l1.6-2.4h4.8L16 6" />
                 </svg>
+              </button>
+              <button className="icon-btn city-hud__quests" onClick={() => navigate('/quests')} aria-label="משימות">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M7 3h10a2 2 0 012 2v14l-3-2-3 2-3-2-3 2V5a2 2 0 012-2z" />
+                  <path d="M9 8h6M9 12h4" />
+                </svg>
+                {quests.ready > 0 && <i>{quests.ready}</i>}
               </button>
               <HelpButton onClick={tour.start} />
               <WalletStars />
@@ -556,6 +597,32 @@ export function World() {
             <SecondaryButton onClick={savePhoto}>לשמור</SecondaryButton>
           </div>
         </div>
+      </Sheet>
+
+      <Sheet open={npcOpen !== null} onClose={() => setNpcOpen(null)} label="שיחה">
+        {npcOpen && (
+          <div className="npc-talk">
+            <svg viewBox="-34 -78 68 84" width={84} height={104} aria-hidden="true">
+              <AvatarArt a={NPC_LOOKS[npcOpen]} />
+            </svg>
+            <NpcLine who={npcOpen} text={gx(NPCS[npcOpen].hello[Math.floor(Date.now() / 60_000) % NPCS[npcOpen].hello.length]!)} />
+            {quests.board
+              .filter((s) => s.quest.npc === npcOpen)
+              .slice(0, 2)
+              .map((s) => (
+                <p key={s.quest.id} className="npc-talk__quest">
+                  <b>{s.done && !s.claimed ? '✓ ' : ''}{s.quest.title}</b>
+                  <small>
+                    {s.progress.map((p) => `${p.value}/${p.target}`).join(' · ')} · {s.quest.reward} ★
+                  </small>
+                </p>
+              ))}
+            <div className="design__row">
+              <PrimaryButton onClick={() => navigate('/quests')}>{quests.board.some((s) => s.quest.npc === npcOpen && s.done && !s.claimed) ? 'לאסוף את הפרס' : 'למשימות'}</PrimaryButton>
+              <SecondaryButton onClick={() => setNpcOpen(null)}>אולי אחר כך</SecondaryButton>
+            </div>
+          </div>
+        )}
       </Sheet>
 
       <Sheet open={meOpen} onClose={() => setMeOpen(false)} label="הדמות שלי">
