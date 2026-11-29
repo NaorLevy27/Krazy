@@ -1,4 +1,4 @@
-import { claimId, questBoard, type QuestResult, type QuestStatus } from '@krazy/economy';
+import { autoPlace, claimId, questBoard, type QuestResult, type QuestStatus } from '@krazy/economy';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { registry } from './games';
 import { useWallet } from './wallet';
@@ -45,16 +45,39 @@ export function useQuests() {
     }
   }, [board, started]);
 
+  // The town's current project stands in the city as a building site, at the spot its gift
+  // will take: fenced, then scaffolded, then half built, then ready, as its goals fill up.
+  const site = useMemo<ProjectSite | null>(() => {
+    const s = board.find((b) => b.quest.kind === 'project' && !b.claimed && b.quest.gift);
+    if (!s) return null;
+    const spot = autoPlace(wallet.layout, s.quest.gift!, wallet.open);
+    if (!spot) return null;
+    const share = s.progress.reduce((t, p) => t + Math.min(1, p.value / p.target), 0) / Math.max(1, s.progress.length);
+    const stage = s.done ? 3 : share >= 2 / 3 ? 2 : share >= 1 / 3 ? 1 : 0;
+    return { status: s, c: spot.c, r: spot.r, stage, share };
+  }, [board, wallet.layout, wallet.open]);
+
   const claim = useCallback(
     async (s: QuestStatus) => {
       if (!s.done || s.claimed) return false;
       const paid = await wallet.claim(claimId(s.quest, Date.now()), s.quest.reward, 'quest');
-      if (paid && s.quest.gift) await wallet.grant(s.quest.gift);
+      // A project's gift goes up on its own building site.
+      const at = site && site.status.quest.id === s.quest.id ? { c: site.c, r: site.r } : undefined;
+      if (paid && s.quest.gift) await wallet.grant(s.quest.gift, at);
       return paid;
     },
-    [wallet],
+    [wallet, site],
   );
 
   const ready = board.filter((s) => s.done && !s.claimed).length;
-  return { board, claim, ready };
+  return { board, claim, ready, site };
+}
+
+export interface ProjectSite {
+  readonly status: QuestStatus;
+  readonly c: number;
+  readonly r: number;
+  /** 0 fenced plot, 1 scaffolding, 2 half built, 3 ready to open. */
+  readonly stage: 0 | 1 | 2 | 3;
+  readonly share: number;
 }

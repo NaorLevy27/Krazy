@@ -1,4 +1,4 @@
-import { CHAPTERS, FRIEND_STAGES, friendBonusId, friendship, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, byKind, type CityRequest, type DistrictNeed, type Layout, type Theme } from '@krazy/economy';
+import { goalText, CHAPTERS, FRIEND_STAGES, friendBonusId, friendship, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, byKind, type CityRequest, type DistrictNeed, type Layout, type Theme } from '@krazy/economy';
 import { WalletStars } from '../components/WalletStars';
 import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -280,6 +280,7 @@ export function World() {
   // The regulars, each by the first of their buildings she has built.
   const quests = useQuests();
   const [npcOpen, setNpcOpen] = useState<NpcId | null>(null);
+  const [siteOpen, setSiteOpen] = useState(false);
   const npcs = useMemo(() => {
     const taken = occupancy(wallet.layout);
     const used = new Set([`${meTile.c},${meTile.r}`]);
@@ -330,6 +331,11 @@ export function World() {
     if (!hitId && meTile && Math.abs(tile.c - meTile.c) + Math.abs(tile.r - meTile.r) <= 1) {
       setSelectedId(null);
       setMeOpen(true);
+      return;
+    }
+    // The project's building site: tell her what it is and what is left.
+    if (!hitId && quests.site && tile.c === quests.site.c && tile.r === quests.site.r) {
+      setSiteOpen(true);
       return;
     }
     const k = districtAt(tile.c, tile.r);
@@ -437,6 +443,7 @@ export function World() {
         levels={wallet.levels}
         me={mode.kind === 'view' ? { ...meTile, avatar, cheer, name: settings.name.trim() || 'אני' } : null}
         npcs={mode.kind === 'view' ? npcs : []}
+        site={quests.site ? { c: quests.site.c, r: quests.site.r, stage: quests.site.stage, itemId: quests.site.status.quest.gift! } : null}
         asking={asking}
         editing={mode.kind !== 'view'}
         open={wallet.open}
@@ -594,6 +601,61 @@ export function World() {
             <SecondaryButton onClick={savePhoto}>לשמור</SecondaryButton>
           </div>
         </div>
+      </Sheet>
+
+      <Sheet open={siteOpen} onClose={() => setSiteOpen(false)} label="אתר בנייה">
+        {quests.site && (() => {
+          const st = quests.site;
+          const q = st.status.quest;
+          const gift = itemById(q.gift!);
+          const STAGE = ['מגרש מגודר', 'פיגומים', 'חצי בנוי', 'מוכן לפתיחה'];
+          return (
+            <div className="build">
+              <p className="build__chapter">🚧 הפרויקט של מאיה · שלב {Math.min(3, st.stage + 1)} מתוך 3</p>
+              <h2 className="build__name">{q.title}</h2>
+              <p className="build__blurb">
+                {st.stage === 3
+                  ? gx(`הכול מוכן! [אספי|אסוף] את הפרויקט, ו${gift?.name ?? 'המבנה'} ייפתח כאן בדיוק, במקום האתר.`)
+                  : `כאן יעמוד ${gift?.name ?? 'מבנה חדש'}. עכשיו: ${STAGE[st.stage]}. ככל שהמשימות מתקדמות, הבנייה עולה.`}
+              </p>
+              <span className="friend__bar" style={{ width: '100%' }}>
+                <span style={{ width: `${Math.round(st.share * 100)}%` }} />
+              </span>
+              <ul className="land__need">
+                {st.status.progress.map((p, i) => (
+                  <li key={i}>
+                    <span>{goalText(p.goal)}</span>
+                    <span className="land__bar">
+                      <span style={{ width: `${Math.round(Math.min(1, p.value / p.target) * 100)}%` }} />
+                    </span>
+                    <b>
+                      {Math.min(p.value, p.target)}/{p.target}
+                    </b>
+                  </li>
+                ))}
+              </ul>
+              {st.status.done ? (
+                <PrimaryButton
+                  block
+                  onClick={async () => {
+                    const ok = await quests.claim(st.status);
+                    setSiteOpen(false);
+                    if (ok) say(`🎉 ${gift?.name ?? 'המבנה'} נפתח בעיר! +${q.reward} ★`);
+                  }}
+                >
+                  לפתוח את {gift?.name ?? 'המבנה'} (+{q.reward} ★)
+                </PrimaryButton>
+              ) : (
+                <PrimaryButton block onClick={() => navigate('/')}>
+                  לשחק ולהתקדם
+                </PrimaryButton>
+              )}
+              <SecondaryButton block onClick={() => setSiteOpen(false)} className="build__close">
+                אחר כך
+              </SecondaryButton>
+            </div>
+          );
+        })()}
       </Sheet>
 
       <Sheet open={npcOpen !== null} onClose={() => setNpcOpen(null)} label="שיחה">

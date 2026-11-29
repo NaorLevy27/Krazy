@@ -50,6 +50,8 @@ interface Props {
   /** While building or laying paths, a tap is for the tile, never a chat with a resident. */
   editing?: boolean;
   onDrag(id: string, tile: { c: number; r: number }, phase: 'start' | 'move' | 'end'): void;
+  /** The town project's building site: where its gift will stand, and how far along it is. */
+  site?: { c: number; r: number; stage: 0 | 1 | 2 | 3; itemId: string } | null;
 }
 
 const MIN_K = 0.35;
@@ -75,7 +77,7 @@ interface View {
 }
 
 export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
-  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels, me, npcs },
+  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels, me, npcs, site },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -339,6 +341,15 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                 };
               }),
             ...people.sprites,
+            ...(site
+              ? [
+                  {
+                    key: 'site',
+                    depth: site.c + site.r + 0.5,
+                    node: <BuildingSite key="site" site={site} lit={lit} />,
+                  },
+                ]
+              : []),
             // Someone sits on every bench and picnic table once the town has people.
             ...(population(layout) > 0 ? sorted.filter((p) => (p.itemId === 'bench' || p.itemId === 'picnic') && p.id !== draggingId) : []).map((p) => {
               const { x, y } = centerOf(p.itemId, p.c, p.r);
@@ -496,3 +507,52 @@ const SITTERS: readonly Avatar[] = [
 ];
 const BUTTERFLY = ['#E9A3AE', '#F0CF8E', '#B9A3D6', '#9CC3D3'];
 const hashOf = (id: string) => [...id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
+
+/**
+ * A building site in four stages: a fenced plot with a sign, then scaffolding, then the
+ * building half up behind it, then the finished building with a sparkle, waiting to open.
+ */
+function BuildingSite({ site, lit }: { site: { c: number; r: number; stage: 0 | 1 | 2 | 3; itemId: string }; lit: boolean }) {
+  const { x, y } = isoTile(site.c, site.r);
+  const hw = 25, hh = 12.5;
+  const wood = '#C9A48F', ink = '#5E423B';
+  const rail = (dy: number) => `M${-hw} ${dy}L0 ${-hh + dy}L${hw} ${dy}`;
+  const front = (dy: number) => `M${-hw} ${dy}L0 ${hh + dy}L${hw} ${dy}`;
+  return (
+    <g className={`city__site is-stage-${site.stage}`} transform={`translate(${x} ${y})`} pointerEvents="none">
+      <polygon points={`0,${-hh} ${hw},0 0,${hh} ${-hw},0`} fill="#E8D9C9" opacity={0.9} />
+      {/* back fence */}
+      <path d={rail(-6)} fill="none" stroke={wood} strokeWidth={1.6} />
+      {site.stage >= 2 && (
+        <g opacity={site.stage === 3 ? 1 : 0.55}>
+          <IsoItem id={site.itemId} x={0} y={0} lit={lit} />
+        </g>
+      )}
+      {site.stage >= 1 && site.stage < 3 && (
+        <g stroke={ink} strokeWidth={1.1} strokeLinecap="round" opacity={0.85}>
+          <path d="M-13 2V-40M13 2V-40M-13 -14H13M-13 -28H13M-13 -14L13 -28M-13 -40H13" fill="none" />
+          <rect x={-15} y={-31} width={30} height={3} fill={wood} stroke="none" />
+        </g>
+      )}
+      {/* front fence, posts at the corners */}
+      <path d={front(-6)} fill="none" stroke={wood} strokeWidth={1.6} />
+      <path d={front(-2)} fill="none" stroke={wood} strokeWidth={1.2} />
+      {[[-hw, 0], [0, hh], [hw, 0], [0, -hh]].map(([px, py]) => (
+        <path key={`${px},${py}`} d={`M${px} ${py!}v-9`} stroke={ink} strokeWidth={1.4} strokeLinecap="round" />
+      ))}
+      {/* the sign */}
+      <path d={`M${hw - 6} 4v-20`} stroke={ink} strokeWidth={1.3} />
+      <rect x={hw - 18} y={-27} width={24} height={12} rx={2.5} fill={site.stage === 3 ? '#9DBE9A' : '#F0CF8E'} stroke={ink} strokeWidth={0.9} />
+      <text x={hw - 6} y={-18.2} textAnchor="middle" fontSize={8} fontWeight={800} fill={ink} fontFamily="Rubik Variable, sans-serif">
+        {site.stage === 3 ? '✓' : `${site.stage + 1}/3`}
+      </text>
+      {site.stage === 3 && (
+        <g className="city__site-spark" fill="#F0CF8E">
+          <circle cx={-16} cy={-30} r={2} />
+          <circle cx={14} cy={-40} r={1.6} />
+          <circle cx={4} cy={-52} r={2.2} />
+        </g>
+      )}
+    </g>
+  );
+}

@@ -106,7 +106,8 @@ interface Wallet {
   /** Pays a one-time bonus (a finished collection or quest). */
   claim(id: string, stars: number, reason: 'quest' | 'collection' | 'arcade'): Promise<boolean>;
   /** Gives a city item for free (a quest's gift); it waits in storage. */
-  grant(itemId: string): Promise<void>;
+  /** Gives an item; with `at`, it is placed straight there when the spot is free. */
+  grant(itemId: string, at?: { c: number; r: number }): Promise<void>;
   /** The city's level and XP. */
   city: CityLevel;
   /** Upgrade level of each building by placement id (missing = 1). */
@@ -313,11 +314,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [purchases],
   );
 
-  const grant = useCallback(async (itemId: string) => {
-    const purchase: Purchase = { id: newId(itemId), itemId, price: 0, at: Date.now() };
-    setPurchases((ps) => [...ps, purchase]);
-    await store.addPurchase(purchase);
-  }, []);
+  const grant = useCallback(
+    async (itemId: string, at?: { c: number; r: number }) => {
+      const purchase: Purchase = { id: newId(itemId), itemId, price: 0, at: Date.now() };
+      setPurchases((ps) => [...ps, purchase]);
+      await store.addPurchase(purchase);
+      if (at && canPlace(layoutRef.current, itemId, at.c, at.r, open)) commitLayout([...layoutRef.current, { id: purchase.id, itemId, c: at.c, r: at.r, flip: false }]);
+    },
+    [open, commitLayout],
+  );
 
   const levels = useMemo(() => levelsFrom(purchases), [purchases]);
   const bonusIds = useMemo(() => new Set(bonuses.map((b) => b.id)), [bonuses]);
