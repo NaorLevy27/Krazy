@@ -14,6 +14,8 @@ export interface Look {
   readonly cut?: 'tee' | 'dress' | 'stripes' | 'hoodie' | 'overalls';
   readonly hat?: string | null;
   readonly glasses?: string | null;
+  /** Scarf, bag or a flower in the hair (drawn up close). */
+  readonly extra?: string | null;
   readonly mayor?: boolean;
 }
 

@@ -2,6 +2,7 @@ import { painted, SCALE } from './paint';
 import { GROUND_SIZE, groundPiece, site, SPRITES, upgrade } from './sprites';
 import { tile, TILE_SIZE, type Terrain, type Tint } from './terrain';
 import { person, PERSON, type Look } from './person';
+import { portrait, PORTRAIT, type PortraitPose } from './portrait';
 export type { Look as PixelLook } from './person';
 
 export { C as PIXEL_PALETTE } from './paint';
@@ -111,6 +112,27 @@ export function PixelPerson({ look, pose = 'stand' }: { look: Look; pose?: 'stan
       </g>
     );
   return <Img href={at(pose)} x={x} y={y} w={PERSON.w} h={PERSON.h} />;
+}
+
+const lookKey = (l: Look) => `${l.skin}${l.hair}${l.style}${l.top}${l.cut ?? ''}${l.hat ?? ''}${l.glasses ?? ''}${l.extra ?? ''}${l.mayor ? 'M' : ''}`;
+
+/**
+ * The character up close, feet at (0, 0), `unit` map units per art pixel. `wave` swaps two
+ * frames of a raised hand.
+ */
+export function PixelPortrait({ look, pose = 'stand', wave = false, unit = 2.9 }: { look: Look; pose?: 'stand' | 'sit' | 'cheer'; wave?: boolean; unit?: number }) {
+  const sit = pose === 'sit';
+  const at = (q: PortraitPose) => painted(`pt:${lookKey(look)}:${q}:${sit ? 's' : ''}`, PORTRAIT.w, PORTRAIT.h, (p) => portrait(p, look, q, sit));
+  const w = PORTRAIT.w * unit, h = PORTRAIT.h * unit;
+  const img = (href: string, className?: string) => <image href={href} x={-w / 2} y={-h} width={w} height={h} style={crisp} className={className} preserveAspectRatio="none" />;
+  if (wave && pose !== 'cheer')
+    return (
+      <g>
+        {img(at('wave-a'), 'px-wave__a')}
+        {img(at('wave-b'), 'px-wave__b')}
+      </g>
+    );
+  return img(at(pose === 'cheer' ? 'cheer' : 'stand'));
 }
 
 export const PIXEL_SCALE = SCALE;

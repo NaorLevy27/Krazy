@@ -7038,3 +7038,20 @@ a.settings__save {
   .px-walk__a { animation: none; }
   .px-walk__b { opacity: 0; }
 }
+
+.px-wave__a {
+  animation: px-step-a 0.9s steps(1) infinite;
+}
+
+.px-wave__b {
+  animation: px-step-b 0.9s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .px-wave__a { animation: none; }
+  .px-wave__b { animation: none; opacity: 0; }
+}
+
+svg image {
+  image-rendering: pixelated;
+}
