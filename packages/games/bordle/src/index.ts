@@ -1,5 +1,6 @@
 import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { ANSWERS, byId, regionOf, sizeWord } from '@krazy/geo';
+import { ANSWERS, byId } from '@krazy/geo';
+import { bordleHint, hintFocus } from './hints';
 
 /*
  * Bordle: the country is shown; name every country that shares a land border with it.
@@ -71,8 +72,8 @@ export const bordle: GameModule<BordlePuzzle, BordleState, BordleMove> = {
     if (isOver(p, s)) return s;
     const near = neighborsOf(p);
     if (move.kind === 'hint') {
-      const missing = near.filter((id) => !s.found.includes(id));
-      const id = missing[0];
+      // The reveal gives the same neighbour the hints were about.
+      const id = hintFocus(near, s.found);
       if (!id) return s;
       return { ...s, found: [...s.found, id], given: [...s.given, id], moves: s.moves + 1, hintsUsed: s.hintsUsed + 1 };
     }
@@ -91,12 +92,9 @@ export const bordle: GameModule<BordlePuzzle, BordleState, BordleMove> = {
   deserializeState: (raw) => JSON.parse(raw) as BordleState,
 };
 
-/** A neighbour still missing: its region, then its size, then the letter it starts with. */
+/** A clue for one missing neighbour, more concrete at each level (see hints.ts). */
 export function bordleNudge(p: BordlePuzzle, s: BordleState, level = 0): string | null {
-  const missing = neighborsOf(p).filter((id) => !s.found.includes(id));
-  if (!missing.length) return null;
-  const c = byId.get(missing[0]!)!;
-  if (level === 0) return `עוד ${missing.length} שכנות. אחת מהן נמצאת ב${regionOf(c)}.`;
-  if (level === 1) return `אחת השכנות שחסרות נמצאת ב${regionOf(c)}, והיא ${sizeWord(c.area)}.`;
-  return `אחת השכנות שחסרות מתחילה באות ${[...c.he][0]}.`;
+  return bordleHint({ answer: p.answer, found: s.found, wrong: s.wrong }, level)?.text ?? null;
 }
+
+export { bordleHint, hintFocus, type BordleHint, type ClueKind } from './hints';

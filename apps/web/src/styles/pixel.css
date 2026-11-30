@@ -23,7 +23,8 @@
   --font-pixel: 'Krazy Pixel', 'Krazy Emoji', 'Rubik Variable', system-ui, sans-serif;
   --font-sans: 'Rubik Variable', 'Krazy Emoji', system-ui, -apple-system, sans-serif;
   --font-logo: var(--font-pixel);
-  --font-digits: 'Krazy Pixel', 'Krazy Emoji', 'Nunito Variable', 'Rubik Variable', sans-serif;
+  /* Numbers inside the games stay in their clear rounded face: game content is never pixelated. */
+  --font-digits: 'Nunito Variable', 'Rubik Variable', 'Krazy Emoji', ui-rounded, system-ui, sans-serif;
   --px-line: #6b4b3c;
   --px-soft: rgba(107, 75, 60, 0.28);
   --r-sm: 0;

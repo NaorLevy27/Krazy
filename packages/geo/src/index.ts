@@ -109,3 +109,4 @@ export function regionOf(c: Pick<Country, 'lon' | 'lat'>): string {
 export function sizeWord(area: number): string {
   return area > 1_000_000 ? 'גדולה מאוד' : area > 300_000 ? 'גדולה' : area > 50_000 ? 'בגודל בינוני' : 'קטנה';
 }
+export * from './facts';
