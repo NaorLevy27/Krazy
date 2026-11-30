@@ -6994,3 +6994,8 @@ a.settings__save {
 [data-theme='dark'] .proj__chip:not(.is-all) {
   background: transparent;
 }
+
+.settings__save.is-danger {
+  background: #b5525e;
+  color: #fff;
+}

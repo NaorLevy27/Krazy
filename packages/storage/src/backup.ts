@@ -39,3 +39,24 @@ export async function importAll(b: Backup, local: Storage = localStorage): Promi
   await Promise.all([setMany([...b.games], s.games), setMany([...b.meta], s.meta)]);
   for (const [k, v] of Object.entries(b.local)) if (k.startsWith('krazy.')) local.setItem(k, v);
 }
+
+/**
+ * Starts over on this device: every game, result, star, purchase, the city and its layout are
+ * cleared. `keep` names the localStorage keys that stay (her name and settings).
+ */
+export async function resetAll(keep: readonly string[] = [], local: Storage = localStorage): Promise<void> {
+  const s = stores();
+  await Promise.all([clear(s.games), clear(s.meta)]);
+  const drop: string[] = [];
+  for (let i = 0; i < local.length; i++) {
+    const k = local.key(i);
+    if (k && k.startsWith('krazy.') && !keep.includes(k)) drop.push(k);
+  }
+  for (const k of drop) local.removeItem(k);
+  // Session leftovers (the shop's last tab and the like).
+  try {
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith('krazy.')) sessionStorage.removeItem(k);
+  } catch {
+    // No session storage: nothing to clear.
+  }
+}

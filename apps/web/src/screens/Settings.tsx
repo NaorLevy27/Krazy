@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { updateSettings, useSettings, type ThemeChoice } from '../app/settings';
 import { TabBar } from '../components/TabBar';
 import { BirthdayPicker, GenderPicker } from './Welcome';
-import { exportAll, importAll, isBackup } from '@krazy/storage';
+import { exportAll, importAll, isBackup, resetAll } from '@krazy/storage';
 import { PALETTES } from '@krazy/economy';
 import { useWallet } from '../app/wallet';
 import { useRef } from 'react';
@@ -65,6 +65,15 @@ export function Settings() {
     } catch {
       setBackupNote('לא הצלחתי לקרוא את הקובץ.');
     }
+  };
+
+  // Starting over: two taps, and a backup file is saved first, just in case.
+  const [resetAsk, setResetAsk] = useState(false);
+  const startOver = async () => {
+    await download();
+    await resetAll(['krazy.settings']);
+    window.location.hash = '#/';
+    window.location.reload();
   };
 
   const saveName = () => {
@@ -233,6 +242,24 @@ export function Settings() {
                 <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void restore(e.target.files?.[0])} />
               </div>
               {backupNote && <p className="settings__note">{backupNote}</p>}
+            </section>
+            <section className="settings__card">
+              <h2>להתחיל מחדש</h2>
+              <p>מאפס את העיר, הכוכבים, המשחקים, ההישגים והמסע, ומתחילים מפרק 1. השם וההגדרות נשארים. לפני האיפוס נשמר קובץ גיבוי, ליתר ביטחון.</p>
+              {resetAsk ? (
+                <div className="settings__row">
+                  <button className="settings__save is-danger" onClick={() => void startOver()}>
+                    כן, לאפס הכול
+                  </button>
+                  <button className="settings__save is-quiet" onClick={() => setResetAsk(false)}>
+                    ביטול
+                  </button>
+                </div>
+              ) : (
+                <button className="settings__save is-quiet" onClick={() => setResetAsk(true)}>
+                  לאפס ולהתחיל מחדש
+                </button>
+              )}
             </section>
           </>
         )}
