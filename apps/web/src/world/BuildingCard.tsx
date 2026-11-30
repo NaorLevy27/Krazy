@@ -29,7 +29,7 @@ export function BuildingCard({ placementId, itemId, onSay }: { placementId: stri
       <p className="bcard__blurb">{item.blurb}</p>
       {item.visit && (
         <button className="bcard__visit" onClick={() => navigate(item.visit === 'observatory' ? '/progress' : `/${item.visit}`)}>
-          {item.visit === 'arcade' ? '🕹️ להיכנס למכון' : item.visit === 'museum' ? '🖼️ להיכנס למוזיאון' : '🔭 להסתכל בטלסקופ'}
+          {item.visit === 'museum' ? '🖼️ להיכנס למוזיאון' : '🔭 להסתכל בטלסקופ'}
         </button>
       )}
       {upgradable && (

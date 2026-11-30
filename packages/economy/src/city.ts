@@ -1,4 +1,4 @@
-import { CHAPTERS, isChapterEarned, isChapterOpen, itemById, kindOf, type ChapterId, type WorldItem } from './world';
+import { CHAPTERS, isChapterOpen, itemById, kindOf, type ChapterId, type WorldItem } from './world';
 
 /*
  * The city grows without end. It is made of 6×6 districts with a road between neighbours,
@@ -152,14 +152,14 @@ export function openDistricts(owned: ReadonlySet<string>): Set<number> {
 }
 
 /**
- * The next district she can buy, or null. A story district is for sale once its chapter is
- * earned by building; plain land comes after all four story districts are open.
+ * The next district to open: the first story district still closed (the journey opens those),
+ * then plain land, bought with stars, once all four story districts are open.
  */
-export function nextLand(open: ReadonlySet<number>, owned?: ReadonlySet<string>): number | null {
+export function nextLand(open: ReadonlySet<number>, _owned?: ReadonlySet<string>): number | null {
   for (let i = 0; i < STORY.length; i++) {
     if (open.has(i)) continue;
-    const chapter = CHAPTERS.find((c) => c.id === STORY[i]!.chapter)!;
-    return owned && isChapterEarned(chapter, owned) ? i : null;
+    // The story districts open through the journey, one after another.
+    return i;
   }
   let k = STORY.length;
   while (open.has(k)) k++;

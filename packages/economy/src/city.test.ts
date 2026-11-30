@@ -41,11 +41,10 @@ describe('endless city', () => {
     expect(spots.size).toBe(40);
   });
 
-  it('sells land only after the story districts are open, at rising prices', () => {
-    expect(nextLand(new Set([0, 1]))).toBeNull();
-    // A story district goes on sale once its chapter is earned.
-    expect(nextLand(new Set([0]), new Set(['pink-house', 'tree', 'lamp']))).toBe(1);
-    expect(nextLand(new Set([0]), new Set(['pink-house', 'tree']))).toBeNull();
+  it('opens the story districts in order, then sells land at rising prices', () => {
+    // The journey opens the story districts one after another.
+    expect(nextLand(new Set([0, 1]))).toBe(2);
+    expect(nextLand(new Set([0]))).toBe(1);
     expect(landPrice(1)).toBe(20);
     expect(nextLand(story)).toBe(4);
     expect(landPrice(5)).toBeGreaterThan(landPrice(4));

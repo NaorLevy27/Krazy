@@ -1,4 +1,4 @@
-import { goalText, CHAPTERS, FRIEND_STAGES, friendBonusId, friendship, district, districtAt, FINALE, isChapterEarned, itemById, landPrice, occupancy, population, townSize, visibleDistricts, byKind, type CityRequest, type DistrictNeed, type Layout, type Theme } from '@krazy/economy';
+import { CHAPTERS, JOURNEY, STORY_COUNT, type JourneyState, FRIEND_STAGES, friendBonusId, friendship, district, districtAt, FINALE, itemById, landPrice, occupancy, population, townSize, visibleDistricts, byKind, type CityRequest, type DistrictNeed, type Layout, type Theme } from '@krazy/economy';
 import { WalletStars } from '../components/WalletStars';
 import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -28,6 +28,7 @@ import { BuildingCard } from '../world/BuildingCard';
 import { cityPolaroid } from '../world/polaroid';
 import { deleteDesign, loadDesigns, saveDesign, usable, type Design } from '../app/designs';
 import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
+import { ProjectSheet } from '../components/ProjectSheet';
 
 const THEME_LABEL: Record<Theme, string> = {
   street: 'רחוב',
@@ -52,16 +53,15 @@ function shortText(short: readonly DistrictNeed[]): string {
   return short.map((n) => `עוד ${n.need - n.have} ${inDistrict(n.index)}`).join(', ');
 }
 
-function lockLabel(index: number, owned: ReadonlySet<string>, short: readonly DistrictNeed[]): string {
+function lockLabel(index: number, journey: JourneyState, short: readonly DistrictNeed[]): string {
   const d = district(index);
   if (short.length) return `🔒 לבנות ${shortText(short)}`;
   if (!d.chapter) return `להרחיב את העיר · ${landPrice(index)} ★`;
   const chapter = CHAPTERS.find((c) => c.id === d.chapter)!;
-  // Built enough to open it: now it's for sale.
-  if (isChapterEarned(chapter, owned)) return `לפתוח את ${chapter.name} · ${landPrice(index)} ★`;
-  const prev = CHAPTERS.find((c) => c.id === chapter.unlockAfter?.chapter);
-  // ב + הגן = בגן: the definite article folds into the preposition.
-  return `${chapter.name}: נפתח אחרי ${chapter.unlockAfter?.built} בניינים ב${(prev?.name ?? '').replace(/^ה/, '')}`;
+  // The story districts open through the journey: the project that opens this one.
+  const p = JOURNEY.find((x) => x.build.kind === 'land' && x.build.index === index);
+  if (p && journey.active?.id === p.id) return `🏗️ ${chapter.name}: ${journey.invested}/${p.cost} ★`;
+  return `${chapter.name}: נפתח בהמשך המסע`;
 }
 
 const NAME_KEY = 'krazy.world.name';
@@ -99,6 +99,7 @@ export function World() {
   const [designs, setDesigns] = useState<Design[]>(() => loadDesigns());
   const [designName, setDesignName] = useState('');
   const [celebrate, setCelebrate] = useState(false);
+  const [party, setParty] = useState(false);
   const [lit, setLit] = useState(false);
   const [requestsOpen, setRequestsOpen] = useState(false);
   // Her city's name, kept on this device.
@@ -164,7 +165,7 @@ export function World() {
   const selected = wallet.layout.find((p) => p.id === selectedId);
   const selectedItem = selected ? itemById(selected.itemId) : undefined;
 
-  const locks = useMemo(() => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d, wallet.owned, d === wallet.nextLand ? wallet.landShort : []) })), [visible, wallet.open, wallet.owned, wallet.nextLand, wallet.landShort]);
+  const locks = useMemo(() => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d, wallet.journey, d === wallet.nextLand ? wallet.landShort : []) })), [visible, wallet.open, wallet.journey, wallet.nextLand, wallet.landShort]);
 
   const say = (text: string) => {
     setToast(text);
@@ -280,7 +281,11 @@ export function World() {
   // The regulars, each by the first of their buildings she has built.
   const quests = useQuests();
   const [npcOpen, setNpcOpen] = useState<NpcId | null>(null);
-  const [siteOpen, setSiteOpen] = useState(false);
+  const [projectOpen, setProjectOpen] = useState(() => params.get('project') === '1');
+  useEffect(() => {
+    if (params.get('project') === '1') setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   /** Which round-button menu is open: building and design, or the city's places. */
   const [menu, setMenu] = useState<'edit' | 'places' | null>(null);
   const npcs = useMemo(() => {
@@ -340,14 +345,16 @@ export function World() {
       setMeOpen(true);
       return;
     }
-    // The project's building site: tell her what it is and what is left.
-    if (!hitId && quests.site && tile.c === quests.site.c && tile.r === quests.site.r) {
-      setSiteOpen(true);
+    // The main project's building site: how far along it is, and where the stars go.
+    if (!hitId && wallet.site && tile.c === wallet.site.c && tile.r === wallet.site.r) {
+      setProjectOpen(true);
       return;
     }
     const k = districtAt(tile.c, tile.r);
     if (!hitId && k !== null && k === wallet.nextLand && !wallet.open.has(k)) {
-      setLandOpen(true);
+      // A story district opens through its project; plain land is bought.
+      if (k < STORY_COUNT) setProjectOpen(true);
+      else setLandOpen(true);
       return;
     }
     setSelectedId(hitId);
@@ -450,7 +457,7 @@ export function World() {
         levels={wallet.levels}
         me={mode.kind === 'view' ? { ...meTile, avatar, cheer, name: settings.name.trim() || 'אני' } : null}
         npcs={mode.kind === 'view' ? npcs : []}
-        site={quests.site ? { c: quests.site.c, r: quests.site.r, stage: quests.site.stage, itemId: quests.site.status.quest.gift! } : null}
+        site={wallet.site ? { c: wallet.site.c, r: wallet.site.r, stage: wallet.journey.stage, itemId: wallet.site.itemId } : null}
         asking={asking}
         editing={mode.kind !== 'view'}
         open={wallet.open}
@@ -478,13 +485,7 @@ export function World() {
                 </button>
               </h1>
               <p>
-                {wallet.open.size} רובעים ·{' '}
-                <button className="city-hud__level" onClick={() => navigate('/progress')} aria-label={`רמת העיר ${wallet.city.level}`}>
-                  רמה {wallet.city.level}
-                  <span className="city-hud__xp">
-                    <span style={{ width: `${Math.round(wallet.city.progress * 100)}%` }} />
-                  </span>
-                </button>
+                {wallet.open.size} רובעים · {pop} תושבים · {size.name}
               </p>
             </div>
             <span className="head-end">
@@ -492,24 +493,7 @@ export function World() {
               <WalletStars />
             </span>
           </div>
-          <div className="city-pop" role="meter" aria-valuemin={0} aria-valuemax={size.next?.at ?? pop} aria-valuenow={pop} aria-label={`${pop} תושבים, ${size.name}`}>
-            <div className="city-pop__top">
-              <span className="city-pop__count">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <circle cx="9" cy="7.5" r="3.4" />
-                  <path d="M2.5 19.5a6.5 6.5 0 0113 0z" />
-                  <circle cx="17" cy="8.5" r="2.7" opacity="0.6" />
-                  <path d="M15.6 13.6a5.4 5.4 0 016.4 5.9h-4.6a8 8 0 00-1.8-5.9z" opacity="0.6" />
-                </svg>
-                <b>{pop}</b> תושבים
-              </span>
-              <span className="city-pop__size">{size.name}</span>
-            </div>
-            <span className="city-pop__bar">
-              <span style={{ width: `${Math.round(size.progress * 100)}%` }} />
-            </span>
-            <span className="city-pop__next">{size.next ? `עוד ${size.missing} תושבים ל${size.next.name}` : 'העיר בגודל המרבי'}</span>
-          </div>
+          <JourneyStrip journey={wallet.journey} blocked={wallet.projectBlocked} onOpen={() => setProjectOpen(true)} />
           {bday && (
             <div className="bday-banner" role="status">
               🎂 יום הולדת שמח{settings.name.trim() ? `, ${settings.name.trim()}` : ''}! כל העיירה חוגגת
@@ -555,7 +539,7 @@ export function World() {
           {(menu === 'edit' ? EDIT_ITEMS : PLACES.filter((pl) => (!pl.needs || wallet.owned.has(pl.needs)) && (pl.id !== 'lights' || complete))).map((pl) => {
             const badge = pl.id === 'quests' ? quests.ready : pl.id === 'requests' ? ready || wallet.requests.length : pl.id === 'storage' ? wallet.stored.length : 0;
             const blurb =
-              pl.id === 'quests' && quests.ready ? `${quests.ready} מחכות לאיסוף` : pl.id === 'progress' ? `רמה ${wallet.city.level}` : pl.id === 'storage' ? (wallet.stored.length ? `${wallet.stored.length} מחכים להצבה` : 'ריק כרגע') : pl.blurb;
+              pl.id === 'quests' && quests.ready ? `${quests.ready} מחכות לאיסוף` : pl.id === 'progress' ? `פרק ${wallet.journey.chapterNo} מתוך ${wallet.journey.chapters}` : pl.id === 'storage' ? (wallet.stored.length ? `${wallet.stored.length} מחכים להצבה` : 'ריק כרגע') : pl.blurb;
             return (
               <button
                 key={pl.id}
@@ -655,59 +639,23 @@ export function World() {
         </div>
       </Sheet>
 
-      <Sheet open={siteOpen} onClose={() => setSiteOpen(false)} label="אתר בנייה">
-        {quests.site && (() => {
-          const st = quests.site;
-          const q = st.status.quest;
-          const gift = itemById(q.gift!);
-          const STAGE = ['מגרש מגודר', 'פיגומים', 'חצי בנוי', 'מוכן לפתיחה'];
-          return (
-            <div className="build">
-              <p className="build__chapter">🚧 הפרויקט של מאיה · שלב {Math.min(3, st.stage + 1)} מתוך 3</p>
-              <h2 className="build__name">{q.title}</h2>
-              <p className="build__blurb">
-                {st.stage === 3
-                  ? gx(`הכול מוכן! [אספי|אסוף] את הפרויקט, ו${gift?.name ?? 'המבנה'} ייפתח כאן בדיוק, במקום האתר.`)
-                  : `כאן יעמוד ${gift?.name ?? 'מבנה חדש'}. עכשיו: ${STAGE[st.stage]}. ככל שהמשימות מתקדמות, הבנייה עולה.`}
-              </p>
-              <span className="friend__bar" style={{ width: '100%' }}>
-                <span style={{ width: `${Math.round(st.share * 100)}%` }} />
-              </span>
-              <ul className="land__need">
-                {st.status.progress.map((p, i) => (
-                  <li key={i}>
-                    <span>{goalText(p.goal)}</span>
-                    <span className="land__bar">
-                      <span style={{ width: `${Math.round(Math.min(1, p.value / p.target) * 100)}%` }} />
-                    </span>
-                    <b>
-                      {Math.min(p.value, p.target)}/{p.target}
-                    </b>
-                  </li>
-                ))}
-              </ul>
-              {st.status.done ? (
-                <PrimaryButton
-                  block
-                  onClick={async () => {
-                    const ok = await quests.claim(st.status);
-                    setSiteOpen(false);
-                    if (ok) say(`🎉 ${gift?.name ?? 'המבנה'} נפתח בעיר! +${q.reward} ★`);
-                  }}
-                >
-                  לפתוח את {gift?.name ?? 'המבנה'} (+{q.reward} ★)
-                </PrimaryButton>
-              ) : (
-                <PrimaryButton block onClick={() => navigate('/')}>
-                  לשחק ולהתקדם
-                </PrimaryButton>
-              )}
-              <SecondaryButton block onClick={() => setSiteOpen(false)} className="build__close">
-                אחר כך
-              </SecondaryButton>
-            </div>
-          );
-        })()}
+      <Sheet open={projectOpen} onClose={() => setProjectOpen(false)} label="הפרויקט הראשי">
+        {projectOpen && (
+          <ProjectSheet
+            onClose={() => setProjectOpen(false)}
+            onInvested={(n) => say(`+${n} ★ לפרויקט`)}
+            onOpened={(title, land) => {
+              const at = wallet.site;
+              setProjectOpen(false);
+              setParty(true);
+              window.setTimeout(() => setParty(false), 2600);
+              if (at) map.current?.focusTile(at.c, at.r, 1.2);
+              say(land ? `🎉 ${title}: רובע חדש נפתח!` : `🎉 ${title} נחנך!`);
+              // The last project finishes the world.
+              if (title === JOURNEY[JOURNEY.length - 1]!.title) window.setTimeout(() => setCelebrate(true), 1200);
+            }}
+          />
+        )}
       </Sheet>
 
       <Sheet open={npcOpen !== null} onClose={() => setNpcOpen(null)} label="שיחה">
@@ -770,7 +718,7 @@ export function World() {
           </svg>
           <div>
             <h2 className="build__name">👑 ראש העיר{settings.name.trim() ? ` ${settings.name.trim()}` : ''}</h2>
-            <p className="build__blurb">{gx(`ראש העיר של ${cityName}, ברמה ${wallet.city.level}. [גרה|גר] כאן, ליד הבית. אפשר לשנות [לה|לו] בגדים, שיער וכובע, או להיכנס הביתה.`)}</p>
+            <p className="build__blurb">{gx(`ראש העיר של ${cityName}, בפרק ${wallet.journey.chapterNo} של המסע. [גרה|גר] כאן, ליד הבית. אפשר לשנות [לה|לו] בגדים, שיער וכובע, או להיכנס הביתה.`)}</p>
           </div>
           <PrimaryButton block onClick={() => navigate('/me')}>
             לעצב את הדמות
@@ -1108,7 +1056,7 @@ export function World() {
           )}
         </div>
       )}
-      {bday && <Confetti />}
+      {(bday || party) && <Confetti />}
       <TabBar />
       <Tour open={tour.open} steps={WORLD_TOUR} onClose={tour.close} finish={{ label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
     </div>
@@ -1137,13 +1085,12 @@ function DockBtn({ label, icon, onClick, badge = 0, hot = false, active = false 
 /** The places menu: every venue and shortcut of the city in one list, the ones built only. */
 const PLACES: readonly { id: string; emoji: string; name: string; blurb: string; to?: string; needs?: string }[] = [
   { id: 'requests', emoji: '💌', name: 'בקשות התושבים', blurb: 'מה ביקשו, ומה מוכן לאיסוף' },
-  { id: 'arcade', emoji: '🕹️', name: 'הארקייד', blurb: 'מכונות, כרטיסים ופרסים', to: '/arcade', needs: 'arcade' },
   { id: 'museum', emoji: '🖼️', name: 'המוזיאון', blurb: 'אוספים, שיאים וגביעים', to: '/museum', needs: 'museum' },
   { id: 'observatory', emoji: '🔭', name: 'מצפה הכוכבים', blurb: 'כמה רחוק הגעת', to: '/progress', needs: 'observatory' },
   { id: 'house', emoji: '🏡', name: 'הבית שלי', blurb: 'רהיטים, בובות ומדפים', to: '/house' },
   { id: 'me', emoji: '👗', name: 'הארון', blurb: 'בגדים, שיער וכובעים', to: '/me' },
   { id: 'quests', emoji: '📜', name: 'משימות', blurb: 'פרויקטים ואבני דרך', to: '/quests' },
-  { id: 'progress', emoji: '📈', name: 'התקדמות העיר', blurb: '', to: '/progress' },
+  { id: 'progress', emoji: '🧭', name: 'המסע', blurb: '', to: '/progress' },
   { id: 'photo', emoji: '📸', name: 'צילום העיר', blurb: 'תמונה במסגרת לשמור או לשתף' },
   { id: 'lights', emoji: '🌙', name: 'ערב בעיר', blurb: 'להדליק או לכבות את האורות' },
 ];
@@ -1155,3 +1102,26 @@ const EDIT_ITEMS: readonly { id: string; emoji: string; name: string; blurb: str
   { id: 'move', emoji: '✋', name: 'להזיז או להסיר', blurb: 'נוגעים בפריט בעיר, והכלים נפתחים' },
   { id: 'design', emoji: '🗂️', name: 'עיצוב העיר', blurb: 'בנייה אוטומטית, מאפס, ועיצובים שמורים' },
 ];
+
+/** The main project, in the city's header: what is going up, and how far along it is. */
+function JourneyStrip({ journey, blocked, onOpen }: { journey: JourneyState; blocked: boolean; onOpen(): void }) {
+  const p = journey.active;
+  return (
+    <button className={`jstrip ${journey.ready ? 'is-ready' : ''}`} onClick={onOpen} aria-label={p ? `הפרויקט הראשי: ${p.title}, ${journey.invested} מתוך ${p.cost} כוכבים` : 'המסע הושלם'}>
+      <span className="jstrip__top">
+        <small>
+          פרק {journey.chapterNo} · פרויקט {journey.step}/{journey.steps}
+        </small>
+        <b>{p ? p.title : 'העיר שלמה 🎉'}</b>
+      </span>
+      {p && (
+        <>
+          <span className="jstrip__bar">
+            <span style={{ width: `${Math.round(journey.share * 100)}%` }} />
+          </span>
+          <span className="jstrip__go">{journey.ready ? 'לחנוך ✂️' : blocked ? '🔒 קודם לבנות עוד קצת' : `${journey.invested}/${p.cost} ★ · להשקיע`}</span>
+        </>
+      )}
+    </button>
+  );
+}

@@ -33,7 +33,7 @@ export interface WorldItem {
   /** City buildings open with the city's level. */
   readonly minLevel?: number;
   /** A building with something to do inside: its screen. */
-  readonly visit?: 'arcade' | 'museum' | 'observatory';
+  readonly visit?: 'museum' | 'observatory';
 }
 
 export interface Chapter {
@@ -113,11 +113,11 @@ export const EXTRA_ITEMS: readonly WorldItem[] = [
 ];
 
 /**
- * City buildings: one of each, opened by the city's level, each with a place to visit inside.
- * Outside the story, so finishing the world never waits on them.
+ * City buildings with a place to visit inside. The museum and the observatory go up through
+ * the journey; the arcade building stays for cities that built it, as a plain building.
  */
 export const CIVIC_ITEMS: readonly WorldItem[] = [
-  { id: 'arcade', landmark: true, name: 'מכון המשחקים', blurb: 'משחקים קצרים בין פאזל לפאזל', chapter: 'street', price: 60, size: 1, minLevel: 3, visit: 'arcade' },
+  { id: 'arcade', landmark: true, name: 'מכון המשחקים', blurb: 'בניין משחקים ישן ואהוב', chapter: 'street', price: 60, size: 1 },
   { id: 'museum', landmark: true, name: 'המוזיאון', blurb: 'כל ההישגים, השיאים והאוספים שלך', chapter: 'street', price: 90, size: 1, minLevel: 5, visit: 'museum' },
   { id: 'observatory', landmark: true, name: 'מצפה הכוכבים', blurb: 'מכאן רואים כמה רחוק הגעת', chapter: 'street', price: 150, size: 1, minLevel: 8, visit: 'observatory' },
 ];
@@ -149,9 +149,11 @@ export function isChapterEarned(chapter: Chapter, owned: ReadonlySet<string>): b
 
 /** Open: earned, and its district paid for (or already built in, from before districts had a price). */
 export function isChapterOpen(chapter: Chapter, owned: ReadonlySet<string>): boolean {
-  if (!isChapterEarned(chapter, owned)) return false;
   const land = CHAPTER_LAND[chapter.id];
-  return !land || owned.has(land) || ITEMS.some((i) => i.chapter === chapter.id && owned.has(i.id));
+  // A district opened by the journey is open, whatever else is built.
+  if (land && owned.has(land)) return true;
+  if (!isChapterEarned(chapter, owned)) return false;
+  return !land || ITEMS.some((i) => i.chapter === chapter.id && owned.has(i.id));
 }
 
 export type BuyCheck =

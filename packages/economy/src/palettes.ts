@@ -9,7 +9,7 @@ export interface Palette {
   readonly price: number;
   /** Swatches for the picker: main, soft, ink. */
   readonly swatch: readonly [string, string, string];
-  /** Opened by the city's prestige, never sold. */
+  /** Opened by finishing the journey, never sold. */
   readonly prestige?: boolean;
 }
 

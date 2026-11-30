@@ -24,10 +24,17 @@ import {
   type Placement,
   type RequestBook,
   freeSpinId,
-  prestigeRank,
-  cityLevel,
-  cityXp,
-  type CityLevel,
+  builtId,
+  checkInvest,
+  earnedTotal,
+  investedIn,
+  investId,
+  isJourneyItem,
+  journeyState,
+  landId as landIdOf,
+  STORY_COUNT,
+  type InvestCheck,
+  type JourneyState,
   canUpgrade,
   levelsFrom,
   MAX_LEVEL,
@@ -108,8 +115,20 @@ interface Wallet {
   /** Gives a city item for free (a quest's gift); it waits in storage. */
   /** Gives an item; with `at`, it is placed straight there when the spot is free. */
   grant(itemId: string, at?: { c: number; r: number }): Promise<void>;
-  /** The city's level and XP. */
-  city: CityLevel;
+  /** Where the city stands on its journey: the main project being built now. */
+  journey: JourneyState;
+  /** Where the active project's building site stands (item projects only). */
+  site: { c: number; r: number; itemId: string } | null;
+  /** Stars put into the active project, and into the city's projects altogether. */
+  investedAll: number;
+  /** Every star ever earned (puzzles and bonuses); never goes down. */
+  lifetime: number;
+  /** Puts stars into the active project. */
+  invest(amount: number): Promise<InvestCheck>;
+  /** Opens the active project once it is fully funded: the building goes up on its site. */
+  openProject(): Promise<boolean>;
+  /** A district can't open yet: the open ones need a little more building first. */
+  projectBlocked: boolean;
   /** Upgrade level of each building by placement id (missing = 1). */
   levels: ReadonlyMap<string, number>;
   /** Buys the next level of a building. */
@@ -123,6 +142,31 @@ const WalletContext = createContext<Wallet | null>(null);
 
 /** The hosted preview starts with stars so the city can be tried right away. Never in the real app. */
 const PREVIEW_STARS = import.meta.env.VITE_PREVIEW ? 150 : 0;
+
+/* The active project's site tile, kept on this device so the site doesn't wander. */
+const SITE_KEY = 'krazy.site';
+const SITE_ID = '__site';
+const readSite = (): { pid: string; c: number; r: number } | null => {
+  try {
+    return JSON.parse(localStorage.getItem(SITE_KEY) ?? 'null') as { pid: string; c: number; r: number } | null;
+  } catch {
+    return null;
+  }
+};
+const writeSite = (v: { pid: string; c: number; r: number }) => {
+  try {
+    localStorage.setItem(SITE_KEY, JSON.stringify(v));
+  } catch {
+    // Storage off: the site is chosen again next visit.
+  }
+};
+const clearSite = () => {
+  try {
+    localStorage.removeItem(SITE_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+};
 
 const newId = (itemId: string) => `${itemId}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -177,19 +221,41 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const stored = useMemo(() => inventory(purchases, layout), [purchases, layout]);
   const next = useMemo(() => nextLand(open, owned), [open, owned]);
 
+  // The journey, and the building site of its active project. The site keeps its tile once
+  // chosen (saved on this device), and nothing else is placed on it while it stands.
+  const journey = useMemo(() => journeyState(purchases, open), [purchases, open]);
+  const site = useMemo(() => {
+    const p = journey.active;
+    if (!p || p.build.kind !== 'item') return null;
+    const itemId = p.build.itemId;
+    const saved = readSite();
+    if (saved && saved.pid === p.id && canPlace(layout, itemId, saved.c, saved.r, open)) return { c: saved.c, r: saved.r, itemId };
+    const spot = autoPlace(layout, itemId, open);
+    if (!spot) return null;
+    writeSite({ pid: p.id, c: spot.c, r: spot.r });
+    return { ...spot, itemId };
+  }, [journey.active, layout, open]);
+  const siteRef = useRef(site);
+  siteRef.current = site;
+  const reserved = useCallback((l: Layout): Layout => {
+    const st = siteRef.current;
+    return st ? [...l, { id: SITE_ID, itemId: st.itemId, c: st.c, r: st.r, flip: false }] : l;
+  }, []);
+
   const check = useCallback((itemId: string) => canBuy(itemId, owned, stars), [owned, stars]);
 
   const buy = useCallback(
     async (itemId: string): Promise<BuyResult> => {
       const verdict = canBuy(itemId, owned, live.current);
       if (!verdict.ok) return verdict;
-      if ((itemById(itemId)!.minLevel ?? 0) > city.level) return { ok: false, reason: 'locked' };
+      // The journey's buildings go up through their projects, not the shop.
+      if (isJourneyItem(itemId) && !owned.has(itemId)) return { ok: false, reason: 'locked' };
       const purchase: Purchase = { id: newId(itemId), itemId, price: itemById(itemId)!.price, at: Date.now() };
       // The stars go at once; the save follows.
       setPurchases((ps) => [...ps, purchase]);
       setSpent({ amount: purchase.price, at: Date.now() });
       // New districts may open with this purchase, so place against the updated set.
-      const spot = autoPlace(layoutRef.current, itemId, openDistricts(new Set([...owned, itemId])));
+      const spot = autoPlace(reserved(layoutRef.current), itemId, openDistricts(new Set([...owned, itemId])));
       if (spot) commitLayout([...layoutRef.current, { id: purchase.id, itemId, c: spot.c, r: spot.r, flip: false }]);
       live.current -= purchase.price;
       await store.addPurchase(purchase);
@@ -203,7 +269,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (itemId: string, c: number, r: number): Promise<BuyResult> => {
       const verdict = canBuy(itemId, owned, live.current);
       if (!verdict.ok) return verdict;
-      if (!canPlace(layoutRef.current, itemId, c, r, open)) return { ok: false, reason: 'locked' };
+      if (isJourneyItem(itemId) && !owned.has(itemId)) return { ok: false, reason: 'locked' };
+      if (!canPlace(reserved(layoutRef.current), itemId, c, r, open)) return { ok: false, reason: 'locked' };
       const purchase: Purchase = { id: newId(itemId), itemId, price: itemById(itemId)!.price, at: Date.now() };
       // The stars go at once; the save follows.
       setPurchases((ps) => [...ps, purchase]);
@@ -218,7 +285,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const buyLand = useCallback(
     async (index: number): Promise<BuyCheck> => {
-      if (index !== next) return { ok: false, reason: 'locked' };
+      // The story districts open through the journey's projects.
+      if (index !== next || index < STORY_COUNT) return { ok: false, reason: 'locked' };
       // Each open district must be built up a little before the city grows again.
       if (districtsShort(index, open, layoutRef.current).length) return { ok: false, reason: 'locked' };
       const price = landPrice(index);
@@ -235,14 +303,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   const canPlaceAt = useCallback(
-    (itemId: string, c: number, r: number, exceptId?: string) => canPlace(layoutRef.current, itemId, c, r, open, exceptId),
+    (itemId: string, c: number, r: number, exceptId?: string) => canPlace(reserved(layoutRef.current), itemId, c, r, open, exceptId),
     [open],
   );
 
   const place = useCallback(
     (purchaseId: string, c: number, r: number) => {
       const p = purchases.find((x) => x.id === purchaseId);
-      if (!p || !canPlace(layoutRef.current, p.itemId, c, r, open)) return false;
+      if (!p || !canPlace(reserved(layoutRef.current), p.itemId, c, r, open)) return false;
       commitLayout([...layoutRef.current, { id: p.id, itemId: p.itemId, c, r, flip: false }]);
       return true;
     },
@@ -252,7 +320,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const move = useCallback(
     (placementId: string, c: number, r: number) => {
       const current = layoutRef.current.find((p) => p.id === placementId);
-      if (!current || !canPlace(layoutRef.current, current.itemId, c, r, open, placementId)) return false;
+      if (!current || !canPlace(reserved(layoutRef.current), current.itemId, c, r, open, placementId)) return false;
       commitLayout(layoutRef.current.map((p): Placement => (p.id === placementId ? { ...p, c, r } : p)));
       return true;
     },
@@ -283,7 +351,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return { ok: true, slice, stars, itemId };
   }, [purchases]);
 
-  const palettes = useMemo(() => new Set([...(prestigeRank(cityLevel(cityXp(purchases, bonuses.filter((b) => b.reason === 'quest' || b.reason === 'collection').length)).level) > 0 ? ['gold'] : []), 'rose', ...purchases.filter((p) => p.itemId.startsWith(PALETTE_PREFIX)).map((p) => p.itemId.slice(PALETTE_PREFIX.length))]), [purchases, bonuses]);
+  const palettes = useMemo(() => new Set([...(journey.finished ? ['gold'] : []), 'rose', ...purchases.filter((p) => p.itemId.startsWith(PALETTE_PREFIX)).map((p) => p.itemId.slice(PALETTE_PREFIX.length))]), [purchases, journey.finished]);
   const buyPalette = useCallback(
     async (id: string): Promise<BuyCheck> => {
       const pal = paletteById(id);
@@ -337,7 +405,66 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     },
     [bonusIds],
   );
-  const city = useMemo(() => cityLevel(cityXp(purchases, bonuses.filter((b) => b.reason === 'quest' || b.reason === 'collection').length)), [purchases, bonuses]);
+
+  // Investing: each amount is one purchase of its own, so it is counted once and never lost.
+  const projectBlocked = useMemo(() => {
+    const p = journey.active;
+    return !!p && p.build.kind === 'land' && districtsShort(p.build.index, open, layout).length > 0;
+  }, [journey.active, open, layout]);
+  const liveProject = useRef<{ id?: string; remaining: number }>({ remaining: 0 });
+  liveProject.current = { id: journey.active?.id, remaining: journey.remaining };
+  const invest = useCallback(
+    async (amount: number): Promise<InvestCheck> => {
+      // Rapid taps see the same render: count what was just put in, so nothing goes in twice.
+      if (liveProject.current.id !== journey.active?.id) liveProject.current = { id: journey.active?.id, remaining: journey.remaining };
+      const now = { ...journey, remaining: liveProject.current.remaining, ready: liveProject.current.remaining <= 0 };
+      const verdict = checkInvest(now, amount, live.current, projectBlocked);
+      if (!verdict.ok || !journey.active) return verdict;
+      liveProject.current = { id: journey.active.id, remaining: liveProject.current.remaining - verdict.amount };
+      const id = investId(journey.active.id, `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`);
+      const purchase: Purchase = { id, itemId: id, price: verdict.amount, at: Date.now() };
+      live.current -= verdict.amount;
+      setPurchases((ps) => [...ps, purchase]);
+      setSpent({ amount: verdict.amount, at: Date.now() });
+      await store.addPurchase(purchase);
+      return verdict;
+    },
+    [journey, projectBlocked],
+  );
+  const opening = useRef(false);
+  const openProject = useCallback(async () => {
+    const p = journey.active;
+    if (!p || !journey.ready || opening.current) return false;
+    opening.current = true;
+    try {
+      const at = Date.now();
+      const done: Purchase = { id: builtId(p.id), itemId: builtId(p.id), price: 0, at };
+      if (p.build.kind === 'land') {
+        // The stars are in already: the district itself is free now.
+        const plot: Purchase = { id: landIdOf(p.build.index), itemId: landIdOf(p.build.index), price: 0, at };
+        setPurchases((ps) => [...ps.filter((x) => x.id !== plot.id), plot, done]);
+        await store.addPurchase(plot);
+        await store.addPurchase(done);
+        return true;
+      }
+      const spot = siteRef.current;
+      const building: Purchase = { id: newId(p.build.itemId), itemId: p.build.itemId, price: 0, at };
+      setPurchases((ps) => [...ps, building, done]);
+      const free = spot && canPlace(layoutRef.current, building.itemId, spot.c, spot.r, open) ? spot : autoPlace(layoutRef.current, building.itemId, open);
+      if (free) commitLayout([...layoutRef.current, { id: building.id, itemId: building.itemId, c: free.c, r: free.r, flip: false }]);
+      await store.addPurchase(building);
+      await store.addPurchase(done);
+      clearSite();
+      return true;
+    } finally {
+      opening.current = false;
+    }
+  }, [journey, open, commitLayout]);
+  const investedAll = useMemo(() => [...investedIn(purchases).values()].reduce((a, b) => a + b, 0), [purchases]);
+  const lifetime = useMemo(
+    () => earnedTotal(results.map((r) => ({ seed: r.seed, gameId: r.gameId, solved: r.result.solved, stars: r.stars ?? 0 })), DAILY_COUNT) + bonuses.reduce((n, b) => n + b.stars, 0),
+    [results, bonuses],
+  );
   const upgrade = useCallback(
     async (placementId: string): Promise<BuyCheck> => {
       const base = purchases.find((p) => p.id === placementId);
@@ -370,7 +497,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const base = everything ? [] : before;
       const placedIds = new Set(base.map((p) => p.id));
       const things = inventory(purchases, base).filter((p) => !placedIds.has(p.id));
-      const after = autoBuild(base, things, open);
+      const after = autoBuild(reserved(base), things, open).filter((p) => p.id !== SITE_ID);
       commitLayout(after);
       return { before, placed: after.length - base.length };
     },
@@ -444,7 +571,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       buyPalette,
       levels,
       upgrade,
-      city,
+      journey,
+      site,
+      investedAll,
+      lifetime,
+      invest,
+      openProject,
+      projectBlocked,
       bonusIds,
       claim,
       grant,
@@ -456,7 +589,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       collect,
       spent,
     }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, autoBuildCity, landShort, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, city, bonusIds, claim, grant, refresh, book, isDone, collect, spent],
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyLand, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, autoBuildCity, landShort, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, journey, site, investedAll, lifetime, invest, openProject, projectBlocked, bonusIds, claim, grant, refresh, book, isDone, collect, spent],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

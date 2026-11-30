@@ -14,8 +14,6 @@ import { Wheel } from '../screens/Wheel';
 import { Me } from '../screens/Me';
 import { House } from '../screens/House';
 import { Profile } from '../screens/Profile';
-import { ArcadeMachine } from '../screens/ArcadeMachine';
-import { Arcade } from '../screens/Arcade';
 import { Museum } from '../screens/Museum';
 import { Progress } from '../screens/Progress';
 import { Quests } from '../screens/Quests';
@@ -46,8 +44,7 @@ export function App() {
         <Route path="/me" element={<Me />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/house" element={<House />} />
-        <Route path="/arcade" element={<Arcade />} />
-        <Route path="/arcade/:machine" element={<ArcadeMachine />} />
+        <Route path="/arcade/*" element={<Navigate to="/world" replace />} />
         <Route path="/museum" element={<Museum />} />
         <Route path="/progress" element={<Progress />} />
         <Route path="/quests" element={<Quests />} />

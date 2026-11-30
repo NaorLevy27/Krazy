@@ -1,4 +1,4 @@
-import { collectionStatus } from '@krazy/economy';
+import { collectionStatus, JOURNEY } from '@krazy/economy';
 import { streak } from '@krazy/storage';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -77,9 +77,11 @@ export function Profile() {
           <h2>{name || gx('[השחקנית|השחקן] שלנו')}</h2>
           <p className="prof__title">👑 ראש העיר של {cityName()}</p>
           <button className="prof__level" onClick={() => navigate('/progress')}>
-            <span>רמה {wallet.city.level}</span>
+            <span>
+              פרק {wallet.journey.chapterNo} · {wallet.journey.chapter.name}
+            </span>
             <span className="prof__xp">
-              <span style={{ width: `${Math.round(wallet.city.progress * 100)}%` }} />
+              <span style={{ width: `${Math.round((wallet.journey.done.size / JOURNEY.length) * 100)}%` }} />
             </span>
           </button>
         </div>

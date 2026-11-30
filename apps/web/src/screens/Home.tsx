@@ -1,7 +1,7 @@
 import { DAILY_BONUS } from '@krazy/economy';
 import { dailySeed, type AnyGameModule, type GameCategory } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
-import { CategoryIllustration, CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, PrimaryButton, SudokuIllustration } from '@krazy/ui';
+import { CategoryIllustration, CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, SudokuIllustration } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dailyGames } from '../app/daily';
@@ -166,6 +166,28 @@ export function Home() {
           })}
         </div>
       </section>
+
+      {wallet.journey.active && (() => {
+        const j = wallet.journey;
+        const p = j.active!;
+        return (
+          <button className={`hm__proj ${j.ready ? 'is-ready' : ''}`} onClick={() => navigate('/world?project=1')} aria-label={`הפרויקט בעיר: ${p.title}, ${j.invested} מתוך ${p.cost} כוכבים`}>
+            <span className="hm__proj-art" aria-hidden="true">
+              {p.build.kind === 'item' ? <IsoThumb id={p.build.itemId as never} size={52} /> : '🗺️'}
+            </span>
+            <span className="hm__proj-body">
+              <small>
+                בונים בעיר · פרק {j.chapterNo}, פרויקט {j.step}/{j.steps}
+              </small>
+              <b>{p.title}</b>
+              <span className="hm__proj-bar">
+                <span style={{ width: `${Math.round(j.share * 100)}%` }} />
+              </span>
+            </span>
+            <span className="hm__proj-go">{j.ready ? 'לחנוך ✂️' : `${j.invested}/${p.cost} ★`}</span>
+          </button>
+        );
+      })()}
 
       <nav className="hm__doors" aria-label="עוד">
         <button onClick={() => navigate('/games')}>
