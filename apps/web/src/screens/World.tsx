@@ -281,6 +281,7 @@ export function World() {
   const quests = useQuests();
   const [npcOpen, setNpcOpen] = useState<NpcId | null>(null);
   const [siteOpen, setSiteOpen] = useState(false);
+  const [placesOpen, setPlacesOpen] = useState(false);
   const npcs = useMemo(() => {
     const taken = occupancy(wallet.layout);
     const used = new Set([`${meTile.c},${meTile.r}`]);
@@ -303,6 +304,11 @@ export function World() {
   }, [wallet.layout, meTile, quests.board]);
 
   const onTap = (tile: { c: number; r: number }, hitId: string | null) => {
+    // A tap on the map closes the places menu first.
+    if (placesOpen) {
+      setPlacesOpen(false);
+      return;
+    }
     if (mode.kind === 'paint') {
       void layGround(mode.itemId, tile);
       return;
@@ -512,12 +518,43 @@ export function World() {
             <DockBtn label="חנות" onClick={() => navigate('/shop')} icon={<IconShop size={20} />} />
             <DockBtn label="מחסן" badge={wallet.stored.length} onClick={() => setStoreOpen(true)} icon={<path d="M3 9l9-5 9 5v10a1 1 0 01-1 1H4a1 1 0 01-1-1zM8 20v-6h8v6M3 9h18" />} />
             <DockBtn label="בקשות" badge={ready || wallet.requests.length} hot={ready > 0} onClick={() => setRequestsOpen(true)} icon={<path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5" />} />
-            <DockBtn label="משימות" badge={quests.ready} hot={quests.ready > 0} onClick={() => navigate('/quests')} icon={<path d="M7 3h10a2 2 0 012 2v14l-3-2-3 2-3-2-3 2V5a2 2 0 012-2zM9 8h6M9 12h4" />} />
             <DockBtn label="עיצוב" onClick={() => setDesignOpen(true)} icon={<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />} />
-            {wallet.owned.has('arcade') && <DockBtn label="ארקייד" onClick={() => navigate('/arcade')} icon={<path d="M6 8h12a3 3 0 013 3v4a3 3 0 01-3 3H6a3 3 0 01-3-3v-4a3 3 0 013-3zM8 11v4M6 13h4M15 12h.01M17.5 14h.01" />} />}
-            <DockBtn label="צילום" onClick={() => void snap()} icon={<path d="M3 8a2 2 0 012-2h2.5L9 3.6h6L16.5 6H19a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM12 16.6a3.6 3.6 0 100-7.2 3.6 3.6 0 000 7.2z" />} />
-            {complete && <DockBtn label={lit ? 'בוקר' : 'ערב'} onClick={() => setLit((v) => !v)} icon={<path d={lit ? 'M12 4v2M12 18v2M4 12h2M18 12h2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4M12 16a4 4 0 100-8 4 4 0 000 8z' : 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z'} />} />}
+            <DockBtn
+              label="מקומות"
+              badge={quests.ready}
+              hot={quests.ready > 0}
+              active={placesOpen}
+              onClick={() => setPlacesOpen((v) => !v)}
+              icon={<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" />}
+            />
           </nav>
+          {placesOpen && (
+            <div className="places" role="menu" aria-label="מקומות בעיר">
+              {PLACES.filter((pl) => (!pl.needs || wallet.owned.has(pl.needs)) && (pl.id !== 'lights' || complete)).map((pl) => (
+                <button
+                  key={pl.id}
+                  role="menuitem"
+                  className="places__item"
+                  onClick={() => {
+                    setPlacesOpen(false);
+                    if (pl.id === 'photo') void snap();
+                    else if (pl.id === 'lights') setLit((v) => !v);
+                    else navigate(pl.to!);
+                  }}
+                >
+                  <span className="places__emoji" aria-hidden="true">
+                    {pl.emoji}
+                  </span>
+                  <span className="places__text">
+                    <b>{pl.id === 'lights' ? (lit ? 'בוקר בעיר' : 'ערב בעיר') : pl.name}</b>
+                    <small>{pl.id === 'quests' && quests.ready ? `${quests.ready} מחכות לאיסוף` : pl.id === 'progress' ? `רמה ${wallet.city.level}` : pl.blurb}</small>
+                  </span>
+                  {pl.id === 'quests' && quests.ready > 0 && <i className="places__badge">{quests.ready}</i>}
+                </button>
+              ))}
+              {!wallet.owned.has('arcade') && <p className="places__hint">{gx('ארקייד, מוזיאון ומצפה כוכבים יופיעו כאן [כשתבני|כשתבנה] אותם בעיר.')}</p>}
+            </div>
+          )}
         </div>
       </header>
 
@@ -1064,9 +1101,9 @@ export function World() {
 }
 
 /** One labelled action in the city's dock: an icon with its name under it, so nothing is a guess. */
-function DockBtn({ label, icon, onClick, badge = 0, hot = false }: { label: string; icon: React.ReactNode; onClick(): void; badge?: number; hot?: boolean }) {
+function DockBtn({ label, icon, onClick, badge = 0, hot = false, active = false }: { label: string; icon: React.ReactNode; onClick(): void; badge?: number; hot?: boolean; active?: boolean }) {
   return (
-    <button className="city-dock__btn" onClick={onClick}>
+    <button className={`city-dock__btn ${active ? 'is-active' : ''}`} onClick={onClick} aria-expanded={active || undefined}>
       <span className="city-dock__icon">
         {(icon as { type?: unknown }).type === 'path' ? (
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1081,3 +1118,16 @@ function DockBtn({ label, icon, onClick, badge = 0, hot = false }: { label: stri
     </button>
   );
 }
+
+/** The places menu: every venue and shortcut of the city in one list, the ones built only. */
+const PLACES: readonly { id: string; emoji: string; name: string; blurb: string; to?: string; needs?: string }[] = [
+  { id: 'arcade', emoji: '🕹️', name: 'הארקייד', blurb: 'מכונות, כרטיסים ופרסים', to: '/arcade', needs: 'arcade' },
+  { id: 'museum', emoji: '🖼️', name: 'המוזיאון', blurb: 'אוספים, שיאים וגביעים', to: '/museum', needs: 'museum' },
+  { id: 'observatory', emoji: '🔭', name: 'מצפה הכוכבים', blurb: 'כמה רחוק הגעת', to: '/progress', needs: 'observatory' },
+  { id: 'house', emoji: '🏡', name: 'הבית שלי', blurb: 'רהיטים, בובות ומדפים', to: '/house' },
+  { id: 'me', emoji: '👗', name: 'הארון', blurb: 'בגדים, שיער וכובעים', to: '/me' },
+  { id: 'quests', emoji: '📜', name: 'משימות', blurb: 'פרויקטים ואבני דרך', to: '/quests' },
+  { id: 'progress', emoji: '📈', name: 'התקדמות העיר', blurb: '', to: '/progress' },
+  { id: 'photo', emoji: '📸', name: 'צילום העיר', blurb: 'תמונה במסגרת לשמור או לשתף' },
+  { id: 'lights', emoji: '🌙', name: 'ערב בעיר', blurb: 'להדליק או לכבות את האורות' },
+];
