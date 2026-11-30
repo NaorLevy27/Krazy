@@ -47,10 +47,10 @@ export function House() {
       </header>
 
       <div className="house__room">
-        <svg viewBox="-160 -150 320 250" role="img" aria-label="החדר">
+        <svg viewBox="-160 -173 320 290" role="img" aria-label="החדר">
           <PixelRoom x={-160} y={-150} wall={wall} has={owned} trophies={trophies.length} plush={plush.length} />
           {/* her, in the middle of the room */}
-          <g transform={`translate(${-160 + roomFloor(0.55, 0.42)[0] * 2} ${-150 + roomFloor(0.55, 0.42)[1] * 2})`}>
+          <g transform={`translate(${-160 + roomFloor(0.55, 0.42)[0] * 2} ${-150 + roomFloor(0.55, 0.42)[1] * 2}) scale(1.25)`}>
             <AvatarArt a={avatar} />
           </g>
         </svg>

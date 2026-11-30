@@ -1,9 +1,18 @@
 /*
- * The pixel skin: the whole app's frame in the city's pixel style. Square corners, a dark
- * two-pixel outline and a hard drop shadow instead of soft ones, and the app's own pixel
- * font (Krazy Pixel, drawn for Krazy) for headings, buttons and numbers. The pixel font is
- * crisp at multiples of 10px (one design pixel = 1px), so it is used at 10, 20 and 30.
- * Body text stays in Rubik, to keep long sentences easy to read.
+ * The pixel skin. Clarity first, pixel art second.
+ *
+ * Everything here hangs on <html data-skin="pixel">: drop the attribute and the app is back
+ * to its smooth look, with the same layout. The skin never takes space: no borders are
+ * added, no sizes change. Frames are painted with inset shadows inside each element and
+ * the corners are stepped with a clip-path, so every box keeps its exact position and size.
+ *
+ * What it touches: page and section titles (the pixel font, at their original sizes),
+ * the panels, buttons, chips, fields, the tab bar, sheets and toasts. What it leaves:
+ * game content (letters, digits, words, clues, map labels), body text, buttons' labels,
+ * and anything round, which stays round.
+ *
+ * Selectors are wrapped in :where(...) so each rule weighs exactly as much as the class it
+ * styles. A component's own states (.is-on, .is-active, :active) still win.
  */
 
 /* Every emoji the app uses, pixelated into the app's palette (see tools/pixel-font/emoji.py). */
@@ -19,203 +28,283 @@
   font-display: swap;
 }
 
-:root {
+:root[data-skin='pixel'] {
   --font-pixel: 'Krazy Pixel', 'Krazy Emoji', 'Rubik Variable', system-ui, sans-serif;
   --font-sans: 'Rubik Variable', 'Krazy Emoji', system-ui, -apple-system, sans-serif;
-  --font-logo: var(--font-pixel);
-  /* Numbers inside the games stay in their clear rounded face: game content is never pixelated. */
   --font-digits: 'Nunito Variable', 'Rubik Variable', 'Krazy Emoji', ui-rounded, system-ui, sans-serif;
-  --px-line: #6b4b3c;
-  --px-soft: rgba(107, 75, 60, 0.28);
+
+  /* Titles in the pixel font, at exactly their original sizes and line heights. At the same
+   * size it runs as wide as Rubik, so no title wraps differently. */
+  --text-display: 400 34px/1.1 var(--font-pixel);
+  --text-h1: 400 26px/1.2 var(--font-pixel);
+  --text-h2: 400 19px/1.3 var(--font-pixel);
+
+  /* Square corners for boxes (stepped below); pills and circles keep their roundness. */
   --r-sm: 0;
   --r-btn: 0;
   --r-md: 0;
   --r-lg: 0;
-  --r-pill: 0;
-  --text-display: 400 40px/1.1 var(--font-pixel);
-  --text-h1: 400 30px/1.15 var(--font-pixel);
-  --text-h2: 400 20px/1.3 var(--font-pixel);
-  --text-card: 400 20px/1.3 var(--font-pixel);
-  --text-button: 400 20px/1 var(--font-pixel);
+
+  /* Frame colours: soft, close to the page, so a frame shapes a panel without shouting. */
+  --px-edge: #e0cfc7;
+  --px-depth: #ead9d2;
+  --px-strong: #c4a99f;
+  --px-hi: rgba(255, 255, 255, 0.75);
+  --px-drop: rgba(118, 86, 78, 0.12);
+  --px-btn-edge: #cf9ea5;
+  --px-btn-depth: #c28890;
+
+  /* Hard, short shadows instead of blurred ones. They sit outside and take no space. */
+  --shadow-1: 0 2px 0 var(--px-drop);
+  --shadow-2: 0 4px 0 var(--px-drop);
+  --shadow-btn: none;
+
+  /* One art pixel = 2 CSS pixels, as in the city. */
+  --px-notch: polygon(
+    0 2px, 2px 2px, 2px 0,
+    calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px,
+    100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%,
+    2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px)
+  );
+  /* A panel: a 2px outline and a 2px band of depth along the bottom, all inside the box. */
+  --px-panel: inset 0 0 0 2px var(--px-edge), inset 0 -4px 0 0 var(--px-depth);
+  /* A control: firmer outline, light along the top, depth along the bottom. */
+  --px-control: inset 0 0 0 2px var(--px-strong), inset 0 -4px 0 0 var(--px-edge),
+    inset 0 4px 0 0 var(--px-hi);
+  --px-pressed: inset 0 0 0 2px var(--px-strong), inset 0 2px 0 2px var(--px-edge);
+
+  font-synthesis: none;
 }
 
-:root[data-theme='dark'] {
-  --px-line: #140f0e;
-  --px-soft: rgba(0, 0, 0, 0.45);
+:root[data-skin='pixel'][data-theme='dark'] {
+  --px-edge: #45393b;
+  --px-depth: #231d1e;
+  --px-strong: #5d4c4e;
+  --px-hi: rgba(255, 255, 255, 0.05);
+  --px-drop: rgba(0, 0, 0, 0.35);
+  --px-btn-edge: #b98189;
+  --px-btn-depth: #a36d75;
 }
 
-/* Square everything. Pixel art has no curves. */
-*,
-*::before,
-*::after {
-  border-radius: 0 !important;
-}
+/* ---------- titles ---------- */
 
-/* Headings, buttons and big numbers in the pixel font. */
-h1,
-h2,
-h3,
-.k-btn,
-.k-currency__amount,
-.k-nav__label,
-.shop__title,
-.build__name,
-.hm__title,
-.prog__badge,
-.prof__who h2 {
+:where(:root[data-skin='pixel']) :is(h1, h2):not(.tv__q, .bd__name, .er__room),
+:where(:root[data-skin='pixel']) :is(.hm__title, .build__name, .shop__title, .prof__who h2) {
   font-family: var(--font-pixel);
   font-weight: 400;
-  font-synthesis: none;
   letter-spacing: 0;
 }
 
-h1 { font-size: 30px; }
-h2 { font-size: 20px; }
-h3 { font-size: 20px; }
-.k-btn { font-size: 20px; }
-.k-nav__label { font-size: 10px; }
-.k-currency__amount { font-size: 20px; }
-.hm__title,
-.build__name { font-size: 30px; line-height: 1.15; }
+/* ---------- panels ---------- */
 
-/* Frames: a dark outline and a hard shadow, like a game's panels. */
-.k-card,
-.k-cat,
-.hm__card,
-.hm__daily,
-.hm__daily-item,
-.hm__proj,
-.hm__doors > button,
-.city-hud__card,
-.jstrip,
-.settings__card,
-.shop-item,
-.prof__card,
-.prof__tile,
-.prof__stats > div,
-.me-card,
-.me__item,
-.design__card,
-.bcard,
-.ach__item,
-.places,
-.city-menu,
-.prog__level,
-.prog__goal,
-.prog__stat,
-.prog__road li,
-.proj__bal > div,
-.today__item,
-.house__item,
-.asks__item,
-.howto__item {
-  border: 2px solid var(--px-line) !important;
-  box-shadow: 0 3px 0 var(--px-line) !important;
+:where(:root[data-skin='pixel'])
+  :is(
+    .k-card,
+    .k-cat,
+    .hm__card,
+    .hm__daily,
+    .hm__daily-item,
+    .hm__proj,
+    .hm__doors > button,
+    .city-hud__card,
+    .jstrip,
+    .settings__card,
+    .shop-item,
+    .prof__card,
+    .prof__tile,
+    .prof__stats > div,
+    .me-card,
+    .me__item,
+    .design__card,
+    .bcard,
+    .ach__item,
+    .places,
+    .city-menu,
+    .prog__level,
+    .prog__goal,
+    .prog__stat,
+    .prog__road li,
+    .proj__bal > div,
+    .today__item,
+    .house__item,
+    .asks__item,
+    .howto__item,
+    .game-row,
+    .daily-row,
+    .wheel__won,
+    .quest,
+    .museum__card,
+    .col-card,
+    .toast,
+    .nudge,
+    .hm__hi,
+    .city__bubble,
+    .tour__card,
+    .k-nav__bar
+  ) {
+  border-color: transparent;
+  box-shadow: var(--px-panel);
+  clip-path: var(--px-notch);
 }
 
-/* Buttons press down into their shadow. */
-.k-btn,
-.city-fab__btn,
-.city-zoom button,
-.proj__chip,
-.settings__save,
-.tour__btn,
-.cat-chip,
-.shop-tabs button,
-.kind-chips button,
-.settings__tabs button,
-.me__chips button,
-.icon-btn,
-.k-currency {
-  border: 2px solid var(--px-line) !important;
-  box-shadow: 0 3px 0 var(--px-line) !important;
-  transition: transform 60ms steps(1), box-shadow 60ms steps(1);
+/* A finished row sits flat: no depth band. */
+:where(:root[data-skin='pixel']) :is(.daily-row.is-done, .game-row.is-done) {
+  box-shadow: inset 0 0 0 2px var(--px-edge);
 }
 
-.k-btn:active:not(:disabled),
-.city-fab__btn:active,
-.city-zoom button:active,
-.proj__chip:active:not(:disabled),
-.settings__save:active,
-.cat-chip:active,
-.icon-btn:active {
+/* ---------- controls ---------- */
+
+:where(:root[data-skin='pixel'])
+  :is(
+    .k-btn--ghost,
+    .k-btn--secondary,
+    .city-fab__btn,
+    .city-zoom button,
+    .proj__chip,
+    .settings__save,
+    .tour__btn,
+    .icon-btn,
+    .k-currency
+  ) {
+  border-color: transparent;
+  box-shadow: var(--px-control);
+  clip-path: var(--px-notch);
+}
+
+:where(:root[data-skin='pixel']) :is(.k-btn--primary, .k-btn--accent) {
+  box-shadow: inset 0 0 0 2px var(--px-btn-edge), inset 0 -4px 0 0 var(--px-btn-depth),
+    inset 0 4px 0 0 rgba(255, 255, 255, 0.45);
+  clip-path: var(--px-notch);
+}
+
+/* Pressing moves the face down one art pixel and the depth goes. No easing: a pixel step. */
+:where(:root[data-skin='pixel'])
+  :is(.k-btn, .city-fab__btn, .city-zoom button, .proj__chip, .settings__save, .icon-btn, .tour__btn):active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--px-line) !important;
+  transition-timing-function: steps(1);
 }
 
-/* The tab bar: a panel along the bottom. */
-.k-nav__bar {
-  border: 2px solid var(--px-line) !important;
-  box-shadow: 0 -2px 0 var(--px-soft), 0 3px 0 var(--px-line) !important;
+:where(:root[data-skin='pixel'])
+  :is(.k-btn--ghost, .k-btn--secondary, .city-fab__btn, .city-zoom button, .proj__chip, .settings__save, .icon-btn, .tour__btn):active:not(:disabled) {
+  box-shadow: var(--px-pressed);
 }
 
-.k-nav__item.is-active {
-  box-shadow: inset 0 -3px 0 var(--px-line);
+:where(:root[data-skin='pixel']) :is(.k-btn--primary, .k-btn--accent):active:not(:disabled) {
+  box-shadow: inset 0 0 0 2px var(--px-btn-depth);
 }
 
-/* Sheets and dialogs slide up as panels with an outlined top. */
-.sheet__panel,
-.sheet > div:first-child,
-[role='dialog'] {
-  border-top: 3px solid var(--px-line);
+/* Chips and tabs keep their shape (often pills); they get a firm 2px ring. */
+:where(:root[data-skin='pixel'])
+  :is(.cat-chip, .shop-tabs button, .kind-chips button, .settings__tabs button, .me__chips button) {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 2px var(--px-edge);
 }
 
-/* Progress bars: stepped, outlined. */
-.k-progress,
-.jstrip__bar,
-.hm__proj-bar,
-.proj__bar,
-.prog__bar,
-.prof__xp,
-.friend__bar,
-.land__bar {
-  border: 2px solid var(--px-line);
-  box-shadow: none;
+/* ---------- tab bar ---------- */
+
+:where(:root[data-skin='pixel']) .k-nav__item.is-active {
+  box-shadow: inset 0 -4px 0 0 var(--px-btn-depth);
 }
 
-/* Soft shadows go; hard ones stay where they were set above. */
-.toast,
-.nudge,
-.hm__hi,
-.city__bubble {
-  box-shadow: 0 3px 0 var(--px-line) !important;
-  border: 2px solid var(--px-line);
+/* ---------- fields ---------- */
+
+:where(:root[data-skin='pixel'])
+  :is(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color']), select, textarea) {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 2px var(--px-strong), inset 0 4px 0 0 var(--px-depth);
 }
 
-/* Text fields. */
-input:not([type='range']):not([type='checkbox']):not([type='radio']),
-select,
-textarea {
-  border: 2px solid var(--px-line) !important;
-  box-shadow: inset 0 2px 0 var(--px-soft) !important;
+:where(:root[data-skin='pixel'])
+  :is(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color']), select, textarea):focus {
+  box-shadow: inset 0 0 0 2px var(--accent), inset 0 4px 0 0 var(--px-depth);
 }
 
-/* Every image is drawn pixel-crisp. */
-img,
-svg image,
-canvas {
+/* ---------- sheets ---------- */
+
+:where(:root[data-skin='pixel']) :is(.sheet__panel, [role='dialog']) {
+  box-shadow: inset 0 2px 0 0 var(--px-edge), var(--shadow-2);
+}
+
+/* ---------- pictures ---------- */
+
+/* Pixel art is drawn crisp. The logo and photos are drawings of their own: smooth. */
+:where(:root[data-skin='pixel']) :is(svg image, canvas) {
   image-rendering: pixelated;
 }
 
-/* The logo is a drawing of its own: scaled smoothly, never in hard steps. */
-.hm__logo,
-.welcome__logo {
-  image-rendering: auto;
-}
-
-.wheel__label,
-.wheel__hub {
+:where(:root[data-skin='pixel']) .wheel__label,
+:where(:root[data-skin='pixel']) .wheel__hub {
   font-family: var(--font-pixel);
   font-weight: 400;
 }
 
-/* Lists of games and rows of the daily challenge get the same panels. */
-.game-row,
-.daily-row,
-.wheel__won,
-.quest,
-.museum__card,
-.col-card {
-  border: 2px solid var(--px-line) !important;
-  box-shadow: 0 3px 0 var(--px-line) !important;
+/* ---------- the games ----------
+ * Game content is never pixelated: letters, digits, words, clues and map labels keep their
+ * clear fonts and sizes. The pieces around them get the pixel feel: square or stepped
+ * corners, and a soft bevel (light along the top, depth along the bottom) painted inside
+ * the piece through --shadow-1, which every game already uses. Semi-transparent, so the
+ * bevel follows each state's colour (selected, correct, wrong, found) instead of hiding it.
+ * Grid cells stay flat: a board of bevelled cells would be noise.
+ */
+:root[data-skin='pixel'] {
+  --shadow-1: inset 0 2px 0 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 0 rgba(94, 66, 59, 0.09),
+    0 2px 0 0 var(--px-drop);
+}
+
+:root[data-skin='pixel'][data-theme='dark'] {
+  --shadow-1: inset 0 2px 0 0 rgba(255, 255, 255, 0.05), inset 0 -3px 0 0 rgba(0, 0, 0, 0.22),
+    0 2px 0 0 var(--px-drop);
+}
+
+/* Pieces drawn with a fixed rounding become square. */
+:where(:root[data-skin='pixel'])
+  :is(
+    .cw__cell,
+    .cw__key,
+    .cw__grid,
+    .geo-in__list button,
+    .gl__list li,
+    .ms__cell,
+    .ms__key,
+    .nono__clue--col,
+    .nono__clue--row,
+    .nono__board,
+    .dt__darts li,
+    .gc__cell,
+    .lp__bg,
+    .mg__card,
+    .mg__list li,
+    .mg__key,
+    .pr__face,
+    .tv__card,
+    .tv__opt,
+    .wl__tile,
+    .wq__cell,
+    .wq__list li,
+    .wd__row,
+    .sq__pad
+  ) {
+  border-radius: 0;
+}
+
+/* Keys, tiles and answer cards get stepped corners, like the panels. */
+:where(:root[data-skin='pixel'])
+  :is(
+    .wdl-key,
+    .wdl-tile,
+    .cw__key,
+    .sdk-key,
+    .ms__key,
+    .mg__key,
+    .cn__tile,
+    .wl__tile,
+    .tv__opt,
+    .tv__card,
+    .mg__card,
+    .dt__darts li,
+    .wd__row,
+    .gl__list li,
+    .geo-in__list button
+  ) {
+  clip-path: var(--px-notch);
 }
