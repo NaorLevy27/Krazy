@@ -5825,7 +5825,8 @@
   position: absolute;
   z-index: 3;
   top: -50px;
-  inset-inline-start: 14px;
+  /* on the card's left corner, away from the logo's middle */
+  inset-inline-end: 14px;
   width: 54px;
   height: 64px;
   padding: 0;
@@ -5844,8 +5845,8 @@
   position: absolute;
   z-index: 4;
   /* Beside her head, in the space above the card: the greeting itself, said by her. */
-  top: -48px;
-  inset-inline-start: 74px;
+  top: -42px;
+  inset-inline-end: 72px;
   max-width: 62%;
   padding: 7px 12px;
   border-radius: 16px 16px 16px 4px;
@@ -5873,7 +5874,7 @@
 }
 
 [dir='rtl'] .hm__hi {
-  border-radius: 16px 16px 4px 16px;
+  border-radius: 16px 16px 16px 4px;
 }
 
 @keyframes hm-hi {
@@ -6705,4 +6706,9 @@ a.settings__save {
   font-size: 12.5px;
   font-weight: 700;
   color: var(--ink-2);
+}
+
+/* a band above the main card, always kept, where she sits and talks: nothing else lives there */
+.hm__hero {
+  margin-top: 46px;
 }

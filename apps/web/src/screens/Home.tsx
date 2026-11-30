@@ -100,8 +100,6 @@ export function Home() {
         <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
           <CurrencyIndicator amount={wallet.stars} />
         </button>
-        {/* The line under the logo keeps its room for her, sitting on the card below; the words are in her bubble. */}
-        <p className="hm__hello is-quiet">{hebrewDate()}</p>
       </header>
 
       {/* The main game: what she left half way, else the next daily. */}
