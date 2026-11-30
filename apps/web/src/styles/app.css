@@ -5843,10 +5843,10 @@
 .hm__hi {
   position: absolute;
   z-index: 4;
-  /* Inside the card's top edge, beside her: never over the greeting line above the card. */
-  top: 10px;
+  /* Beside her head, in the space above the card: the greeting itself, said by her. */
+  top: -48px;
   inset-inline-start: 74px;
-  max-width: 58%;
+  max-width: 62%;
   padding: 7px 12px;
   border-radius: 16px 16px 16px 4px;
   background: var(--surface);
@@ -5854,8 +5854,22 @@
   color: var(--ink-strong);
   font-size: 13.5px;
   font-weight: 700;
-  animation: hm-hi 4.2s ease forwards;
+  animation: hm-hi-in 0.35s ease both;
   pointer-events: none;
+}
+
+@keyframes hm-hi-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.95); }
+}
+
+/* the date under the logo, quiet, on the far side from her */
+.hm__hello.is-quiet {
+  justify-self: end;
+  text-align: end;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  opacity: 0;
 }
 
 [dir='rtl'] .hm__hi {

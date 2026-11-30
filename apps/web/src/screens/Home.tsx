@@ -50,7 +50,8 @@ export function Home() {
   const bday = isBirthday(settings.birthday);
   const avatar = useAvatar();
   // Said once as she comes in; the bubble fades by itself.
-  const [hello] = useState(() => helloLine(name, bday));
+  // The greeting is said by her own character, in its speech bubble beside the card.
+  const hello = bday ? `🎂 יום הולדת שמח${name ? `, ${name}` : ''}!` : name ? `${greeting()}, ${name}! 👋` : `${greeting()} 👋`;
   const [gift, setGift] = useState(false);
   useEffect(() => {
     if (!bday) return;
@@ -99,7 +100,8 @@ export function Home() {
         <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
           <CurrencyIndicator amount={wallet.stars} />
         </button>
-        <p className={`hm__hello ${bday ? 'is-bday' : ''}`}>{bday ? `🎂 יום הולדת שמח${name ? `, ${name}` : ''}!` : name ? `${greeting()}, ${name}` : `${greeting()} · ${hebrewDate()}`}</p>
+        {/* The line under the logo keeps its room for her, sitting on the card below; the words are in her bubble. */}
+        <p className="hm__hello is-quiet">{hebrewDate()}</p>
       </header>
 
       {/* The main game: what she left half way, else the next daily. */}
@@ -245,17 +247,4 @@ function HeroCard(props: { eyebrow: string; title: string; meta: string; action:
       <div className="hm__art">{props.sudoku ? <SudokuIllustration size={118} /> : <CategoryIllustration category={props.category} size={96} />}</div>
     </div>
   );
-}
-
-function helloLine(name: string, bday: boolean): string {
-  const n = name ? `, ${name}` : '';
-  if (bday) return `🎂 מזל טוב${n}!`;
-  const h = new Date().getHours();
-  const lines = [
-    `שלום${n}! 👋`,
-    h < 12 ? `בוקר טוב${n}! ☀️` : h < 18 ? `צהריים טובים${n}!` : `ערב טוב${n}! 🌙`,
-    gx(`היי${n}, [מוכנה|מוכן] לפאזל?`),
-    gx(`איזה כיף שבאת${n}!`),
-  ];
-  return lines[Math.floor(Math.random() * lines.length)]!;
 }
