@@ -1,160 +1,235 @@
-import { Blob, Heart, Sparkle } from './decor';
-
 /*
- * Puzzle illustrations: soft, flat, in the Krazy palette. Built as inline SVG so they stay
- * crisp on Retina, cost nothing to load, and work offline.
+ * Puzzle illustrations in pixels, in the Krazy palette: each a small grid where every
+ * letter is a colour. Drawn as crisp SVG squares, so they cost nothing and work offline.
  */
 
-const C = {
-  choc: '#76564E',
-  chocSoft: '#8C7068',
-  rose: '#D99DA5',
-  roseInk: '#B86E7B',
-  blush: '#E9BFC2',
-  blush100: '#F6DFE0',
-  beige: '#EFE3DD',
-  white: '#FFFFFF',
-  line: '#EADBD4',
+const PAL: Record<string, string> = {
+  c: '#76564E', // chocolate
+  s: '#8C7068', // soft chocolate
+  r: '#D99DA5', // rose
+  k: '#B86E7B', // rose ink
+  b: '#E9BFC2', // blush
+  l: '#F6DFE0', // blush, light
+  e: '#EFE3DD', // beige
+  w: '#FFFFFF',
+  g: '#EADBD4', // line
+  y: '#F0CF8E', // gold
+  m: '#9DBE9A', // sage
+  t: '#9CC3D3', // sea
 };
 
-/** Featured-card art: a tilted mini sudoku on a blush blob, with a heart and sparkles. */
-export function SudokuIllustration({ size = 150 }: { size?: number }) {
-  const cells = ['1', '', '5', '', '3', '', '7', '', '9'];
+const cache = new Map<string, { fill: string; d: string }[]>();
+
+function layers(art: string) {
+  let hit = cache.get(art);
+  if (hit) return hit;
+  const rows = art.trim().split('\n').map((r) => r.trim());
+  const by = new Map<string, string>();
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
+      const ch = row[x]!;
+      if (!PAL[ch]) { x++; continue; }
+      const s = x;
+      while (x < row.length && row[x] === ch) x++;
+      by.set(ch, (by.get(ch) ?? '') + `M${s} ${y}h${x - s}v1h${s - x}z`);
+    }
+  });
+  hit = [...by].map(([ch, d]) => ({ fill: PAL[ch]!, d }));
+  cache.set(art, hit);
+  return hit;
+}
+
+function Art({ art, size }: { art: string; size: number }) {
+  const n = art.trim().split('\n')[0]!.trim().length;
   return (
-    <svg width={size} height={size} viewBox="0 0 150 150" aria-hidden="true">
-      <g transform="translate(2 6)">
-        <Blob size={146} color={C.blush100} />
-      </g>
-      <g transform="translate(37 34) rotate(-7 38 40)">
-        <rect x="2" y="5" width="76" height="76" rx="14" fill={C.rose} opacity="0.35" />
-        <rect width="76" height="76" rx="14" fill={C.white} stroke={C.line} />
-        <path d="M27.3 10v56M48.7 10v56M10 27.3h56M10 48.7h56" stroke={C.line} strokeWidth="1.5" strokeLinecap="round" />
-        <rect x="29" y="29" width="18" height="18" rx="5" fill={C.blush100} />
-        {cells.map((v, i) =>
-          v ? (
-            <text
-              key={i}
-              x={17 + (i % 3) * 21.3}
-              y={24.5 + Math.floor(i / 3) * 21.3}
-              textAnchor="middle"
-              fontFamily="Nunito Variable, Rubik Variable, sans-serif"
-              fontWeight={i === 4 ? 800 : 700}
-              fontSize="14"
-              fill={i === 4 ? C.roseInk : C.choc}
-            >
-              {v}
-            </text>
-          ) : null,
-        )}
-      </g>
-      <g transform="translate(103 22) rotate(12)">
-        <Heart size={26} color={C.roseInk} filled />
-      </g>
-      <g transform="translate(20 104)">
-        <Sparkle size={14} color={C.rose} />
-      </g>
-      <g transform="translate(118 112)">
-        <Sparkle size={10} color={C.blush} />
-      </g>
+    <svg width={size} height={size} viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" aria-hidden="true">
+      {layers(art).map((l) => (
+        <path key={l.fill} d={l.d} fill={l.fill} />
+      ))}
     </svg>
   );
+}
+
+const SUDOKU = `
+........................
+.....llllllllllll.......
+...llllllllllllllll.....
+..llllllllllllllllll..y.
+.lllcccccccccccccclll.y.
+.lllcwwwwcwwwwcwwwclyyyy
+.lllcwccwcwwwwcwccwcl.y.
+.lllcwwcwcwwwwcwwcwcl.y.
+.lllcwwcwcwwwwcwwcwcll..
+.lllcccccccccccccccclll.
+.lllcwwwwcwrrwcwwwwclll.
+.lllcwwwwcwrrwcwwwwclll.
+.lllcwwwwcwwwwcwwwwclll.
+.lllcccccccccccccccclll.
+.lllcwccwcwwwwcwccwclll.
+.lllcwwcwcwwwwcwcwwclll.
+.lllcwccwcwwwwcwccwcll..
+.lllcccccccccccccccclk.k
+..llllllllllllllllllkkkk
+...llllllllllllllllllkk.
+.....llllllllllllll...k.
+........................
+........................
+........................`;
+
+/** Featured-card art: a mini sudoku on a blush patch, with a heart and a sparkle. */
+export function SudokuIllustration({ size = 150 }: { size?: number }) {
+  return <Art art={SUDOKU} size={size} />;
 }
 
 export type CategoryArt = 'challenges' | 'logic' | 'spatial' | 'words' | 'numbers' | 'geography' | 'memory';
 
+const CATS: Record<CategoryArt, string> = {
+  challenges: `
+................
+.....bbbbbb..k..
+....bwwwwwwb.k..
+....bwrrrrwbkkk.
+....bwrwwrwb.k..
+....bwrwwrwb.k..
+....bwrwwrwb....
+....bwrwccwb....
+....bwrwccwb....
+....bwrwwcwb....
+....bwrwwrwb....
+....bwrrrrwb....
+....bwwwwwwb....
+.....bbbbbb.....
+................
+................`,
+  geography: `
+................
+.....rrrrrr..kk.
+...rrwwwwwwr.kk.
+..rwwccwwwbwr...
+..rwcccwwbwwwr..
+.rwwwccwbwwwwr..
+.rbbbbbbbbbbbr..
+.rwwwwwcccwwwr..
+.rwwwwwcccwwwr..
+.rwwwwwbwccwwr..
+..rwwwbwwwwwr...
+..rwwbwwwwwwr...
+...rrwwwwwrr....
+.....rrrrrr.....
+................
+................`,
+  logic: `
+................
+.gggggggggggggg.
+.gwwwgwwwgwbbbg.
+.gwwwgwwwgwbbbg.
+.gwwwgwwwgwbbbg.
+.gggggggggggggg.
+.gwwwgrrrgwwwwg.
+.gwwwgrrrgwwwwg.
+.gwwwgrrrgwwwwg.
+.gggggggggggggg.
+.gbbbgwwwgwwwwg.
+.gbbbgwwwgwwwwg.
+.gbbbgwwwgwwwwg.
+.gggggggggggggg.
+................
+................`,
+  spatial: `
+................
+...........rrr..
+..........rrrrr.
+..........rrrrr.
+.bbbbbbb...rrr..
+.bbbbbbb........
+.bbbbrrrrrrrr...
+.bbbbrwwwwwwr...
+.bbbbrwwwwwwr...
+.bbbbrwwwwwwr...
+.....rwwwwwwr...
+.....rwwwwwwr...
+.....rrrrrrrr...
+................
+................
+................`,
+  words: `
+................
+................
+........bbbbbbbb
+.ggggggggcbbbbcb
+.gwwwwwgbbcbbbcb
+.gwcccwgbbbcbcbb
+.gwwwcwgbbcbcbbb
+.gwwwcwgbcbbbcbb
+.gwccccgbcbbbbcb
+.gwwwwwgbbbbbbbb
+.ggggggg........
+................
+................
+................
+................
+................`,
+  numbers: `
+................
+.gggggggggggggg.
+.gwwwwwwwwwwwwg.
+.gwccwwwwwwbbwg.
+.gwccwwwwwwbbwg.
+.gwwwwwwwwwwwwg.
+.gwwwwwrrwwwwwg.
+.gwwwwwrrwwwwwg.
+.gwwwwwwwwwwwwg.
+.gwbbwwwwwwccwg.
+.gwbbwwwwwwccwg.
+.gwwwwwwwwwwwwg.
+.gggggggggggggg.
+................
+................
+................`,
+  memory: `
+................
+.bbbbbb.rrrrrrr.
+.bbbbbb.rwwwwwr.
+.bbbbbb.rwkwkwr.
+.bbbbbb.rkkkkkr.
+.bbbbbb.rkkkkkr.
+.bbbbbb.rwkkkwr.
+.bbbbbb.rwwkwwr.
+.bbbbbb.rwwwwwr.
+.bbbbbb.rwwwwwr.
+.bbbbbb.rwwwwwr.
+.bbbbbb.rrrrrrr.
+................
+................
+................
+................`,
+};
+
 /** Small square art for category cards. */
 export function CategoryIllustration({ category, size = 56 }: { category: CategoryArt; size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden="true">
-      {category === 'challenges' && (
-        <g>
-          <rect x="14" y="7" width="28" height="42" rx="7" fill={C.blush} />
-          <rect x="18.5" y="11.5" width="19" height="33" rx="4.5" fill={C.white} stroke={C.rose} strokeWidth="1.8" />
-          <circle cx="32" cy="29" r="2.6" fill={C.choc} />
-          <path d="M32 30.5v4" stroke={C.choc} strokeWidth="2.2" strokeLinecap="round" />
-          <g transform="translate(40 7)">
-            <Sparkle size={10} color={C.roseInk} />
-          </g>
-        </g>
-      )}
-      {category === 'geography' && (
-        <g>
-          <circle cx="28" cy="28" r="19" fill={C.white} stroke={C.rose} strokeWidth="2" />
-          <path d="M16 22c4-2 7 1 9 4s0 6 3 8 6 0 8 3M30 12c-1 4 2 6 5 6s6 2 6 5" fill="none" stroke={C.choc} strokeWidth="2" strokeLinecap="round" />
-          <path d="M9 28h38M28 9c-6 6-6 32 0 38M28 9c6 6 6 32 0 38" fill="none" stroke={C.blush} strokeWidth="1.3" />
-          <circle cx="40" cy="16" r="4" fill={C.rose} />
-        </g>
-      )}
-      {category === 'logic' && (
-        <g>
-          <rect x="8" y="8" width="40" height="40" rx="10" fill={C.white} stroke={C.line} strokeWidth="1.5" />
-          <path d="M21.3 12v32M34.7 12v32M12 21.3h32M12 34.7h32" stroke={C.line} strokeWidth="1.5" strokeLinecap="round" />
-          <rect x="23" y="23" width="10" height="10" rx="3" fill={C.rose} />
-          <rect x="36.5" y="9.6" width="10" height="10" rx="3" fill={C.blush} />
-          <rect x="9.6" y="36.5" width="10" height="10" rx="3" fill={C.blush} />
-        </g>
-      )}
-      {category === 'spatial' && (
-        <g>
-          <rect x="7" y="14" width="22" height="22" rx="7" fill={C.blush} />
-          <rect x="20" y="22" width="22" height="22" rx="7" fill={C.white} stroke={C.rose} strokeWidth="2" />
-          <circle cx="43" cy="13" r="6" fill={C.rose} />
-        </g>
-      )}
-      {category === 'words' && (
-        <g>
-          <rect x="6" y="15" width="20" height="24" rx="6" fill={C.white} stroke={C.line} strokeWidth="1.5" transform="rotate(-8 16 27)" />
-          <rect x="24" y="12" width="24" height="28" rx="7" fill={C.blush} />
-          <text x="36" y="32.5" textAnchor="middle" fontFamily="Rubik Variable, sans-serif" fontWeight="600" fontSize="17" fill={C.choc}>
-            א
-          </text>
-          <text x="15.5" y="32" textAnchor="middle" fontFamily="Rubik Variable, sans-serif" fontWeight="600" fontSize="12" fill={C.chocSoft} transform="rotate(-8 16 27)">
-            ב
-          </text>
-        </g>
-      )}
-      {category === 'numbers' && (
-        <g>
-          <rect x="9" y="9" width="38" height="38" rx="12" fill={C.white} stroke={C.line} strokeWidth="1.5" transform="rotate(6 28 28)" />
-          <circle cx="20" cy="20" r="3.6" fill={C.choc} />
-          <circle cx="28" cy="28" r="3.6" fill={C.rose} />
-          <circle cx="36" cy="36" r="3.6" fill={C.choc} />
-          <circle cx="36" cy="20" r="3.6" fill={C.blush} />
-          <circle cx="20" cy="36" r="3.6" fill={C.blush} />
-        </g>
-      )}
-      {category === 'memory' && (
-        <g>
-          <rect x="8" y="12" width="24" height="32" rx="7" fill={C.blush} transform="rotate(-10 20 28)" />
-          <rect x="24" y="10" width="24" height="32" rx="7" fill={C.white} stroke={C.rose} strokeWidth="2" transform="rotate(8 36 26)" />
-          <g transform="translate(28.5 18) rotate(8)">
-            <Heart size={16} color={C.roseInk} filled />
-          </g>
-        </g>
-      )}
-    </svg>
-  );
+  return <Art art={CATS[category] ?? CATS.logic} size={size} />;
 }
 
-/** Reward art: a star wrapped with a small bow. */
+const REWARD = `
+................
+.............k..
+.......rr...kkk.
+......rwwr...k..
+.....rwwwwr.....
+.rrrrwwwwwwrrrr.
+.rwwwwwrrwwwwwr.
+..rwwwwrrwwwwr..
+...rwwwwwwwwr...
+...rwwwwwwwwr...
+..rwwwrrrrwwwr..
+..rwwr....rwwr..
+.rrr.......rrr..
+................
+.y..............
+yyy.............`;
+
+/** Reward art: a pixel star with a sparkle. */
 export function RewardIllustration({ size = 64 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <circle cx="32" cy="34" r="24" fill={C.blush100} />
-      <path
-        d="M32 15.5l5 10.6 11.5 1.5-8.4 8 2.1 11.4L32 41.4 21.8 47l2.1-11.4-8.4-8L27 26.1z"
-        fill={C.white}
-        stroke={C.rose}
-        strokeWidth="2.2"
-        strokeLinejoin="round"
-      />
-      <circle cx="32" cy="32.5" r="3" fill={C.rose} />
-      <g transform="translate(46 8)">
-        <Sparkle size={11} color={C.roseInk} />
-      </g>
-      <g transform="translate(9 44)">
-        <Sparkle size={8} color={C.rose} />
-      </g>
-    </svg>
-  );
+  return <Art art={REWARD} size={size} />;
 }

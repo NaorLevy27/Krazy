@@ -3,6 +3,7 @@ import { GROUND_SIZE, groundPiece, site, SPRITES, upgrade } from './sprites';
 import { tile, TILE_SIZE, type Terrain, type Tint } from './terrain';
 import { person, PERSON, type Look } from './person';
 import { portrait, PORTRAIT, type PortraitPose } from './portrait';
+import { room, ROOM } from './room';
 export type { Look as PixelLook } from './person';
 
 export { C as PIXEL_PALETTE } from './paint';
@@ -133,6 +134,43 @@ export function PixelPortrait({ look, pose = 'stand', wave = false, unit = 2.9 }
       </g>
     );
   return img(at(pose === 'cheer' ? 'cheer' : 'stand'));
+}
+
+/** Her room in pixels, drawn at (x, y) top-left, two map units per art pixel. */
+export function PixelRoom({ x, y, wall, has, trophies, plush }: { x: number; y: number; wall: string; has: ReadonlySet<string>; trophies: number; plush: number }) {
+  const key = `room:${wall}:${[...has].sort().join(',')}:${trophies}:${plush}`;
+  const href = painted(key, ROOM.w, ROOM.h, (p) => room(p, { wall, has, trophies, plush }));
+  return <Img href={href} x={x} y={y} w={ROOM.w} h={ROOM.h} />;
+}
+
+/** A floor point of the room in art pixels (a along the right wall, b along the left). */
+export const roomFloor = (a: number, b: number): [number, number] => [80 + 70 * a - 70 * b, 50 + 35 * a + 35 * b];
+
+/**
+ * The daily wheel in pixels, centred on (0, 0) with radius `r` map units: slices in `fills`,
+ * the first starting at the top and going clockwise, gold pegs between them, a hub.
+ */
+export function PixelWheel({ r, fills }: { r: number; fills: readonly string[] }) {
+  const R = 46, n = fills.length, size = R * 2 + 6, c = R + 3;
+  const href = painted(`wheel:${fills.join('')}`, size, size, (p) => {
+    for (let y = -R - 2; y <= R + 2; y++)
+      for (let x = -R - 2; x <= R + 2; x++) {
+        const d = Math.hypot(x + 0.5, y + 0.5);
+        if (d > R + 2) continue;
+        if (d > R) { p.px(c + x, c + y, '#76564e'); continue; }
+        const ang = (Math.atan2(x + 0.5, -(y + 0.5)) * 180) / Math.PI;
+        const k = Math.floor(((ang + 360) % 360) / (360 / n));
+        const edge = Math.abs((((ang + 360) % 360) % (360 / n))) < (60 / Math.max(d, 1));
+        p.px(c + x, c + y, d < 13 ? (d > 11.5 ? '#76564e' : '#ffffff') : edge ? '#ffffff' : fills[k]!);
+      }
+    for (let i = 0; i < n; i++) {
+      const a = (i * 2 * Math.PI) / n;
+      const x = Math.round(c + Math.sin(a) * (R - 2)), y = Math.round(c - Math.cos(a) * (R - 2));
+      p.rect(x - 1, y - 1, 3, 3, '#76564e'); p.px(x, y, '#f0cf8e');
+    }
+  });
+  const u = r / R;
+  return <image href={href} x={-c * u} y={-c * u} width={size * u} height={size * u} style={crisp} preserveAspectRatio="none" />;
 }
 
 export const PIXEL_SCALE = SCALE;

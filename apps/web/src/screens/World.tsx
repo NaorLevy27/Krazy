@@ -1,6 +1,6 @@
 import { CHAPTERS, JOURNEY, STORY_COUNT, type JourneyState, FRIEND_STAGES, friendBonusId, friendship, district, districtAt, FINALE, itemById, landPrice, occupancy, population, townSize, visibleDistricts, byKind, type CityRequest, type DistrictNeed, type Layout, type Theme } from '@krazy/economy';
 import { WalletStars } from '../components/WalletStars';
-import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle } from '@krazy/ui';
+import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle, IconPencil, IconExpand, IconPin } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
@@ -479,9 +479,7 @@ export function World() {
               <h1>
                 <button className="city-hud__name" onClick={() => setNaming(cityName === DEFAULT_NAME ? '' : cityName)} aria-label={`${cityName}, לשנות את השם`}>
                   {cityName}
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M4 20h4L19 9l-4-4L4 16z" />
-                  </svg>
+                  <IconPencil size={14} />
                 </button>
               </h1>
               <p>
@@ -510,25 +508,17 @@ export function World() {
           −
         </button>
         <button onClick={() => map.current?.overview()} aria-label="מבט על כל העיר">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-          </svg>
+          <IconExpand size={20} />
         </button>
       </div>
 
       <div className="city-fab">
         <button className={`city-fab__btn ${menu === 'places' ? 'is-on' : ''}`} onClick={() => setMenu((m) => (m === 'places' ? null : 'places'))} aria-label="מקומות בעיר" aria-expanded={menu === 'places'}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z" />
-            <circle cx="12" cy="10" r="2.5" />
-          </svg>
+          <IconPin size={24} />
           {ready + quests.ready > 0 && <i className="is-hot">{ready + quests.ready}</i>}
         </button>
         <button className={`city-fab__btn ${menu === 'edit' ? 'is-on' : ''}`} onClick={() => setMenu((m) => (m === 'edit' ? null : 'edit'))} aria-label="לבנות ולעצב" aria-expanded={menu === 'edit'}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 20h4L19 9l-4-4L4 16z" />
-            <path d="M13.5 6.5l4 4" />
-          </svg>
+          <IconPencil size={24} />
           {wallet.stored.length > 0 && <i>{wallet.stored.length}</i>}
         </button>
       </div>
@@ -1060,25 +1050,6 @@ export function World() {
       <TabBar />
       <Tour open={tour.open} steps={WORLD_TOUR} onClose={tour.close} finish={{ label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
     </div>
-  );
-}
-
-/** One labelled action in the city's dock: an icon with its name under it, so nothing is a guess. */
-function DockBtn({ label, icon, onClick, badge = 0, hot = false, active = false }: { label: string; icon: React.ReactNode; onClick(): void; badge?: number; hot?: boolean; active?: boolean }) {
-  return (
-    <button className={`city-dock__btn ${active ? 'is-active' : ''}`} onClick={onClick} aria-expanded={active || undefined}>
-      <span className="city-dock__icon">
-        {(icon as { type?: unknown }).type === 'path' ? (
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {icon}
-          </svg>
-        ) : (
-          icon
-        )}
-        {badge > 0 && <i className={hot ? 'is-hot' : ''}>{badge}</i>}
-      </span>
-      <span className="city-dock__label">{label}</span>
-    </button>
   );
 }
 

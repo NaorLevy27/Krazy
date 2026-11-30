@@ -1,0 +1,245 @@
+/*
+ * The pixel skin: the whole app's frame in the city's pixel style. Square corners, a dark
+ * two-pixel outline and a hard drop shadow instead of soft ones, and the app's own pixel
+ * font (Krazy Pixel, drawn for Krazy) for headings, buttons and numbers. The pixel font is
+ * crisp at multiples of 10px (one design pixel = 1px), so it is used at 10, 20 and 30.
+ * Body text stays in Rubik, to keep long sentences easy to read.
+ */
+
+/* Every emoji the app uses, pixelated into the app's palette (see tools/pixel-font/emoji.py). */
+@font-face {
+  font-family: 'Krazy Emoji';
+  src: url('../assets/fonts/krazy-emoji.woff2') format('woff2');
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Krazy Pixel';
+  src: url('../assets/fonts/krazy-pixel.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  --font-pixel: 'Krazy Pixel', 'Krazy Emoji', 'Rubik Variable', system-ui, sans-serif;
+  --font-sans: 'Rubik Variable', 'Krazy Emoji', system-ui, -apple-system, sans-serif;
+  --font-logo: var(--font-pixel);
+  --font-digits: 'Krazy Pixel', 'Krazy Emoji', 'Nunito Variable', 'Rubik Variable', sans-serif;
+  --px-line: #6b4b3c;
+  --px-soft: rgba(107, 75, 60, 0.28);
+  --r-sm: 0;
+  --r-btn: 0;
+  --r-md: 0;
+  --r-lg: 0;
+  --r-pill: 0;
+  --text-display: 400 40px/1.1 var(--font-pixel);
+  --text-h1: 400 30px/1.15 var(--font-pixel);
+  --text-h2: 400 20px/1.3 var(--font-pixel);
+  --text-card: 400 20px/1.3 var(--font-pixel);
+  --text-button: 400 20px/1 var(--font-pixel);
+}
+
+:root[data-theme='dark'] {
+  --px-line: #140f0e;
+  --px-soft: rgba(0, 0, 0, 0.45);
+}
+
+/* Square everything. Pixel art has no curves. */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}
+
+/* Headings, buttons and big numbers in the pixel font. */
+h1,
+h2,
+h3,
+.k-btn,
+.k-currency__amount,
+.k-nav__label,
+.shop__title,
+.build__name,
+.hm__title,
+.prog__badge,
+.prof__who h2 {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0;
+}
+
+h1 { font-size: 30px; }
+h2 { font-size: 20px; }
+h3 { font-size: 20px; }
+.k-btn { font-size: 20px; }
+.k-nav__label { font-size: 10px; }
+.k-currency__amount { font-size: 20px; }
+.hm__title,
+.build__name { font-size: 30px; line-height: 1.15; }
+
+/* Frames: a dark outline and a hard shadow, like a game's panels. */
+.k-card,
+.k-cat,
+.hm__card,
+.hm__daily,
+.hm__daily-item,
+.hm__proj,
+.hm__doors > button,
+.city-hud__card,
+.jstrip,
+.settings__card,
+.shop-item,
+.prof__card,
+.prof__tile,
+.prof__stats > div,
+.me-card,
+.me__item,
+.design__card,
+.bcard,
+.ach__item,
+.places,
+.city-menu,
+.prog__level,
+.prog__goal,
+.prog__stat,
+.prog__road li,
+.proj__bal > div,
+.today__item,
+.house__item,
+.asks__item,
+.howto__item {
+  border: 2px solid var(--px-line) !important;
+  box-shadow: 0 3px 0 var(--px-line) !important;
+}
+
+/* Buttons press down into their shadow. */
+.k-btn,
+.city-fab__btn,
+.city-zoom button,
+.proj__chip,
+.settings__save,
+.tour__btn,
+.cat-chip,
+.shop-tabs button,
+.kind-chips button,
+.settings__tabs button,
+.me__chips button,
+.icon-btn,
+.k-currency {
+  border: 2px solid var(--px-line) !important;
+  box-shadow: 0 3px 0 var(--px-line) !important;
+  transition: transform 60ms steps(1), box-shadow 60ms steps(1);
+}
+
+.k-btn:active:not(:disabled),
+.city-fab__btn:active,
+.city-zoom button:active,
+.proj__chip:active:not(:disabled),
+.settings__save:active,
+.cat-chip:active,
+.icon-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--px-line) !important;
+}
+
+/* The tab bar: a panel along the bottom. */
+.k-nav__bar {
+  border: 2px solid var(--px-line) !important;
+  box-shadow: 0 -2px 0 var(--px-soft), 0 3px 0 var(--px-line) !important;
+}
+
+.k-nav__item.is-active {
+  box-shadow: inset 0 -3px 0 var(--px-line);
+}
+
+/* Sheets and dialogs slide up as panels with an outlined top. */
+.sheet__panel,
+.sheet > div:first-child,
+[role='dialog'] {
+  border-top: 3px solid var(--px-line);
+}
+
+/* Progress bars: stepped, outlined. */
+.k-progress,
+.jstrip__bar,
+.hm__proj-bar,
+.proj__bar,
+.prog__bar,
+.prof__xp,
+.friend__bar,
+.land__bar {
+  border: 2px solid var(--px-line);
+  box-shadow: none;
+}
+
+/* Soft shadows go; hard ones stay where they were set above. */
+.toast,
+.nudge,
+.hm__hi,
+.city__bubble {
+  box-shadow: 0 3px 0 var(--px-line) !important;
+  border: 2px solid var(--px-line);
+}
+
+/* Text fields. */
+input:not([type='range']):not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  border: 2px solid var(--px-line) !important;
+  box-shadow: inset 0 2px 0 var(--px-soft) !important;
+}
+
+/* Every image is drawn pixel-crisp. */
+img,
+svg image,
+canvas {
+  image-rendering: pixelated;
+}
+
+/* The pixel wordmark. */
+.plogo {
+  display: inline-grid;
+  justify-items: center;
+  line-height: 1;
+}
+
+.plogo__crown {
+  width: 52px;
+  height: 20px;
+  margin-bottom: -2px;
+}
+
+.plogo__word {
+  font-family: var(--font-pixel);
+  font-size: 40px;
+  letter-spacing: 4px;
+  color: #f4cccb;
+  direction: ltr;
+  text-shadow:
+    4px 0 0 #9e5865, -4px 0 0 #9e5865, 0 4px 0 #9e5865, 0 -4px 0 #9e5865,
+    0 8px 0 #6b4b3c, 4px 4px 0 #6b4b3c, -4px 4px 0 #6b4b3c;
+}
+
+.hm__logo.plogo,
+.welcome__logo.plogo {
+  width: auto;
+  height: auto;
+  max-width: none;
+}
+
+.wheel__label,
+.wheel__hub {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+}
+
+/* Lists of games and rows of the daily challenge get the same panels. */
+.game-row,
+.daily-row,
+.wheel__won,
+.quest,
+.museum__card,
+.col-card {
+  border: 2px solid var(--px-line) !important;
+  box-shadow: 0 3px 0 var(--px-line) !important;
+}

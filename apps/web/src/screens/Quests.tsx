@@ -74,7 +74,6 @@ export function Quests() {
                           + <IsoThumb id={gift.id} size={26} /> {gift.name}
                         </>
                       )}
-                      {' · '}+20 לרמת העיר
                     </span>
                     {s.claimed ? (
                       <small className="cols__claimed">נאסף ✓</small>

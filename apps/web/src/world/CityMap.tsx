@@ -370,7 +370,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                     <PixelPerson look={lookOf(n.avatar)} />
                     <g transform="translate(0 -32)" className={n.ready ? 'city__npc-badge is-ready' : 'city__npc-badge'}>
                       <circle r={8} fill={n.ready ? '#D98C99' : '#FFFFFF'} stroke="#FFFFFF" strokeWidth={1.4} />
-                      <text y={3.6} textAnchor="middle" fontSize={n.ready ? 10 : 9} fontWeight={800} fill={n.ready ? '#FFFFFF' : '#76564E'} fontFamily="Rubik Variable, sans-serif">
+                      <text y={3.6} textAnchor="middle" fontSize={n.ready ? 10 : 9} fontWeight={800} fill={n.ready ? '#FFFFFF' : '#76564E'} fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
                         {n.ready ? '!' : n.emoji}
                       </text>
                     </g>
@@ -388,7 +388,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                         <PixelPerson look={lookOf(me.avatar, true)} pose={me.cheer ? 'cheer' : 'stand'} />
                         <g transform="translate(0 -36)">
                           <rect x={-(mayorTag(me.name).length * 3.1 + 9)} y={-7} width={mayorTag(me.name).length * 6.2 + 18} height={13} rx={6.5} fill="#FFF6DD" stroke="#E8B74E" strokeWidth={0.8} />
-                          <text y={2.6} textAnchor="middle" fontSize={8} fontWeight={700} fill="#9A6B2E" fontFamily="Rubik Variable, sans-serif">
+                          <text y={2.6} textAnchor="middle" fontSize={8} fontWeight={700} fill="#9A6B2E" fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
                             {mayorTag(me.name)}
                           </text>
                         </g>
@@ -454,7 +454,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                   <circle cy={-3.2} r={2.3} />
                   <path d="M-3.6 5a3.6 3.6 0 017.2 0z" />
                 </g>
-                <text x={5} y={4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#5E423B" fontFamily="Rubik Variable, sans-serif">
+                <text x={5} y={4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#5E423B" fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
                   {n}
                 </text>
               </g>
@@ -474,7 +474,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                   <rect x={2} y={7} width={14} height={10} rx={3} />
                   <path d="M5.5 7V5a3.5 3.5 0 017 0v2" />
                 </g>
-                <text x={-12} y={5} textAnchor="middle" direction="rtl" fontSize={12.5} fontWeight={500} fill="#76564E" fontFamily="Rubik Variable, sans-serif">
+                <text x={-12} y={5} textAnchor="middle" direction="rtl" fontSize={12.5} fontWeight={500} fill="#76564E" fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
                   {lock.label}
                 </text>
               </g>

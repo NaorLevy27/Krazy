@@ -307,7 +307,7 @@ export function useResidents(
           {ask && !hidden && (
             <g className={`city__ask ${ask.done ? 'is-done' : ''}`} transform="translate(0 -31)">
               <circle r={6.2} fill={ask.done ? '#8FB3A0' : '#D98C99'} stroke="#FFFFFF" strokeWidth={1.4} />
-              <text y={3.4} textAnchor="middle" fontSize={9} fontWeight={800} fill="#FFFFFF" fontFamily="Rubik Variable, sans-serif">
+              <text y={3.4} textAnchor="middle" fontSize={9} fontWeight={800} fill="#FFFFFF" fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
                 {ask.done ? '✓' : '!'}
               </text>
             </g>
@@ -339,11 +339,11 @@ export function useResidents(
             stroke="#E2CFC7"
             strokeWidth={1}
           />
-          <text x={width / 2 - 8} y={-height + 13} fontSize={9} fontWeight={700} fill="#B86E7B" fontFamily="Rubik Variable, sans-serif" direction="rtl" textAnchor="start">
+          <text x={width / 2 - 8} y={-height + 13} fontSize={9} fontWeight={700} fill="#B86E7B" fontFamily="Rubik Variable, Krazy Emoji, sans-serif" direction="rtl" textAnchor="start">
             {nameOf(i)}
           </text>
           {lines.map((line, k) => (
-            <text key={k} x={0} y={-height + 27 + k * 14} fontSize={11} fill="#5E423B" fontFamily="Rubik Variable, sans-serif" direction="rtl" textAnchor="middle">
+            <text key={k} x={0} y={-height + 27 + k * 14} fontSize={11} fill="#5E423B" fontFamily="Rubik Variable, Krazy Emoji, sans-serif" direction="rtl" textAnchor="middle">
               {line}
             </text>
           ))}

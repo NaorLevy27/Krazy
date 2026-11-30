@@ -1,7 +1,8 @@
+import { PixelLogo } from '../components/PixelLogo';
 import { DAILY_BONUS } from '@krazy/economy';
 import { dailySeed, type AnyGameModule, type GameCategory } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
-import { CategoryIllustration, CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, SudokuIllustration } from '@krazy/ui';
+import { CategoryIllustration, CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, SudokuIllustration, IconGear } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dailyGames } from '../app/daily';
@@ -89,14 +90,11 @@ export function Home() {
       <header className="hm__top">
         <span className="hm__corner">
           <button className="icon-btn" onClick={() => navigate('/settings')} aria-label="הגדרות">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3.2" />
-              <path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2.1 1.2M17.7 15.3l2.1 1.2M4.2 16.5l2.1-1.2M17.7 8.7l2.1-1.2" />
-            </svg>
+            <IconGear size={20} />
           </button>
           <HelpButton onClick={tour.start} />
         </span>
-        <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp`} alt="Krazy" width={960} height={475} decoding="async" />
+        <PixelLogo className="hm__logo" />
         <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
           <CurrencyIndicator amount={wallet.stars} />
         </button>

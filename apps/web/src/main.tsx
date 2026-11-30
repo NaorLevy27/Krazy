@@ -5,6 +5,7 @@ import '@krazy/ui/src/tokens.css';
 import '@krazy/ui/src/base.css';
 import '@krazy/ui/src/components.css';
 import './styles/app.css';
+import './styles/pixel.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
