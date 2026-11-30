@@ -1,4 +1,3 @@
-import { PixelLogo } from '../components/PixelLogo';
 import { DAILY_BONUS } from '@krazy/economy';
 import { dailySeed, type AnyGameModule, type GameCategory } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
@@ -94,7 +93,7 @@ export function Home() {
           </button>
           <HelpButton onClick={tour.start} />
         </span>
-        <PixelLogo className="hm__logo" />
+        <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=3`} alt="Krazy" width={900} height={417} decoding="async" />
         <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
           <CurrencyIndicator amount={wallet.stars} />
         </button>

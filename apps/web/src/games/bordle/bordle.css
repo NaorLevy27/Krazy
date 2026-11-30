@@ -70,6 +70,7 @@
 }
 
 .bd__label {
+  font-family: var(--font-sans);
   font-size: 9.5px;
   font-weight: 600;
   fill: var(--chocolate-strong);
@@ -122,4 +123,41 @@
 .bd__chips .is-wrong {
   text-decoration: line-through;
   color: rgba(118, 86, 78, 0.55);
+}
+
+/* Dark: a night map. Dark sea and land, the country to read stands out light, the
+   neighbours still to find in deep rose with their dashed edge, names white with a dark rim. */
+:root[data-theme='dark'] .bd__sea {
+  fill: #232c38;
+}
+
+:root[data-theme='dark'] .bd__land {
+  fill: #3a3031;
+  stroke: #1d1817;
+}
+
+:root[data-theme='dark'] .bd__land.is-target {
+  fill: #e6d6cf;
+}
+
+:root[data-theme='dark'] .bd__land.is-slot {
+  fill: #5a3d42;
+  stroke: #d99da5;
+}
+
+:root[data-theme='dark'] .bd__land.is-found {
+  fill: #c97f89;
+}
+
+:root[data-theme='dark'] .bd__land.is-missed {
+  fill: #6e4a4c;
+}
+
+:root[data-theme='dark'] .bd__label {
+  fill: #fff;
+  stroke: rgba(29, 24, 23, 0.85);
+}
+
+:root[data-theme='dark'] .bd__label.is-missed {
+  fill: #f4cccb;
 }

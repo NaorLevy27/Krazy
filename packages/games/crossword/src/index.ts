@@ -292,38 +292,6 @@ export function puzzleProblems(p: CrosswordPuzzle): string[] {
   return out;
 }
 
-let wordPool: Map<number, string[]> | null = null;
-
-/**
- * Words that fit what she has written so far: same length, the same letters in the same
- * squares (empty squares match anything). A list of options to think with, sorted, never
- * marked: the answer may be among them or not, and nothing says which.
- */
-export function wordCandidates(pattern: readonly string[], limit = 6): string[] {
-  if (!wordPool) {
-    const all = new Set<string>();
-    for (const [w] of BANK) all.add(normalize(w));
-    for (const [w] of EXTRA) all.add(normalize(w));
-    for (const w of cluesByAnswer().keys()) all.add(normalize(w));
-    wordPool = new Map();
-    for (const w of all) {
-      const n = [...w].length;
-      wordPool.set(n, [...(wordPool.get(n) ?? []), w]);
-    }
-    for (const list of wordPool.values()) list.sort((a, b) => a.localeCompare(b, 'he'));
-  }
-  const want = pattern.map((ch) => (ch ? normalize(ch) : ''));
-  if (!want.some(Boolean)) return [];
-  const out: string[] = [];
-  for (const w of wordPool.get(want.length) ?? []) {
-    const chars = [...w];
-    if (want.every((ch, i) => !ch || chars[i] === ch)) out.push(w);
-    if (out.length >= limit) break;
-  }
-  return out;
-}
-
-
 /**
  * A pointer, never a letter: wrong letters first (which word to look at again), else the
  * word closest to done, with the field its clue comes from.

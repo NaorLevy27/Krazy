@@ -1,4 +1,4 @@
-import { lockedCells, wordCandidates, wordNudge, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
+import { lockedCells, wordNudge, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
@@ -139,23 +139,6 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
 
   const inActive = new Set(active.cells);
 
-  // As soon as she writes in a word, a few words that fit what's there so far. Options to
-  // think with, in plain alphabetical order: nothing says which one, if any, is right.
-  const activeDone = done.has(activeIndex);
-  const pattern = active.cells.map((c) => state.letters[c] || '');
-  const full = pattern.every(Boolean);
-  const suggestions = useMemo(
-    () => (disabled || activeDone || full || pin !== null ? [] : wordCandidates(pattern)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [disabled, activeDone, full, pin, pattern.join('|')],
-  );
-  const fillWith = (word: string) => {
-    const chars = [...word];
-    active.cells.forEach((c, i) => {
-      if (!locked.has(c) && state.letters[c] !== chars[i]) onMove({ kind: 'type', cell: c, letter: chars[i]! });
-    });
-  };
-
   return (
     <div className="pz cw">
       <div className="cw__clue">
@@ -177,16 +160,6 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
           ›
         </button>
       </div>
-
-      {suggestions.length > 0 && (
-        <div className="cw__sugg" role="listbox" aria-label="מילים שמתאימות למה שכתוב">
-          {suggestions.map((w) => (
-            <button key={w} role="option" aria-selected={false} onClick={() => fillWith(w)}>
-              {w}
-            </button>
-          ))}
-        </div>
-      )}
 
       <div className="pz__stage cw__stage" ref={fit.ref}>
         <div

@@ -196,35 +196,10 @@ canvas {
   image-rendering: pixelated;
 }
 
-/* The pixel wordmark. */
-.plogo {
-  display: inline-grid;
-  justify-items: center;
-  line-height: 1;
-}
-
-.plogo__crown {
-  width: 52px;
-  height: 20px;
-  margin-bottom: -2px;
-}
-
-.plogo__word {
-  font-family: var(--font-pixel);
-  font-size: 40px;
-  letter-spacing: 4px;
-  color: #f4cccb;
-  direction: ltr;
-  text-shadow:
-    4px 0 0 #9e5865, -4px 0 0 #9e5865, 0 4px 0 #9e5865, 0 -4px 0 #9e5865,
-    0 8px 0 #6b4b3c, 4px 4px 0 #6b4b3c, -4px 4px 0 #6b4b3c;
-}
-
-.hm__logo.plogo,
-.welcome__logo.plogo {
-  width: auto;
-  height: auto;
-  max-width: none;
+/* The logo is a drawing of its own: scaled smoothly, never in hard steps. */
+.hm__logo,
+.welcome__logo {
+  image-rendering: auto;
 }
 
 .wheel__label,

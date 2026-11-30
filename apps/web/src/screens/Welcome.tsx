@@ -1,4 +1,3 @@
-import { PixelLogo } from '../components/PixelLogo';
 import { PrimaryButton } from '@krazy/ui';
 import { useState } from 'react';
 import { updateSettings, useSettings, type Gender } from '../app/settings';
@@ -73,7 +72,7 @@ export function Welcome() {
 
   return (
     <div className="welcome">
-      <PixelLogo className="welcome__logo" />
+      <img className="welcome__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=3`} alt="Krazy" width={900} height={417} decoding="async" />
       <h1 className="welcome__title">ברוכים הבאים</h1>
       <p className="welcome__sub">פאזלים, אתגר יומי ועיר קטנה שבונים בכוכבים. רגע לפני שמתחילים:</p>
 
