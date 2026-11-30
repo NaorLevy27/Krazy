@@ -1,5 +1,5 @@
 import { itemById, PRIZE_ITEMS, WHEEL } from '@krazy/economy';
-import { IconBack, IsoThumb, PixelWheel, PrimaryButton, SecondaryButton } from '@krazy/ui';
+import { IconBack, IsoThumb, PrimaryButton, SecondaryButton } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { WHEEL_TOUR } from '../app/tours';
@@ -74,17 +74,25 @@ export function Wheel() {
           style={{ transform: `rotate(${turn}deg)`, transitionDuration: spinning ? `${SPIN_MS}ms` : '0ms' }}
           aria-hidden="true"
         >
-          <PixelWheel r={R} fills={WHEEL.map((_, i) => FILLS[i % FILLS.length]!)} />
+          <circle r={R + 4} fill="#76564E" />
           {WHEEL.map((s, i) => {
+            const [x1, y1] = at(i * SLICE, R);
+            const [x2, y2] = at((i + 1) * SLICE, R);
             const [tx, ty] = at(i * SLICE + SLICE / 2, R * 0.66);
             return (
               <g key={i}>
+                <path d={`M0 0L${x1} ${y1}A${R} ${R} 0 0 1 ${x2} ${y2}z`} fill={FILLS[i % FILLS.length]} stroke="#FFFFFF" strokeWidth={2} />
                 <text x={tx} y={ty} transform={`rotate(${i * SLICE + SLICE / 2} ${tx} ${ty})`} textAnchor="middle" dominantBaseline="middle" className="wheel__label">
                   {s.label}
                 </text>
               </g>
             );
           })}
+          {WHEEL.map((_, i) => {
+            const [x, y] = at(i * SLICE, R - 2);
+            return <circle key={`p${i}`} cx={x} cy={y} r={3.2} fill="#F0CF8E" stroke="#76564E" strokeWidth={1} />;
+          })}
+          <circle r={26} fill="#FFFFFF" stroke="#76564E" strokeWidth={2} />
           <text textAnchor="middle" dominantBaseline="middle" className="wheel__hub">
             ★
           </text>
