@@ -357,6 +357,7 @@ export function World() {
       else setLandOpen(true);
       return;
     }
+    if (hitId) setMenu(null);
     setSelectedId(hitId);
   };
 

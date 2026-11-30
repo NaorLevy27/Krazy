@@ -1256,9 +1256,7 @@
   bottom: calc(env(safe-area-inset-bottom) + 160px);
 }
 
-.world-city.has-tools .city-zoom {
-  bottom: calc(env(safe-area-inset-bottom) + 236px);
-}
+
 
 .city-zoom button {
   display: grid;
@@ -6642,8 +6640,27 @@ a.settings__save {
   bottom: calc(env(safe-area-inset-bottom) + 160px);
 }
 
-.world-city.has-tools .city-fab {
-  bottom: calc(env(safe-area-inset-bottom) + 236px);
+/* When a building is picked (or one is being placed), the floating buttons step aside so
+ * the map around it stays clear. They come back as soon as it is closed. */
+.city-zoom,
+.city-fab {
+  transition: opacity var(--dur) var(--ease), translate var(--dur) var(--ease);
+}
+
+.world-city.has-tools .city-zoom,
+.world-city.has-tools .city-fab,
+.world-city.is-editing .city-fab {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.world-city.has-tools .city-zoom {
+  translate: -16px 0;
+}
+
+.world-city.has-tools .city-fab,
+.world-city.is-editing .city-fab {
+  translate: 16px 0;
 }
 
 .city-fab__btn {
