@@ -5,3 +5,4 @@ export * from './components';
 export { formatClock, formatDuration } from './format';
 export * from './world';
 export * from './iso';
+export * from './pixel';

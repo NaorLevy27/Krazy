@@ -1,7 +1,14 @@
 import type { Avatar } from '@krazy/economy';
+import type { PixelLook } from '@krazy/ui';
 
 const INK = '#5E423B';
 const TOPS: Record<string, string> = { 'tee-rose': '#E9A3AE', 'tee-sage': '#9DBE9A', 'tee-sea': '#9CC3D3', 'tee-cream': '#FBF4EC', stripes: '#FBF4EC', hoodie: '#B9A3D6', dress: '#E9A3AE', overalls: '#8FAFCB' };
+
+/** The character as the city's pixel people see her: same hair, skin and clothes. */
+export function lookOf(a: Avatar, mayor = false): PixelLook {
+  const cut = a.top === 'dress' || a.top === 'stripes' || a.top === 'hoodie' || a.top === 'overalls' ? a.top : 'tee';
+  return { skin: a.skin, hair: a.hairColor, style: a.hair, top: TOPS[a.top] ?? '#E9A3AE', cut, hat: a.hat, glasses: a.glasses, mayor };
+}
 
 /**
  * The player's character, drawn in the city's hand: soft outline, flat colour, a little

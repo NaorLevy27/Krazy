@@ -6999,3 +6999,42 @@ a.settings__save {
   background: #b5525e;
   color: #fff;
 }
+
+/* ---------------- pixel city ---------------- */
+
+.city__svg image {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.px-walk__a {
+  animation: px-step-a 440ms steps(1) infinite;
+}
+
+.px-walk__b {
+  animation: px-step-b 440ms steps(1) infinite;
+}
+
+@keyframes px-step-a {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes px-step-b {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+.px-spark {
+  animation: px-twinkle 1.6s steps(2) infinite;
+}
+
+@keyframes px-twinkle {
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .px-walk__b, .px-spark { animation: none; }
+  .px-walk__a { animation: none; }
+  .px-walk__b { opacity: 0; }
+}

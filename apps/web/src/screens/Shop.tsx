@@ -20,14 +20,14 @@ export function Shop() {
   // Each open stage is a shelf, and the special decorations one more at the end.
   // The journey's buildings go up through their projects; once one stands, more can be bought.
   const sold = (id: string) => !isJourneyItem(id) || wallet.owned.has(id);
-  const shelves = [...chapters.map((c) => ({ id: c.id, name: c.name, items: itemsIn(c.id).filter((i) => sold(i.id)) })), { id: 'special', name: '✨ מיוחדים', items: [...PRIZE_ITEMS] }];
+  const shelves = [...chapters.map((c) => ({ id: c.id, name: c.name, items: itemsIn(c.id).filter((i) => sold(i.id)) })).filter((sh) => sh.items.length > 0), { id: 'special', name: '✨ מיוחדים', items: [...PRIZE_ITEMS] }];
   // Only the stages she has reached; the next one is a promise, shown as a locked last tab.
   const next = CHAPTERS.find((c) => !isChapterOpen(c, wallet.owned));
   const pages = shelves.length + (next ? 1 : 0);
   // Opens on the newest stage: that is where the new things are.
   const [tab, setTab] = useState(() => {
     const kept = Number(sessionStorage.getItem('krazy.shop.tab'));
-    return Number.isInteger(kept) && kept > 0 && kept < pages ? kept : Math.max(0, chapters.length - 1);
+    return Number.isInteger(kept) && kept > 0 && kept < pages ? kept : Math.max(0, shelves.length - 2);
   });
   const [dir, setDir] = useState<'fwd' | 'back' | 'none'>('none');
   const chapter = shelves[tab];

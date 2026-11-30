@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { WorldArt } from './world';
+import { hasPixelSprite, isPixelGround, PixelItem, PixelThumb } from './pixel';
 
 /*
  * Isometric city rendering. Tiles are 64×32 diamonds. Buildings are true iso boxes: two
@@ -368,6 +369,8 @@ function IsoStage({ level, s, lit }: { level: number; s: number; lit?: boolean }
 
 /** Draws one placed item. `x, y` is the center of its footprint in map space; `level` adds its upgrades. */
 export function IsoItem({ id, x, y, flip, lit, level = 1, size = 1 }: { id: string; x: number; y: number; flip?: boolean; lit?: boolean; level?: number; size?: number }) {
+  // The city is pixel art now; the vector drawings stay only for anything without a sprite.
+  if (hasPixelSprite(id) || isPixelGround(id)) return <PixelItem id={id} x={x} y={y} flip={flip} lit={lit} level={level} size={size} />;
   const Ground = GROUND[id];
   if (Ground) return <g transform={`translate(${x} ${y})`}><Ground lit={lit} /></g>;
   const body = isIsoBuilding(id) ? <IsoBuilding id={id} x={0} y={0} lit={lit} /> : <IsoSprite id={id} x={0} y={0} lit={lit} scale={SPRITE_SCALE[id] ?? 0.5} />;
@@ -382,6 +385,7 @@ export function IsoItem({ id, x, y, flip, lit, level = 1, size = 1 }: { id: stri
 
 /** One item on a single tile, for shop and build thumbnails. */
 export function IsoThumb({ id, size = 96, lit }: { id: string; size?: number; lit?: boolean }) {
+  if (hasPixelSprite(id) || isPixelGround(id)) return <PixelThumb id={id} size={size} lit={lit} />;
   const big = SPECS[id]?.s && SPECS[id]!.s > 1.2;
   const vb = big ? '-70 -120 140 160' : '-40 -76 80 100';
   return (

@@ -1,0 +1,116 @@
+import { painted, SCALE } from './paint';
+import { GROUND_SIZE, groundPiece, site, SPRITES, upgrade } from './sprites';
+import { tile, TILE_SIZE, type Terrain, type Tint } from './terrain';
+import { person, PERSON, type Look } from './person';
+export type { Look as PixelLook } from './person';
+
+export { C as PIXEL_PALETTE } from './paint';
+export type { Terrain as PixelTerrain } from './terrain';
+
+/*
+ * The city in pixels, as SVG <image>s placed on the iso grid. One art pixel is 2 map units
+ * (a 32×16 tile fills the 64×32 diamond), and every image is drawn crisp, never smoothed.
+ */
+
+const U = 2;
+const crisp = { imageRendering: 'pixelated' as const };
+
+const hash = (c: number, r: number) => ((c * 73856093) ^ (r * 19349663)) >>> 0;
+
+export const hasPixelSprite = (id: string) => id in SPRITES;
+export const isPixelGround = (id: string) => id === 'path' || id === 'grass' || id === 'wildflowers';
+
+function Img({ href, x, y, w, h, className }: { href: string; x: number; y: number; w: number; h: number; className?: string }) {
+  if (!href) return null;
+  return <image href={href} x={x} y={y} width={w * U} height={h * U} style={crisp} className={className} preserveAspectRatio="none" />;
+}
+
+/** The colour set's square tint, read once per change from the page's CSS variables. */
+let tintCache: { key: string; tint: Tint } | null = null;
+function currentTint(): Tint {
+  if (typeof document === 'undefined') return { a: '#f6dfe0', b: '#fbeeee' };
+  const cs = getComputedStyle(document.documentElement);
+  const a = cs.getPropertyValue('--city-sq-a').trim() || '#f6dfe0';
+  const b = cs.getPropertyValue('--city-sq-b').trim() || '#fbeeee';
+  const key = a + b;
+  if (tintCache?.key !== key) tintCache = { key, tint: { a, b } };
+  return tintCache.tint;
+}
+
+export function PixelTile({ c, r, terrain, shore = 0, depth = 0, left, right }: { c: number; r: number; terrain: Terrain; shore?: number; depth?: number; left: boolean; right: boolean }) {
+  const x = (c - r) * 32, y = (c + r) * 16;
+  const variant = hash(c, r) % (terrain === 'water' ? 3 : 4);
+  const along = c % 7 === 6 ? 'r' : 'c';
+  const tint = terrain === 'square' ? currentTint() : { a: '', b: '' };
+  const key = `t:${terrain}:${variant}:${shore}:${depth}:${left ? 1 : 0}${right ? 1 : 0}:${terrain === 'road' ? along : ''}:${tint.a}${tint.b}`;
+  const href = painted(key, TILE_SIZE.w, TILE_SIZE.h, (p) => tile(p, { terrain, variant, shore, depth, left, right, along, tint }));
+  return <Img href={href} x={x - TILE_SIZE.cx * U} y={y - TILE_SIZE.cy * U} w={TILE_SIZE.w} h={TILE_SIZE.h} />;
+}
+
+/** A thing in the city at map point (x, y), the middle of its footprint. */
+export function PixelItem({ id, x, y, flip, lit = false, level = 1, size = 1 }: { id: string; x: number; y: number; flip?: boolean; lit?: boolean; level?: number; size?: number }) {
+  if (isPixelGround(id)) {
+    const href = painted(`g:${id}`, GROUND_SIZE.w, GROUND_SIZE.h, (p) => groundPiece(p, id, id.length * 31));
+    return <Img href={href} x={x - GROUND_SIZE.cx * U} y={y - GROUND_SIZE.cy * U} w={GROUND_SIZE.w} h={GROUND_SIZE.h} />;
+  }
+  const s = SPRITES[id];
+  if (!s) return null;
+  const href = painted(`s:${id}:${lit ? 1 : 0}`, s.w, s.h, (p) => s.draw(p, lit));
+  const extra = level >= 2 ? painted(`u:${id}:${level}:${lit ? 1 : 0}`, s.w, s.h, (p) => upgrade(p, level, s, size, lit)) : '';
+  return (
+    <g transform={`translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}`}>
+      <Img href={href} x={-s.cx * U} y={-s.cy * U} w={s.w} h={s.h} />
+      {extra && <Img href={extra} x={-s.cx * U} y={-s.cy * U} w={s.w} h={s.h} className="px-upgrade" />}
+    </g>
+  );
+}
+
+/** The main project's site at (x, y): stages 0–2 are the site, 3 the building itself, ready. */
+export function PixelSite({ x, y, stage, itemId, lit = false }: { x: number; y: number; stage: number; itemId: string; lit?: boolean }) {
+  if (stage >= 3) {
+    const sparkle = painted('site:spark', 40, 72, (p) => {
+      for (const [sx, sy] of [[12, 22], [28, 16], [20, 8]] as const) { p.px(sx, sy, '#fbe9a2'); p.px(sx - 1, sy, '#fff3c2'); p.px(sx + 1, sy, '#fff3c2'); p.px(sx, sy - 1, '#fff3c2'); p.px(sx, sy + 1, '#fff3c2'); }
+    });
+    return (
+      <g transform={`translate(${x} ${y})`}>
+        <PixelItem id={itemId} x={0} y={0} lit={lit} />
+        <Img href={sparkle} x={-40} y={-120} w={40} h={72} className="px-spark" />
+      </g>
+    );
+  }
+  const href = painted(`site:${stage}`, 40, 72, (p) => site(p, stage));
+  return <Img href={href} x={x - 40} y={y - 120} w={40} h={72} />;
+}
+
+/** One thing on its own tile, for the shop and the sheets. */
+export function PixelThumb({ id, size = 96, lit }: { id: string; size?: number; lit?: boolean }) {
+  const s = SPRITES[id];
+  const big = !!s && s.w > 40;
+  const tall = !!s && s.h > 72;
+  // Frame the sprite's own box, with its ground tile under it.
+  const vb = isPixelGround(id) ? '-36 -24 72 48' : big ? '-74 -150 148 180' : tall ? '-46 -140 92 160' : '-38 -84 76 100';
+  const ground = painted(`thumb:ground:${big ? 2 : 1}`, big ? 64 : 32, big ? 32 : 16, (p) => p.diamond(0, 0, '#efe0cd', big ? 32 : 16));
+  return (
+    <svg width={size} height={size} viewBox={vb} aria-hidden="true">
+      <Img href={ground} x={big ? -64 : -32} y={big ? -32 : -16} w={big ? 64 : 32} h={big ? 32 : 16} />
+      <PixelItem id={id} x={0} y={0} lit={lit} size={big ? 2 : 1} />
+    </svg>
+  );
+}
+
+/** A person standing at (0, 0), their feet there. Walking swaps two frames in CSS. */
+export function PixelPerson({ look, pose = 'stand' }: { look: Look; pose?: 'stand' | 'walk' | 'sit' | 'cheer' }) {
+  const key = `p:${look.skin}${look.hair}${look.style}${look.top}${look.cut ?? ''}${look.hat ?? ''}${look.glasses ?? ''}${look.mayor ? 'M' : ''}`;
+  const at = (q: 'stand' | 'walk' | 'sit' | 'cheer') => painted(`${key}:${q}`, PERSON.w, PERSON.h, (p) => person(p, look, q));
+  const x = -(PERSON.cx + 0.5) * U, y = -(PERSON.cy + 1) * U;
+  if (pose === 'walk')
+    return (
+      <g className="px-walk">
+        <Img href={at('stand')} x={x} y={y} w={PERSON.w} h={PERSON.h} className="px-walk__a" />
+        <Img href={at('walk')} x={x} y={y} w={PERSON.w} h={PERSON.h} className="px-walk__b" />
+      </g>
+    );
+  return <Img href={at(pose)} x={x} y={y} w={PERSON.w} h={PERSON.h} />;
+}
+
+export const PIXEL_SCALE = SCALE;

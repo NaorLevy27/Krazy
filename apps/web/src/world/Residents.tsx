@@ -1,8 +1,12 @@
 import { districtTiles, footprint, itemById, occupancy, RESIDENTS, terrainAt, type Layout } from '@krazy/economy';
-import { isoTile } from '@krazy/ui';
+import { PixelPerson, isoTile } from '@krazy/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { lineFor, nameOf, type ChatterContext } from './chatter';
 import { gx } from '../app/settings';
+
+/* Residents' looks, by walker. */
+const SKINS = ['#F7DCC9', '#EEC6A8', '#D9A47E', '#B07A55', '#F4D3C0'] as const;
+const STYLES = ['short', 'long', 'bun', 'curly'] as const;
 
 /*
  * The people of the city. They walk the roads of the open districts, and now and then one
@@ -297,14 +301,11 @@ export function useResidents(
       node: (
         <g key={`walker-${i}`} className={`city__walker ${hidden ? 'is-inside' : ''}`} style={{ transform: `translate(${x + ox}px, ${y + oy}px)` }}>
           <g transform={`scale(${flip} 1)`}>
-            <ellipse cx={0} cy={0} rx={4.6} ry={1.8} fill="rgba(94,66,59,0.22)" />
-            <rect x={-2.6} y={-12} width={5.2} height={8.5} rx={2.4} fill={w.shirt} />
-            <path d="M-1.6 -4v3.6M1.6 -4v3.6" stroke="#5E423B" strokeWidth={1.4} strokeLinecap="round" className="city__legs" />
-            <circle cx={0} cy={-15} r={3.1} fill="#F4D3C0" />
-            <path d="M-3.1 -15.4a3.1 3.1 0 016.2 0c-1-1.4-2.4-1.9-3.1-1.9s-2.2.5-3.1 1.9z" fill={w.hair} />
+            <ellipse cx={0} cy={0} rx={5} ry={2} fill="rgba(94,66,59,0.2)" />
+            <PixelPerson look={{ skin: SKINS[i % SKINS.length]!, hair: w.hair, style: STYLES[i % STYLES.length]!, top: w.shirt }} pose={w.path?.length ? 'walk' : 'stand'} />
           </g>
           {ask && !hidden && (
-            <g className={`city__ask ${ask.done ? 'is-done' : ''}`} transform="translate(0 -27)">
+            <g className={`city__ask ${ask.done ? 'is-done' : ''}`} transform="translate(0 -31)">
               <circle r={6.2} fill={ask.done ? '#8FB3A0' : '#D98C99'} stroke="#FFFFFF" strokeWidth={1.4} />
               <text y={3.4} textAnchor="middle" fontSize={9} fontWeight={800} fill="#FFFFFF" fontFamily="Rubik Variable, sans-serif">
                 {ask.done ? '✓' : '!'}

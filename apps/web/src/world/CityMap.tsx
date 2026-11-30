@@ -1,8 +1,8 @@
 import { depthSorted, district, districtTiles, itemById, occupancy, population, terrainAt, walkersFor, type Layout } from '@krazy/economy';
-import { IsoEdge, IsoFootprint, IsoItem, IsoTile, isoTile, isGroundItem, TH, tileAt, TW } from '@krazy/ui';
+import { IsoFootprint, IsoItem, isoTile, isGroundItem, PixelPerson, PixelSite, PixelTile, TH, tileAt, TW } from '@krazy/ui';
 import type { ChatterContext } from './chatter';
 import type { Avatar } from '@krazy/economy';
-import { AvatarArt } from './AvatarArt';
+import { lookOf } from './AvatarArt';
 import { useResidents, type Asking } from './Residents';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 
@@ -269,13 +269,10 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
       const t = terrainAt(c, r);
       const shore = t === 'water' ? shoreOf(c, r) : t === 'beach' && wetSand(c, r) ? 1 : 0;
       return (
-      <g key={`${c},${r}`}>
-        <IsoTile c={c} r={r} terrain={t} dusk={lit} shore={shore} depth={t === 'water' ? depthOf(c, r) : 0} />
-        <IsoEdge c={c} r={r} left={!have.has(`${c},${r + 1}`)} right={!have.has(`${c + 1},${r}`)} />
-      </g>
+      <PixelTile key={`${c},${r}`} c={c} r={r} terrain={t} shore={shore} depth={t === 'water' ? depthOf(c, r) : 0} left={!have.has(`${c},${r + 1}`)} right={!have.has(`${c + 1},${r}`)} />
       );
     });
-  }, [visible, lit]);
+  }, [visible]);
 
   const selected = layout.find((p) => p.id === selectedId);
   const sorted = depthSorted(layout);
@@ -358,9 +355,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                 depth: p.c + p.r + 0.3,
                 node: (
                   <g key={`sit-${p.id}`} className="city__sitter" transform={`translate(${x + (p.flip ? 3 : -3)} ${y - 3})`} pointerEvents="none">
-                    <g transform="scale(0.3)">
-                      <AvatarArt a={SITTERS.at(hashOf(p.id) % SITTERS.length)!} mayor={false} sit />
-                    </g>
+                    <PixelPerson look={lookOf(SITTERS.at(hashOf(p.id) % SITTERS.length)!)} pose="sit" />
                   </g>
                 ),
               };
@@ -372,9 +367,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                 depth: n.c + n.r + 0.55,
                 node: (
                   <g key={`npc-${n.id}`} className="city__npc" transform={`translate(${x} ${y})`}>
-                    <g transform="scale(0.38)">
-                      <AvatarArt a={n.avatar} mayor={false} />
-                    </g>
+                    <PixelPerson look={lookOf(n.avatar)} />
                     <g transform="translate(0 -32)" className={n.ready ? 'city__npc-badge is-ready' : 'city__npc-badge'}>
                       <circle r={8} fill={n.ready ? '#D98C99' : '#FFFFFF'} stroke="#FFFFFF" strokeWidth={1.4} />
                       <text y={3.6} textAnchor="middle" fontSize={n.ready ? 10 : 9} fontWeight={800} fill={n.ready ? '#FFFFFF' : '#76564E'} fontFamily="Rubik Variable, sans-serif">
@@ -392,9 +385,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                     depth: me.c + me.r + 0.6,
                     node: (
                       <g key="me" className="city__me" transform={`translate(${isoTile(me.c, me.r).x} ${isoTile(me.c, me.r).y})`}>
-                        <g transform="scale(0.42)">
-                          <AvatarArt a={me.avatar} cheer={me.cheer} />
-                        </g>
+                        <PixelPerson look={lookOf(me.avatar, true)} pose={me.cheer ? 'cheer' : 'stand'} />
                         <g transform="translate(0 -36)">
                           <rect x={-(mayorTag(me.name).length * 3.1 + 9)} y={-7} width={mayorTag(me.name).length * 6.2 + 18} height={13} rx={6.5} fill="#FFF6DD" stroke="#E8B74E" strokeWidth={0.8} />
                           <text y={2.6} textAnchor="middle" fontSize={8} fontWeight={700} fill="#9A6B2E" fontFamily="Rubik Variable, sans-serif">
@@ -508,51 +499,12 @@ const SITTERS: readonly Avatar[] = [
 const BUTTERFLY = ['#E9A3AE', '#F0CF8E', '#B9A3D6', '#9CC3D3'];
 const hashOf = (id: string) => [...id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
-/**
- * A building site in four stages: a fenced plot with a sign, then scaffolding, then the
- * building half up behind it, then the finished building with a sparkle, waiting to open.
- */
+/** The main project's building site, in pixels: fenced, framed, walls up, ready. */
 function BuildingSite({ site, lit }: { site: { c: number; r: number; stage: 0 | 1 | 2 | 3; itemId: string }; lit: boolean }) {
   const { x, y } = isoTile(site.c, site.r);
-  const hw = 25, hh = 12.5;
-  const wood = '#C9A48F', ink = '#5E423B';
-  const rail = (dy: number) => `M${-hw} ${dy}L0 ${-hh + dy}L${hw} ${dy}`;
-  const front = (dy: number) => `M${-hw} ${dy}L0 ${hh + dy}L${hw} ${dy}`;
   return (
-    <g className={`city__site is-stage-${site.stage}`} transform={`translate(${x} ${y})`} pointerEvents="none">
-      <polygon points={`0,${-hh} ${hw},0 0,${hh} ${-hw},0`} fill="#E8D9C9" opacity={0.9} />
-      {/* back fence */}
-      <path d={rail(-6)} fill="none" stroke={wood} strokeWidth={1.6} />
-      {site.stage >= 2 && (
-        <g opacity={site.stage === 3 ? 1 : 0.55}>
-          <IsoItem id={site.itemId} x={0} y={0} lit={lit} />
-        </g>
-      )}
-      {site.stage >= 1 && site.stage < 3 && (
-        <g stroke={ink} strokeWidth={1.1} strokeLinecap="round" opacity={0.85}>
-          <path d="M-13 2V-40M13 2V-40M-13 -14H13M-13 -28H13M-13 -14L13 -28M-13 -40H13" fill="none" />
-          <rect x={-15} y={-31} width={30} height={3} fill={wood} stroke="none" />
-        </g>
-      )}
-      {/* front fence, posts at the corners */}
-      <path d={front(-6)} fill="none" stroke={wood} strokeWidth={1.6} />
-      <path d={front(-2)} fill="none" stroke={wood} strokeWidth={1.2} />
-      {[[-hw, 0], [0, hh], [hw, 0], [0, -hh]].map(([px, py]) => (
-        <path key={`${px},${py}`} d={`M${px} ${py!}v-9`} stroke={ink} strokeWidth={1.4} strokeLinecap="round" />
-      ))}
-      {/* the sign */}
-      <path d={`M${hw - 6} 4v-20`} stroke={ink} strokeWidth={1.3} />
-      <rect x={hw - 18} y={-27} width={24} height={12} rx={2.5} fill={site.stage === 3 ? '#9DBE9A' : '#F0CF8E'} stroke={ink} strokeWidth={0.9} />
-      <text x={hw - 6} y={-18.2} textAnchor="middle" fontSize={8} fontWeight={800} fill={ink} fontFamily="Rubik Variable, sans-serif">
-        {site.stage === 3 ? '✓' : `${site.stage + 1}/3`}
-      </text>
-      {site.stage === 3 && (
-        <g className="city__site-spark" fill="#F0CF8E">
-          <circle cx={-16} cy={-30} r={2} />
-          <circle cx={14} cy={-40} r={1.6} />
-          <circle cx={4} cy={-52} r={2.2} />
-        </g>
-      )}
+    <g className={`city__site is-stage-${site.stage}`} pointerEvents="none">
+      <PixelSite x={x} y={y} stage={site.stage} itemId={site.itemId} lit={lit} />
     </g>
   );
 }
