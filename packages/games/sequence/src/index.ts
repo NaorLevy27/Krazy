@@ -87,9 +87,21 @@ export const sequence: GameModule<SequencePuzzle, SequenceState, SequenceMove> =
   isSolved,
   isOver: (p, s) => isSolved(p, s) || s.lives <= 0,
   hint: (p, s) => (isSolved(p, s) || s.lives <= 0 ? null : { kind: 'hint' }),
+  nudge: (p, s, lv) => sequenceNudge(p, s, lv),
   describeSolution: (p) => `רצף של ${p.steps.length} צעדים`,
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as SequencePuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as SequenceState,
 };
+
+/** Where she is in the round, then whether the next pad repeats one she just pressed. */
+export function sequenceNudge(p: SequencePuzzle, s: SequenceState, level = 0): string | null {
+  const next = p.steps[s.at];
+  if (next === undefined) return null;
+  if (level === 0) return `עוד ${s.length - s.at} צעדים בסבב הזה. הבא הוא הצעד ה־${s.at + 1}.`;
+  const prev = s.at > 0 ? p.steps[s.at - 1] : undefined;
+  const earlier = p.steps.slice(0, s.at).lastIndexOf(next);
+  if (prev === next) return 'הצעד הבא חוזר על אותו כפתור שוב.';
+  return earlier >= 0 ? `הצעד הבא הוא אותו כפתור כמו בצעד ה־${earlier + 1}.` : 'הצעד הבא הוא כפתור שעוד לא היה בסבב הזה.';
+}

@@ -144,7 +144,7 @@ export const wordLadder: GameModule<LadderPuzzle, LadderState, LadderMove> = {
   applyMove,
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
-  nudge: (p, s) => ladderNudge(p, s),
+  nudge: (p, s, lv) => ladderNudge(p, s, lv),
   describeSolution: (p) => (shortestPath(p.start, p.target) ?? []).join(' ← '),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as LadderPuzzle,
@@ -153,12 +153,17 @@ export const wordLadder: GameModule<LadderPuzzle, LadderState, LadderMove> = {
 };
 
 /** Which letter to change next, not what to change it to. */
-export function ladderNudge(p: LadderPuzzle, s: LadderState): string | null {
+export function ladderNudge(p: LadderPuzzle, s: LadderState, level = 0): string | null {
   const from = last(p, s);
   const path = shortestPath(from, p.target);
   if (!path || path.length < 2) return 'מהמילה הזאת אין דרך קצרה אל היעד. אפשר לבטל צעד אחורה ולנסות כיוון אחר.';
   const next = path[1]!;
   const k = [...from].findIndex((ch, i) => ch !== next[i]);
   const place = ['הראשונה', 'השנייה', 'השלישית', 'הרביעית'][k] ?? `במקום ${k + 1}`;
-  return `בצעד הבא כדאי לשנות את האות ${place} (מימין). נשארו לפחות ${path.length - 1} צעדים.`;
+  if (level === 0) return `בצעד הבא כדאי לשנות את האות ${place} (מימין). נשארו לפחות ${path.length - 1} צעדים.`;
+  const right = [...next][k]!;
+  const others = [...'אבגדהוזחטיכלמנסעפצקרשת'].filter((ch) => ch !== right && ch !== [...from][k]);
+  const seed = [...next].reduce((n, ch) => n * 13 + ch.charCodeAt(0), 3) >>> 0;
+  const opts = [...new Set([right, others[seed % others.length]!, others[(seed >> 3) % others.length]!])].sort((a, b) => ((a.charCodeAt(0) * 5 + seed) % 11) - ((b.charCodeAt(0) * 5 + seed) % 11));
+  return `את האות ${place} (מימין) כדאי להחליף באחת מ: ${opts.join(', ')}.`;
 }

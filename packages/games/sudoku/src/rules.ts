@@ -124,15 +124,21 @@ const BOX_NAME = (cell: number) => Math.floor(Math.floor(cell / 9) / 3) * 3 + Ma
  * Points the way without giving a digit: a wrong digit's row first, else the line or box
  * where a square has only one option left (or a digit has only one home).
  */
-export function nudge(puzzle: SudokuPuzzle, state: SudokuState): string | null {
+export function nudge(puzzle: SudokuPuzzle, state: SudokuState, level = 0): string | null {
   const wrong = state.values.findIndex((v, i) => v !== 0 && v !== puzzle.solution[i]);
-  if (wrong >= 0) return `משהו לא מסתדר בשורה ${ROW_NAME(wrong)}. כדאי לבדוק שם שוב את הספרות.`;
+  if (wrong >= 0) return level === 0 ? `משהו לא מסתדר בשורה ${ROW_NAME(wrong)}. כדאי לבדוק שם שוב את הספרות.` : `הספרה בשורה ${ROW_NAME(wrong)}, עמודה ${COL_NAME(wrong)} לא במקומה.`;
   // A square with a single option left.
   for (let cell = 0; cell < CELLS; cell++) {
     if (state.values[cell]) continue;
     let used = 0;
     for (const peer of PEERS[cell]!) if (state.values[peer]) used |= bit(state.values[peer]!);
     if (9 - popcount(used) === 1) {
+      if (level >= 1) {
+        const seen = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => used & bit(d));
+        return level === 1
+          ? `[הסתכלי|הסתכל] על המשבצת בשורה ${ROW_NAME(cell)}, עמודה ${COL_NAME(cell)}: יש לה רק אפשרות אחת.`
+          : `בשורה, בעמודה ובריבוע של המשבצת בשורה ${ROW_NAME(cell)}, עמודה ${COL_NAME(cell)} כבר יש ${seen.join(', ')}. איזו ספרה נשארה?`;
+      }
       return `בשורה ${ROW_NAME(cell)} יש משבצת שנשארה לה רק אפשרות אחת. [חפשי|חפש] אותה בעמודה ${COL_NAME(cell)}, ו[תבדקי|תבדוק] אילו ספרות כבר בשורה, בעמודה ובריבוע.`;
     }
   }
@@ -142,7 +148,12 @@ export function nudge(puzzle: SudokuPuzzle, state: SudokuState): string | null {
     for (let d = 1; d <= 9; d++) {
       if (cells.some((c) => state.values[c] === d)) continue;
       const homes = cells.filter((c) => !state.values[c] && !PEERS[c]!.some((p) => state.values[p] === d));
-      if (homes.length === 1) return `בריבוע ${BOX_NAME(homes[0]!)} יש ספרה שיש לה רק מקום אחד. [נסי|נסה] לעבור על הספרות שחסרות בו.`;
+      if (homes.length === 1) {
+        const box = BOX_NAME(homes[0]!);
+        if (level === 0) return `בריבוע ${box} יש ספרה שיש לה רק מקום אחד. [נסי|נסה] לעבור על הספרות שחסרות בו.`;
+        if (level === 1) return `בריבוע ${box}, לספרה ${d} יש רק מקום אחד. איפה היא לא יכולה להיות?`;
+        return `בריבוע ${box}, הספרה ${d} נכנסת לשורה ${ROW_NAME(homes[0]!)}. באיזו משבצת שם?`;
+      }
     }
   }
   const empty = state.values.findIndex((v) => v === 0);

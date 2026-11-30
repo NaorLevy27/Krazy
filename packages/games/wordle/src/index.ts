@@ -159,7 +159,7 @@ export const wordle: GameModule<WordlePuzzle, WordleState, WordleMove> = {
   isSolved: solved,
   isOver: over,
   hint: (puzzle, state) => (over(puzzle, state) ? null : { kind: 'reveal' }),
-  nudge: (p, s) => wordleNudge(p, s),
+  nudge: (p, s, lv) => wordleNudge(p, s, lv),
   describeSolution: (puzzle) => displayWord(puzzle.answer),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as WordlePuzzle,
@@ -171,7 +171,7 @@ export const wordle: GameModule<WordlePuzzle, WordleState, WordleMove> = {
  * Three letters, one of them in the word: a direction, not a letter. Prefers a letter of the
  * answer she hasn't found yet; the other two are letters she hasn't tried.
  */
-export function wordleNudge(p: WordlePuzzle, s: WordleState): string | null {
+export function wordleNudge(p: WordlePuzzle, s: WordleState, level = 0): string | null {
   const known = new Set<string>();
   const tried = new Set<string>();
   s.guesses.forEach((g, gi) => [...g].forEach((ch, i) => {
@@ -179,6 +179,18 @@ export function wordleNudge(p: WordlePuzzle, s: WordleState): string | null {
     if (s.marks[gi]?.[i] !== 'absent') known.add(ch);
   }));
   const answer = [...p.answer];
+  const PLACES = ['הראשון', 'השני', 'השלישי', 'הרביעי', 'החמישי'];
+  if (level >= 1) {
+    // A square not yet pinned down, and three letters for it, one of them right.
+    const spot = answer.findIndex((ch, i) => !s.guesses.some((g, gi) => g[i] === ch && s.marks[gi]?.[i] === 'correct'));
+    if (spot >= 0) {
+      const seed2 = [...p.answer].reduce((n, ch) => n * 17 + ch.charCodeAt(0), spot) >>> 0;
+      const others = [...LETTERS].filter((ch) => ch !== answer[spot] && !s.guesses.some((g) => g[spot] === ch));
+      const opts = [answer[spot]!, others[seed2 % others.length]!, others[(seed2 >> 5) % others.length]!];
+      const uniq = [...new Set(opts)].sort((a, b) => ((a.charCodeAt(0) * 11 + seed2) % 17) - ((b.charCodeAt(0) * 11 + seed2) % 17));
+      return level === 1 ? `במקום ${PLACES[spot]} (מימין) יש אחת מהאותיות: ${uniq.join(', ')}.` : `במקום ${PLACES[spot]} (מימין) יש אחת מ: ${uniq.filter((ch) => ch === answer[spot] || ch === uniq.find((x) => x !== answer[spot])).join(' או ')}.`;
+    }
+  }
   const hidden = answer.filter((ch) => !known.has(ch));
   if (!hidden.length) {
     const spot = answer.findIndex((ch, i) => !s.guesses.some((g) => g[i] === ch));

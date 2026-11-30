@@ -1,4 +1,4 @@
-import { lockedCells, wordCandidates, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
+import { lockedCells, wordCandidates, wordNudge, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
@@ -267,7 +267,11 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
       <GameTools
         controls={{
           ...controls,
-          hint: () => onMove({ kind: 'reveal', cell: pin ?? cursor.cell }),
+          // A nudge about the word she is on; three nudges later, 'show me' fills the square.
+          hint: () =>
+            controls.showNudge
+              ? controls.showNudge((lv) => wordNudge(puzzle, state, activeIndex, lv), { kind: 'reveal', cell: pin ?? cursor.cell })
+              : onMove({ kind: 'reveal', cell: pin ?? cursor.cell }),
         }}
       >
         <ToolButton

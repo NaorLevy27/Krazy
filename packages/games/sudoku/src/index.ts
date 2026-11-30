@@ -52,7 +52,7 @@ export const sudoku: GameModule<SudokuPuzzle, SudokuState, SudokuMove> = {
   applyMove,
   isSolved,
   hint,
-  nudge,
+  nudge: (p: SudokuPuzzle, s: SudokuState, lv: number) => nudge(p, s, lv),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as SudokuPuzzle,
   serializeState: (s) => JSON.stringify(s),

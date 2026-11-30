@@ -153,7 +153,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
           onMove={session.dispatch}
           disabled={session.phase !== 'playing'}
           solved={session.phase === 'solved'}
-          controls={{ undo: session.undo, canUndo: session.canUndo, hint: session.hint, canHint: session.canHint }}
+          controls={{ undo: session.undo, canUndo: session.canUndo, hint: session.hint, canHint: session.canHint, showNudge: session.showNudge as never }}
         />
       )}
 
@@ -183,9 +183,13 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
             <button className="nudge__ok" onClick={session.closeNudge}>
               הבנתי
             </button>
-            {session.canReveal && (
+            {session.canReveal ? (
               <button className="nudge__more" onClick={session.reveal}>
-                {gx('עדיין [תקועה|תקוע]? לגלות קצת')}
+                {gx('עדיין [תקועה|תקוע]? להראות לי')}
+              </button>
+            ) : (
+              <button className="nudge__more" onClick={session.moreHint}>
+                עוד רמז
               </button>
             )}
           </div>

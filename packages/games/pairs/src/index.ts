@@ -87,8 +87,26 @@ export const pairs: GameModule<PairsPuzzle, PairsState, PairsMove> = {
   applyMove,
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
+  nudge: (p, s, lv) => pairsNudge(p, s, lv),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as PairsPuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as PairsState,
 };
+
+/** A pair she has already seen both halves of: first that it exists, then where. */
+export function pairsNudge(p: PairsPuzzle, s: PairsState, level = 0): string | null {
+  const matched = new Set(s.matched);
+  const seen = new Set(s.seen);
+  const pairs = new Map<string, number[]>();
+  p.cards.forEach((sym, i) => !matched.has(i) && pairs.set(sym, [...(pairs.get(sym) ?? []), i]));
+  const known = [...pairs.values()].find((cells) => cells.length === 2 && cells.every((c) => seen.has(c)));
+  const row = (c: number) => Math.floor(c / p.cols) + 1;
+  if (!known) {
+    const half = [...pairs.values()].find((cells) => cells.some((c) => seen.has(c)));
+    return half && level > 0 ? `כבר [ראית|ראית] קלף אחד מזוג בשורה ${row(half.find((c) => seen.has(c))!)}. בן הזוג שלו עוד מוסתר.` : 'עוד לא [ראית|ראית] את שני החצאים של אף זוג. [הפכי|הפוך] קלפים שעוד לא נפתחו.';
+  }
+  if (level === 0) return 'את שני הקלפים של זוג אחד כבר [ראית|ראית]! [נסי|נסה] להיזכר איפה.';
+  const [a, b] = known as [number, number];
+  return level === 1 ? `אחד מהם בשורה ${row(a)}.` : `אחד בשורה ${row(a)}, והשני בשורה ${row(b)}.`;
+}

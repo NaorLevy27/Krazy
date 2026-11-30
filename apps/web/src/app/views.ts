@@ -29,6 +29,8 @@ export interface GameControls {
   canUndo: boolean;
   hint(): void;
   canHint: boolean;
+  /** A nudge the view writes itself (it knows the cursor); `reveal` is what 'show me' fills in after three. */
+  showNudge?(text: (level: number) => string | null, reveal?: unknown): void;
 }
 
 export interface GameViewProps<TPuzzle, TState, TMove> {

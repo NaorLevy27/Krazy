@@ -44,9 +44,11 @@ export interface GameModule<TPuzzle, TState, TMove> {
   /**
    * A nudge: a pointer in the right direction, never the answer itself ("look at row 4: one
    * square there has a single option"). The hint button offers this first; `hint` (which may
-   * fill something in) only comes on a second, explicit ask. Text may use [feminine|masculine].
+   * fill something in) only comes after three nudges, on an explicit ask. Text may use
+   * [feminine|masculine]. `level` counts the nudges already given at this position (0, 1,
+   * 2…): each one may say a little more, but never the answer itself.
    */
-  nudge?(puzzle: TPuzzle, state: TState): string | null;
+  nudge?(puzzle: TPuzzle, state: TState, level: number): string | null;
   /** Shown after a loss, e.g. Wordle's hidden word. */
   describeSolution?(puzzle: TPuzzle): string;
   serializePuzzle(puzzle: TPuzzle): string;

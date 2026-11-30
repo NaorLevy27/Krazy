@@ -219,7 +219,7 @@ export const nonogram: GameModule<NonoPuzzle, NonoState, NonoMove> = {
   isSolved,
   isOver: (p, s) => isSolved(p, s) || outOfLives(s),
   hint: (p, s) => (isSolved(p, s) || outOfLives(s) ? null : { kind: 'hint' }),
-  nudge: (p, s) => nonoNudge(p, s),
+  nudge: (p, s, lv) => nonoNudge(p, s, lv),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as NonoPuzzle,
   serializeState: (s) => JSON.stringify(s),
@@ -240,9 +240,11 @@ function overlapCells(clues: readonly number[], len: number): number[] {
 }
 
 /** A line where some squares must be filled, by counting alone: where to look, not what. */
-export function nonoNudge(p: NonoPuzzle, s: NonoState): string | null {
+export function nonoNudge(p: NonoPuzzle, s: NonoState, level = 0): string | null {
   for (let r = 0; r < p.rows; r++) {
     const forced = overlapCells(p.rowClues[r]!, p.cols).map((c) => r * p.cols + c);
+    const left = forced.filter((i) => s.cells[i] !== 1).length;
+    if (left && level >= 1) return `בשורה ${r + 1} יש ${left} משבצות שבטוח צבועות: באמצע של הקבוצות הארוכות. [ספרי|ספור] מהקצה ומהקצה השני.`;
     if (forced.some((i) => s.cells[i] !== 1)) return `[ספרי|ספור] בשורה ${r + 1}: לפי המספרים, יש בה משבצות שחייבות להיות צבועות, לא משנה איך מסדרים את הקבוצות.`;
   }
   for (let c = 0; c < p.cols; c++) {

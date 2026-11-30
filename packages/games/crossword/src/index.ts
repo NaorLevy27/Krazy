@@ -215,7 +215,7 @@ function makeCrossword(mode: ClueMode, meta: GameModule<CrosswordPuzzle, Crosswo
     applyMove,
     isSolved,
     hint: (p, s) => (isSolved(p, s) ? null : { kind: 'reveal' }),
-    nudge: (p, s) => crosswordNudge(p, s),
+    nudge: (p, s, lv) => crosswordNudge(p, s, lv),
     serializePuzzle: (p) => JSON.stringify(p),
     deserializePuzzle: (raw) => JSON.parse(raw) as CrosswordPuzzle,
     serializeState: (s) => JSON.stringify(s),
@@ -328,14 +328,48 @@ export function wordCandidates(pattern: readonly string[], limit = 6): string[] 
  * A pointer, never a letter: wrong letters first (which word to look at again), else the
  * word closest to done, with the field its clue comes from.
  */
-export function crosswordNudge(p: CrosswordPuzzle, s: CrosswordState): string | null {
+export function crosswordNudge(p: CrosswordPuzzle, s: CrosswordState, level = 0): string | null {
   const done = new Set(s.done ?? []);
   const wrongIn = p.entries.findIndex((e, i) => !done.has(i) && e.cells.every((c) => s.letters[c]) && e.cells.some((c) => s.letters[c] !== p.solution[c]));
   if (wrongIn >= 0) return `במילה של ״${p.entries[wrongIn]!.short}״ יש אות שלא מתאימה. אולי מילה אחרת עם אותו מספר אותיות?`;
   const open = p.entries.map((e, i) => ({ e, i, have: e.cells.filter((c) => s.letters[c]).length })).filter((x) => !done.has(x.i) && x.have < x.e.cells.length);
   if (!open.length) return null;
   const best = open.sort((a, b) => b.have / b.e.cells.length - a.have / a.e.cells.length || a.e.cells.length - b.e.cells.length)[0]!;
+  if (level > 0) return wordNudge(p, s, best.i, level);
   const field = best.e.subject ? ` (מתחום ${SUBJECTS[best.e.subject]})` : '';
   if (best.have > 0) return `[נסי|נסה] את ״${best.e.short}״${field}: כבר יש בה ${best.have} מתוך ${best.e.cells.length} אותיות, והן יעזרו לנחש.`;
   return `[התחילי|התחל] מ״${best.e.short}״${field}, מילה של ${best.e.cells.length} אותיות. מילים קצרות פותחות את הלוח.`;
+}
+
+const HEB = 'אבגדהוזחטיכלמנסעפצקרשת';
+
+/**
+ * A nudge about one word, saying more each time but never the word: first its field and
+ * length, then three letters of which exactly one is in it, then the letter it starts with
+ * (when that square is still empty).
+ */
+export function wordNudge(p: CrosswordPuzzle, s: CrosswordState, index: number, level: number): string | null {
+  const e = p.entries[index];
+  if (!e) return null;
+  const answer = e.cells.map((c) => p.solution[c]!);
+  const filled = e.cells.map((c) => s.letters[c] || '');
+  const wrong = filled.filter((ch, i) => ch && ch !== answer[i]).length;
+  if (wrong) return `במילה ״${e.short}״ יש ${wrong === 1 ? 'אות אחת שלא מתאימה' : `${wrong} אותיות שלא מתאימות`}. אולי מילה נרדפת באותו אורך?`;
+  if (filled.every(Boolean)) return 'המילה הזאת כבר נכונה! [עברי|עבור] להגדרה אחרת.';
+  if (level === 0) {
+    const field = e.subject ? `מתחום ${SUBJECTS[e.subject]}, ` : '';
+    return `״${e.short}״: ${field}מילה של ${answer.length} אותיות${filled.some(Boolean) ? `, ויש לך כבר ${filled.filter(Boolean).length}` : ''}.`;
+  }
+  const seed = [...e.short].reduce((n, ch) => n * 31 + ch.charCodeAt(0), index) >>> 0;
+  if (level === 1) {
+    const missing = answer.filter((ch, i) => !filled[i]);
+    const pick = missing[seed % missing.length]!;
+    const decoys = [...HEB].filter((ch) => !answer.includes(ch));
+    const three = [pick, decoys[seed % decoys.length]!, decoys[(seed >> 4) % decoys.length]!];
+    const uniq = [...new Set(three)].sort((a, b) => ((a.charCodeAt(0) * 7 + seed) % 13) - ((b.charCodeAt(0) * 7 + seed) % 13));
+    return `באחת המשבצות הריקות של ״${e.short}״ יש אחת מהאותיות: ${uniq.join(', ')}.`;
+  }
+  const first = filled.findIndex((ch) => !ch);
+  const place = first === 0 ? 'מתחילה' : `באות ה־${first + 1} שלה יש`;
+  return `״${e.short}״ ${place} ${first === 0 ? 'באות' : ''} ${answer[first]}. מכאן כבר אפשר!`.replace(/\s+/g, ' ');
 }

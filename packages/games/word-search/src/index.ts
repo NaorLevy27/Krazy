@@ -171,7 +171,7 @@ export const wordSearch: GameModule<WordSearchPuzzle, WordSearchState, WordSearc
   applyMove,
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
-  nudge: (p, s) => wordSearchNudge(p, s),
+  nudge: (p, s, lv) => wordSearchNudge(p, s, lv),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as WordSearchPuzzle,
   serializeState: (s) => JSON.stringify(s),
@@ -179,7 +179,7 @@ export const wordSearch: GameModule<WordSearchPuzzle, WordSearchState, WordSearc
 };
 
 /** Which part of the board a word hides in, and which way it runs; never its cells. */
-export function wordSearchNudge(p: WordSearchPuzzle, s: WordSearchState): string | null {
+export function wordSearchNudge(p: WordSearchPuzzle, s: WordSearchState, level = 0): string | null {
   const i = p.words.findIndex((_, k) => !s.found.includes(k));
   if (i < 0) return null;
   const w = p.words[i]!;
@@ -189,5 +189,8 @@ export function wordSearchNudge(p: WordSearchPuzzle, s: WordSearchState): string
   const side = c < p.size / 2 ? 'מימין' : 'משמאל';
   const r1 = Math.floor(w.end / p.size), c1 = w.end % p.size;
   const way = r === r1 ? 'בשורה' : c === c1 ? 'בטור' : 'באלכסון';
-  return `״${w.word}״ מתחילה ${top} של הלוח, ${side}, ונקראת ${way}.`;
+  if (level === 0) return `״${w.word}״ מתחילה ${top} של הלוח, ${side}, ונקראת ${way}.`;
+  if (level === 1) return `״${w.word}״ מתחילה בשורה ${r + 1} מלמעלה, ונקראת ${way}.`;
+  // Column 0 is drawn on the right.
+  return `״${w.word}״ מתחילה בשורה ${r + 1} מלמעלה, במשבצת ה־${c + 1} מימין, ונקראת ${way}.`;
 }

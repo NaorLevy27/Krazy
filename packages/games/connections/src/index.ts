@@ -188,7 +188,7 @@ export const connections: GameModule<ConnectionsPuzzle, ConnectionsState, Connec
   isSolved,
   isOver: (p, s) => isSolved(p, s) || s.mistakes >= MAX_MISTAKES,
   hint: (p, s) => (isSolved(p, s) || s.mistakes >= MAX_MISTAKES ? null : { kind: 'hint' }),
-  nudge: (p, s) => connectionsNudge(p, s),
+  nudge: (p, s, lv) => connectionsNudge(p, s, lv),
   describeSolution: (p) => p.groups.map((g) => `${g.name}: ${g.words.join(', ')}`).join('\n'),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as ConnectionsPuzzle,
@@ -197,9 +197,11 @@ export const connections: GameModule<ConnectionsPuzzle, ConnectionsState, Connec
 };
 
 /** Names one group's theme (the easiest left), never its words. */
-export function connectionsNudge(p: ConnectionsPuzzle, s: ConnectionsState): string | null {
+export function connectionsNudge(p: ConnectionsPuzzle, s: ConnectionsState, level = 0): string | null {
   const left = p.groups.map((g, i) => ({ g, i })).filter((x) => !s.solved.includes(x.i));
   if (!left.length) return null;
   const { g } = left.sort((a, b) => a.g.tier - b.g.tier)[0]!;
-  return `אחת הקבוצות: ״${g.name}״. אילו ארבע מילים מתאימות לה?`;
+  if (level === 0) return `אחת הקבוצות: ״${g.name}״. אילו ארבע מילים מתאימות לה?`;
+  if (level === 1) return `״${g.words[0]}״ שייכת לקבוצה ״${g.name}״. מי עוד?`;
+  return `״${g.words[0]}״ ו״${g.words[1]}״ באותה קבוצה (״${g.name}״). חסרות עוד שתיים.`;
 }

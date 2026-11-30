@@ -100,9 +100,19 @@ export const glance: GameModule<GlancePuzzle, GlanceState, GlanceMove> = {
   isSolved,
   isOver: (p, s) => isSolved(p, s) || s.lives <= 0,
   hint: (p, s) => (isSolved(p, s) || s.lives <= 0 ? null : { kind: 'hint' }),
+  nudge: (p, s, lv) => glanceNudge(p, s, lv),
   describeSolution: (p) => `${p.rounds.length} סיבובים`,
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as GlancePuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as GlanceState,
 };
+
+/** How many lit squares are left, then which row still has one. */
+export function glanceNudge(p: GlancePuzzle, s: GlanceState, level = 0): string | null {
+  const target = current(p, s);
+  const left = target.filter((c) => !s.hit.includes(c));
+  if (!left.length) return null;
+  if (level === 0) return `נשארו עוד ${left.length} משבצות מוארות. [עצמי|עצום] עיניים ו[נסי|נסה] לראות את הצורה.`;
+  return `אחת מהן בשורה ${Math.floor(left[0]! / p.size) + 1} מלמעלה.`;
+}

@@ -159,21 +159,52 @@ export function useGameSession<P, S, M>(
   const reveal = useCallback(() => {
     setNudgeText(null);
     if (!puzzle || !state || !game.hint) return;
-    const move = game.hint(puzzle, state) as M | null;
+    const move = (level.current.state === state && level.current.reveal) || (game.hint(puzzle, state) as M | null);
     if (move) dispatch(move);
   }, [game, puzzle, state, dispatch]);
 
-  /** The hint button: a nudge in the right direction first, never the answer. */
+  // Nudges asked at this very position: each says a little more. A move starts over.
+  const level = useRef({ state: null as unknown, n: 0, reveal: null as M | null });
+  const last = useRef<{ text: (level: number) => string | null; revealMove?: M } | null>(null);
+  const levelFor = (s: unknown) => {
+    if (level.current.state !== s) level.current = { state: s, n: 0, reveal: null };
+    return level.current;
+  };
+
+  /**
+   * Shows a nudge written by the view itself (it knows where the cursor is). `text` gets the
+   * level; `revealMove` is what 'show me' fills in, once three nudges did not help.
+   */
+  const showNudge = useCallback(
+    (text: (level: number) => string | null, revealMove?: M) => {
+      if (!puzzle || !state || phase !== 'playing') return;
+      const lv = levelFor(state);
+      const t = text(Math.min(lv.n, 2));
+      if (!t) return;
+      lv.n++;
+      lv.reveal = revealMove ?? null;
+      last.current = { text, revealMove };
+      nudges.current++;
+      setNudgeText(t);
+    },
+    [puzzle, state, phase],
+  );
+  /** 'Another hint': the same source as the last nudge, one level up. */
+  const moreHint = useCallback(() => {
+    if (last.current) showNudge(last.current.text, last.current.revealMove);
+  }, [showNudge]);
+
+  /** The hint button: a nudge in the right direction, never the answer; it says more each time. */
   const hint = useCallback(() => {
     if (!puzzle || !state || phase !== 'playing') return;
-    const text = game.nudge?.(puzzle, state);
-    if (text) {
-      nudges.current++;
-      setNudgeText(text);
+    if (game.nudge) {
+      showNudge((lv) => game.nudge!(puzzle, state, lv));
       return;
     }
+    // A game whose own hint is already only a pointer (trivia's two removed answers, the
+    // order of magnitude, a memory game's glimpse) uses it directly.
     reveal();
-  }, [game, puzzle, state, phase, reveal]);
+  }, [game, puzzle, state, phase, reveal, showNudge]);
 
   const reward: Reward | null = useMemo(() => (result ? rewardFor(game, difficulty, result) : null), [game, difficulty, result]);
 
@@ -195,8 +226,11 @@ export function useGameSession<P, S, M>(
       nudgeText,
       closeNudge: () => setNudgeText(null),
       reveal,
-      canReveal: Boolean(game.hint) && phase === 'playing',
+      // 'Show me' only after three nudges at the same spot didn't help.
+      canReveal: Boolean(game.hint) && phase === 'playing' && level.current.state === state && level.current.n >= 3,
+      showNudge,
+      moreHint,
     }),
-    [reward, fresh, phase, puzzle, state, result, clock.ms, game, dispatch, undo, history.index, hint, nudgeText, reveal],
+    [reward, fresh, phase, puzzle, state, result, clock.ms, game, dispatch, undo, history.index, hint, nudgeText, reveal, showNudge, moreHint],
   );
 }
