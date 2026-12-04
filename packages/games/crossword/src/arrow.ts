@@ -4,6 +4,9 @@ import { BANK } from './bank';
 import { EXTRA } from './extra';
 import { ENGLISH } from './english';
 import { ENGLISH_MORE } from './english2';
+import { ENGLISH_EXTRA } from './english3';
+
+const englishFor = (written: string): string | undefined => ENGLISH[written] ?? ENGLISH_MORE[written] ?? ENGLISH_EXTRA[written];
 import { assignClues, cluesByAnswer, editorial, mixError, MIX, subjectSpread, SUBJECT_CAP, TIERS, type Clue, type Tier } from './editorial';
 import { LIBRARY, type LibraryWord } from './library';
 
@@ -57,13 +60,14 @@ export function allWords(): Word[] {
     const word = normalize(w);
     if (seen.has(word)) continue;
     seen.add(word);
-    wordsCache.push({ word, short, clue, english: ENGLISH[w] ?? ENGLISH_MORE[w] });
+    wordsCache.push({ word, short, clue, english: englishFor(w) });
   }
   // Editorial answers that only the English grid knows how to clue.
   for (const c of editorial().clues) {
-    if (seen.has(c.answer) || !ENGLISH_MORE[c.written]) continue;
+    const english = englishFor(c.written);
+    if (seen.has(c.answer) || !english) continue;
     seen.add(c.answer);
-    wordsCache.push({ word: c.answer, short: c.clue, clue: c.clue, english: ENGLISH_MORE[c.written] });
+    wordsCache.push({ word: c.answer, short: c.clue, clue: c.clue, english });
   }
   return wordsCache;
 }

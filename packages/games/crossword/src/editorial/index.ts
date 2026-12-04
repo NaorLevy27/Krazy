@@ -4,6 +4,7 @@ import { BANK_A } from './bank-a';
 import { BANK_B } from './bank-b';
 import { BANK_C } from './bank-c';
 import { BANK_D } from './bank-d';
+import { BANK_E } from './bank-e';
 
 /*
  * The editorial layer of the arrowword: a hand-written bank of newspaper-style clues, each
@@ -114,7 +115,7 @@ export function parseBank(...banks: string[]): Parsed {
 
 let cache: Parsed | null = null;
 export function editorial(): Parsed {
-  return (cache ??= parseBank(BANK_A, BANK_B, BANK_C, BANK_D));
+  return (cache ??= parseBank(BANK_A, BANK_B, BANK_C, BANK_D, BANK_E));
 }
 
 /** All clues for each answer. */
