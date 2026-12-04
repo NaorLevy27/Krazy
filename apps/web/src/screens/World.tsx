@@ -140,7 +140,10 @@ export function World() {
       return;
     }
     const res = await wallet.buy(r.itemId!);
-    if (!res.ok) return;
+    if (!res.ok) {
+      say(res.reason === 'stars' ? `חסרים ${res.missing} ★ בשביל ${itemById(r.itemId!)?.name}` : `${itemById(r.itemId!)?.name} עוד לא זמין לבנייה`);
+      return;
+    }
     setRequestsOpen(false);
     if (res.placementId) setFreshId(res.placementId);
     say(`נבנה: ${itemById(r.itemId!)?.name}. אפשר לאסוף את התודה`);

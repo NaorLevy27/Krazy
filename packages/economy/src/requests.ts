@@ -1,4 +1,5 @@
 import { landPrice, type Layout } from './city';
+import { isJourneyItem } from './journey';
 import { CHAPTERS, isChapterOpen, ITEMS, itemById, type ArtId } from './world';
 
 /*
@@ -73,11 +74,15 @@ export interface RequestContext {
 
 const placedCount = (layout: Layout, itemId: string) => layout.filter((p) => p.itemId === itemId).length;
 
-/** Buildings she can buy right now: chapter open, and landmarks only while not yet built. */
+/**
+ * Buildings she can buy right now: chapter open, landmarks only while not yet built, and
+ * none of the journey's buildings until the journey has put them up (before that they are
+ * not for sale, so a request for one could never be met).
+ */
 function askable(owned: ReadonlySet<string>): ArtId[] {
   return ITEMS.filter((i) => {
     const chapter = CHAPTERS.find((c) => c.id === i.chapter)!;
-    return !i.flat && isChapterOpen(chapter, owned) && !(i.landmark && owned.has(i.id));
+    return !i.flat && isChapterOpen(chapter, owned) && !(i.landmark && owned.has(i.id)) && !(isJourneyItem(i.id) && !owned.has(i.id));
   }).map((i) => i.id);
 }
 
@@ -137,9 +142,13 @@ export function isFulfilled(req: CityRequest, layout: Layout, open: ReadonlySet<
  */
 export function tickRequests(book: RequestBook, ctx: RequestContext, now: number, rand: () => number): RequestBook {
   if (ctx.walkers === 0) return book;
-  let active = book.active.map((r) => (r.resident < ctx.walkers ? r : { ...r, resident: r.resident % ctx.walkers }));
-  let lastAt = book.lastAt;
-  const due = book.lastAt === 0 || now - book.lastAt >= REQUEST_EVERY_MS;
+  // A request that can no longer be met (its building isn't for sale) makes way at once.
+  const can = new Set(askable(ctx.owned));
+  const kept = book.active.filter((r) => r.kind === 'land' || can.has(r.itemId as ArtId) || isFulfilled(r, ctx.layout, ctx.open));
+  let active = kept.map((r) => (r.resident < ctx.walkers ? r : { ...r, resident: r.resident % ctx.walkers }));
+  if (kept.length === book.active.length && active.every((r, i) => r === book.active[i])) active = book.active as CityRequest[];
+  let lastAt = kept.length < book.active.length ? Math.min(book.lastAt, now - REQUEST_EVERY_MS) : book.lastAt;
+  const due = lastAt === 0 || now - lastAt >= REQUEST_EVERY_MS;
   if (due && active.length < MAX_REQUESTS) {
     const next = makeRequest(ctx, active, rand, now);
     if (next) {

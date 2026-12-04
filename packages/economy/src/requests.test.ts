@@ -22,6 +22,23 @@ describe('resident requests', () => {
     }
   });
 
+  it('never asks for a journey building before the journey has put it up', () => {
+    // The beach is open (its land is owned), but the beach house comes through the journey.
+    const beach: RequestContext = { ...ctx, owned: new Set(['pink-house', 'land:3']), open: new Set([0, 3]) };
+    for (let s = 1; s < 200; s++) expect(makeRequest(beach, [], rng(s), 1000)?.itemId).not.toBe('beach-house');
+    // Once the journey has built it, it is for sale and may be asked for.
+    const built: RequestContext = { ...beach, owned: new Set([...beach.owned, 'beach-house']) };
+    expect(Array.from({ length: 200 }, (_, s) => makeRequest(built, [], rng(s + 1), 1000)?.itemId)).toContain('beach-house');
+  });
+
+  it('replaces at once a request that can no longer be met', () => {
+    const beach: RequestContext = { ...ctx, owned: new Set(['pink-house', 'land:3']), open: new Set([0, 3]) };
+    const stale = { id: 'old', kind: 'build' as const, itemId: 'beach-house', resident: 1, text: '', reward: 16, baseline: 0, at: 0 };
+    const book = tickRequests({ ...EMPTY_BOOK, active: [stale], lastAt: 5_000 }, beach, 6_000, rng());
+    expect(book.active.map((r) => r.id)).not.toContain('old');
+    expect(book.active).toHaveLength(1);
+  });
+
   it('is done once one more of the item stands in the city', () => {
     const r = { ...makeRequest(ctx, [], rng(3), 1000)!, kind: 'build' as const, itemId: 'cafe', baseline: 0 };
     expect(isFulfilled(r, layout, ctx.open)).toBe(false);
