@@ -87,7 +87,7 @@ function markSeen(id: GameId, raw: string): void {
 }
 
 /** Games where a fresh seed is checked against what was just played. */
-const VARIED = new Set<GameId>(['dartle', 'connections', 'magnitudle', 'bordle', 'worldle', 'globle', 'wordle', 'escape-room', 'word-ladder', 'word-search']);
+const VARIED = new Set<GameId>(['dartle', 'connections', 'magnitudle', 'bordle', 'worldle', 'globle', 'wordle', 'escape-room', 'word-ladder', 'word-search', 'nachshir', 'nachshir-en']);
 
 /**
  * A seed for a new free game whose subject (category, country, board, question...) wasn't

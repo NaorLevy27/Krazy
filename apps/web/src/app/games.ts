@@ -11,6 +11,7 @@ import { globle } from '@krazy/game-globle';
 import { loops } from '@krazy/game-loops';
 import { magicSquare } from '@krazy/game-magic-square';
 import { magnitudle } from '@krazy/game-magnitudle';
+import { nachshir, nachshirEnglish } from '@krazy/game-nachshir';
 import { nonogram } from '@krazy/game-nonogram';
 import { pairs } from '@krazy/game-pairs';
 import { sequence } from '@krazy/game-sequence';
@@ -48,4 +49,6 @@ export const registry = new GameRegistry()
   .register(pairs)
   .register(glance)
   .register(sequence)
-  .register(trivia);
+  .register(trivia)
+  .register(nachshir)
+  .register(nachshirEnglish);

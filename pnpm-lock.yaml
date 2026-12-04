@@ -68,6 +68,9 @@ importers:
       '@krazy/game-magnitudle':
         specifier: workspace:*
         version: link:../../packages/games/magnitudle
+      '@krazy/game-nachshir':
+        specifier: workspace:*
+        version: link:../../packages/games/nachshir
       '@krazy/game-nonogram':
         specifier: workspace:*
         version: link:../../packages/games/nonogram
@@ -244,6 +247,12 @@ importers:
         version: link:../../game-sdk
 
   packages/games/magnitudle:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+
+  packages/games/nachshir:
     dependencies:
       '@krazy/game-sdk':
         specifier: workspace:*

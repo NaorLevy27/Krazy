@@ -1,0 +1,207 @@
+.ns {
+  gap: var(--s-2);
+}
+
+.ns__clues {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100%, 420px);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.ns__clue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.ns__clue.is-open {
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--chocolate-strong);
+}
+
+/* The first clue is the stage: the title in big emoji. */
+.ns__clue.is-big.is-open {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 14px 12px;
+}
+
+.ns__clue:first-child.is-open {
+  min-height: 112px;
+}
+
+.ns__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ns__text {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.ns__clue.is-big .ns__text {
+  font-size: 34px;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.ns__clue:first-child .ns__text {
+  font-size: 46px;
+}
+
+.ns__lock {
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+.ns__clue.is-new {
+  animation: ns-open 420ms var(--ease) both;
+}
+
+@keyframes ns-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+.ns__rows {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  width: min(100%, 420px);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.ns__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-size: 13px;
+  color: var(--chocolate-strong);
+  overflow: hidden;
+}
+
+.ns__row.is-empty {
+  opacity: 0.55;
+}
+
+.ns__row.is-skip {
+  justify-content: center;
+  color: var(--ink-2);
+}
+
+.ns__row.is-wrong .ns__mark {
+  color: var(--danger);
+}
+
+.ns__row.is-right {
+  background: var(--success-soft);
+}
+
+.ns__row.is-right .ns__mark {
+  color: var(--success);
+}
+
+.ns__mark {
+  font-weight: 700;
+}
+
+.ns__guess {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.ns__guess small,
+.ns__by {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.ns__input {
+  display: flex;
+  gap: var(--s-2);
+  width: min(100%, 420px);
+  margin: 0 auto;
+}
+
+.ns__input .geo-in {
+  flex: 1;
+  width: auto;
+}
+
+.ns__skip {
+  flex: none;
+  height: 50px;
+  padding-inline: 16px;
+}
+
+.ns__answer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: min(100%, 420px);
+  margin: 0 auto;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  text-align: center;
+  color: var(--chocolate-strong);
+}
+
+.ns__answer b {
+  font-size: 20px;
+}
+
+.ns__answer small {
+  color: var(--ink-2);
+}
+
+.ns__answer-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ns__answer.is-won .ns__answer-tag {
+  color: var(--success);
+}
+
+.ns__listen {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+:root[data-motion='reduce'] .ns__clue.is-new {
+  animation: none;
+}

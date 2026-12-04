@@ -16,6 +16,7 @@ import { WorldleView } from '../games/worldle/WorldleView';
 import { LoopsView } from '../games/loops/LoopsView';
 import { MagicSquareView } from '../games/magic-square/MagicSquareView';
 import { MagnitudleView } from '../games/magnitudle/MagnitudleView';
+import { NachshirView } from '../games/nachshir/NachshirView';
 import { NonogramView } from '../games/nonogram/NonogramView';
 import { WaterSortView } from '../games/water-sort/WaterSortView';
 import { WordleView } from '../games/wordle/WordleView';
@@ -71,6 +72,8 @@ export const views: Record<GameId, AnyView> = {
   glance: GlanceView,
   sequence: SequenceView,
   trivia: TriviaView,
+  nachshir: NachshirView,
+  'nachshir-en': NachshirView,
 };
 
 /**
