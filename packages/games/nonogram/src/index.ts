@@ -132,7 +132,7 @@ function generate(rng: Rng, difficulty: Difficulty): NonoPuzzle {
     const hand = PICTURES.filter((p) => p.rows.length === n);
     // Hand-drawn pictures when the size has them, otherwise an endless generated drawing.
     let title: string, cells: (0 | 1)[];
-    if (hand.length && (n === 5 || sub.next() < 0.25)) {
+    if (hand.length && (n === 5 || sub.next() < 0.5)) {
       const pic = sub.pick(hand);
       title = pic.name;
       cells = pic.rows.flatMap((row) => [...row].map((ch) => (ch === '#' ? 1 : 0) as 0 | 1));
