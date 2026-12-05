@@ -5,9 +5,9 @@ import { CLUES, cluesOf, cluesShown, MAX_GUESSES, nachshir, nachshirEnglish, sea
 const emojiOnly = (s: string) => !/[\p{Script=Latin}\p{Script=Hebrew}]/u.test(s);
 
 describe('song bank', () => {
-  it('holds 157 songs: 50 in Hebrew and 107 in English', () => {
-    expect(songsIn('he')).toHaveLength(50);
-    expect(songsIn('en')).toHaveLength(107);
+  it('holds 276 songs: 104 in Hebrew and 172 in English', () => {
+    expect(songsIn('he')).toHaveLength(104);
+    expect(songsIn('en')).toHaveLength(172);
   });
 
   it('is well formed', () => {
@@ -101,13 +101,14 @@ describe('a round', () => {
 describe('the guess box', () => {
   it('finds a song by the start of its title, then by artist, ignoring punctuation and case', () => {
     expect(searchSongs('en', 'dont stop', [])[0]!.title).toMatch(/^Don't Stop/);
-    expect(searchSongs('en', 'adele', []).map((s) => s.artist)).toEqual(['Adele', 'Adele', 'Adele']);
+    const adeles = songsIn('en').filter((s) => s.artist === 'Adele').length;
+    expect(searchSongs('en', 'adele', []).map((s) => s.artist)).toEqual(Array(adeles).fill('Adele'));
     expect(searchSongs('he', 'ירושלים', [])[0]!.title).toBe('ירושלים של זהב');
     expect(searchSongs('he', 'הנחל', [])[0]!.title).toBe('שיר לשלום');
   });
 
   it('leaves out songs already guessed', () => {
     const adele = searchSongs('en', 'adele', []);
-    expect(searchSongs('en', 'adele', [adele[0]!.id])).toHaveLength(2);
+    expect(searchSongs('en', 'adele', [adele[0]!.id])).toHaveLength(adele.length - 1);
   });
 });
