@@ -118,7 +118,7 @@ function checkWordsAt(p: CrosswordPuzzle, s: CrosswordState, cell: number, count
   const done = new Set(s.done ?? []);
   const wrong = new Set(s.wrong);
   let mistakes = s.mistakes;
-  const pending: number[][] = [];
+  const pending: (readonly number[])[] = [];
   p.entries.forEach((e, i) => {
     if (done.has(i) || !e.cells.includes(cell) || !e.cells.every((c) => s.letters[c])) return;
     if (e.cells.every((c) => s.letters[c] === p.solution[c])) {
