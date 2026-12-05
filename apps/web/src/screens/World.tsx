@@ -1,6 +1,6 @@
 import { CHAPTERS, JOURNEY, STORY_COUNT, type JourneyState, FRIEND_STAGES, friendBonusId, friendship, district, districtAt, FINALE, itemById, landPrice, occupancy, population, townSize, visibleDistricts, byKind, type CityRequest, type DistrictNeed, type Layout, type Theme } from '@krazy/economy';
 import { WalletStars } from '../components/WalletStars';
-import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle, IconPencil, IconExpand, IconPin } from '@krazy/ui';
+import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle, IconPencil, IconExpand } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
@@ -29,6 +29,7 @@ import { cityPolaroid } from '../world/polaroid';
 import { deleteDesign, loadDesigns, saveDesign, usable, type Design } from '../app/designs';
 import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
 import { ProjectSheet } from '../components/ProjectSheet';
+import { dockBadge, MENU_HINT, MENU_TITLE, menuActions, menuItems, type MenuContext, type MenuItem, type MenuKind } from '../world/cityMenus';
 
 const THEME_LABEL: Record<Theme, string> = {
   street: 'רחוב',
@@ -291,6 +292,28 @@ export function World() {
 
   // The regulars, each by the first of their buildings she has built.
   const quests = useQuests();
+  const menuCtx: MenuContext = {
+    owned: wallet.owned,
+    project: wallet.journey.active ? { title: wallet.journey.active.title, invested: wallet.journey.invested, cost: wallet.journey.active.cost, ready: wallet.journey.ready } : null,
+    chapterNo: wallet.journey.chapterNo,
+    chapters: wallet.journey.chapters,
+    requests: wallet.requests.length,
+    requestsReady: ready,
+    questsReady: quests.ready,
+    stored: wallet.stored.length,
+    lit,
+    complete,
+  };
+  const openEntry = (item: MenuItem) => {
+    setMenu(null);
+    if (item.to) return navigate(item.to);
+    if (item.id === 'project') setProjectOpen(true);
+    else if (item.id === 'requests') setRequestsOpen(true);
+    else if (item.id === 'storage') setStoreOpen(true);
+    else if (item.id === 'design') setDesignOpen(true);
+    else if (item.id === 'photo') void snap();
+    else if (item.id === 'lights') setLit((v) => !v);
+  };
   const [npcOpen, setNpcOpen] = useState<NpcId | null>(null);
   const [projectOpen, setProjectOpen] = useState(() => params.get('project') === '1');
   useEffect(() => {
@@ -298,7 +321,7 @@ export function World() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   /** Which round-button menu is open: building and design, or the city's places. */
-  const [menu, setMenu] = useState<'edit' | 'places' | null>(null);
+  const [menu, setMenu] = useState<MenuKind | null>(null);
   const npcs = useMemo(() => {
     const taken = occupancy(wallet.layout);
     const used = new Set([`${meTile.c},${meTile.r}`]);
@@ -513,65 +536,61 @@ export function World() {
         </div>
       </header>
 
-      <div className="city-zoom" dir="ltr">
-        <button onClick={() => map.current?.zoomBy(1.3)} aria-label="להגדיל">
-          +
+      {/* One bar for everything she can do in the city: three named doors, each about one
+          thing, and the overview button beside them. */}
+      <nav className="city-dock" aria-label="פעולות בעיר">
+        <button className="city-dock__view" onClick={() => map.current?.overview()} aria-label="מבט על כל העיר">
+          <IconExpand size={18} />
         </button>
-        <button onClick={() => map.current?.zoomBy(1 / 1.3)} aria-label="להקטין">
-          −
-        </button>
-        <button onClick={() => map.current?.overview()} aria-label="מבט על כל העיר">
-          <IconExpand size={20} />
-        </button>
-      </div>
-
-      <div className="city-fab">
-        <button className={`city-fab__btn ${menu === 'places' ? 'is-on' : ''}`} onClick={() => setMenu((m) => (m === 'places' ? null : 'places'))} aria-label="מקומות בעיר" aria-expanded={menu === 'places'}>
-          <IconPin size={24} />
-          {ready + quests.ready > 0 && <i className="is-hot">{ready + quests.ready}</i>}
-        </button>
-        <button className={`city-fab__btn ${menu === 'edit' ? 'is-on' : ''}`} onClick={() => setMenu((m) => (m === 'edit' ? null : 'edit'))} aria-label="לבנות ולעצב" aria-expanded={menu === 'edit'}>
-          <IconPencil size={24} />
-          {wallet.stored.length > 0 && <i>{wallet.stored.length}</i>}
-        </button>
-      </div>
-
-      {menu && (
-        <div className="places city-menu" role="menu" aria-label={menu === 'edit' ? 'לבנות ולעצב' : 'מקומות בעיר'}>
-          <p className="city-menu__title">{menu === 'edit' ? 'לבנות ולעצב' : 'מקומות בעיר'}</p>
-          {(menu === 'edit' ? EDIT_ITEMS : PLACES.filter((pl) => (!pl.needs || wallet.owned.has(pl.needs)) && (pl.id !== 'lights' || complete))).map((pl) => {
-            const badge = pl.id === 'quests' ? quests.ready : pl.id === 'requests' ? ready || wallet.requests.length : pl.id === 'storage' ? wallet.stored.length : 0;
-            const blurb =
-              pl.id === 'quests' && quests.ready ? `${quests.ready} מחכות לאיסוף` : pl.id === 'progress' ? `פרק ${wallet.journey.chapterNo} מתוך ${wallet.journey.chapters}` : pl.id === 'storage' ? (wallet.stored.length ? `${wallet.stored.length} מחכים להצבה` : 'ריק כרגע') : pl.blurb;
+        <div className="city-dock__bar">
+          {DOCK.map((d) => {
+            const badge = dockBadge(d.kind, menuCtx);
             return (
               <button
-                key={pl.id}
-                role="menuitem"
-                className="places__item"
-                onClick={() => {
-                  setMenu(null);
-                  if (pl.id === 'photo') void snap();
-                  else if (pl.id === 'lights') setLit((v) => !v);
-                  else if (pl.id === 'requests') setRequestsOpen(true);
-                  else if (pl.id === 'storage') setStoreOpen(true);
-                  else if (pl.id === 'design') setDesignOpen(true);
-                  else if (pl.id === 'move') say(gx('[נגעי|גע] בפריט בעיר: אפשר להזיז, לסובב או להחזיר למחסן'));
-                  else navigate(pl.to!);
-                }}
+                key={d.kind}
+                className={`city-dock__btn ${menu === d.kind ? 'is-on' : ''}`}
+                onClick={() => setMenu((m) => (m === d.kind ? null : d.kind))}
+                aria-expanded={menu === d.kind}
+                aria-haspopup="menu"
               >
-                <span className="places__emoji" aria-hidden="true">
-                  {pl.emoji}
-                </span>
-                <span className="places__text">
-                  <b>{pl.id === 'lights' ? (lit ? 'בוקר בעיר' : 'ערב בעיר') : pl.name}</b>
-                  {blurb && <small>{blurb}</small>}
-                </span>
-                {badge > 0 && <i className="places__badge">{badge}</i>}
+                <span aria-hidden="true">{d.emoji}</span>
+                {MENU_TITLE[d.kind]}
+                {badge > 0 && <i aria-label={`${badge} מחכים`}>{badge}</i>}
               </button>
             );
           })}
-          {menu === 'places' && !wallet.owned.has('arcade') && <p className="places__hint">{gx('ארקייד, מוזיאון ומצפה כוכבים יופיעו כאן [כשתבני|כשתבנה] אותם בעיר.')}</p>}
         </div>
+      </nav>
+
+      {menu && (
+        <>
+          <button className="city-menu__scrim" aria-label="סגירה" onClick={() => setMenu(null)} />
+          <div className="places city-menu" role="menu" aria-label={MENU_TITLE[menu]}>
+            <p className="city-menu__title">{MENU_TITLE[menu]}</p>
+            {menuItems(menu, menuCtx).map((item) => (
+              <button key={item.id} role="menuitem" className="places__item" onClick={() => openEntry(item)}>
+                <span className="places__emoji" aria-hidden="true">
+                  {item.emoji}
+                </span>
+                <span className="places__text">
+                  <b>{item.name}</b>
+                  {item.blurb && <small>{item.blurb}</small>}
+                </span>
+                {(item.badge ?? 0) > 0 && <i className="places__badge">{item.badge}</i>}
+              </button>
+            ))}
+            {menuActions(menu, menuCtx).length > 0 && (
+              <div className="city-menu__actions">
+                {menuActions(menu, menuCtx).map((item) => (
+                  <button key={item.id} role="menuitem" onClick={() => openEntry(item)}>
+                    <span aria-hidden="true">{item.emoji}</span> {item.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {MENU_HINT[menu] && <p className="places__hint">{gx(MENU_HINT[menu]!)}</p>}
+          </div>
+        </>
       )}
 
       {toast && (
@@ -1066,25 +1085,11 @@ export function World() {
   );
 }
 
-/** The places menu: every venue and shortcut of the city in one list, the ones built only. */
-const PLACES: readonly { id: string; emoji: string; name: string; blurb: string; to?: string; needs?: string }[] = [
-  { id: 'requests', emoji: '💌', name: 'בקשות התושבים', blurb: 'מה ביקשו, ומה מוכן לאיסוף' },
-  { id: 'museum', emoji: '🖼️', name: 'המוזיאון', blurb: 'אוספים, שיאים וגביעים', to: '/museum', needs: 'museum' },
-  { id: 'observatory', emoji: '🔭', name: 'מצפה הכוכבים', blurb: 'כמה רחוק הגעת', to: '/progress', needs: 'observatory' },
-  { id: 'house', emoji: '🏡', name: 'הבית שלי', blurb: 'רהיטים, בובות ומדפים', to: '/house' },
-  { id: 'me', emoji: '👗', name: 'הארון', blurb: 'בגדים, שיער וכובעים', to: '/me' },
-  { id: 'quests', emoji: '📜', name: 'משימות', blurb: 'פרויקטים ואבני דרך', to: '/quests' },
-  { id: 'progress', emoji: '🧭', name: 'המסע', blurb: '', to: '/progress' },
-  { id: 'photo', emoji: '📸', name: 'צילום העיר', blurb: 'תמונה במסגרת לשמור או לשתף' },
-  { id: 'lights', emoji: '🌙', name: 'ערב בעיר', blurb: 'להדליק או לכבות את האורות' },
-];
-
-/** The pencil's menu: everything about adding, moving and laying out the city. */
-const EDIT_ITEMS: readonly { id: string; emoji: string; name: string; blurb: string; to?: string; needs?: string }[] = [
-  { id: 'shop', emoji: '🛍️', name: 'חנות', blurb: 'לקנות ולהוסיף דברים לעיר', to: '/shop' },
-  { id: 'storage', emoji: '📦', name: 'מחסן', blurb: '' },
-  { id: 'move', emoji: '✋', name: 'להזיז או להסיר', blurb: 'נוגעים בפריט בעיר, והכלים נפתחים' },
-  { id: 'design', emoji: '🗂️', name: 'עיצוב העיר', blurb: 'בנייה אוטומטית, מאפס, ועיצובים שמורים' },
+/** The dock's three doors, in reading order. */
+const DOCK: readonly { kind: MenuKind; emoji: string }[] = [
+  { kind: 'tasks', emoji: '📋' },
+  { kind: 'build', emoji: '🛠️' },
+  { kind: 'places', emoji: '🏡' },
 ];
 
 /** The main project, in the city's header: what is going up, and how far along it is. */
