@@ -67,7 +67,11 @@ describe('crossword', () => {
         cell: c,
         letter: p.solution[c]!,
       });
-    expect(s.wrong).toEqual([first]);
+    // The whole word is marked, not the one letter that's off (that would give it away),
+    // except squares a finished crossing word has already confirmed.
+    const locked = lockedCells(p, s);
+    expect([...s.wrong].sort()).toEqual(e.cells.filter((c) => !locked.has(c)).sort());
+    expect(s.wrong).toContain(first);
     expect(s.mistakes).toBe(1);
     expect(s.done).not.toContain(p.entries.indexOf(e));
     s = crossword.applyMove(p, s, {

@@ -110,24 +110,35 @@ export function lockedCells(p: CrosswordPuzzle, s: CrosswordState): Set<number> 
 
 /**
  * Checks every word through a cell once it is written in full. A correct word is ticked and
- * locked; a wrong one has its wrong letters marked, and that counts as one mistake.
+ * locked; a wrong one is marked as a whole (never which of its letters are off, which would
+ * give the answer away), and that counts as one mistake. Squares already confirmed by a
+ * finished crossing word stay as they are.
  */
 function checkWordsAt(p: CrosswordPuzzle, s: CrosswordState, cell: number, counts: boolean): CrosswordState {
   const done = new Set(s.done ?? []);
   const wrong = new Set(s.wrong);
   let mistakes = s.mistakes;
+  const pending: number[][] = [];
   p.entries.forEach((e, i) => {
     if (done.has(i) || !e.cells.includes(cell) || !e.cells.every((c) => s.letters[c])) return;
-    const bad = e.cells.filter((c) => s.letters[c] !== p.solution[c]);
-    if (bad.length === 0) {
+    if (e.cells.every((c) => s.letters[c] === p.solution[c])) {
       done.add(i);
       e.cells.forEach((c) => wrong.delete(c));
     } else {
-      bad.forEach((c) => wrong.add(c));
+      pending.push(e.cells);
       if (counts) mistakes++;
     }
   });
+  const locked = lockedCells(p, { ...s, done: [...done] });
+  for (const cells of pending) for (const c of cells) if (!locked.has(c)) wrong.add(c);
   return { ...s, done: [...done], wrong: [...wrong], mistakes };
+}
+
+/** Editing a square takes the mark off every word through it: they are being reworked. */
+function unmarkWordsAt(p: CrosswordPuzzle, wrong: readonly number[], cell: number): number[] {
+  const through = new Set(p.entries.filter((e) => e.cells.includes(cell)).flatMap((e) => e.cells));
+  through.add(cell);
+  return wrong.filter((c) => !through.has(c));
 }
 
 function applyMove(p: CrosswordPuzzle, s: CrosswordState, move: CrosswordMove): CrosswordState {
@@ -140,7 +151,7 @@ function applyMove(p: CrosswordPuzzle, s: CrosswordState, move: CrosswordMove): 
       const next = {
         ...s,
         letters,
-        wrong: s.wrong.filter((c) => c !== move.cell),
+        wrong: unmarkWordsAt(p, s.wrong, move.cell),
         moves: s.moves + 1,
       };
       return checkWordsAt(p, next, move.cell, true);
@@ -159,7 +170,7 @@ function applyMove(p: CrosswordPuzzle, s: CrosswordState, move: CrosswordMove): 
       return {
         ...s,
         letters,
-        wrong: s.wrong.filter((c) => c !== move.cell),
+        wrong: unmarkWordsAt(p, s.wrong, move.cell),
         moves: s.moves + 1,
       };
     }
@@ -299,7 +310,7 @@ export function puzzleProblems(p: CrosswordPuzzle): string[] {
 export function crosswordNudge(p: CrosswordPuzzle, s: CrosswordState, level = 0): string | null {
   const done = new Set(s.done ?? []);
   const wrongIn = p.entries.findIndex((e, i) => !done.has(i) && e.cells.every((c) => s.letters[c]) && e.cells.some((c) => s.letters[c] !== p.solution[c]));
-  if (wrongIn >= 0) return `במילה של ״${p.entries[wrongIn]!.short}״ יש אות שלא מתאימה. אולי מילה אחרת עם אותו מספר אותיות?`;
+  if (wrongIn >= 0) return `המילה של ״${p.entries[wrongIn]!.short}״ לא מתאימה. אולי מילה אחרת עם אותו מספר אותיות?`;
   const open = p.entries.map((e, i) => ({ e, i, have: e.cells.filter((c) => s.letters[c]).length })).filter((x) => !done.has(x.i) && x.have < x.e.cells.length);
   if (!open.length) return null;
   const best = open.sort((a, b) => b.have / b.e.cells.length - a.have / a.e.cells.length || a.e.cells.length - b.e.cells.length)[0]!;
@@ -321,8 +332,8 @@ export function wordNudge(p: CrosswordPuzzle, s: CrosswordState, index: number, 
   if (!e) return null;
   const answer = e.cells.map((c) => p.solution[c]!);
   const filled = e.cells.map((c) => s.letters[c] || '');
-  const wrong = filled.filter((ch, i) => ch && ch !== answer[i]).length;
-  if (wrong) return `במילה ״${e.short}״ יש ${wrong === 1 ? 'אות אחת שלא מתאימה' : `${wrong} אותיות שלא מתאימות`}. אולי מילה נרדפת באותו אורך?`;
+  // Only a full word is judged, and only as a whole: no counting letters that are off.
+  if (filled.every(Boolean) && filled.some((ch, i) => ch !== answer[i])) return `המילה ב״${e.short}״ לא מתאימה. אולי מילה נרדפת באותו אורך?`;
   if (filled.every(Boolean)) return 'המילה הזאת כבר נכונה! [עברי|עבור] להגדרה אחרת.';
   if (level === 0) {
     const field = e.subject ? `מתחום ${SUBJECTS[e.subject]}, ` : '';
