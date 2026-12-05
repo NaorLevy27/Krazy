@@ -55,7 +55,11 @@ function shortText(short: readonly DistrictNeed[]): string {
 
 function lockLabel(index: number, journey: JourneyState, short: readonly DistrictNeed[]): string {
   const d = district(index);
-  if (short.length) return `🔒 לבנות ${shortText(short)}`;
+  // Before the next district opens, the open ones need a few buildings each: say where.
+  if (short.length === 1) return `כדי לפתוח: לבנות ${shortText(short)}`;
+  // Several districts short: the total here, and each district's own count floats over it
+  // when the map is zoomed out.
+  if (short.length) return `כדי לפתוח: עוד ${short.reduce((n, x) => n + x.need - x.have, 0)} בניינים ב־${short.length} רובעים`;
   if (!d.chapter) return `להרחיב את העיר · ${landPrice(index)} ★`;
   const chapter = CHAPTERS.find((c) => c.id === d.chapter)!;
   // The story districts open through the journey: the project that opens this one.
@@ -168,6 +172,10 @@ export function World() {
   const selected = wallet.layout.find((p) => p.id === selectedId);
   const selectedItem = selected ? itemById(selected.itemId) : undefined;
 
+  const names = useMemo(() => {
+    const short = new Map(wallet.landShort.map((n) => [n.index, n]));
+    return [...wallet.open].map((d) => ({ district: d, name: districtName(d), short: short.get(d) }));
+  }, [wallet.open, wallet.landShort]);
   const locks = useMemo(() => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d, wallet.journey, d === wallet.nextLand ? wallet.landShort : []) })), [visible, wallet.open, wallet.journey, wallet.nextLand, wallet.landShort]);
 
   const say = (text: string) => {
@@ -467,6 +475,7 @@ export function World() {
         open={wallet.open}
         visible={visible}
         locks={locks}
+        names={names}
         selectedId={mode.kind === 'move' ? mode.id : selectedId}
         ghost={ghost}
         draggingId={draggingId}

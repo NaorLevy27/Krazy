@@ -24,12 +24,22 @@ export interface Lock {
   label: string;
 }
 
+/** A district's name, floated over it when the map is zoomed out. */
+export interface DistrictLabel {
+  district: number;
+  name: string;
+  /** Buildings still needed here before the next district opens. */
+  short?: { have: number; need: number };
+}
+
 interface Props {
   layout: Layout;
   open: ReadonlySet<number>;
   /** Districts drawn on the map: the open ones and the next behind fog. */
   visible: readonly number[];
   locks: Lock[];
+  /** Names of the open districts, shown when zoomed out. */
+  names?: readonly DistrictLabel[];
   selectedId: string | null;
   ghost: Ghost | null;
   /** Placement whose ghost is being shown (hidden at its old spot while dragging). */
@@ -56,6 +66,8 @@ interface Props {
 
 const MIN_K = 0.35;
 const MAX_K = 2.4;
+/** District names appear once the map is zoomed out past this. */
+const NAMES_BELOW_K = 0.8;
 const HW = TW / 2;
 const HH = TH / 2;
 /** First and last land tile of a district, both axes. */
@@ -77,7 +89,7 @@ interface View {
 }
 
 export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
-  { layout, open, visible, locks, selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels, me, npcs, site },
+  { layout, open, visible, locks, names = [], selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels, me, npcs, site },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -463,12 +475,38 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
 
           {people.bubbles}
 
+          {/* Zoomed out, each district shows its name (and what it still needs), at a size that
+              stays readable however far out the map is. */}
+          {view.k < NAMES_BELOW_K &&
+            names.map((n) => {
+              const [c0, c1, r0, r1] = bounds(n.district);
+              const p = isoTile((c0 + c1) / 2, (r0 + r1) / 2);
+              const sub = n.short ? `עוד ${n.short.need - n.short.have} לבנות כאן` : '';
+              const w = Math.max(n.name.length * 9.5, sub.length * 6.6) + 28;
+              const h = sub ? 42 : 28;
+              return (
+                <g key={`name-${n.district}`} transform={`translate(${p.x} ${p.y}) scale(${0.85 / view.k})`} className="city__name" pointerEvents="none">
+                  <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill="#FFFFFF" fillOpacity={0.92} stroke={n.short ? '#D9A3AC' : '#EADBD4'} />
+                  <text y={sub ? -3 : 5} textAnchor="middle" direction="rtl" fontSize={15} fontWeight={600} fill="#5E443E" fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
+                    {n.name}
+                  </text>
+                  {sub && (
+                    <text y={13} textAnchor="middle" direction="rtl" fontSize={11} fontWeight={500} fill="#B0707B" fontFamily="Rubik Variable, sans-serif">
+                      {sub}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+
           {locks.map((lock) => {
             const [c0, c1, r0, r1] = bounds(lock.district);
             const p = isoTile((c0 + c1) / 2, (r0 + r1) / 2);
             const w = Math.max(140, lock.label.length * 7.4 + 44);
+            // Never smaller on screen than at full size, so it can be read zoomed out.
+            const grow = Math.min(1.8, Math.max(1, 1 / view.k));
             return (
-              <g key={lock.district} transform={`translate(${p.x} ${p.y})`} className="city__lock">
+              <g key={lock.district} transform={`translate(${p.x} ${p.y}) scale(${grow})`} className="city__lock">
                 <rect x={-w / 2} y={-18} width={w} height={36} rx={18} fill="#FFFFFF" stroke="#EADBD4" />
                 <g transform={`translate(${w / 2 - 26} -9)`} fill="none" stroke="#76564E" strokeWidth={1.6} strokeLinecap="round">
                   <rect x={2} y={7} width={14} height={10} rx={3} />
