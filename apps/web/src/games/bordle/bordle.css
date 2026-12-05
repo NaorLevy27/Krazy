@@ -71,7 +71,6 @@
 
 .bd__label {
   font-family: var(--font-sans);
-  font-size: 9.5px;
   font-weight: 600;
   fill: var(--chocolate-strong);
   text-anchor: middle;
@@ -84,6 +83,12 @@
 
 .bd__label.is-missed {
   fill: #a3574f;
+}
+
+.bd__leader {
+  stroke: var(--chocolate-strong);
+  stroke-width: 0.6;
+  opacity: 0.55;
 }
 
 .bd__chips {
