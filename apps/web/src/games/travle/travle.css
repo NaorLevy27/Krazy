@@ -1,0 +1,195 @@
+.tv-route {
+  gap: var(--s-2);
+}
+
+.tr__head {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.tr__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: var(--text-h2);
+  color: var(--chocolate-strong);
+}
+
+.tr__arrow {
+  color: var(--rose-ink);
+}
+
+.tr__sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.tr__map {
+  width: min(100%, 360px, calc((100dvh - 430px) * 1.23));
+  aspect-ratio: 320 / 260;
+}
+
+.tr__sea {
+  fill: #eef2f3;
+}
+
+.tr__land {
+  fill: #ece2de;
+  stroke: #fff;
+  stroke-width: 0.6;
+}
+
+/* the two ends: the strongest colour on the map */
+.tr__land.is-end {
+  fill: #76564e;
+}
+
+/* green on the route, amber close by, rose away: the same three as the chips below */
+.tr__land.is-path,
+.tr__land.is-given {
+  fill: #9dc29a;
+}
+
+.tr__land.is-near {
+  fill: #e7c07f;
+}
+
+.tr__land.is-far {
+  fill: #d9a3ac;
+}
+
+.tr__land.is-missed {
+  fill: #c8d7c6;
+  stroke-dasharray: 2 1.5;
+  stroke: #6f8f6b;
+}
+
+.tr__label {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  fill: var(--chocolate-strong);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 2.5px;
+  pointer-events: none;
+}
+
+.tr__label.is-end {
+  font-weight: 700;
+  fill: #fff;
+  stroke: rgba(70, 48, 43, 0.9);
+}
+
+:root[data-theme='dark'] .tr__label.is-end {
+  fill: #3b2a26;
+  stroke: rgba(255, 255, 255, 0.85);
+}
+
+.tr__leader {
+  stroke: var(--chocolate-strong);
+  stroke-width: 0.6;
+  opacity: 0.55;
+}
+
+.tr__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tr__chips li {
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  font-size: 14px;
+  font-weight: 600;
+  color: #3b2a26;
+}
+
+.tr__chips .is-path,
+.tr__chips .is-given {
+  background: #cfe3cd;
+}
+
+.tr__chips .is-given {
+  outline: 1.5px dashed #6f8f6b;
+  outline-offset: -1.5px;
+}
+
+.tr__chips .is-near {
+  background: #f3dcae;
+}
+
+.tr__chips .is-far {
+  background: #f0d0d5;
+}
+
+.tr__legend {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.tr__legend span::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.tr__legend .is-path::before {
+  background: #9dc29a;
+}
+
+.tr__legend .is-near::before {
+  background: #e7c07f;
+}
+
+.tr__legend .is-far::before {
+  background: #d9a3ac;
+}
+
+:root[data-theme='dark'] .tr__sea {
+  fill: #232c38;
+}
+
+:root[data-theme='dark'] .tr__land {
+  fill: #3a3031;
+  stroke: #1d1817;
+}
+
+:root[data-theme='dark'] .tr__land.is-end {
+  fill: #e6d6cf;
+}
+
+:root[data-theme='dark'] .tr__land.is-path,
+:root[data-theme='dark'] .tr__land.is-given {
+  fill: #5f8a5b;
+}
+
+:root[data-theme='dark'] .tr__land.is-near {
+  fill: #a98443;
+}
+
+:root[data-theme='dark'] .tr__land.is-far {
+  fill: #8e5a62;
+}
+
+:root[data-theme='dark'] .tr__label {
+  fill: #fff;
+  stroke: rgba(29, 24, 23, 0.85);
+}

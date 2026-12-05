@@ -48,6 +48,7 @@
     "@krazy/game-bordle": "workspace:*",
     "@krazy/game-magnitudle": "workspace:*",
     "@krazy/game-nachshir": "workspace:*",
+    "@krazy/game-travle": "workspace:*",
     "@krazy/game-dartle": "workspace:*",
     "@krazy/game-trivia": "workspace:*"
   },

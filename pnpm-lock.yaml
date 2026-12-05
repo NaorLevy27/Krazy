@@ -86,6 +86,9 @@ importers:
       '@krazy/game-sudoku':
         specifier: workspace:*
         version: link:../../packages/games/sudoku
+      '@krazy/game-travle':
+        specifier: workspace:*
+        version: link:../../packages/games/travle
       '@krazy/game-trivia':
         specifier: workspace:*
         version: link:../../packages/games/trivia
@@ -281,6 +284,15 @@ importers:
       '@krazy/game-sdk':
         specifier: workspace:*
         version: link:../../game-sdk
+
+  packages/games/travle:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/geo':
+        specifier: workspace:*
+        version: link:../../geo
 
   packages/games/trivia:
     dependencies:
