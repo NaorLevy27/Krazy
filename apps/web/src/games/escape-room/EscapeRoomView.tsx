@@ -1,5 +1,6 @@
 import type { EscapeMove, EscapePuzzle, EscapeState } from '@krazy/game-escape-room';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
+import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { displayWord } from '@krazy/lexicon';
 import { useCallback, useEffect, useState } from 'react';
 import type { GameViewProps } from '../../app/views';
@@ -15,6 +16,7 @@ const DIGIT_KEYS: string[][] = [
 ];
 
 export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<EscapePuzzle, EscapeState, EscapeMove>) {
+  const device = useDeviceKeyboard();
   const lock = puzzle.locks[state.at];
   const [typed, setTyped] = useState('');
   const [opened, setOpened] = useState(false);
@@ -101,6 +103,9 @@ export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, contro
               לפתוח
             </button>
           </div>
+          {device ? (
+            <NativeKeys key={lock.input} digits={lock.input === 'digits'} />
+          ) : (
           <div className="cw__keys" dir="ltr">
             {(lock.input === 'digits' ? DIGIT_KEYS : LETTER_KEYS).map((row, r) => (
               <div key={r} className="cw__row">
@@ -112,6 +117,7 @@ export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, contro
               </div>
             ))}
           </div>
+          )}
         </>
       )}
       <GameTools controls={{ ...controls, canUndo: false }} />

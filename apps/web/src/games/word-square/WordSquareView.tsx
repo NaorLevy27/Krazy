@@ -1,5 +1,6 @@
 import { type WordSquareMove, type WordSquarePuzzle, type WordSquareState } from '@krazy/game-word-square';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
+import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { displayLetter } from '@krazy/lexicon';
 import { useCallback, useEffect, useState } from 'react';
 import type { GameViewProps } from '../../app/views';
@@ -11,6 +12,7 @@ import './word-square.css';
 const KEYS = keyRows();
 
 export function WordSquareView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<WordSquarePuzzle, WordSquareState, WordSquareMove>) {
+  const device = useDeviceKeyboard();
   const open = (i: number) => !puzzle.givens.includes(i) && !state.revealed.includes(i);
   const [sel, setSel] = useState(() => [...Array(9).keys()].find(open) ?? 0);
   const [dir, setDir] = useState<'row' | 'col'>('row');
@@ -85,7 +87,8 @@ export function WordSquareView({ puzzle, state, onMove, disabled, solved, contro
           )),
         )}
       </ol>
-      {!solved && (
+      {!solved && device && <NativeKeys />}
+      {!solved && !device && (
         <div className="cw__keys" dir="ltr">
           {KEYS.map((row, ri) => (
             <div key={ri} className="cw__row">

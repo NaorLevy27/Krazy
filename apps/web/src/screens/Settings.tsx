@@ -181,6 +181,19 @@ export function Settings() {
               <p>רטט קצר בטעות ובפתרון, במכשירים שיודעים לרטוט.</p>
               <Toggle on={settings.haptics !== false} onChange={(haptics) => updateSettings({ haptics })} label="רטט" />
             </section>
+            <section className="settings__card">
+              <h2>מקלדת</h2>
+              <p>במשחקי המילים (תשחץ, וורדל, סולם מילים, ריבוע קסם מילולי, חדר בריחה ודארטל): המקלדת של האפליקציה, או המקלדת של הטלפון, עם השפה, הגודל וההשלמות שהתרגלת אליהם.</p>
+              <Choice
+                value={settings.keyboard ?? 'app'}
+                onChange={(keyboard) => updateSettings({ keyboard })}
+                options={[
+                  { id: 'app', label: 'של האפליקציה' },
+                  { id: 'device', label: 'של הטלפון' },
+                ]}
+                label="מקלדת"
+              />
+            </section>
           </>
         )}
         {section === 'access' && (

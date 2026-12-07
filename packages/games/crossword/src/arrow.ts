@@ -7,7 +7,7 @@ import { ENGLISH_MORE } from './english2';
 import { ENGLISH_EXTRA } from './english3';
 
 const englishFor = (written: string): string | undefined => ENGLISH[written] ?? ENGLISH_MORE[written] ?? ENGLISH_EXTRA[written];
-import { assignClues, cluesByAnswer, editorial, mixError, MIX, subjectSpread, SUBJECT_CAP, TIERS, type Clue, type Tier } from './editorial';
+import { assignClues, cluesByAnswer, editorial, mixError, MIX_BY_LEVEL, subjectSpread, SUBJECT_CAP, TIERS, type Clue, type Tier } from './editorial';
 import { LIBRARY, type LibraryWord } from './library';
 
 /** Where clues come from: mixed (plain, clever higher up), clever only, or English clues for Hebrew answers. */
@@ -40,15 +40,19 @@ export function setRecentAnswers(answers: Iterable<string>): void {
   recent = new Set([...answers].map(normalize));
 }
 
-let editorialCache: { words: Word[]; weight: Map<string, number> } | null = null;
-/** One word per editorial answer, weighted so a random fill lands near the 40/40/20 mix. */
-function editorialWords() {
-  if (editorialCache) return editorialCache;
+const editorialCache = new Map<Difficulty, { words: Word[]; weight: Map<string, number> }>();
+/** One word per editorial answer, weighted so a random fill lands near the level's mix. */
+function editorialWords(level: Difficulty) {
+  const cached = editorialCache.get(level);
+  if (cached) return cached;
   const words = [...cluesByAnswer()].map(([word, options]) => ({ word, short: options[0]!.clue, clue: options[0]!.clue, options }));
   const has = (w: Word, t: Tier) => w.options!.some((c) => c.tier === t);
-  const share = Object.fromEntries(TIERS.map((t) => [t, words.filter((w) => has(w, t)).length / words.length])) as Record<Tier, number>;
-  const weight = new Map(words.map((w) => [w.word, Math.max(...TIERS.filter((t) => has(w, t)).map((t) => MIX[t] / share[t]))]));
-  return (editorialCache = { words, weight });
+  const share = Object.fromEntries(TIERS.map((t) => [t, words.filter((w) => has(w, t)).length / words.length || 1])) as Record<Tier, number>;
+  const mix = MIX_BY_LEVEL[level];
+  const weight = new Map(words.map((w) => [w.word, 0.05 + Math.max(...TIERS.filter((t) => has(w, t)).map((t) => mix[t] / share[t]))]));
+  const out = { words, weight };
+  editorialCache.set(level, out);
+  return out;
 }
 
 let wordsCache: Word[] | null = null;
@@ -102,12 +106,12 @@ function clueSpots(r: number, c: number, dir: 'across' | 'down'): [number, numbe
 }
 
 /** The candidate words for one attempt, in the order the filler tries them. */
-function levelWords(rng: Rng, _difficulty: Difficulty, max: number, mode: ClueMode): Word[] {
+function levelWords(rng: Rng, difficulty: Difficulty, max: number, mode: ClueMode): Word[] {
   if (mode === 'english') {
     return rng.shuffle(allWords().filter((w) => w.english && w.word.length <= max)).map((w) => ({ ...w, short: w.english!, clue: w.english! }));
   }
   // Weighted shuffle: harder-to-come-by tiers surface more often; recent answers sink.
-  const { words, weight } = editorialWords();
+  const { words, weight } = editorialWords(difficulty);
   return words
     .filter((w) => w.word.length <= max)
     .map((w) => ({ w, k: -Math.log(1 - rng.next()) / (weight.get(w.word)! * (recent.has(w.word) ? 0.02 : 1)) }))

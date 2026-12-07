@@ -1,5 +1,6 @@
 import type { LadderError, LadderMove, LadderPuzzle, LadderState } from '@krazy/game-word-ladder';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
+import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { displayWord, normalize } from '@krazy/lexicon';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameViewProps } from '../../app/views';
@@ -36,6 +37,7 @@ function Row({ word, prev, target, kind }: { word: string; prev?: string; target
 }
 
 export function WordLadderView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<LadderPuzzle, LadderState, LadderMove>) {
+  const device = useDeviceKeyboard();
   const [typed, setTyped] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -92,6 +94,9 @@ export function WordLadderView({ puzzle, state, onMove, disabled, solved, contro
         </div>
       )}
       {toast && <div className="wl__toast">{toast}</div>}
+      {device ? (
+        <NativeKeys enterLabel="אישור" enterDisabled={disabled} />
+      ) : (
       <div className="cw__keys wl__keys" dir="ltr">
         {KEYS.map((row, r) => (
           <div key={r} className="cw__row">
@@ -109,6 +114,7 @@ export function WordLadderView({ puzzle, state, onMove, disabled, solved, contro
           </div>
         ))}
       </div>
+      )}
       <GameTools controls={controls} />
     </div>
   );

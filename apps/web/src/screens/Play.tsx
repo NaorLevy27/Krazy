@@ -28,8 +28,9 @@ export function Play() {
   const difficulty = (d >= 1 && d <= 5 ? d : 3) as Difficulty;
   const seed = params.get('seed');
   if (!seed) return <FreshSeed gameId={gameId} difficulty={difficulty} />;
-  // Keyed by seed so a new puzzle always starts from a clean session.
-  return <PlaySession key={seed} game={registry.get(gameId)} seed={seed} difficulty={difficulty} vs={params.get('vs')} />;
+  // Keyed by game, seed and level so a new puzzle always starts from a clean session (two games
+  // can share a seed, the daily date for one).
+  return <PlaySession key={`${gameId}:${seed}:${difficulty}`} game={registry.get(gameId)} seed={seed} difficulty={difficulty} vs={params.get('vs')} />;
 }
 
 /** A new free game: picks a seed whose puzzle wasn't just played, then goes there. */

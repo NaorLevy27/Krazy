@@ -30,10 +30,12 @@ export interface Settings {
   readonly contrast: 'normal' | 'high';
   /** Motion: follow the device, or keep it to a minimum. */
   readonly motion: 'system' | 'reduce';
+  /** Typing in the word games: the app's own keys, or the phone's keyboard. */
+  readonly keyboard: 'app' | 'device';
 }
 
 const KEY = 'krazy.settings';
-const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, haptics: true, textSize: 'normal', contrast: 'normal', motion: 'system' };
+const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, haptics: true, textSize: 'normal', contrast: 'normal', motion: 'system', keyboard: 'app' };
 
 function read(): Settings {
   try {

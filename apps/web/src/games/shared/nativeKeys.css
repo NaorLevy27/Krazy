@@ -1,0 +1,64 @@
+/* The phone's keyboard in place of the app's: a bar to open it, and the hidden field it types into. */
+
+.native-keys {
+  display: flex;
+  gap: var(--s-2);
+  justify-content: center;
+  padding-block: var(--s-1);
+}
+
+/* Off screen but focusable: display:none would never bring the keyboard up. 16px stops iOS zooming in. */
+.native-keys__input {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  font-size: 16px;
+  border: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+.native-keys__toggle,
+.native-keys__enter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border-radius: var(--radius-pill, 999px);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.native-keys__toggle {
+  flex: 1;
+  max-width: 280px;
+  justify-content: center;
+  background: var(--surface-2, var(--surface));
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.native-keys__toggle[aria-pressed='true'] {
+  color: var(--ink-2);
+}
+
+.native-keys__enter {
+  background: var(--primary);
+  color: var(--on-primary, #fff);
+  border: 0;
+}
+
+.native-keys__enter:disabled {
+  opacity: 0.45;
+}
+
+/* The board makes room for the phone's keyboard while it is up. */
+.page--play {
+  padding-bottom: var(--kb, 0px);
+  transition: padding-bottom 0.15s ease-out;
+}

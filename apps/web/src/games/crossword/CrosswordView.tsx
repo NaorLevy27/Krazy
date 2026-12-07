@@ -1,5 +1,6 @@
 import { lockedCells, wordNudge, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
+import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
 import { GameTools, ToolButton } from '../shared/GameTools';
@@ -12,6 +13,7 @@ const KEYS = keyRows(false, false);
 const DIR_LABEL = { across: 'מאוזן', down: 'מאונך' } as const;
 
 export function CrosswordView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<CrosswordPuzzle, CrosswordState, CrosswordMove>) {
+  const device = useDeviceKeyboard();
   const { rows, cols, entries } = puzzle;
   // The grid takes exactly the room left between the clue bar and the keyboard.
   const fit = useFit<HTMLDivElement>(cols, rows, 54, 1);
@@ -223,7 +225,8 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
         </div>
       </div>
 
-      {!solved && (
+      {!solved && device && <NativeKeys />}
+      {!solved && !device && (
         <div className="cw__keys" dir="ltr">
           {KEYS.map((row, r) => (
             <div key={r} className="cw__row">

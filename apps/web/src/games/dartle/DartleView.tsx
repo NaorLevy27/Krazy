@@ -4,6 +4,7 @@ import { gx } from '../../app/settings';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import { keyRows } from '../shared/hebrewKeys';
+import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import '../crossword/crossword.css';
 import './dartle.css';
 
@@ -27,6 +28,7 @@ export function matchAnswer(names: readonly string[], typed: string): string[] {
 const QWERTY = 'QWERTYUIOPASDFGHJKLZXCVBNM';
 
 export function DartleView({ puzzle, state, onMove, disabled, controls }: GameViewProps<DartlePuzzle, DartleState, DartleMove>) {
+  const device = useDeviceKeyboard();
   const cat = categoryOf(puzzle);
   const { left, bounced } = remaining(puzzle, state);
   const [typed, setTyped] = useState('');
@@ -114,6 +116,9 @@ export function DartleView({ puzzle, state, onMove, disabled, controls }: GameVi
             {typed || <span className="dt__placeholder">{gx(latin ? '[הקלידי|הקלד] תשובה' : '[כתבי|כתוב] תשובה מהקטגוריה')}</span>}
           </div>
           {note && <p className="dt__note" role="status">{note}</p>}
+          {device ? (
+            <NativeKeys enterLabel="לזרוק 🎯" enterDisabled={!typed.trim()} />
+          ) : (
           <div className="cw__keys" dir="ltr">
             {rows.map((row, r) => (
               <div key={r} className="cw__row">
@@ -135,6 +140,7 @@ export function DartleView({ puzzle, state, onMove, disabled, controls }: GameVi
               </button>
             </div>
           </div>
+          )}
         </div>
       )}
       <GameTools controls={{ ...controls, canUndo: false }} />

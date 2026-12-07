@@ -1,5 +1,6 @@
 import { keyboardMarks, type Mark, type WordleMove, type WordlePuzzle, type WordleState } from '@krazy/game-wordle';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
+import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { displayLetter, normalize } from '@krazy/lexicon';
 import { IconBulb } from '@krazy/ui';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -59,6 +60,7 @@ export function WordleView({ puzzle, state, onMove, disabled, solved: finished, 
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const device = useDeviceKeyboard();
   const keys = keyboardMarks(state);
   const activeRow = state.guesses.length;
 
@@ -125,6 +127,9 @@ export function WordleView({ puzzle, state, onMove, disabled, solved: finished, 
         </button>
       </div>
 
+      {device ? (
+        !solved && !lost && <NativeKeys enterLabel="אישור" enterDisabled={disabled} />
+      ) : (
       <div className="wdl-keys" dir="ltr">
         {ROWS.map((row, r) => (
           <div className="wdl-keyrow" key={r}>
@@ -146,6 +151,7 @@ export function WordleView({ puzzle, state, onMove, disabled, solved: finished, 
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 }

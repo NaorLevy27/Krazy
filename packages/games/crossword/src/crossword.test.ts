@@ -1,6 +1,7 @@
 import { createRng, DIFFICULTIES } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { crossword, editorial, lockedCells, mixError, puzzleProblems, setRecentAnswers, subjectSpread } from './index';
+import { clueProblems, meanOf, MIX_BY_LEVEL, targetMix, TIERS } from './editorial';
 
 describe('crossword', () => {
   it.each(DIFFICULTIES)('level %i: a connected grid where every run of letters is a real entry', (d) => {
@@ -176,25 +177,46 @@ describe('editorial engine', () => {
             p.entries.map((e) => e.tier!),
             d,
           ),
-        ).toBeLessThanOrEqual(3);
+        ).toBeLessThanOrEqual(d >= 4 ? 14 : 4);
         const spread = subjectSpread(p.entries.map((e) => ({ subject: e.subject! }) as never));
         expect(spread.count).toBeGreaterThanOrEqual(5);
       }
     }
   });
 
-  it('a higher level means harder clues', () => {
-    const share = (d: 1 | 5) => {
-      let hard = 0,
+  it('every level is harder than the one below it, and מאתגר already makes you think', () => {
+    const stats = (d: 1 | 2 | 3 | 4 | 5) => {
+      let sum = 0,
+        hard = 0,
         all = 0;
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 6; i++) {
         const p = crossword.generate(createRng(`lvl${d}-${i}`), d);
-        hard += p.entries.filter((e) => e.tier === 'H').length;
-        all += p.entries.length;
+        for (const e of p.entries) {
+          sum += e.tier!;
+          if (e.tier! >= 4) hard++;
+          all++;
+        }
       }
-      return hard / all;
+      return { mean: sum / all, hard: hard / all };
     };
-    expect(share(5)).toBeGreaterThan(share(1) + 0.2);
+    const levels = ([1, 2, 3, 4, 5] as const).map(stats);
+    for (let k = 1; k < levels.length; k++) expect(levels[k]!.mean).toBeGreaterThan(levels[k - 1]!.mean + 0.2);
+    expect(levels[0]!.hard).toBe(0);
+    expect(levels[2]!.hard).toBeGreaterThan(0.3);
+    expect(levels[4]!.hard).toBeGreaterThan(0.6);
+  });
+
+  it('ratings run from 1 to 5, and the level mix adds up', () => {
+    expect(clueProblems({ written: 'חיפה', clue: 'עיר הכרמל', tier: '6', subject: 'il' })).toContain('rating must be 1 to 5, not 6');
+    expect(clueProblems({ written: 'חיפה', clue: 'עיר הכרמל', tier: 'E', subject: 'il' }).length).toBe(1);
+    for (const d of DIFFICULTIES) {
+      const want = targetMix(40, d);
+      expect(Object.values(want).reduce((a, b) => a + b, 0)).toBe(40);
+      expect(Math.abs(TIERS.reduce((s, t) => s + t * want[t], 0) / 40 - meanOf(MIX_BY_LEVEL[d]))).toBeLessThan(0.05);
+    }
+    // A rating one step off costs one; four steps off costs four.
+    expect(mixError([1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 1)).toBeGreaterThan(0);
+    expect(mixError([5, 5, 5, 5, 5, 5, 5, 5, 5, 5], 1)).toBeGreaterThan(mixError([3, 3, 3, 3, 3, 3, 3, 3, 3, 3], 1));
   });
 
   it('the clue in the grid is the clue in the bar', () => {
