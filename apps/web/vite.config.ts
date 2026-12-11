@@ -38,6 +38,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,webp,svg,json}'],
+        // The app is one bundle of a little over 2 MiB (clue banks, songs, maps): precache it
+        // whole so it plays offline. Above the default 2 MiB limit the build fails outright.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),
   ],

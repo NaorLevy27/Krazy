@@ -1,0 +1,51 @@
+# The birthday countdown: sends the night's approved SMS through Brevo at 23:00 Israel time
+# (and the gift at midnight on 26.12). See ops/countdown/send-sms.mjs.
+name: Countdown SMS
+
+on:
+  schedule:
+    # 22:40 Israel (UTC+2): the run waits for 23:00. 23:15 is a backup if GitHub skipped it.
+    - cron: '40 20 12-25 12 *'
+    - cron: '15 21 12-25 12 *'
+    # The gift: 23:40 on the 25th, waits for midnight; 00:15 backup.
+    - cron: '40 21 25 12 *'
+    - cron: '15 22 25 12 *'
+  push:
+    branches: [main]
+    paths: ['apps/web/src/countdown/sms/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: countdown-sms
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Send if due
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          KRAZY_SMS_TO: ${{ secrets.KRAZY_SMS_TO }}
+        run: |
+          git pull --ff-only origin main
+          node ops/countdown/send-sms.mjs
+      - name: Record what was sent
+        run: |
+          git config user.name "krazy-bot"
+          git config user.email "krazy-bot@users.noreply.github.com"
+          git add ops/countdown/sent
+          if ! git diff --cached --quiet; then
+            git commit -m "Countdown: SMS sent"
+            for i in 1 2 3; do git pull --rebase origin main && git push origin main && break; sleep 5; done
+          fi

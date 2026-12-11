@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { Home } from '../screens/Home';
 import { Achievements } from '../screens/Achievements';
 import { Daily } from '../screens/Daily';
@@ -18,12 +18,17 @@ import { Museum } from '../screens/Museum';
 import { Progress } from '../screens/Progress';
 import { Quests } from '../screens/Quests';
 import { useSettings } from './settings';
+import { Countdown } from '../countdown/Countdown';
+import { doorFor, giftOpen } from '../countdown/plan';
 import { WalletProvider } from './wallet';
 import { UpdatePrompt } from '../components/UpdatePrompt';
 
 /** Hash routing: works on any static host and inside the installed PWA without rewrites. */
 export function App() {
   const { welcomed } = useSettings();
+  // Until her birthday, a phone that never opened Krazy sees only the countdown. Krazy opens,
+  // with its welcome, at midnight on the day. Naor's devices have been welcomed long ago.
+  if (!welcomed && !giftOpen()) return <CountdownApp />;
   if (!welcomed) return <Welcome />;
   return (
     <WalletProvider>
@@ -53,4 +58,28 @@ export function App() {
     </HashRouter>
     </WalletProvider>
   );
+}
+
+/** The countdown on its own: the calendar, a door's card, and the puzzles of open doors. */
+function CountdownApp() {
+  return (
+    <WalletProvider>
+      <UpdatePrompt />
+      <HashRouter>
+        <Routes>
+          <Route path="/c" element={<Countdown />} />
+          <Route path="/c/:n" element={<Countdown />} />
+          <Route path="/play/:gameId" element={<DoorPlay />} />
+          <Route path="*" element={<Navigate to="/c" replace />} />
+        </Routes>
+      </HashRouter>
+    </WalletProvider>
+  );
+}
+
+/** Only the puzzle behind an open door; anything else goes back to the calendar. */
+function DoorPlay() {
+  const { gameId = '' } = useParams();
+  const [params] = useSearchParams();
+  return doorFor(gameId, params.get('seed'), Number(params.get('d'))) ? <Play /> : <Navigate to="/c" replace />;
 }

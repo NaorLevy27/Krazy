@@ -1,0 +1,333 @@
+/* The countdown to her birthday: clock, progress, a calendar of doors and the gift. */
+
+.cd {
+  padding-inline: var(--gutter);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.cd__head {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  padding-top: var(--s-4);
+}
+
+.cd__kicker {
+  margin: 0;
+  font: var(--text-label);
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.cd__title {
+  margin: 0;
+  font: var(--text-display);
+  font-family: var(--font-logo);
+  color: var(--ink-strong);
+}
+
+.cd-clock {
+  display: flex;
+  gap: var(--s-2);
+  direction: rtl;
+}
+
+.cd-clock__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  padding: var(--s-3) var(--s-2) var(--s-2);
+  background: var(--surface);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-1);
+}
+
+.cd-clock__num {
+  font: 700 30px/1 var(--font-digits);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-strong);
+}
+
+.cd-clock__label {
+  font: var(--text-micro);
+  color: var(--ink-2);
+}
+
+.cd__progress {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.cd__bar {
+  flex: 1;
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.cd__bar-fill {
+  display: block;
+  height: 100%;
+  width: var(--fill);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--primary), var(--primary-strong));
+  transition: width var(--dur-slow) var(--ease);
+}
+
+.cd__count {
+  font: var(--text-label);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- calendar ---- */
+
+.cd-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s-2);
+}
+
+.cd-door {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  border-radius: var(--r-md);
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.cd-door:active {
+  transform: scale(0.96);
+}
+
+.cd-door__n {
+  position: absolute;
+  top: 6px;
+  inset-inline-start: 9px;
+  font: 700 13px/1 var(--font-digits);
+  color: var(--ink-3);
+}
+
+.cd-door__lock {
+  font-size: 20px;
+  opacity: 0.55;
+}
+
+.cd-door__date {
+  font: var(--text-micro);
+  color: var(--ink-2);
+}
+
+.cd-door.is-locked {
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.cd-door.is-next {
+  background: var(--blush-50);
+  box-shadow: 0 0 0 2px var(--primary) inset;
+  animation: cd-breathe 2.4s var(--ease) infinite;
+}
+
+.cd-door.is-next .cd-door__lock {
+  opacity: 1;
+}
+
+.cd-door.is-open {
+  background: var(--primary);
+  box-shadow: var(--shadow-btn);
+}
+
+.cd-door.is-open .cd-door__n,
+.cd-door.is-open .cd-door__date {
+  color: var(--on-primary);
+}
+
+.cd-door.is-done {
+  background: var(--surface);
+}
+
+.cd-door__done {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 7px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--success);
+  color: #fff;
+}
+
+@keyframes cd-breathe {
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-door.is-next {
+    animation: none;
+  }
+}
+
+/* The last door, two cells wide: her birthday. */
+.cd-gift-cell {
+  grid-column: span 2;
+}
+
+.cd-gift {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, var(--blush-100), var(--primary));
+  box-shadow: var(--shadow-1);
+  color: var(--on-primary);
+}
+
+.cd-gift__icon {
+  font-size: 28px;
+}
+
+.cd-gift__date {
+  font: 700 15px/1 var(--font-digits);
+}
+
+.cd-gift__text {
+  font: var(--text-micro);
+}
+
+.cd-gift:disabled {
+  opacity: 1;
+}
+
+.cd-gift.is-open {
+  animation: cd-breathe 1.6s var(--ease) infinite;
+}
+
+.cd__next {
+  margin: 0;
+  text-align: center;
+  font: var(--text-label);
+  color: var(--ink-2);
+}
+
+/* ---- a door's card ---- */
+
+.cd-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.cd-sheet__scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(70, 48, 43, 0.35);
+}
+
+.cd-sheet__card {
+  position: relative;
+  width: min(var(--page-max), 100%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-5) var(--gutter) calc(env(safe-area-inset-bottom) + var(--s-4));
+  background: var(--bg);
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  box-shadow: var(--shadow-2);
+  animation: cd-up var(--dur-slow) var(--ease);
+  text-align: center;
+}
+
+@keyframes cd-up {
+  from {
+    transform: translateY(30%);
+    opacity: 0;
+  }
+}
+
+.cd-sheet__kicker {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--accent);
+}
+
+.cd-sheet__message {
+  margin: 0;
+  padding: var(--s-4);
+  font: 500 18px/1.5 var(--font-sans);
+  color: var(--ink-strong);
+  background: var(--surface);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-1);
+  white-space: pre-line;
+}
+
+.cd-sheet__game {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  text-align: start;
+}
+
+.cd-sheet__name {
+  margin: 0;
+  font: var(--text-h2);
+  color: var(--ink-strong);
+}
+
+.cd-sheet__tag {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink-2);
+}
+
+.cd-sheet__locked {
+  margin: 0;
+  font-size: 40px;
+}
+
+.cd-sheet__close {
+  align-self: center;
+  border: 0;
+  background: none;
+  font: var(--text-label);
+  color: var(--ink-2);
+  padding: var(--s-2) var(--s-4);
+}
