@@ -17,6 +17,12 @@ export function startUpdates(): void {
     apply = registerSW({
       immediate: true,
       onNeedRefresh() {
+        // The countdown site takes a new night's build at once: there is no city or long game
+        // to interrupt, and a door must not stay hidden behind an old version.
+        if (import.meta.env.VITE_COUNTDOWN_ONLY === '1') {
+          void apply?.(true);
+          return;
+        }
         waiting = true;
         listeners.forEach((l) => l());
       },

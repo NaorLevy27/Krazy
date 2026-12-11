@@ -6,6 +6,8 @@ import { registry } from '../app/games';
 import { store } from '../app/store';
 import { playPath } from '../session/challenge';
 import { DOOR_HOUR, DOORS, giftOpen, isOpen, nextDoor, OPENS_AT, timeLeft, type Door } from './plan';
+import { serverNow } from './clock';
+import { useClockSynced } from './useClock';
 import { messageFor } from './messages';
 import { headline } from './headline';
 import './countdown.css';
@@ -15,9 +17,11 @@ const dayMonth = (date: string) => `${Number(date.slice(8, 10))}.${Number(date.s
 const weekday = (date: string) => DAY_NAMES[new Date(`${date}T12:00:00Z`).getUTCDay()]!;
 
 function useNow(ms = 1000) {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(serverNow());
+  const synced = useClockSynced();
+  useEffect(() => setNow(serverNow()), [synced]);
   useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), ms);
+    const t = window.setInterval(() => setNow(serverNow()), ms);
     return () => window.clearInterval(t);
   }, [ms]);
   return now;
@@ -57,7 +61,7 @@ export function Countdown() {
 
   useEffect(() => {
     let alive = true;
-    void Promise.all(DOORS.map(async (d) => [d.seed, await store.loadGame(d.seed)] as const)).then(
+    void Promise.all(DOORS.filter((d) => d.seed).map(async (d) => [d.seed!, await store.loadGame(d.seed!)] as const)).then(
       (rows) => alive && setSaved(Object.fromEntries(rows)),
     );
     return () => {
@@ -66,11 +70,11 @@ export function Countdown() {
   }, []);
 
   const open = DOORS.filter((d) => isOpen(d, now));
-  const solved = open.filter((d) => saved[d.seed]?.solved).length;
+  const solved = open.filter((d) => d.seed && saved[d.seed]?.solved).length;
   const next = nextDoor(now);
   const daysLeft = timeLeft(OPENS_AT, now).days;
   const picked = useMemo(() => DOORS.find((d) => String(d.n) === n), [n]);
-  const pickedOpen = picked && isOpen(picked, now);
+  const pickedOpen = picked && isOpen(picked, now) && picked.game !== undefined;
 
   return (
     <div className="page cd">
@@ -91,17 +95,14 @@ export function Countdown() {
 
       <ol className="cd-grid">
         {DOORS.map((d) => (
-          <DoorTile key={d.n} door={d} now={now} done={!!saved[d.seed]?.solved} isNext={next?.n === d.n} onOpen={() => navigate(`/c/${d.n}`)} />
+          <DoorTile key={d.n} door={d} now={now} done={!!(d.seed && saved[d.seed]?.solved)} isNext={next?.n === d.n} onOpen={() => navigate(`/c/${d.n}`)} />
         ))}
         <li className="cd-gift-cell">
           {/* At midnight the gift opens: a reload brings Krazy in, from its welcome. */}
           <button
             className={`cd-gift ${giftOpen(now) ? 'is-open' : ''}`}
             disabled={!giftOpen(now)}
-            onClick={() => {
-              window.location.hash = '#/';
-              window.location.reload();
-            }}
+            onClick={openGift}
           >
             <span className="cd-gift__icon" aria-hidden="true">
               🎁
@@ -122,7 +123,7 @@ export function Countdown() {
         <div className="cd-sheet" role="dialog" aria-modal="true" aria-label={`חלון ${picked.n}`}>
           <button className="cd-sheet__scrim" aria-label="סגירה" onClick={() => navigate('/c')} />
           <div className="cd-sheet__card">
-            {pickedOpen ? <DoorCard door={picked} done={!!saved[picked.seed]?.solved} /> : <LockedCard door={picked} now={now} />}
+            {pickedOpen ? <DoorCard door={picked} done={!!(picked.seed && saved[picked.seed]?.solved)} /> : <LockedCard door={picked} now={now} />}
             <button className="cd-sheet__close" onClick={() => navigate('/c')}>
               סגירה
             </button>
@@ -133,9 +134,21 @@ export function Countdown() {
   );
 }
 
+/** Krazy itself. On the countdown site the gift is a link there; inside Krazy, a reload. */
+export const KRAZY_URL = 'https://naorlevy27.github.io/Krazy/';
+
+function openGift() {
+  if (import.meta.env.VITE_COUNTDOWN_ONLY === '1') {
+    window.location.href = KRAZY_URL;
+    return;
+  }
+  window.location.hash = '#/';
+  window.location.reload();
+}
+
 function DoorTile({ door, now, done, isNext, onOpen }: { door: Door; now: number; done: boolean; isNext: boolean; onOpen: () => void }) {
-  const open = isOpen(door, now);
-  const game = registry.has(door.game) ? registry.get(door.game) : undefined;
+  const game = door.game && registry.has(door.game) ? registry.get(door.game) : undefined;
+  const open = isOpen(door, now) && !!game;
   const state = done ? 'is-done' : open ? 'is-open' : isNext ? 'is-next' : 'is-locked';
   return (
     <li>
@@ -163,7 +176,7 @@ function DoorTile({ door, now, done, isNext, onOpen }: { door: Door; now: number
 
 function DoorCard({ door, done }: { door: Door; done: boolean }) {
   const navigate = useNavigate();
-  const game = registry.get(door.game);
+  const game = registry.get(door.game!);
   const message = messageFor(door.date);
   return (
     <>
@@ -178,7 +191,7 @@ function DoorCard({ door, done }: { door: Door; done: boolean }) {
           <p className="cd-sheet__tag">{game.meta.tagline}</p>
         </div>
       </div>
-      <PrimaryButton block onClick={() => navigate(playPath(door.game, door.seed, door.d))}>
+      <PrimaryButton block onClick={() => navigate(playPath(door.game!, door.seed!, door.d!))}>
         {done ? 'לשחק שוב' : 'לשחק'}
       </PrimaryButton>
     </>

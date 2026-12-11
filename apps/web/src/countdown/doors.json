@@ -1,0 +1,86 @@
+[
+  {
+    "date": "2026-12-12",
+    "game": "wordle",
+    "seed": "bday26-01",
+    "d": 2
+  },
+  {
+    "date": "2026-12-13",
+    "game": "zip",
+    "seed": "bday26-02",
+    "d": 2
+  },
+  {
+    "date": "2026-12-14",
+    "game": "sudoku",
+    "seed": "bday26-03",
+    "d": 2
+  },
+  {
+    "date": "2026-12-15",
+    "game": "water-sort",
+    "seed": "bday26-04",
+    "d": 2
+  },
+  {
+    "date": "2026-12-16",
+    "game": "connections",
+    "seed": "bday26-05",
+    "d": 3
+  },
+  {
+    "date": "2026-12-17",
+    "game": "nonogram",
+    "seed": "bday26-06",
+    "d": 2
+  },
+  {
+    "date": "2026-12-18",
+    "game": "worldle",
+    "seed": "bday26-07",
+    "d": 3
+  },
+  {
+    "date": "2026-12-19",
+    "game": "word-ladder",
+    "seed": "bday26-08",
+    "d": 3
+  },
+  {
+    "date": "2026-12-20",
+    "game": "flow",
+    "seed": "bday26-09",
+    "d": 3
+  },
+  {
+    "date": "2026-12-21",
+    "game": "nachshir",
+    "seed": "bday26-10",
+    "d": 3
+  },
+  {
+    "date": "2026-12-22",
+    "game": "magic-square",
+    "seed": "bday26-11",
+    "d": 3
+  },
+  {
+    "date": "2026-12-23",
+    "game": "travle",
+    "seed": "bday26-12",
+    "d": 3
+  },
+  {
+    "date": "2026-12-24",
+    "game": "escape-room",
+    "seed": "bday26-13",
+    "d": 3
+  },
+  {
+    "date": "2026-12-25",
+    "game": "crossword",
+    "seed": "bday26-14",
+    "d": 3
+  }
+]
