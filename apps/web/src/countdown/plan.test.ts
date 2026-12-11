@@ -24,11 +24,14 @@ describe('the birthday countdown', () => {
     expect(OPENS_AT).toBe(at('2026-12-25T22:00:00Z'));
   });
 
-  it('opens each door at 23:00 Israel time, not a minute before', () => {
+  it('opens the first door at 10:00 and the others at 23:00 Israel time, not a minute before', () => {
     const first = DOORS[0]!;
-    expect(opensAt(first)).toBe(at('2026-12-12T21:00:00Z'));
-    expect(isOpen(first, at('2026-12-12T20:59:59Z'))).toBe(false);
-    expect(isOpen(first, at('2026-12-12T21:00:00Z'))).toBe(true);
+    expect(opensAt(first)).toBe(at('2026-12-12T08:00:00Z'));
+    expect(isOpen(first, at('2026-12-12T07:59:59Z'))).toBe(false);
+    expect(isOpen(first, at('2026-12-12T08:00:00Z'))).toBe(true);
+    const second = DOORS[1]!;
+    expect(opensAt(second)).toBe(at('2026-12-13T21:00:00Z'));
+    expect(DOORS.slice(1).every((d) => d.hour === undefined)).toBe(true);
     expect(nextDoor(at('2026-12-13T12:00:00Z'))?.n).toBe(2);
     expect(nextDoor(at('2026-12-25T21:00:00Z'))).toBeUndefined();
   });

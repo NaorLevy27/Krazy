@@ -5,7 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { registry } from '../app/games';
 import { store } from '../app/store';
 import { playPath } from '../session/challenge';
-import { DOOR_HOUR, DOORS, giftOpen, isOpen, nextDoor, OPENS_AT, timeLeft, type Door } from './plan';
+import { DOORS, giftOpen, hourOf, isOpen, nextDoor, opensAt, OPENS_AT, timeLeft, type Door } from './plan';
 import { serverNow } from './clock';
 import { useClockSynced } from './useClock';
 import { messageFor } from './messages';
@@ -115,7 +115,7 @@ export function Countdown() {
 
       {next && (
         <p className="cd__next">
-          החלון הבא נפתח ב{weekday(next.date)} ב־{DOOR_HOUR}:00
+          החלון הבא נפתח ב{weekday(next.date)} ב־{hourOf(next)}:00
         </p>
       )}
 
@@ -199,7 +199,7 @@ function DoorCard({ door, done }: { door: Door; done: boolean }) {
 }
 
 function LockedCard({ door, now }: { door: Door; now: number }) {
-  const t = timeLeft(Date.parse(`${door.date}T${DOOR_HOUR}:00:00+02:00`), now);
+  const t = timeLeft(opensAt(door), now);
   return (
     <>
       <p className="cd-sheet__kicker">
@@ -207,7 +207,7 @@ function LockedCard({ door, now }: { door: Door; now: number }) {
       </p>
       <p className="cd-sheet__locked">🔒</p>
       <p className="cd-sheet__tag">
-        {t.days > 0 ? `נפתח בעוד ${t.days === 1 ? 'יום' : `${t.days} ימים`}` : `נפתח בעוד ${t.hours > 0 ? `${t.hours} שעות ו־` : ''}${t.minutes} דקות`}, ב־{DOOR_HOUR}:00. בינתיים אין הצצות 🙂
+        {t.days > 0 ? `נפתח בעוד ${t.days === 1 ? 'יום' : `${t.days} ימים`}` : `נפתח בעוד ${t.hours > 0 ? `${t.hours} שעות ו־` : ''}${t.minutes} דקות`}, ב־{hourOf(door)}:00. בינתיים אין הצצות 🙂
       </p>
     </>
   );

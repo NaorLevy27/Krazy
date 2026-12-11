@@ -28,8 +28,8 @@ function countdownGate(): Plugin {
       if (!COUNTDOWN) return null;
       const path = id.split('?')[0]!;
       if (path.endsWith('/countdown/doors.json')) {
-        const doors = JSON.parse(code) as { date: string }[];
-        return JSON.stringify(doors.map((d) => (d.date <= DOORS_UNTIL ? d : { date: d.date })));
+        const doors = JSON.parse(code) as { date: string; hour?: number }[];
+        return JSON.stringify(doors.map((d) => (d.date <= DOORS_UNTIL ? d : { date: d.date, hour: d.hour })));
       }
       const night = path.match(/\/countdown\/sms\/(\d{4}-\d{2}-\d{2})\.json$/)?.[1];
       if (night && night > DOORS_UNTIL) return 'null';

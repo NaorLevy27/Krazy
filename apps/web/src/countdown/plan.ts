@@ -17,7 +17,7 @@ const IL = '+02:00';
 export const BIRTHDAY = '2026-12-26';
 export const OPENS_AT = Date.parse(`${BIRTHDAY}T00:00:00${IL}`);
 
-/** Doors open, and their SMS goes out, at this hour each night. */
+/** Doors open, and their message goes out, at this hour each night (a door may set its own). */
 export const DOOR_HOUR = 23;
 
 export interface Door {
@@ -32,6 +32,8 @@ export interface Door {
   readonly game?: string;
   readonly seed?: string;
   readonly d?: 1 | 2 | 3 | 4 | 5;
+  /** The hour it opens, Israel time, when not DOOR_HOUR (the first door opens in the morning). */
+  readonly hour?: number;
 }
 
 interface DoorData {
@@ -39,6 +41,7 @@ interface DoorData {
   readonly game?: string;
   readonly seed?: string;
   readonly d?: 1 | 2 | 3 | 4 | 5;
+  readonly hour?: number;
 }
 
 /**
@@ -48,7 +51,8 @@ interface DoorData {
 export const DOORS: readonly Door[] = (doors as readonly DoorData[]).map((d, i) => ({ ...d, n: i + 1 }));
 
 /** When a door opens, in ms. */
-export const opensAt = (door: Door) => Date.parse(`${door.date}T${DOOR_HOUR}:00:00${IL}`);
+export const hourOf = (door: Door) => door.hour ?? DOOR_HOUR;
+export const opensAt = (door: Door) => Date.parse(`${door.date}T${String(hourOf(door)).padStart(2, '0')}:00:00${IL}`);
 
 export const isOpen = (door: Door, now = serverNow()) => now >= opensAt(door);
 
