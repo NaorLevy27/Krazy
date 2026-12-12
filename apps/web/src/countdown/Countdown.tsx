@@ -73,28 +73,18 @@ export function Countdown() {
   const solved = open.filter((d) => d.seed && saved[d.seed]?.solved).length;
   const next = nextDoor(now);
   const picked = useMemo(() => DOORS.find((d) => String(d.n) === n), [n]);
-  // Arriving from the night's link: Naor's message first, full screen; the door's card after.
-  const [readDoor, setReadDoor] = useState<number | undefined>(undefined);
-  // The opening letter, once: the first time she opens the countdown.
-  const intro = introLetter();
-  const [introSeen, setIntroSeen] = useState(() => {
-    try {
-      return localStorage.getItem(INTRO_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const closeIntro = () => {
-    try {
-      localStorage.setItem(INTRO_KEY, '1');
-    } catch {
-      /* private mode: it shows again next time, no harm */
-    }
-    setIntroSeen(true);
+  // Each new letter from Naor (the opening one, then one per open door) arrives as a sealed
+  // envelope: she taps it, it opens, the letter comes out. Read letters are remembered.
+  const [read, setRead] = useState<ReadonlySet<string>>(loadRead);
+  const markRead = (id: string) => {
+    const next = new Set(read).add(id);
+    saveRead(next);
+    setRead(next);
   };
-  const showIntro = !!intro && !introSeen;
   const [inboxOpen, setInboxOpen] = useState(false);
   const letters = inbox(now);
+  const unread = letters.filter((l) => !read.has(l.id));
+  const fresh = unread[0];
   const pickedOpen = picked && isOpen(picked, now) && picked.game !== undefined;
 
   return (
@@ -147,18 +137,24 @@ export function Countdown() {
         </p>
       )}
 
-      {showIntro && <LetterScreen kicker="💌" text={intro!} action={picked ? 'הלאה' : 'לחלונות'} onRead={closeIntro} />}
-
-      {!showIntro && picked && pickedOpen && messageFor(picked.date) && readDoor !== picked.n && (
-        <LetterScreen
-          kicker={`חלון ${picked.n} · ${dayMonth(picked.date)}`}
-          text={messageFor(picked.date)!}
-          action="לאתגר של היום"
-          onRead={() => setReadDoor(picked.n)}
+      {fresh && (
+        <NewLetter
+          key={fresh.id}
+          letter={fresh}
+          action={
+            unread.length > 1
+              ? 'למכתב הבא'
+              : picked && pickedOpen && fresh.id === picked.date
+                ? 'לאתגר של היום'
+                : picked
+                  ? 'הלאה'
+                  : 'לחלונות'
+          }
+          onRead={() => markRead(fresh.id)}
         />
       )}
 
-      {!showIntro && picked && (!pickedOpen || !messageFor(picked.date) || readDoor === picked.n) && (
+      {!fresh && picked && (
         <div className="cd-sheet" role="dialog" aria-modal="true" aria-label={`חלון ${picked.n}`}>
           <button className="cd-sheet__scrim" aria-label="סגירה" onClick={() => navigate('/c')} />
           <div className="cd-sheet__card">
@@ -214,8 +210,29 @@ function DoorTile({ door, now, done, isNext, onOpen }: { door: Door; now: number
 }
 
 const INTRO_KEY = 'krazy.countdown.intro';
+const READ_KEY = 'krazy.countdown.read';
+
+/** The letters she has opened (ids: 'intro' and the doors' dates). */
+function loadRead(): ReadonlySet<string> {
+  try {
+    const ids = JSON.parse(localStorage.getItem(READ_KEY) ?? '[]') as string[];
+    if (localStorage.getItem(INTRO_KEY) === '1') ids.push('intro');
+    return new Set(ids);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveRead(ids: ReadonlySet<string>) {
+  try {
+    localStorage.setItem(READ_KEY, JSON.stringify([...ids]));
+  } catch {
+    /* private mode: the envelope shows again next time, no harm */
+  }
+}
 
 interface Letter {
+  readonly id: string;
   readonly date: string;
   readonly label: string;
   readonly text: string;
@@ -229,10 +246,10 @@ export function inbox(now: number): Letter[] {
   const first = DOORS[0]!;
   const out: Letter[] = [];
   const intro = introLetter();
-  if (intro) out.push({ date: first.date, label: 'ההודעה הראשונה', text: intro });
+  if (intro) out.push({ id: 'intro', date: first.date, label: 'ההודעה הראשונה', text: intro });
   for (const d of DOORS) {
     const text = isOpen(d, now) ? messageFor(d.date) : undefined;
-    if (text) out.push({ date: d.date, label: `חלון ${d.n}`, text });
+    if (text) out.push({ id: d.date, date: d.date, label: `חלון ${d.n}`, text });
   }
   return out;
 }
@@ -274,7 +291,7 @@ function Inbox({ letters, onClose }: { letters: readonly Letter[]; onClose: () =
             </button>
             <span className="cd-inbox__dots" aria-label={`הודעה ${i + 1} מתוך ${letters.length}`}>
               {letters.map((l, k) => (
-                <span key={l.date + l.label} className={k === i ? 'is-on' : ''} />
+                <span key={l.id} className={k === i ? 'is-on' : ''} />
               ))}
             </span>
             <button className="cd-inbox__step" onClick={() => go(i + 1)} disabled={i === letters.length - 1} aria-label="ההודעה הבאה">
@@ -290,19 +307,61 @@ function Inbox({ letters, onClose }: { letters: readonly Letter[]; onClose: () =
   );
 }
 
-/** A message from Naor on its own screen: the opening letter, or a night's message before its challenge. */
-function LetterScreen({ kicker, text, action, onRead }: { kicker: string; text: string; action: string; onRead: () => void }) {
+const reducedMotion = () => {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * A new letter from Naor: first a sealed envelope that wiggles; a tap lifts the flap and the
+ * letter rises out of it; then the letter alone, to read.
+ */
+function NewLetter({ letter, action, onRead }: { letter: Letter; action: string; onRead: () => void }) {
+  const [phase, setPhase] = useState<'sealed' | 'opening' | 'read'>('sealed');
+  const open = () => {
+    if (phase !== 'sealed') return;
+    if (reducedMotion()) return setPhase('read');
+    setPhase('opening');
+    window.setTimeout(() => setPhase('read'), 1500);
+  };
+  const kicker = `${letter.label} · ${weekday(letter.date)} ${dayMonth(letter.date)}`;
+
+  if (phase === 'read') {
+    return (
+      <div className="cd-letter" role="dialog" aria-modal="true" aria-label="מכתב">
+        <div className="cd-letter__paper">
+          <p className="cd-letter__kicker">{kicker}</p>
+          <p className="cd-letter__text">{letter.text}</p>
+        </div>
+        <div className="cd-letter__actions">
+          <PrimaryButton block onClick={onRead}>
+            {action}
+          </PrimaryButton>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="cd-letter" role="dialog" aria-modal="true" aria-label="הודעה">
-      <div className="cd-letter__paper">
-        <p className="cd-letter__kicker">{kicker}</p>
-        <p className="cd-letter__text">{text}</p>
-      </div>
-      <div className="cd-letter__actions">
-        <PrimaryButton block onClick={onRead}>
-          {action}
-        </PrimaryButton>
-      </div>
+    <div className="cd-letter cd-env-stage" role="dialog" aria-modal="true" aria-label="מכתב חדש">
+      <p className="cd-env-stage__title">{phase === 'sealed' ? 'מכתב חדש בשבילך' : ' '}</p>
+      <button className={`cd-env ${phase === 'opening' ? 'is-open' : ''}`} onClick={open} aria-label="לפתוח את המעטפה">
+        <span className="cd-env__back" />
+        <span className="cd-env__paper">
+          <span className="cd-env__line" />
+          <span className="cd-env__line" />
+          <span className="cd-env__line is-short" />
+        </span>
+        <span className="cd-env__pocket" />
+        <span className="cd-env__flap" />
+        <span className="cd-env__seal" aria-hidden="true">
+          ❤
+        </span>
+      </button>
+      <p className="cd-env-stage__hint">{phase === 'sealed' ? 'לגעת במעטפה כדי לפתוח' : ' '}</p>
     </div>
   );
 }
