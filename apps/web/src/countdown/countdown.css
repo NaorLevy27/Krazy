@@ -331,3 +331,67 @@
   color: var(--ink-2);
   padding: var(--s-2) var(--s-4);
 }
+
+/* ---- the night's message: a letter on its own screen ---- */
+
+.cd-letter {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s-6, 32px);
+  padding: calc(env(safe-area-inset-top) + var(--s-5)) var(--gutter) calc(env(safe-area-inset-bottom) + var(--s-5));
+  background: linear-gradient(180deg, var(--blush-50), var(--bg) 70%);
+  animation: cd-fade var(--dur-slow) var(--ease);
+}
+
+.cd-letter__paper {
+  width: min(var(--page-max), 100%);
+  margin-inline: auto;
+  padding: var(--s-6, 32px) var(--s-5);
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+  text-align: center;
+  animation: cd-up 0.6s var(--ease) both;
+}
+
+.cd-letter__kicker {
+  margin: 0 0 var(--s-4);
+  font: var(--text-label);
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.cd-letter__text {
+  margin: 0;
+  white-space: pre-line;
+  font: 500 20px/1.7 var(--font-sans);
+  color: var(--ink-strong);
+}
+
+.cd-letter__actions {
+  width: min(var(--page-max), 100%);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  animation: cd-fade 0.6s 0.5s var(--ease) both;
+}
+
+@keyframes cd-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-letter,
+  .cd-letter__paper,
+  .cd-letter__actions {
+    animation: none;
+  }
+}

@@ -8,7 +8,7 @@ import { playPath } from '../session/challenge';
 import { DOORS, giftOpen, hourOf, isOpen, nextDoor, opensAt, OPENS_AT, timeLeft, type Door } from './plan';
 import { serverNow } from './clock';
 import { useClockSynced } from './useClock';
-import { messageFor } from './messages';
+import { introLetter, messageFor } from './messages';
 import { headline } from './headline';
 import './countdown.css';
 
@@ -74,6 +74,26 @@ export function Countdown() {
   const next = nextDoor(now);
   const daysLeft = timeLeft(OPENS_AT, now).days;
   const picked = useMemo(() => DOORS.find((d) => String(d.n) === n), [n]);
+  // Arriving from the night's link: Naor's message first, full screen; the door's card after.
+  const [readDoor, setReadDoor] = useState<number | undefined>(undefined);
+  // The opening letter, once: the first time she opens the countdown.
+  const intro = introLetter();
+  const [introSeen, setIntroSeen] = useState(() => {
+    try {
+      return localStorage.getItem(INTRO_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const closeIntro = () => {
+    try {
+      localStorage.setItem(INTRO_KEY, '1');
+    } catch {
+      /* private mode: it shows again next time, no harm */
+    }
+    setIntroSeen(true);
+  };
+  const showIntro = !!intro && !introSeen;
   const pickedOpen = picked && isOpen(picked, now) && picked.game !== undefined;
 
   return (
@@ -119,7 +139,18 @@ export function Countdown() {
         </p>
       )}
 
-      {picked && (
+      {showIntro && <Letter kicker="💌" text={intro!} action={picked ? 'הלאה' : 'לחלונות'} onRead={closeIntro} />}
+
+      {!showIntro && picked && pickedOpen && messageFor(picked.date) && readDoor !== picked.n && (
+        <Letter
+          kicker={`חלון ${picked.n} · ${dayMonth(picked.date)}`}
+          text={messageFor(picked.date)!}
+          action="לאתגר של היום"
+          onRead={() => setReadDoor(picked.n)}
+        />
+      )}
+
+      {!showIntro && picked && (!pickedOpen || !messageFor(picked.date) || readDoor === picked.n) && (
         <div className="cd-sheet" role="dialog" aria-modal="true" aria-label={`חלון ${picked.n}`}>
           <button className="cd-sheet__scrim" aria-label="סגירה" onClick={() => navigate('/c')} />
           <div className="cd-sheet__card">
@@ -174,16 +205,33 @@ function DoorTile({ door, now, done, isNext, onOpen }: { door: Door; now: number
   );
 }
 
+const INTRO_KEY = 'krazy.countdown.intro';
+
+/** A message from Naor on its own screen: the opening letter, or a night's message before its challenge. */
+function Letter({ kicker, text, action, onRead }: { kicker: string; text: string; action: string; onRead: () => void }) {
+  return (
+    <div className="cd-letter" role="dialog" aria-modal="true" aria-label="הודעה">
+      <div className="cd-letter__paper">
+        <p className="cd-letter__kicker">{kicker}</p>
+        <p className="cd-letter__text">{text}</p>
+      </div>
+      <div className="cd-letter__actions">
+        <PrimaryButton block onClick={onRead}>
+          {action}
+        </PrimaryButton>
+      </div>
+    </div>
+  );
+}
+
 function DoorCard({ door, done }: { door: Door; done: boolean }) {
   const navigate = useNavigate();
   const game = registry.get(door.game!);
-  const message = messageFor(door.date);
   return (
     <>
       <p className="cd-sheet__kicker">
         חלון {door.n} · {dayMonth(door.date)}
       </p>
-      {message && <blockquote className="cd-sheet__message">{message}</blockquote>}
       <div className="cd-sheet__game">
         <CategoryIllustration category={game.meta.category} size={44} />
         <div>
