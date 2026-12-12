@@ -53,10 +53,12 @@ describe('the birthday countdown', () => {
     expect(timeLeft(OPENS_AT, at('2026-12-24T21:30:00Z'))).toMatchObject({ days: 1, hours: 0, minutes: 30, seconds: 0 });
   });
 
-  it('gets warmer as the day gets closer', () => {
-    const lines = [13, 7, 3, 1, 0].map((days) => headline(days, at('2026-12-12T12:00:00Z')));
-    expect(new Set(lines).size).toBe(5);
-    expect(headline(0, OPENS_AT)).toContain('הגיע');
+  it('has a different line over the clock every day, and the birthday on the day', () => {
+    const days = Array.from({ length: 14 }, (_, i) => headline(at(`2026-12-${String(12 + i).padStart(2, '0')}T12:00:00+02:00`)));
+    expect(new Set(days).size).toBe(14);
+    expect(headline(at('2026-12-25T23:59:00+02:00'))).toBe('מחר כבר!');
+    expect(headline(OPENS_AT)).toContain('הגיע');
+    expect(headline(at('2026-12-11T20:00:00+02:00'))).toBe('עוד קצת…');
   });
 
   it('every door is a real game that makes its puzzle', () => {

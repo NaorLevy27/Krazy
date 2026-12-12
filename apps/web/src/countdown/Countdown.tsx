@@ -72,7 +72,6 @@ export function Countdown() {
   const open = DOORS.filter((d) => isOpen(d, now));
   const solved = open.filter((d) => d.seed && saved[d.seed]?.solved).length;
   const next = nextDoor(now);
-  const daysLeft = timeLeft(OPENS_AT, now).days;
   const picked = useMemo(() => DOORS.find((d) => String(d.n) === n), [n]);
   // Arriving from the night's link: Naor's message first, full screen; the door's card after.
   const [readDoor, setReadDoor] = useState<number | undefined>(undefined);
@@ -94,13 +93,22 @@ export function Countdown() {
     setIntroSeen(true);
   };
   const showIntro = !!intro && !introSeen;
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const letters = inbox(now);
   const pickedOpen = picked && isOpen(picked, now) && picked.game !== undefined;
 
   return (
     <div className="page cd">
+      {letters.length > 0 && (
+        <button className="cd-envelope" onClick={() => setInboxOpen(true)} aria-label={`ההודעות ממני, ${letters.length}`}>
+          <span aria-hidden="true">💌</span>
+          <span className="cd-envelope__count">{letters.length}</span>
+        </button>
+      )}
+      {inboxOpen && <Inbox letters={letters} onClose={() => setInboxOpen(false)} />}
       <header className="cd__head">
         <p className="cd__kicker">26.12</p>
-        <h1 className="cd__title">{headline(daysLeft, now)}</h1>
+        <h1 className="cd__title">{headline(now)}</h1>
         <Clock to={OPENS_AT} now={now} />
         <div className="cd__progress" aria-label={`נפתחו ${open.length} מתוך ${DOORS.length} חלונות`}>
           <span className="cd__bar" style={{ ['--fill' as string]: `${(open.length / DOORS.length) * 100}%` }}>
@@ -139,10 +147,10 @@ export function Countdown() {
         </p>
       )}
 
-      {showIntro && <Letter kicker="💌" text={intro!} action={picked ? 'הלאה' : 'לחלונות'} onRead={closeIntro} />}
+      {showIntro && <LetterScreen kicker="💌" text={intro!} action={picked ? 'הלאה' : 'לחלונות'} onRead={closeIntro} />}
 
       {!showIntro && picked && pickedOpen && messageFor(picked.date) && readDoor !== picked.n && (
-        <Letter
+        <LetterScreen
           kicker={`חלון ${picked.n} · ${dayMonth(picked.date)}`}
           text={messageFor(picked.date)!}
           action="לאתגר של היום"
@@ -207,8 +215,83 @@ function DoorTile({ door, now, done, isNext, onOpen }: { door: Door; now: number
 
 const INTRO_KEY = 'krazy.countdown.intro';
 
+interface Letter {
+  readonly date: string;
+  readonly label: string;
+  readonly text: string;
+}
+
+/**
+ * Every message from Naor she has received so far, oldest first: the opening letter (from the
+ * first door's day), then each open door's approved message.
+ */
+export function inbox(now: number): Letter[] {
+  const first = DOORS[0]!;
+  const out: Letter[] = [];
+  const intro = introLetter();
+  if (intro) out.push({ date: first.date, label: 'ההודעה הראשונה', text: intro });
+  for (const d of DOORS) {
+    const text = isOpen(d, now) ? messageFor(d.date) : undefined;
+    if (text) out.push({ date: d.date, label: `חלון ${d.n}`, text });
+  }
+  return out;
+}
+
+/** The envelope: all of Naor's messages, one at a time, newest first shown; swipe or tap to page. */
+function Inbox({ letters, onClose }: { letters: readonly Letter[]; onClose: () => void }) {
+  const [i, setI] = useState(letters.length - 1);
+  const [startX, setStartX] = useState<number | undefined>(undefined);
+  const go = (to: number) => setI(Math.max(0, Math.min(letters.length - 1, to)));
+  const letter = letters[i]!;
+  return (
+    <div
+      className="cd-letter cd-inbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label="ההודעות ממני"
+      onPointerDown={(e) => setStartX(e.clientX)}
+      onPointerUp={(e) => {
+        if (startX === undefined) return;
+        const dx = e.clientX - startX;
+        // Right to left reading: a swipe to the right brings the next (newer) letter.
+        if (dx > 50) go(i + 1);
+        else if (dx < -50) go(i - 1);
+        setStartX(undefined);
+      }}
+    >
+      <div className="cd-letter__paper" key={i}>
+        <p className="cd-letter__kicker">
+          {letter.label} · {weekday(letter.date)} {dayMonth(letter.date)}
+        </p>
+        <p className="cd-letter__text">{letter.text}</p>
+      </div>
+      <div className="cd-letter__actions">
+        {letters.length > 1 && (
+          <div className="cd-inbox__nav">
+            <button className="cd-inbox__step" onClick={() => go(i - 1)} disabled={i === 0} aria-label="ההודעה הקודמת">
+              {/* Mirrored by the browser in right-to-left text: this shows as an arrow to the right. */}
+              ‹
+            </button>
+            <span className="cd-inbox__dots" aria-label={`הודעה ${i + 1} מתוך ${letters.length}`}>
+              {letters.map((l, k) => (
+                <span key={l.date + l.label} className={k === i ? 'is-on' : ''} />
+              ))}
+            </span>
+            <button className="cd-inbox__step" onClick={() => go(i + 1)} disabled={i === letters.length - 1} aria-label="ההודעה הבאה">
+              ›
+            </button>
+          </div>
+        )}
+        <PrimaryButton block onClick={onClose}>
+          סגירה
+        </PrimaryButton>
+      </div>
+    </div>
+  );
+}
+
 /** A message from Naor on its own screen: the opening letter, or a night's message before its challenge. */
-function Letter({ kicker, text, action, onRead }: { kicker: string; text: string; action: string; onRead: () => void }) {
+function LetterScreen({ kicker, text, action, onRead }: { kicker: string; text: string; action: string; onRead: () => void }) {
   return (
     <div className="cd-letter" role="dialog" aria-modal="true" aria-label="הודעה">
       <div className="cd-letter__paper">

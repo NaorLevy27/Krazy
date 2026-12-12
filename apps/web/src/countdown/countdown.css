@@ -1,6 +1,7 @@
 /* The countdown to her birthday: clock, progress, a calendar of doors and the gift. */
 
 .cd {
+  position: relative;
   padding-inline: var(--gutter);
   display: flex;
   flex-direction: column;
@@ -394,4 +395,80 @@
   .cd-letter__actions {
     animation: none;
   }
+}
+
+/* ---- the envelope: all of Naor's messages ---- */
+
+.cd-envelope {
+  position: absolute;
+  top: var(--s-4);
+  inset-inline-end: var(--gutter);
+  z-index: 2;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font-size: 26px;
+}
+
+.cd-envelope__count {
+  position: absolute;
+  top: -2px;
+  inset-inline-end: -2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: #fff;
+  font: 700 12px/1 var(--font-digits);
+}
+
+.cd-inbox {
+  touch-action: pan-y;
+}
+
+.cd-inbox__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+  margin-bottom: var(--s-2);
+}
+
+.cd-inbox__step {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font: 600 24px/1 var(--font-sans);
+  color: var(--ink-strong);
+}
+
+.cd-inbox__step:disabled {
+  opacity: 0.35;
+}
+
+.cd-inbox__dots {
+  display: flex;
+  gap: 6px;
+}
+
+.cd-inbox__dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blush-100);
+}
+
+.cd-inbox__dots span.is-on {
+  background: var(--accent);
 }
