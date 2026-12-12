@@ -1,7 +1,7 @@
 import { createRng } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { registry } from '../app/games';
-import { DOORS, doorFor, giftOpen, isOpen, nextDoor, OPENS_AT, opensAt, timeLeft } from './plan';
+import { DOORS, doorFor, giftOpen, isOpen, nextDoor, OPENS_AT, openDoors, opensAt, timeLeft } from './plan';
 import { headline } from './headline';
 import { offsetFrom } from './clock';
 
@@ -34,6 +34,9 @@ describe('the birthday countdown', () => {
     expect(nextDoor(at('2026-12-13T07:00:00Z'))?.n).toBe(2);
     expect(nextDoor(at('2026-12-13T12:00:00Z'))?.n).toBe(3);
     expect(nextDoor(at('2026-12-25T08:00:00Z'))).toBeUndefined();
+    // The daily link opens the latest open door.
+    expect(openDoors(at('2026-12-12T07:59:00Z'))).toHaveLength(0);
+    expect(openDoors(at('2026-12-14T09:00:00Z')).at(-1)?.n).toBe(3);
   });
 
   it("lets only an open door's own puzzle through", () => {
