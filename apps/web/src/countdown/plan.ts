@@ -1,5 +1,5 @@
 /*
- * The countdown to her birthday: one door a day from 12.12 to 25.12, each opening at 10:00
+ * The countdown to her birthday: one door a day from 12.12 to 25.12, each opening at 08:00
  * (Israel time) on a puzzle from one of Krazy's games, and the big door at midnight on 26.12,
  * when Krazy itself opens.
  *
@@ -18,7 +18,7 @@ export const BIRTHDAY = '2026-12-26';
 export const OPENS_AT = Date.parse(`${BIRTHDAY}T00:00:00${IL}`);
 
 /** Doors open, and their SMS goes out, at this hour each day (a door may set its own). */
-export const DOOR_HOUR = 10;
+export const DOOR_HOUR = 8;
 
 export interface Door {
   /** 1 to 14. */
