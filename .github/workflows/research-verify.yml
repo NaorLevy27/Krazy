@@ -1,0 +1,34 @@
+# Research only (branch research/clue-sources, never main): checks clue facts against the
+# full text of Hebrew Wikipedia articles listed in research/verify/*.txt, read-only.
+name: Research verify clues
+on:
+  push:
+    branches: [research/clue-sources]
+    paths: ['research/verify/**', 'research/verify.mjs']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: research-verify
+  cancel-in-progress: true
+jobs:
+  refs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node research/verify.mjs
+      # Artifacts can't be downloaded from the workspace that reads them, so the results are
+      # committed to this research branch (never main).
+      - name: Commit results to the research branch
+        run: |
+          git config user.name "krazy-research-bot"
+          git config user.email "research-bot@users.noreply.github.com"
+          mkdir -p research/out && cp out/*.jsonl research/out/
+          git add research/out
+          git commit -m "Research results: verify" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase -q origin research/clue-sources && git push -q origin HEAD:research/clue-sources && exit 0; sleep 5; done
+          exit 1
