@@ -79,8 +79,8 @@ export const BANK_H = `
 אלול|אני לדודי ודודי לי, בר״ת|3|abbr|verified|tanakh:Song of Songs 6:3|
 סיון|נזכר באסתר כחודש השלישי|4|fact|verified|tanakh:Esther 8:9|מקור מקראי לשם החודש
 רמבן|התווכח בברצלונה, 1263|4|fact|verified|wp:ויכוח ברצלונה|אירוע היסטורי שצריך להכיר
-רמבן|נפטר בעכו ב־1270|4|fact|verified|wp:רמב״ן|פרט ביוגרפי
-רשי|שלמה יצחקי, בקיצור|2|abbr|verified|wp:רש״י|
+רמבן|חזר לעכו ב־1270|4|fact|verified|wp:רמב"ן|פרט ביוגרפי
+רשי|שלמה יצחקי, בקיצור|2|abbr|verified|wp:רש"י|
 רמבם|קברו המסורתי בטבריה|3|fact|verified|wp:קבר הרמב"ם|
 
 # world

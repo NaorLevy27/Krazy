@@ -8,6 +8,7 @@ import { BANK_E } from './bank-e';
 import { BANK_F } from './bank-f';
 import { BANK_G } from './bank-g';
 import { BANK_H } from './bank-h';
+import { CHECKED } from './checked';
 
 /*
  * The editorial layer of the arrowword: a hand-written bank of newspaper-style clues, each
@@ -193,7 +194,7 @@ export function parseBank(...banks: string[]): Parsed {
 
 let cache: Parsed | null = null;
 export function editorial(): Parsed {
-  return (cache ??= parseBank(BANK_A, BANK_B, BANK_C, BANK_D, BANK_E, BANK_F, BANK_G, BANK_H));
+  return (cache ??= parseBank(BANK_A, BANK_B, BANK_C, BANK_D, BANK_E, BANK_F, BANK_G, BANK_H, ...CHECKED));
 }
 
 /** All clues for each answer. */
