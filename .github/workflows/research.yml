@@ -1,0 +1,28 @@
+# Research only (branch research/clue-sources, never main): looks up reference facts for the
+# crossword answers in research/terms/*.txt, read-only, and keeps them as a run artifact.
+name: Research clue facts
+on:
+  push:
+    branches: [research/clue-sources]
+    paths: ['research/**', '.github/workflows/research.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: research
+  cancel-in-progress: true
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node research/lookup.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: out/results.jsonl
+          retention-days: 30
