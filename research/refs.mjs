@@ -18,7 +18,7 @@ async function text(ref) {
       const j = await res.json();
       const v = j.versions?.[0];
       if (!v) return { ref, error: j.error ?? `status ${res.status}` };
-      return { ref, he: j.heRef ?? null, text: flat(v.text).slice(0, 1500) };
+      return { ref, he: j.heRef ?? null, text: flat(v.text).slice(0, 12000) };
     } catch (e) { await sleep(1000 * (i + 1)); }
   }
   return { ref, error: 'failed' };
