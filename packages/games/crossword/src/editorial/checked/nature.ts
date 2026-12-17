@@ -28,9 +28,8 @@ export const NATURE = `
 אנפה|עוף ביצות|2|def|editorial||
 שלדג|צולל צבעוני|3|def|editorial||
 פלמינגו|ורוד על רגל אחת|1|def|editorial||
-קוקייה|מטילה בקן זר|2|fact|verified|wp:טפילות קינון|
+קוקייה|מטילה בקן זר|2|fact|verified|wp:טפילות|
 תוכי|מחקה קולות|1|def|editorial||
-יען|ציפור שאינה עפה|1|fact|verified|wp:יען מצוי|
 אייל|קרנן|1|def|editorial||
 יעל|עז בר|2|def|editorial||
 תן|קרוב של הזאב|2|def|editorial||
@@ -62,7 +61,7 @@ export const NATURE = `
 חולד|מכרסם עיוור|3|fact|verified|wp:חולד|
 אוגר|מכרסם ביתי|1|def|editorial||
 סנאי|מכרסם עם זנב עבות|1|def|editorial||
-בונה|מכרסם נהרות|2|fact|verified|wp:?בונה מכרסם סכר|
+בונה|מכרסם נהרות|2|fact|verified|wp:בונה קנדי|
 פר|בן בקר, וגם קורבן|2|double|editorial||
 שה|טלה או גדי|1|def|editorial||
 עז|בהמה מקרינה|1|def|editorial||
@@ -90,7 +89,7 @@ export const NATURE = `
 שחף|עוף ים|1|def|editorial||
 תנשמת|ינשוף לבן|2|def|editorial||
 עפרוני|ציפור שיר של השדות|2|def|editorial||
-זמיר|ציפור שיר|1|fact|verified|wp:זמיר|
+זמיר|ציפור שיר מקראית|2|fact|verified|wp:זמיר|
 גלעין|זרע הפרי|2|def|editorial||
 פטל|פרי יער אדום|2|def|editorial||
 אורן|עץ האצטרובלים|2|def|editorial||
@@ -105,7 +104,7 @@ export const NATURE = `
 כבש|נותן צמר|1|def|editorial||
 חזיר|חיה לא כשרה|1|def|editorial||
 תרנגול|קורא עם שחר|1|def|editorial||
-ברווז|עוף מים|1|def|editorial||
+ברווז|עוף מים בעל מקור שטוח|1|def|editorial||
 פינגווין|עוף שאינו עף|1|def|editorial||
 אריה|מלך החיות|1|def|editorial||
 זאב|טורף בלהקה|1|def|editorial||
@@ -130,7 +129,7 @@ export const NATURE = `
 שורש|מתחת לאדמה בצמח|1|def|editorial||
 זרע|ממנו צומח|1|def|editorial||
 סנונית|מבשרת אביב|2|def|editorial||
-עורב|ציפור שחורה|1|def|editorial||
+עורב|ציפור שחורה מקרקרת|1|def|editorial||
 יען|ציפור ענקית רצה|1|def|editorial||
 קנרית|ציפור צהובה שרה|1|def|editorial||
 חסידה|מביאה תינוקות, באגדה|1|play|editorial||

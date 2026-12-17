@@ -99,7 +99,7 @@ export const GEN = `
 רוקח|עובד בבית מרקחת|1|def|editorial||
 וטרינר|רופא חיות|1|def|editorial||
 שדכן|מסדר שידוכים|1|def|editorial||
-נו|אות יוונית|3|def|editorial||
+נו|אות יוונית שאחרי מו|3|def|editorial||
 שר|מלאך ממונה, במדרש|4|def|editorial||משמעות מדרשית
 מר|התואר של בין הקומיקאי|4|fact|verified|wp:מר בין|חיבור לא צפוי
 סר|תוארו של ניוטון|4|fact|verified|wp:אייזק ניוטון|תואר האבירות של המדען

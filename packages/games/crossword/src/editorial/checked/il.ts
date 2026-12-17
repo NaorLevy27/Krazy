@@ -26,7 +26,7 @@ export const IL = `
 דגניה|אם הקבוצות|2|fact|verified|wp:דגניה א'|
 מצדה|מבצר ליד ים המלח|1|fact|verified|wp:מצדה|
 מצדה|בנה אותו הורדוס|2|fact|verified|wp:מצדה|
-רמון|מכתש בנגב|1|fact|verified|wp:מכתש רמון|
+רמון|המכתש הגדול בישראל|1|fact|verified|wp:מכתש רמון|
 רמון|האסטרונאוט אילן|2|fact|verified|wp:אילן רמון|
 כנרת|אגם בגליל|1|fact|verified|wp:הכנרת|
 כנרת|ים בגבול הארץ, בבמדבר|4|fact|verified|tanakh:Numbers 34:11|גבולות הארץ בתורה
@@ -72,20 +72,20 @@ export const IL = `
 עבדת|עיר נבטית ליד שדה בוקר|2|fact|verified|wp:עבדת|
 ממשית|עיר נבטית ליד דימונה|3|fact|verified|wp:ממשית|
 ציפורי|עיר רבי יהודה הנשיא|3|fact|verified|wp:ציפורי (יישוב עתיק)|
-יודפת|מבצר יוסף בן מתתיהו|3|fact|verified|wp:יודפת|
+יודפת|עיר יוסף בן מתתיהו במרד|3|fact|verified|wp:יודפת (יישוב עתיק)|
 גמלא|מבצר בגולן|2|fact|verified|wp:גמלא (יישוב עתיק)|
 חצור|תל בגליל העליון|2|fact|verified|wp:תל חצור|
 חצור|עיר יבין מלך כנען|3|fact|verified|tanakh:Judges 4:2|
 דור|חוף ותל לרגלי הכרמל|3|fact|verified|wp:תל דור|
-אפק|תל בראש העין|3|fact|verified|wp:תל אפק|
+אפק|שם חנו פלשתים, בשמואל|4|fact|verified|tanakh:I Samuel 4:1|פרט מקראי
 יקנעם|עיר לרגלי הכרמל|2|fact|verified|wp:יקנעם עילית|
 הר|ציון, למשל|2|def|editorial||
 הר|מירון, למשל|1|def|editorial||
 ירושלים|עיר הבירה|1|def|editorial||
 הרצליה|עיר על שם חוזה המדינה|2|fact|verified|wp:הרצליה|
-רעננה|עיר בשרון|1|fact|verified|wp:רעננה|
+רעננה|עיר בשרון, וגם טרייה|1|double|editorial||
 נהריה|עיר חוף בגליל המערבי|1|fact|verified|wp:נהריה|
-דימונה|עיר בנגב|1|fact|verified|wp:דימונה|
+דימונה|עיר הקריה למחקר גרעיני|1|fact|verified|wp:דימונה|
 שדרות|עיר בעוטף עזה|1|fact|verified|wp:שדרות|
 אופקים|עיר בנגב המערבי|2|fact|verified|wp:אופקים|
 קצרין|בירת הגולן|2|fact|verified|wp:קצרין|

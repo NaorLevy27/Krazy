@@ -41,6 +41,6 @@ export const MYTH = `
 נימפה|אלת טבע זוטרה|2|def|editorial||
 קיקלופ|ענק חד־עין|2|fact|verified|wp:קיקלופים|
 לילית|שדה שנזכרת בישעיהו|3|fact|verified|tanakh:Isaiah 34:14|
-פן|אל הרועים היווני|3|fact|verified|wp:פאן (מיתולוגיה)|
+פן|אל הרועים היווני|3|fact|verified|wp:פאן|
 אורנוס|אבי קרונוס|4|fact|verified|wp:אורנוס (מיתולוגיה)|יחסי משפחה בין הטיטאנים
 `;

@@ -7,7 +7,7 @@ export const SPORT = `
 סל|קליעה בכדורסל|1|def|editorial||
 טניס|המשחק של ווימבלדון|1|def|editorial||
 גולף|ספורט החורים|1|def|editorial||
-מרתון|ריצה של 42 ק״מ|1|fact|verified|wp:מרתון|
+מרתון|ריצה של 42 ק״מ|1|fact|verified|wp:ריצת מרתון|
 אגרוף|קרב בזירה|1|def|editorial||
 קראטה|אמנות לחימה יפנית|1|fact|verified|wp:קראטה|
 סיף|ספורט החרבות|2|def|editorial||
@@ -19,7 +19,7 @@ export const SPORT = `
 פרש|רוכב סוס|1|def|editorial||
 רץ|כלי שחמט אלכסוני|1|def|editorial||
 מכבי|קבוצת הכדורסל הצהובה|1|def|editorial||
-הפועל|אגודת הספורט של ההסתדרות|1|fact|verified|wp:הפועל (אגודת ספורט)|
+הפועל|אגודת הספורט של ההסתדרות|1|fact|verified|wp:ההסתדרות הכללית של העובדים בארץ ישראל|
 ביתר|קבוצת כדורגל מירושלים|1|def|editorial||
 מונדיאל|גביע העולם|1|def|editorial||
 מדליה|פרס אולימפי|1|def|editorial||
@@ -27,7 +27,7 @@ export const SPORT = `
 שיא|הישג חסר תקדים|1|def|editorial||
 פלה|כדורגלן ברזילאי|2|fact|verified|wp:פלה|
 פלה|זכה בשלושה גביעי עולם|3|fact|verified|wp:פלה|
-מסי|כדורגלן ארגנטינאי|1|fact|verified|wp:ליונל מסי|
+מסי|ליאו, כוכב הכדורגל|1|fact|verified|wp:ליונל מסי|
 וימבלדון|טורניר הדשא בלונדון|2|fact|verified|wp:אליפות וימבלדון|
 סקי|גלישה בשלג|1|def|editorial||
 יוגה|תרגול הודי|1|def|editorial||

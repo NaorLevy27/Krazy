@@ -26,7 +26,6 @@ export const BIBLE = `
 גד|בכור זלפה|1|fact|verified|tanakh:Genesis 30:11|
 דן|בכור בלהה|1|fact|verified|tanakh:Genesis 30:6|
 אשר|בנה השני של זלפה|1|fact|verified|tanakh:Genesis 30:13|
-נפתלי|שבט בגליל|2|fact|verified|tanakh:Joshua 20:7|
 זבולון|ישכון לחוף ימים|2|fact|verified|tanakh:Genesis 49:13|
 ער|בכור יהודה|3|fact|verified|tanakh:Genesis 38:6|
 משה|נותן התורה|1|fact|verified|tanakh:Deuteronomy 33:4|
@@ -74,7 +73,7 @@ export const BIBLE = `
 פתן|נחש חרש, בתהילים|4|fact|verified|tanakh:Psalms 58:5|שם נחש מקראי
 לוויתן|מפלצת ים מקראית|2|fact|verified|tanakh:Isaiah 27:1|
 מן|מזון במדבר|1|fact|verified|tanakh:Exodus 16:35|
-שליו|ציפור במדבר|3|fact|verified|tanakh:Exodus 16:13|
+שליו|ציפור שהאכילה במדבר|3|fact|verified|tanakh:Exodus 16:13|
 ארון|כלי הברית|2|fact|verified|tanakh:Numbers 10:33|
 משלי|ספר ״אשת חיל״|2|fact|verified|tanakh:Proverbs 31:10|
 קהלת|ספר ״הבל הבלים״|2|fact|verified|tanakh:Ecclesiastes 1:2|
@@ -96,7 +95,7 @@ export const BIBLE = `
 דוד|נעים זמירות ישראל|1|fact|verified|tanakh:II Samuel 23:1|
 חנה|אם שמואל|2|fact|verified|tanakh:I Samuel 1:20|
 ברק|שר הצבא של דבורה|3|fact|verified|tanakh:Judges 4:6|
-יפתח|שופט מגלעד|3|fact|verified|tanakh:Judges 11:1|
+יפתח|שופט שנדר את בתו|2|fact|verified|tanakh:Judges 11:39|
 עלי|הכוהן בשילה|2|fact|verified|tanakh:I Samuel 1:9|
 נתן|הנביא של דוד|2|fact|verified|tanakh:II Samuel 12:1|
 אבישג|השונמית|3|fact|verified|tanakh:I Kings 1:3|
@@ -234,11 +233,11 @@ export const BIBLE = `
 יון|האויב בסיפור חנוכה|3|fact|verified|wp:חנוכה|
 איכה|מגילה בתשעה באב|2|fact|verified|wp:מגילת איכה|
 נינוה|בירת אשור|2|fact|verified|wp:נינוה|
-אשור|ממלכה מסופוטמית|2|fact|verified|wp:אשור (ממלכה)|
 נוף|ממפיס, בלשון המקרא|4|fact|verified|wp:ממפיס (מצרים)|זיהוי עתיק
 חם|אבי הבעל, בלשון המקרא|4|def|editorial||משמעות מקראית
 אמנון|דג פטרוס|3|fact|verified|wp:אמנון מצוי|
 לא|מניין מלכי כנען שהוכו|4|gem|verified|tanakh:Joshua 12:24|גימטריה של 31
 חרן|אליה ברח יעקב|2|fact|verified|tanakh:Genesis 28:10|
 ירמיהו|נביא החורבן|2|fact|verified|wp:ירמיהו|
+נפתלי|בנה השני של בלהה|2|fact|verified|tanakh:Genesis 30:8|
 `;

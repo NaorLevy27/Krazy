@@ -138,6 +138,6 @@ export const FOOD = `
 צנון|ירק אדום וחריף|2|def|editorial||
 פטרוזיליה|עשב ירוק לקישוט|1|def|editorial||
 נענע|עשב לתה|1|def|editorial||
-בזיליקום|עשב איטלקי|2|def|editorial||
+בזיליקום|עשב הפסטו|2|def|editorial||
 תמרים|פרי הדקל, ברבים|1|def|editorial||
 `;

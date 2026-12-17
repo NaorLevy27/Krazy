@@ -18,7 +18,7 @@ export const SOC = `
 גירעון|חוסר בתקציב|2|def|editorial||
 שקל|המטבע של ישראל|1|def|editorial||
 אגורה|מאית השקל|1|def|editorial||
-אגורה|כיכר העיר היוונית|3|fact|verified|wp:אגורה|
+אגורה|כיכר העיר היוונית|3|fact|verified|wp:אדריכלות יוון העתיקה|
 דולר|מטבע אמריקאי|1|def|editorial||
 יורו|מטבע אירופי|1|def|editorial||
 ין|מטבע יפני|1|def|editorial||

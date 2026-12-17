@@ -23,11 +23,11 @@ export const WORLD = `
 קנברה|בירת אוסטרליה|2|fact|verified|wp:קנברה|
 אוטווה|בירת קנדה|2|fact|verified|wp:אוטווה|
 קיטו|בירת אקוודור|3|fact|verified|wp:קיטו|
-דקר|בירת סנגל|3|fact|verified|wp:דקר (סנגל)|
+דקר|בירת סנגל|3|fact|verified|wp:דקר (עיר)|
 בקו|בירת אזרבייג׳ן|3|fact|verified|wp:בקו|
 ברן|בירת שווייץ|2|fact|verified|wp:ברן|
 מוסקבה|בירת רוסיה|1|fact|verified|wp:מוסקבה|
-אולנבטור|בירת מונגוליה|2|fact|verified|wp:?אולן בטור מונגוליה|
+אולנבטור|בירת מונגוליה|2|fact|verified|wp:אולן בטור|
 טביליסי|בירת גאורגיה|2|fact|verified|wp:טביליסי|
 ירוואן|בירת ארמניה|2|fact|verified|wp:ירוואן|
 טלין|בירת אסטוניה|2|fact|verified|wp:טלין|
@@ -62,7 +62,7 @@ export const WORLD = `
 סנטיאגו|בירת צ׳ילה|2|fact|verified|wp:סנטיאגו דה צ'ילה|
 ולינגטון|בירת ניו זילנד|3|fact|verified|wp:ולינגטון (ניו זילנד)|
 טוניס|בירת תוניסיה|2|fact|verified|wp:טוניס|
-חרטום|בירת סודאן|3|fact|verified|wp:חרטום (עיר)|
+חרטום|בירת סודאן|3|fact|verified|wp:סודאן|
 פרו|מדינה שבירתה לימה|1|fact|verified|wp:פרו|
 לאוס|מדינה שבירתה ויינטיאן|2|fact|verified|wp:לאוס|
 טוגו|מדינה שבירתה לומה|3|fact|verified|wp:טוגו|
@@ -97,11 +97,11 @@ export const WORLD = `
 חבש|אתיופיה, בשמה הישן|4|fact|verified|wp:אתיופיה|שם היסטורי
 פרס|איראן, בשמה הקדום|2|fact|verified|wp:איראן|
 נילוס|נהר במצרים|1|fact|verified|wp:נילוס|
-דנובה|נהר במרכז אירופה|2|fact|verified|wp:דנובה|
+דנובה|נהר וינה ובודפשט|2|fact|verified|wp:דנובה|
 ריין|הנהר שזורם דרך קלן|2|fact|verified|wp:קלן|
 טמזה|נהר לונדון|2|fact|verified|wp:תמזה|
-וולגה|נהר ברוסיה|2|fact|verified|wp:וולגה|
-אמזונס|נהר בברזיל|1|fact|verified|wp:אמזונס (נהר)|
+וולגה|הנהר הארוך באירופה|2|fact|verified|wp:וולגה|
+אמזונס|נהר יערות הגשם בברזיל|1|fact|verified|wp:?נהר האמזונס דרום אמריקה|
 אלפים|רכס המון בלאן|1|fact|verified|wp:מון בלאן|
 אנדים|רכס בדרום אמריקה|2|fact|verified|wp:הרי האנדים|
 אטלס|רכס בצפון אפריקה|2|fact|verified|wp:הרי האטלס|
@@ -112,7 +112,6 @@ export const WORLD = `
 קפריסין|האי שבירתו ניקוסיה|1|fact|verified|wp:קפריסין|
 סיציליה|האי של פלרמו|1|fact|verified|wp:פלרמו|
 באלי|האי ההינדי באינדונזיה|2|fact|verified|wp:באלי|
-קובה|אי בקריביים|1|fact|verified|wp:קובה|
 עומאן|סולטנות בחצי האי ערב|2|fact|verified|wp:עומאן|
 תימן|מדינה בחצי האי ערב|1|fact|verified|wp:תימן|
 קטאר|מארחת המונדיאל ב־2022|1|fact|verified|wp:גביע העולם בכדורגל 2022|
@@ -121,7 +120,6 @@ export const WORLD = `
 עדן|עיר נמל בתימן|3|fact|verified|wp:עדן (עיר)|
 אסיה|היבשת הגדולה|1|fact|verified|wp:אסיה|
 הודו|תת־יבשת|1|fact|verified|wp:תת-היבשת ההודית|
-סין|מעצמה באסיה|1|fact|verified|wp:הרפובליקה העממית של סין|
 סין|ארץ החומה הגדולה|1|fact|verified|wp:החומה הסינית|
 יפן|ארץ השמש העולה|1|fact|verified|wp:יפן|
 מצרים|ארץ הפירמידות|1|fact|verified|wp:הפירמידות של גיזה|
@@ -139,12 +137,11 @@ export const WORLD = `
 ברזיל|מולדת הסמבה|2|fact|verified|wp:סמבה|
 דובאי|אמירות בורג׳ ח׳ליפה|1|fact|verified|wp:בורג' ח'ליפה|
 ניס|עיר הקרנבל בריביירה|2|fact|verified|wp:ניס|
-ניס|עיר חוף צרפתית|1|fact|verified|wp:ניס|
 ניס|עיר מוזיאון מאטיס|3|fact|verified|wp:ניס|
 קאן|עיר הפסטיבל|2|fact|verified|wp:פסטיבל קאן|
 טקסס|מדינת הכוכב הבודד|3|fact|verified|wp:טקסס|
 יוטה|מדינת המורמונים|2|fact|verified|wp:יוטה|
-מיין|מדינה בניו אינגלנד|3|fact|verified|wp:ניו אינגלנד|
+מיין|המדינה ה־23 של ארה״ב|4|fact|verified|wp:מיין|פרט היסטורי
 ים|התיכון, למשל|1|def|editorial||
 אי|כרתים, למשל|1|def|editorial||
 הר|האוורסט, למשל|1|def|editorial||
@@ -188,12 +185,12 @@ export const WORLD = `
 אנטארקטיקה|יבשת הקרח|2|fact|verified|wp:אנטארקטיקה|
 הימלאיה|רכס האוורסט|2|fact|verified|wp:הר האוורסט|
 אוורסט|הפסגה הגבוהה בעולם|1|fact|verified|wp:הר האוורסט|
-מיסיסיפי|נהר אמריקאי|2|fact|verified|wp:מיסיסיפי (נהר)|
+מיסיסיפי|נהר ניו אורלינס|2|fact|verified|wp:מיסיסיפי (נהר)|
 גנגס|נהר קדוש בהודו|2|fact|verified|wp:גנגס|
-יאנגצה|נהר סיני|3|fact|verified|wp:יאנגצה|
+יאנגצה|הנהר הארוך באסיה|3|fact|verified|wp:יאנגצה|
 הוואי|איים באוקיינוס השקט|1|fact|verified|wp:הוואי|
 גרינלנד|האי הגדול בעולם|2|fact|verified|wp:גרינלנד|
-מדגסקר|אי מול אפריקה|2|fact|verified|wp:מדגסקר|
+מדגסקר|אי הלמורים|2|fact|verified|wp:מדגסקר|
 טסמניה|אי מדרום לאוסטרליה|3|fact|verified|wp:טסמניה|
 סיביר|אזור קר ברוסיה|1|fact|verified|wp:סיביר|
 אלסקה|מדינה קרה בארה״ב|1|fact|verified|wp:אלסקה|
@@ -201,10 +198,10 @@ export const WORLD = `
 פלורידה|מדינת השמש בארה״ב|1|fact|verified|wp:פלורידה|
 הוליווד|בירת הקולנוע|1|fact|verified|wp:הוליווד|
 שיקגו|עיר הרוחות|2|fact|verified|wp:שיקגו|
-טורונטו|עיר בקנדה|2|fact|verified|wp:טורונטו|
+טורונטו|העיר הגדולה בקנדה|2|fact|verified|wp:טורונטו|
 מונטריאול|עיר דוברת צרפתית בקנדה|2|fact|verified|wp:מונטריאול|
 ריו|עיר הקרנבל|2|fact|verified|wp:ריו דה ז'ניירו|
-מרסיי|עיר נמל בצרפת|2|fact|verified|wp:מרסיי|
+מרסיי|העיר השנייה בגודלה בצרפת|2|fact|verified|wp:מרסיי|
 נאפולי|עיר הפיצה|2|fact|verified|wp:פיצה|
 פירנצה|עיר הרנסנס|2|fact|verified|wp:פירנצה|
 ברצלונה|עיר גאודי|2|fact|verified|wp:אנטוני גאודי|
@@ -212,12 +209,12 @@ export const WORLD = `
 איסטנבול|עיר על הבוספורוס|2|fact|verified|wp:איסטנבול|
 קזבלנקה|עיר בחוף מרוקו|2|fact|verified|wp:קזבלנקה|
 מומבאי|עיר בוליווד|2|fact|verified|wp:בוליווד|
-שנגחאי|עיר נמל בסין|2|fact|verified|wp:שנגחאי|
+שנגחאי|מקלט לפליטים יהודים בסין|3|fact|verified|wp:שנגחאי|
 סינגפור|מדינת עיר באסיה|1|fact|verified|wp:סינגפור|
 סידני|עיר בית האופרה|2|fact|verified|wp:בית האופרה של סידני|
 ברן|עיר הדובים השווייצרית|3|fact|verified|wp:ברן|
 ברן|עיר היחסות הפרטית|4|fact|verified|wp:אלברט איינשטיין|שם פיתח איינשטיין את התורה
-מאלי|ממלכת מנסה מוסא|4|fact|verified|wp:?מנסה מוסא קיסר מאלי|שליט היסטורי פחות מוכר
+מאלי|ממלכת מנסה מוסא|4|fact|verified|wp:מנסא מוסא הראשון, מלך מאלי|שליט היסטורי פחות מוכר
 ריין|נהר הלורליי|4|fact|verified|wp:לורליי|אגדה גרמנית
 יורו|מטבע שהחליף את הדרכמה|3|fact|verified|wp:דרכמה|
 מאיה|תרבות הפירמידות ביוקטן|3|fact|verified|wp:תרבות המאיה|
@@ -228,4 +225,5 @@ export const WORLD = `
 אירלנד|ארצו של ג׳יימס ג׳ויס|3|fact|verified|wp:ג'יימס ג'ויס|
 מושב|נהלל, למשל|3|fact|verified|wp:נהלל|
 טקסס|מדינה שבירתה אוסטין|1|fact|verified|wp:טקסס|
+מיין|מדינה שבירתה אוגוסטה|3|fact|verified|wp:מיין|
 `;

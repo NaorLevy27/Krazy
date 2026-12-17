@@ -16,7 +16,6 @@ export const SCI = `
 מימן|היסוד הקל ביותר|2|fact|verified|wp:מימן|
 הליום|גז אציל בבלונים|1|fact|verified|wp:הליום|
 ניאון|גז בשלטים מוארים|1|fact|verified|wp:ניאון|
-ארגון|גז אציל|2|fact|verified|wp:ארגון (יסוד)|
 כספית|מתכת נוזלית|1|fact|verified|wp:כספית|
 אבץ|מתכת אפורה|2|def|editorial||
 בדיל|מתכת רכה|2|def|editorial||
@@ -61,7 +60,7 @@ export const SCI = `
 טלסקופ|מכשיר לתצפית בכוכבים|1|def|editorial||
 דרווין|אבי תורת האבולוציה|1|fact|verified|wp:צ'ארלס דרווין|
 קירי|זוכת שני פרסי נובל|2|fact|verified|wp:מארי קירי|
-גלילאו|אסטרונום איטלקי|2|fact|verified|wp:גלילאו גליליי|
+גלילאו|גילה את ירחי צדק|2|fact|verified|wp:גלילאו גליליי|
 אדיסון|ממציא הפונוגרף|2|fact|verified|wp:תומאס אדיסון|
 טסלה|ממציא ממוצא סרבי|2|fact|verified|wp:ניקולה טסלה|
 פסטר|אבי הפסטור|2|fact|verified|wp:לואי פסטר|
@@ -91,8 +90,6 @@ export const SCI = `
 איזוטופ|גרסה של יסוד|3|def|editorial||
 אנטרופיה|מידת אי־הסדר|3|def|editorial||
 הרץ|יחידת תדר|2|def|editorial||
-פסקל|יחידת לחץ|2|def|editorial||
-פסקל|מתמטיקאי צרפתי|3|fact|verified|wp:בלז פסקל|
 קולון|המעי הגס|3|fact|verified|wp:המעי הגס|
 לוגריתם|הפעולה ההפוכה לחזקה|3|def|editorial||
 ניצב|צלע במשולש ישר זווית|2|def|editorial||
@@ -102,8 +99,7 @@ export const SCI = `
 מיתר|חוט בכינור|1|def|editorial||
 טנגנס|יחס ניצב לניצב|3|def|editorial||
 פרקטל|צורה בעלת דמיון עצמי|3|def|editorial||
-הרץ|פיזיקאי גרמני|3|fact|verified|wp:היינריך הרץ|
-ואט|ממציא סקוטי|3|fact|verified|wp:ג'יימס ואט|
+ואט|שיפר את מנוע הקיטור|3|fact|verified|wp:ג'יימס ואט|
 מימן|סמלו H|2|fact|verified|wp:מימן|
 ראש|מעל הצוואר|1|def|editorial||
 עין|איבר הראייה|1|def|editorial||
@@ -216,7 +212,6 @@ export const SCI = `
 הרץ|הוכיח שקיימים גלי רדיו|3|fact|verified|wp:היינריך הרץ|
 מיתר|קטע בין שתי נקודות במעגל|4|def|editorial||מונח גאומטרי
 אורן|ממנו מפיקים טרפנטין|4|fact|verified|wp:טרפנטין|תוצר עץ פחות מוכר
-אום|ההברה הקדושה בהודו|4|fact|verified|wp:?אום הברה הינדואיזם|מושג דתי
 אוהם|יחידה שסמלה אומגה|3|fact|verified|wp:אוהם|
 וניל|סחלב שתרמילו מתבל|4|fact|verified|wp:וניל|הוניל כסחלב
 מיתר|ישר בין שני קצות קשת|4|def|editorial||מונח גאומטרי
@@ -224,12 +219,14 @@ export const SCI = `
 אבץ|מצפה פלדה נגד חלודה|4|fact|verified|wp:אבץ|שימוש תעשייתי
 אורז|גדל בשדות מוצפים|3|fact|verified|wp:אורז|
 פסטר|פיתח חיסון לכלבת|3|fact|verified|wp:לואי פסטר|
-זן|בודהיזם יפני|3|fact|verified|wp:זן בודהיזם|
+זן|בודהיזם יפני|3|fact|verified|wp:זן (בודהיזם)|
 רובוט|מילה מהמחזה של צ׳אפק|4|fact|verified|wp:רובוט|מקור המילה
 ריאה|בה הנאדיות|4|fact|verified|wp:ריאה|מונח אנטומי
 וריד|ממנו לוקחים בדיקת דם|3|fact|verified|wp:ספירת דם|
-נימפה|שלב בגלגול חרק|4|fact|verified|wp:?נימפה שלב התפתחות חרקים|מונח זואולוגי
+נימפה|שלב בגלגול חרק|4|fact|verified|wp:נימפה (חרקים)|מונח זואולוגי
 זהב|סמלו Au|3|fact|verified|wp:זהב|
 אמפר|יחידת זרם על שם צרפתי|3|fact|verified|wp:אנדרה-מארי אמפר|
 מימן|היסוד הנפוץ ביקום|4|fact|verified|wp:מימן|עובדה קוסמולוגית
+ארגון|עמותה או חברה|1|def|editorial||
+פסקל|יחידת לחץ|2|def|editorial||
 `;
