@@ -36,6 +36,18 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
   }, [locked, pin]);
   const done = useMemo(() => new Set(state.done ?? []), [state.done]);
   const doneCells = useMemo(() => new Set([...done].flatMap((i) => entries[i]!.cells)), [done, entries]);
+  // An answer of two words ("דון קישוט"): the first letter of each later word, by direction, so
+  // the grid can draw a clear line where one word ends and the next begins.
+  const splits = useMemo(() => {
+    const out = { across: new Set<number>(), down: new Set<number>() };
+    for (const e of entries) {
+      let k = 0;
+      for (const n of (e.parts ?? []).slice(0, -1)) (k += n), out[e.dir].add(e.cells[k]!);
+    }
+    return out;
+  }, [entries]);
+  /** Indices in a word after which the next word starts. */
+  const breaksOf = (e: Entry) => new Set((e.parts ?? []).slice(0, -1).map((_, i, a) => a.slice(0, i + 1).reduce((s, n) => s + n, 0) - 1));
   /** Where to start writing in a word: its first empty cell, else its first one you can change. */
   const startOf = useCallback((e: Entry) => e.cells.find((c) => !state.letters[c] && !locked.has(c)) ?? e.cells.find((c) => !locked.has(c)) ?? e.cells[0]!, [locked, state.letters]);
 
@@ -149,11 +161,22 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
         </button>
         <p className="cw__text">
           <span className="cw__num">{DIR_LABEL[active.dir]}</span>
-          {active.short} <span className="cw__len">({active.cells.length})</span>
+          {active.short}{' '}
+          {active.parts ? (
+            // Laid out left to right with the first word's count on the right, like the slots below.
+            <span className="cw__len" dir="ltr" aria-label={`${active.parts.length} מילים: ${active.parts.join(' ו־')} אותיות`}>
+              ({[...active.parts].reverse().join(' + ')})
+            </span>
+          ) : (
+            <span className="cw__len">({active.cells.length})</span>
+          )}
           <span className="cw__pattern" dir="rtl" aria-label="האותיות שכבר במילה">
             {active.cells.map((c, k) => (
-              <span key={c} className={`cw__slot ${state.letters[c] ? 'is-filled' : ''} ${c === (pin ?? cursor.cell) ? 'is-here' : ''} ${wrong.has(c) ? 'is-wrong' : ''}`}>
-                {state.letters[c] || '_'}
+              <span key={c} className="cw__slot-wrap">
+                <span className={`cw__slot ${state.letters[c] ? 'is-filled' : ''} ${c === (pin ?? cursor.cell) ? 'is-here' : ''} ${wrong.has(c) ? 'is-wrong' : ''}`}>
+                  {state.letters[c] || '_'}
+                </span>
+                {breaksOf(active).has(k) && <span className="cw__gap" aria-label="רווח בין מילים" />}
               </span>
             ))}
           </span>
@@ -213,6 +236,8 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
               doneCells.has(cell) ? 'is-done' : '',
               confirmed.has(cell) ? 'is-confirmed' : '',
               cell === pin ? 'is-pinned' : '',
+              splits.across.has(cell) ? 'is-split-across' : '',
+              splits.down.has(cell) ? 'is-split-down' : '',
             ].join(' ');
             return (
               <button key={cell} className={cls} onClick={() => tap(cell)} aria-label={`משבצת ${cell}`}>

@@ -33,6 +33,10 @@ export interface Entry {
   /** Editorial tier and subject of the clue (not set for the English grid). */
   readonly tier?: Tier;
   readonly subject?: Subject;
+  /** For an answer of two words, the letters in each ([3, 5] for "דון קישוט"), so the bar can show the gap. */
+  readonly parts?: readonly number[];
+  /** True when the clue's fact was checked against a named source. */
+  readonly verified?: boolean;
 }
 
 export interface CrosswordPuzzle {
@@ -89,6 +93,8 @@ function generateWith(mode: ClueMode, rng: Rng, difficulty: Difficulty): Crosswo
     clueCell: cell,
     arrow: p.arrow,
     ...(p.chosen ? { tier: p.chosen.tier, subject: p.chosen.subject } : {}),
+    ...(p.chosen?.parts ? { parts: p.chosen.parts } : {}),
+    ...(p.chosen?.status === 'verified' ? { verified: true } : {}),
   }));
   const byCell = new Map<number, number[]>();
   entries.forEach((e, i) => byCell.set(e.clueCell, [...(byCell.get(e.clueCell) ?? []), i]));

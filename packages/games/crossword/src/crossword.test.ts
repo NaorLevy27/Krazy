@@ -1,7 +1,9 @@
 import { createRng, DIFFICULTIES } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { crossword, editorial, lockedCells, mixError, puzzleProblems, setRecentAnswers, subjectSpread } from './index';
-import { clueProblems, meanOf, MIX_BY_LEVEL, targetMix, TIERS } from './editorial';
+import { clueProblems, cluesByAnswer, contentProblems, meanOf, MIX_BY_LEVEL, parseBank, targetMix, TIERS } from './editorial';
+import { allWords } from './arrow';
+import { LIBRARY } from './library';
 
 describe('crossword', () => {
   it.each(DIFFICULTIES)('level %i: a connected grid where every run of letters is a real entry', (d) => {
@@ -237,3 +239,48 @@ describe('editorial engine', () => {
   });
 });
 
+describe('clue quality gate', () => {
+  it('every clue in the banks passes the gate', () => {
+    expect(editorial().rejected).toEqual([]);
+  });
+
+  it('every answer in a ready-made grid still has a clue', () => {
+    const hebrew = cluesByAnswer();
+    const english = new Set(allWords().filter((w) => w.english).map((w) => w.word));
+    for (const [mode, libs] of Object.entries(LIBRARY))
+      for (const lib of Object.values(libs))
+        for (const g of lib.grids) for (const w of g) expect(mode === 'english' ? english.has(w[0]) : hebrew.has(w[0]), `${mode} ${w[0]}`).toBe(true);
+  });
+
+  it('one clue text leads to one answer', () => {
+    const answers = new Map<string, Set<string>>();
+    for (const c of editorial().clues) answers.set(c.clue, new Set([...(answers.get(c.clue) ?? []), c.answer]));
+    const shared = [...answers].filter(([, a]) => a.size > 1).map(([t]) => t);
+    expect(shared).toEqual([]);
+  });
+
+  it('a clue written to the new standard records its kind, check and source', () => {
+    const ok = { clue: 'עירו של חניבעל', tier: 3, kind: 'fact', status: 'verified', source: 'wd:Q36456' };
+    expect(contentProblems(ok)).toEqual([]);
+    expect(contentProblems({ ...ok, status: 'editorial' })).toContain('a fact must be verified');
+    expect(contentProblems({ ...ok, source: undefined })).toContain('verified without a source');
+    expect(contentProblems({ ...ok, clue: 'ההר הגבוה בעולם', kind: 'def', status: 'editorial', source: undefined })).toContain('a record claim ("the highest") needs a source');
+    expect(contentProblems({ ...ok, clue: 'נער, בלשון גבוהה', kind: 'syn', status: 'editorial', source: undefined })).toEqual([]);
+    expect(contentProblems({ ...ok, tier: 4 })).toContain('rating 4 or 5 needs a reason');
+    expect(contentProblems({ ...ok, tier: 5, kind: 'gem', reason: 'x' })).toContain('rating 5 must rest on knowledge, not a trick alone');
+    expect(contentProblems({ ...ok, status: 'unverified' }).length).toBeGreaterThan(0);
+  });
+
+  it('old three-field lines still read as before', () => {
+    const { clues, rejected } = parseBank('# il\nחיפה|עיר הכרמל|1');
+    expect(rejected).toEqual([]);
+    expect(clues[0]).toMatchObject({ answer: 'חיפה', clue: 'עיר הכרמל', tier: 1, subject: 'il', status: 'legacy', kind: 'legacy' });
+  });
+
+  it('an answer of two words is one run of letters, with its word lengths kept for the bar', () => {
+    const { clues, rejected } = parseBank('# lit\nדון קישוט|האביר מלמנצ׳ה|3|fact|verified|wp:דון קישוט|');
+    expect(rejected).toEqual([]);
+    expect(clues[0]).toMatchObject({ answer: 'דונקישוט', written: 'דון קישוט', parts: [3, 5] });
+    expect(parseBank('# lit\nדון  קישוט|האביר מלמנצ׳ה|3').rejected.length).toBe(1);
+  });
+});

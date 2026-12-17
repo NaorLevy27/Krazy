@@ -225,15 +225,26 @@ function withClues(rng: Rng, placed: Placed[], level: Difficulty): Placed[] {
   return placed.map((p, i) => ({ ...p, chosen: chosen[i]!, short: chosen[i]!.clue, clue: chosen[i]!.clue }));
 }
 
-/** How good a dealt grid is: on the level's mix, spread across subjects, new to the player. */
+/** The two-letter words the grid library leans on most (אי, מר, מן…): a grid gets a few, not a crowd. */
+let fillerCache: Set<string> | null = null;
+function fillers(): Set<string> {
+  if (fillerCache) return fillerCache;
+  const n = new Map<string, number>();
+  for (const lib of Object.values(LIBRARY.mixed)) for (const g of lib.grids) for (const w of g) if (w[0].length === 2) n.set(w[0], (n.get(w[0]) ?? 0) + 1);
+  return (fillerCache = new Set([...n].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([w]) => w)));
+}
+const FILLER_FREE = 4;
+
+/** How good a dealt grid is: on the level's mix, spread across subjects, new to the player, not crowded with fillers. */
 function quality(placed: Placed[], level: Difficulty): number {
   const letters = new Set(placed.flatMap((p) => [...p.word].map((_, k) => `${p.r + (p.dir === 'down' ? k : 0)},${p.c + (p.dir === 'across' ? k : 0)}`))).size;
+  const crowd2 = Math.max(0, placed.filter((p) => fillers().has(p.word)).length - FILLER_FREE);
   const repeats = placed.filter((p) => recent.has(p.word)).length;
   const clues = placed.map((p) => p.chosen).filter((c): c is Clue => !!c);
   if (clues.length < placed.length) return letters - 3 * repeats;
   const spread = subjectSpread(clues);
   const crowd = Math.max(0, spread.share - SUBJECT_CAP) * clues.length;
-  return letters - 10 * mixError(clues.map((c) => c.tier), level) - 8 * crowd - 3 * repeats;
+  return letters - 10 * mixError(clues.map((c) => c.tier), level) - 8 * crowd - 3 * repeats - 3 * crowd2;
 }
 
 /** A library grid as placed words, optionally transposed (rows become columns). */

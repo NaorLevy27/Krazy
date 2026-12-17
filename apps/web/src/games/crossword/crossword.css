@@ -68,6 +68,45 @@
   font-size: 13px;
 }
 
+/* an answer of two words: "(5 + 3)" in the bar, a wide marked gap in the pattern, a bold line in the grid */
+.cw__slot-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.cw__gap {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  margin: 0 12px;
+  border-radius: 2px;
+  background: var(--rose-ink);
+}
+
+.cw__cell.is-split-across::before,
+.cw__cell.is-split-down::after {
+  content: '';
+  position: absolute;
+  background: var(--rose-ink);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+/* the grid runs right to left: the word before sits on the right, or above */
+.cw__cell.is-split-across::before {
+  top: 12%;
+  bottom: 12%;
+  right: -3px;
+  width: 4px;
+}
+
+.cw__cell.is-split-down::after {
+  left: 12%;
+  right: 12%;
+  top: -3px;
+  height: 4px;
+}
+
 .cw__grid {
   --u: min(calc((100vw - 2 * var(--gutter) - 6px) / var(--cols)), calc((100dvh - 420px) / var(--rows)), 54px);
   display: grid;

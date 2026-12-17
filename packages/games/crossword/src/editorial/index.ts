@@ -7,6 +7,7 @@ import { BANK_D } from './bank-d';
 import { BANK_E } from './bank-e';
 import { BANK_F } from './bank-f';
 import { BANK_G } from './bank-g';
+import { BANK_H } from './bank-h';
 
 /*
  * The editorial layer of the arrowword: a hand-written bank of newspaper-style clues, each
@@ -54,7 +55,34 @@ export interface Clue {
   readonly clue: string;
   readonly tier: Tier;
   readonly subject: Subject;
+  /** What kind of clue this is; 'legacy' for lines written before kinds were recorded. */
+  readonly kind: ClueKind;
+  /** How far the clue was checked; see STATUSES. */
+  readonly status: ClueStatus;
+  /** Where its fact was checked, e.g. "wd:Q36456", "wikt:סנהדרין", "tanakh:שמות טו ו". */
+  readonly source?: string;
+  /** Why it has its rating; required from rating 4 up. */
+  readonly reason?: string;
+  /** For an answer of two words: the letter counts of each word, e.g. [3, 5] for "דון קישוט". */
+  readonly parts?: readonly number[];
 }
+
+/** Kinds of clue: a plain definition, a synonym, a fact, a second meaning, an abbreviation, wordplay, gematria. */
+export const KINDS = ['def', 'syn', 'fact', 'double', 'abbr', 'play', 'gem', 'legacy'] as const;
+export type ClueKind = (typeof KINDS)[number];
+
+/**
+ * How far a clue was checked:
+ *   verified    its fact was found in the source it names
+ *   editorial   a definition or wordplay, checked by reading (no outside fact in it)
+ *   legacy      written before checks were recorded; still allowed, being reviewed
+ * An unverified clue does not enter the bank.
+ */
+export const STATUSES = ['verified', 'editorial', 'legacy'] as const;
+export type ClueStatus = (typeof STATUSES)[number];
+
+/** Words that claim a record ("the highest", "the only"): a clue with one needs a source. */
+const SUPERLATIVE = /^(ה|וה)(גבוה|גדול|ארוך|ראשון|ראשונה|יחיד|יחידה|עמוק|עמוקה|קטן|קטנה|נמוך|נמוכה|עתיק|עתיקה|חם|חמה|קר|קרה|נפוץ|נפוצה|גבוהה|גדולה|ארוכה|אחרון|אחרונה)$|^ביותר$/;
 
 /**
  * The share of clues at each rating, by the level the player picked. Every level keeps a few
@@ -82,7 +110,8 @@ const QUESTION = /^(מה|מי|איזה|איזו|כמה|האם|למה|איך)\s/;
 /** Every reason a clue may not enter a grid; empty when it passes. */
 export function clueProblems(c: { written: string; clue: string; tier: string; subject: string }): string[] {
   const out: string[] = [];
-  if (!/^[א-ת]{2,10}$/.test(c.written)) out.push('answer must be 2–10 Hebrew letters, no spaces or geresh');
+  // One word, or two words with a single space ("דון קישוט"): 2 to 10 letters in all.
+  if (!/^[א-ת]+( [א-ת]+)?$/.test(c.written) || !/^[א-ת]{2,10}$/.test(c.written.replace(' ', ''))) out.push('answer must be 2–10 Hebrew letters, one word or two, no geresh');
   const clue = c.clue.trim();
   if (!clue) out.push('empty clue');
   if (clue.length > MAX_CLUE) out.push(`clue longer than ${MAX_CLUE} characters`);
@@ -93,7 +122,23 @@ export function clueProblems(c: { written: string; clue: string; tier: string; s
   if (!TIERS.includes(Number(c.tier) as Tier)) out.push(`rating must be 1 to 5, not ${c.tier}`);
   if (!(c.subject in SUBJECTS)) out.push(`unknown subject ${c.subject}`);
   const words = clue.split(/[\s,־״"׳']+/).map(normalize);
-  if (words.includes(normalize(c.written))) out.push('the clue gives the answer away');
+  if (c.written.split(' ').some((w) => words.includes(normalize(w)))) out.push('the clue gives the answer away');
+  return out;
+}
+
+/**
+ * The stricter checks for a clue written with its kind, status and source recorded (the new
+ * format). Lines in the old three-field format are reported by these in the tests, not rejected.
+ */
+export function contentProblems(c: { clue: string; tier: number; kind: string; status: string; source?: string; reason?: string }): string[] {
+  const out: string[] = [];
+  if (!(KINDS as readonly string[]).includes(c.kind) || c.kind === 'legacy') out.push(`unknown kind ${c.kind}`);
+  if (!(STATUSES as readonly string[]).includes(c.status) || c.status === 'legacy') out.push(`status must be verified or editorial, not ${c.status}`);
+  if (c.kind === 'fact' && c.status !== 'verified') out.push('a fact must be verified');
+  if (c.status === 'verified' && !c.source) out.push('verified without a source');
+  if (c.clue.split(/[\s,]+/).some((w) => SUPERLATIVE.test(w)) && !c.source) out.push('a record claim ("the highest") needs a source');
+  if (c.tier >= 4 && !c.reason) out.push('rating 4 or 5 needs a reason');
+  if (c.tier === 5 && (c.kind === 'gem' || /, או /.test(c.clue))) out.push('rating 5 must rest on knowledge, not a trick alone');
   return out;
 }
 
@@ -116,14 +161,31 @@ export function parseBank(...banks: string[]): Parsed {
         subject = line.slice(1).trim();
         continue;
       }
-      const [written = '', clue = '', tier = '', extra] = line.split('|');
+      // answer|clue|rating, optionally followed by |kind|status|source|reason.
+      const fields = line.split('|');
+      const [written = '', clue = '', tier = '', kind, status, source, reason] = fields;
       const problems = clueProblems({ written, clue, tier, subject });
-      if (extra !== undefined) problems.push('too many fields');
-      const key = `${normalize(written)}|${clue}`;
+      if (fields.length > 7) problems.push('too many fields');
+      const rich = fields.length > 3;
+      if (rich) problems.push(...contentProblems({ clue, tier: Number(tier), kind: kind ?? '', status: status ?? '', source: source || undefined, reason: reason || undefined }));
+      const answer = normalize(written.replace(' ', ''));
+      const key = `${answer}|${clue}`;
       if (seen.has(key)) problems.push('duplicate clue');
       seen.add(key);
       if (problems.length) rejected.push({ line, problems });
-      else clues.push({ answer: normalize(written), written, clue, tier: Number(tier) as Tier, subject: subject as Subject });
+      else
+        clues.push({
+          answer,
+          written,
+          clue,
+          tier: Number(tier) as Tier,
+          subject: subject as Subject,
+          kind: rich ? (kind as ClueKind) : 'legacy',
+          status: rich ? (status as ClueStatus) : 'legacy',
+          ...(rich && source ? { source } : {}),
+          ...(rich && reason ? { reason } : {}),
+          ...(written.includes(' ') ? { parts: written.split(' ').map((w) => w.length) } : {}),
+        });
     }
   }
   return { clues, rejected };
@@ -131,7 +193,7 @@ export function parseBank(...banks: string[]): Parsed {
 
 let cache: Parsed | null = null;
 export function editorial(): Parsed {
-  return (cache ??= parseBank(BANK_A, BANK_B, BANK_C, BANK_D, BANK_E, BANK_F, BANK_G));
+  return (cache ??= parseBank(BANK_A, BANK_B, BANK_C, BANK_D, BANK_E, BANK_F, BANK_G, BANK_H));
 }
 
 /** All clues for each answer. */
@@ -179,7 +241,11 @@ export function mixError(tiers: readonly Tier[], level: Difficulty = 3): number 
 export function assignClues(options: readonly (readonly Clue[])[], pick: (n: number) => number, level: Difficulty = 3): Clue[] {
   const want = targetMix(options.length, level);
   const have = zero();
-  const chosen: (Clue | undefined)[] = options.map((o) => (new Set(o.map((c) => c.tier)).size === 1 ? o[pick(o.length)] : undefined));
+  const chosen: (Clue | undefined)[] = options.map((o) => {
+    if (new Set(o.map((c) => c.tier)).size !== 1) return undefined;
+    const of = preferChecked(o, pick);
+    return of[pick(of.length)];
+  });
   for (const c of chosen) if (c) have[c.tier]++;
   // The answers with fewest choices go first, so the flexible ones are left for the end.
   const open = options.map((o, i) => i).filter((i) => !chosen[i]);
@@ -189,12 +255,21 @@ export function assignClues(options: readonly (readonly Clue[])[], pick: (n: num
     // The rating furthest short of its target; between equals, the harder one.
     const tiers = [...new Set(o.map((c) => c.tier))];
     const best = tiers.sort((a, b) => want[b] - have[b] - (want[a] - have[a]) || b - a)[0]!;
-    const of = o.filter((c) => c.tier === best);
+    const of = preferChecked(o.filter((c) => c.tier === best), pick);
     const c = of[pick(of.length)]!;
     chosen[i] = c;
     have[c.tier]++;
   }
   return chosen as Clue[];
+}
+
+/**
+ * Among clues of the same rating, the ones written to the newer standard (checked against a
+ * source, or read for wording) come up two times in three; the older ones still turn up.
+ */
+function preferChecked(of: readonly Clue[], pick: (n: number) => number): readonly Clue[] {
+  const checked = of.filter((c) => c.status !== 'legacy');
+  return checked.length && checked.length < of.length && pick(3) < 2 ? checked : of;
 }
 
 /** Largest share any one subject may take in a puzzle. */
