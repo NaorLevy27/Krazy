@@ -4,10 +4,10 @@ name: Research clue facts
 on:
   push:
     branches: [research/clue-sources]
-    paths: ['research/**', '.github/workflows/research.yml']
+    paths: ['research/terms/**', 'research/lookup.mjs', '.github/workflows/research.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: research
   cancel-in-progress: true
@@ -21,8 +21,14 @@ jobs:
         with:
           node-version: 22
       - run: node research/lookup.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: results
-          path: out/results.jsonl
-          retention-days: 30
+      # Artifacts can't be downloaded from the workspace that reads them, so the results are
+      # committed to this research branch (never main).
+      - name: Commit results to the research branch
+        run: |
+          git config user.name "krazy-research-bot"
+          git config user.email "research-bot@users.noreply.github.com"
+          mkdir -p research/out && cp out/*.jsonl research/out/
+          git add research/out
+          git commit -m "Research results: results" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase -q origin research/clue-sources && git push -q origin HEAD:research/clue-sources && exit 0; sleep 5; done
+          exit 1

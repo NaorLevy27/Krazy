@@ -92,7 +92,10 @@ function claimValue(snak) {
 }
 
 const dir = new URL('./terms/', import.meta.url);
-const terms = [...new Set(readdirSync(dir).filter((f) => f.endsWith('.txt')).flatMap((f) => readFileSync(new URL(f, dir), 'utf8').split('\n').map((s) => s.trim()).filter(Boolean)))];
+// research/terms/ACTIVE names the term files to look up this run (one per line); all when absent.
+let active = null;
+try { active = readFileSync(new URL('ACTIVE', dir), 'utf8').split('\n').map((s) => s.trim()).filter(Boolean); } catch {}
+const terms = [...new Set(readdirSync(dir).filter((f) => f.endsWith('.txt') && (!active || active.includes(f))).flatMap((f) => readFileSync(new URL(f, dir), 'utf8').split('\n').map((s) => s.trim()).filter(Boolean)))];
 console.log(`terms: ${terms.length}`);
 
 const rows = new Array(terms.length);
@@ -101,6 +104,7 @@ async function worker() {
   while (next < terms.length) {
     const i = next++;
     const term = terms[i];
+    if (/^Q\d+$/.test(term)) { rows[i] = { term, wikipedia: null, wiktionary: null, search: [], qid: term }; continue; }
     const [wp, wikt] = await Promise.all([wikipedia(term), wiktionary(term)]);
     const search = wp?.qid ? [] : await wikidataSearch(term);
     rows[i] = { term, wikipedia: wp, wiktionary: wikt, search, qid: wp?.qid ?? search[0]?.id ?? null };
