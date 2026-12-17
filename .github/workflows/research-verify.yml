@@ -27,7 +27,7 @@ jobs:
         run: |
           git config user.name "krazy-research-bot"
           git config user.email "research-bot@users.noreply.github.com"
-          mkdir -p research/out && cp out/*.jsonl research/out/
+          mkdir -p research/out && cp -r out/* research/out/
           git add research/out
           git commit -m "Research results: verify" || exit 0
           for i in 1 2 3 4 5; do git pull --rebase -q origin research/clue-sources && git push -q origin HEAD:research/clue-sources && exit 0; sleep 5; done
