@@ -1,7 +1,7 @@
 import { createRng } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { registry } from '../app/games';
-import { DOORS, doorFor, giftOpen, isOpen, nextDoor, OPENS_AT, openDoors, opensAt, timeLeft } from './plan';
+import { DOORS, doorFor, giftOpen, isOpen, nextDoor, OPENS_AT, openDoors, opensAt, puzzlesOf, timeLeft } from './plan';
 import { headline } from './headline';
 import { offsetFrom } from './clock';
 
@@ -53,6 +53,21 @@ describe('the birthday countdown', () => {
     expect(doorFor('crossword', seed, level, after)).toBeUndefined();
   });
 
+  it('door 8 has a bonus word search, let through only once the door is open', () => {
+    const d = DOORS[7]!;
+    expect(d.date).toBe('2026-12-19');
+    expect(d.bonus).toEqual({ game: 'word-search', seed: 'bday26-08-bonus', d: 2 });
+    expect(puzzlesOf(d)).toHaveLength(2);
+    expect(DOORS.filter((x) => x.bonus)).toHaveLength(1);
+    const { game, seed, d: level } = d.bonus!;
+    expect(doorFor(game, seed, level, opensAt(d) + 1)).toBe(d);
+    expect(doorFor(game, seed, level, opensAt(d) - 1)).toBeUndefined();
+    expect(doorFor(d.game!, d.seed!, d.d!, opensAt(d) + 1)).toBe(d);
+    // Every seed, bonus ones included, is its own.
+    const seeds = DOORS.flatMap(puzzlesOf).map((p) => p.seed);
+    expect(new Set(seeds).size).toBe(seeds.length);
+  });
+
   it('keeps Krazy closed until midnight on her birthday', () => {
     expect(giftOpen(at('2026-12-25T21:59:59Z'))).toBe(false);
     expect(giftOpen(at('2026-12-25T22:00:00Z'))).toBe(true);
@@ -72,6 +87,10 @@ describe('the birthday countdown', () => {
       expect(registry.has(d.game!), d.game).toBe(true);
       const p = registry.get(d.game!).generate(createRng(d.seed!), d.d!);
       expect(p, d.game).toBeTruthy();
+    }
+    for (const b of DOORS.flatMap((d) => (d.bonus ? [d.bonus] : []))) {
+      expect(registry.has(b.game), b.game).toBe(true);
+      expect(registry.get(b.game).generate(createRng(b.seed), b.d), b.game).toBeTruthy();
     }
   }, 60_000);
 });

@@ -34,6 +34,15 @@ export interface Door {
   readonly d?: 1 | 2 | 3 | 4 | 5;
   /** The hour it opens, Israel time, when not DOOR_HOUR (the first door opens in the morning). */
   readonly hour?: number;
+  /** A second, bonus puzzle behind the same door (Naor's request for door 8). */
+  readonly bonus?: Puzzle;
+}
+
+/** One puzzle: a game, its seed and its level. */
+export interface Puzzle {
+  readonly game: string;
+  readonly seed: string;
+  readonly d: 1 | 2 | 3 | 4 | 5;
 }
 
 interface DoorData {
@@ -42,6 +51,7 @@ interface DoorData {
   readonly seed?: string;
   readonly d?: 1 | 2 | 3 | 4 | 5;
   readonly hour?: number;
+  readonly bonus?: Puzzle;
 }
 
 /**
@@ -65,9 +75,17 @@ export const nextDoor = (now = serverNow()) => DOORS.find((d) => !isOpen(d, now)
 /** Krazy stays closed until her birthday. */
 export const giftOpen = (now = serverNow()) => now >= OPENS_AT;
 
-/** The door whose puzzle this is, if it is one and it is open. */
+/** The puzzles behind a door: its own, then its bonus if it has one. */
+export function puzzlesOf(door: Door): Puzzle[] {
+  const out: Puzzle[] = [];
+  if (door.game !== undefined && door.seed !== undefined && door.d !== undefined) out.push({ game: door.game, seed: door.seed, d: door.d });
+  if (door.bonus) out.push(door.bonus);
+  return out;
+}
+
+/** The door whose puzzle (or bonus puzzle) this is, if it is one and it is open. */
 export function doorFor(game: string, seed: string | null, d: number, now = serverNow()): Door | undefined {
-  return DOORS.find((x) => x.game !== undefined && x.game === game && x.seed === seed && x.d === d && isOpen(x, now));
+  return DOORS.find((x) => isOpen(x, now) && puzzlesOf(x).some((p) => p.game === game && p.seed === seed && p.d === d));
 }
 
 /** Time left until a moment, split for the clock. */

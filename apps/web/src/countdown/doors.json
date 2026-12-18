@@ -46,7 +46,12 @@
     "date": "2026-12-19",
     "game": "word-ladder",
     "seed": "bday26-08",
-    "d": 3
+    "d": 3,
+    "bonus": {
+      "game": "word-search",
+      "seed": "bday26-08-bonus",
+      "d": 2
+    }
   },
   {
     "date": "2026-12-20",

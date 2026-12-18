@@ -5,7 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { registry } from '../app/games';
 import { store } from '../app/store';
 import { playPath } from '../session/challenge';
-import { DOORS, giftOpen, hourOf, isOpen, nextDoor, opensAt, OPENS_AT, timeLeft, type Door } from './plan';
+import { DOORS, giftOpen, hourOf, isOpen, nextDoor, opensAt, OPENS_AT, puzzlesOf, timeLeft, type Door, type Puzzle } from './plan';
 import { serverNow } from './clock';
 import { useClockSynced } from './useClock';
 import { introLetter, messageFor } from './messages';
@@ -61,7 +61,7 @@ export function Countdown() {
 
   useEffect(() => {
     let alive = true;
-    void Promise.all(DOORS.filter((d) => d.seed).map(async (d) => [d.seed!, await store.loadGame(d.seed!)] as const)).then(
+    void Promise.all(DOORS.flatMap(puzzlesOf).map(async (p) => [p.seed, await store.loadGame(p.seed)] as const)).then(
       (rows) => alive && setSaved(Object.fromEntries(rows)),
     );
     return () => {
@@ -70,7 +70,10 @@ export function Countdown() {
   }, []);
 
   const open = DOORS.filter((d) => isOpen(d, now));
-  const solved = open.filter((d) => d.seed && saved[d.seed]?.solved).length;
+  const isSolved = (p: Puzzle) => !!saved[p.seed]?.solved;
+  // A door is done once every puzzle behind it is solved (its own, and its bonus if it has one).
+  const doorDone = (d: Door) => puzzlesOf(d).length > 0 && puzzlesOf(d).every(isSolved);
+  const solved = open.filter(doorDone).length;
   const next = nextDoor(now);
   const picked = useMemo(() => DOORS.find((d) => String(d.n) === n), [n]);
   // Each new letter from Naor (the opening one, then one per open door) arrives as a sealed
@@ -113,7 +116,7 @@ export function Countdown() {
 
       <ol className="cd-grid">
         {DOORS.map((d) => (
-          <DoorTile key={d.n} door={d} now={now} done={!!(d.seed && saved[d.seed]?.solved)} isNext={next?.n === d.n} onOpen={() => navigate(`/c/${d.n}`)} />
+          <DoorTile key={d.n} door={d} now={now} done={doorDone(d)} isNext={next?.n === d.n} onOpen={() => navigate(`/c/${d.n}`)} />
         ))}
         <li className="cd-gift-cell">
           {/* At midnight the gift opens: a reload brings Krazy in, from its welcome. */}
@@ -158,7 +161,7 @@ export function Countdown() {
         <div className="cd-sheet" role="dialog" aria-modal="true" aria-label={`חלון ${picked.n}`}>
           <button className="cd-sheet__scrim" aria-label="סגירה" onClick={() => navigate('/c')} />
           <div className="cd-sheet__card">
-            {pickedOpen ? <DoorCard door={picked} done={!!(picked.seed && saved[picked.seed]?.solved)} /> : <LockedCard door={picked} now={now} />}
+            {pickedOpen ? <DoorCard door={picked} isSolved={isSolved} /> : <LockedCard door={picked} now={now} />}
             <button className="cd-sheet__close" onClick={() => navigate('/c')}>
               סגירה
             </button>
@@ -366,9 +369,11 @@ function NewLetter({ letter, action, onRead }: { letter: Letter; action: string;
   );
 }
 
-function DoorCard({ door, done }: { door: Door; done: boolean }) {
+function DoorCard({ door, isSolved }: { door: Door; isSolved: (p: Puzzle) => boolean }) {
   const navigate = useNavigate();
-  const game = registry.get(door.game!);
+  const [main, bonus] = puzzlesOf(door);
+  const game = registry.get(main!.game);
+  const bonusGame = bonus && registry.has(bonus.game) ? registry.get(bonus.game) : undefined;
   return (
     <>
       <p className="cd-sheet__kicker">
@@ -381,9 +386,24 @@ function DoorCard({ door, done }: { door: Door; done: boolean }) {
           <p className="cd-sheet__tag">{game.meta.tagline}</p>
         </div>
       </div>
-      <PrimaryButton block onClick={() => navigate(playPath(door.game!, door.seed!, door.d!))}>
-        {done ? 'לשחק שוב' : 'לשחק'}
+      <PrimaryButton block onClick={() => navigate(playPath(main!.game, main!.seed, main!.d))}>
+        {isSolved(main!) ? 'לשחק שוב' : 'לשחק'}
       </PrimaryButton>
+      {bonus && bonusGame && (
+        <>
+          <p className="cd-sheet__kicker cd-sheet__bonus">✨ ובונוס: עוד אתגר מאחורי אותו חלון</p>
+          <div className="cd-sheet__game">
+            <CategoryIllustration category={bonusGame.meta.category} size={44} />
+            <div>
+              <h2 className="cd-sheet__name">{bonusGame.meta.name}</h2>
+              <p className="cd-sheet__tag">{bonusGame.meta.tagline}</p>
+            </div>
+          </div>
+          <PrimaryButton block onClick={() => navigate(playPath(bonus.game, bonus.seed, bonus.d))}>
+            {isSolved(bonus) ? 'לשחק שוב בבונוס' : 'לשחק בבונוס'}
+          </PrimaryButton>
+        </>
+      )}
     </>
   );
 }
