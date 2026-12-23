@@ -81,7 +81,12 @@
     "date": "2026-12-24",
     "game": "escape-room",
     "seed": "bday26-13",
-    "d": 3
+    "d": 3,
+    "bonus": {
+      "game": "pairs",
+      "seed": "bday26-13-bonus",
+      "d": 2
+    }
   },
   {
     "date": "2026-12-25",

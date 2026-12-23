@@ -58,7 +58,7 @@ describe('the birthday countdown', () => {
     expect(d.date).toBe('2026-12-19');
     expect(d.bonus).toEqual({ game: 'word-search', seed: 'bday26-08-bonus', d: 2 });
     expect(puzzlesOf(d)).toHaveLength(2);
-    expect(DOORS.filter((x) => x.bonus)).toHaveLength(1);
+    expect(DOORS.filter((x) => x.bonus).map((x) => x.date)).toEqual(['2026-12-19', '2026-12-24']);
     const { game, seed, d: level } = d.bonus!;
     expect(doorFor(game, seed, level, opensAt(d) + 1)).toBe(d);
     expect(doorFor(game, seed, level, opensAt(d) - 1)).toBeUndefined();
@@ -66,6 +66,16 @@ describe('the birthday countdown', () => {
     // Every seed, bonus ones included, is its own.
     const seeds = DOORS.flatMap(puzzlesOf).map((p) => p.seed);
     expect(new Set(seeds).size).toBe(seeds.length);
+  });
+
+  it('door 13 has a bonus pairs game, let through only once the door is open', () => {
+    const d = DOORS[12]!;
+    expect(d.date).toBe('2026-12-24');
+    expect(d.bonus).toEqual({ game: 'pairs', seed: 'bday26-13-bonus', d: 2 });
+    expect(puzzlesOf(d)).toHaveLength(2);
+    const { game, seed, d: level } = d.bonus!;
+    expect(doorFor(game, seed, level, opensAt(d) + 1)).toBe(d);
+    expect(doorFor(game, seed, level, opensAt(d) - 1)).toBeUndefined();
   });
 
   it('keeps Krazy closed until midnight on her birthday', () => {
