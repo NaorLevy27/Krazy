@@ -83,7 +83,7 @@
     "seed": "bday26-13",
     "d": 3,
     "bonus": {
-      "game": "pairs",
+      "game": "trivia",
       "seed": "bday26-13-bonus",
       "d": 2
     }

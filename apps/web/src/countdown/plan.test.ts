@@ -68,10 +68,10 @@ describe('the birthday countdown', () => {
     expect(new Set(seeds).size).toBe(seeds.length);
   });
 
-  it('door 13 has a bonus pairs game, let through only once the door is open', () => {
+  it('door 13 has a bonus trivia game, let through only once the door is open', () => {
     const d = DOORS[12]!;
     expect(d.date).toBe('2026-12-24');
-    expect(d.bonus).toEqual({ game: 'pairs', seed: 'bday26-13-bonus', d: 2 });
+    expect(d.bonus).toEqual({ game: 'trivia', seed: 'bday26-13-bonus', d: 2 });
     expect(puzzlesOf(d)).toHaveLength(2);
     const { game, seed, d: level } = d.bonus!;
     expect(doorFor(game, seed, level, opensAt(d) + 1)).toBe(d);
