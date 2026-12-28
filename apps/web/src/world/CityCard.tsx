@@ -237,7 +237,7 @@ function Homes({ kind }: { kind: CityKind }) {
         </span>
         <span>{waiting ? <>מחכים לבית <b>{waiting}</b></> : 'לכולם יש בית 💛'}</span>
       </p>
-      <ol className="stages">
+      <ol className="homes__stages">
         {b.stages!.map((name, i) => (
           <li key={name} className={i + 1 === level ? 'is-on' : i + 1 < level ? 'is-past' : ''}>
             <IsoThumb id={kind} size={52} level={i + 1} />

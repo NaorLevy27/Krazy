@@ -130,7 +130,7 @@ const house = (name: string, hall: number, k: number, like?: CityKind): CityBuil
   blurb: 'יותר דיירים, ויותר ידיים למנסרה ולמחצבה',
   type: 'boost',
   ...(like ? { like } : {}),
-  levels: [grown(hall, 4 * k, 40 * k, 15 * k, 20 * k), grown(Math.max(2, hall), 7 * k, 110 * k, 60 * k, 60 * k), grown(Math.max(3, hall), 12 * k, 260 * k, 170 * k, 180 * k), grown(4, 20 * k, 560 * k, 400 * k, 420 * k), grown(5, 34 * k, 1000 * k, 740 * k, 720 * k)],
+  levels: [grown(hall, 4 * k, 20 * k, 7.5 * k, 20 * k), grown(Math.max(2, hall), 7 * k, 55 * k, 30 * k, 60 * k), grown(Math.max(3, hall), 12 * k, 130 * k, 85 * k, 120 * k), grown(4, 20 * k, 280 * k, 200 * k, 240 * k), grown(5, 34 * k, 500 * k, 370 * k, 360 * k)],
   gives: [3, 5, 8, 11, 15],
   people: [4, 8, 16, 36, 80],
   stages: ['בית קטן', 'בית', 'דופלקס', 'בניין', 'מגדל'],

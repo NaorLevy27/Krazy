@@ -48,8 +48,8 @@ Days on which each thing first stood (from `citySim.ts`).
 | --- | --- | --- | --- |
 | Plays | 1 visit, 5 days a week, 2 games | 2 visits a day, 5 games | 4 visits a day, 12 games |
 | Stars earned | 198 | 990 | 2670 |
-| Wood / stone made | 46,120 / 38,900 | 626,890 / 557,130 | 2,448,390 / 1,964,530 |
-| Town hall 2 / 3 / 4 / 5 | 6 / 25 / – / – | 2 / 6 / 15 / – | 1 / 2 / 6 / 13 |
+| Wood / stone made | 45,320 / 38,480 | 595,580 / 538,010 | 2,266,430 / 1,837,110 |
+| Town hall 2 / 3 / 4 / 5 | 6 / 25 / – / – | 2 / 6 / 14 / – | 1 / 2 / 6 / 13 |
 | First home: cottage / duplex / block / tower | 2 / – / – / – | 1 / 10 / 19 / – | 1 / 4 / 8 / 22 |
 | Second mill | 18 | 4 | 2 |
 | Districts (1st / 2nd / 3rd) | 16 / – / – | 4 / 11 / 22 | 2 / 4 / 9 |
