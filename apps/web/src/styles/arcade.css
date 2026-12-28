@@ -536,3 +536,7 @@
   box-shadow: var(--px-panel);
   clip-path: var(--px-notch);
 }
+
+:root[data-skin='pixel'][data-theme] .bd__chips .is-wrong {
+  color: #b9add9;
+}
