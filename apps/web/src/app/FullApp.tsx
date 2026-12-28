@@ -37,7 +37,13 @@ export function FullApp() {
   // The full build goes live half an hour before her birthday: until midnight by the server's
   // clock, a phone that never opened Krazy still sees the countdown. Naor's devices are welcomed.
   if (!welcomed && !giftOpen()) return <CountdownApp />;
-  if (!welcomed) return <Welcome />;
+  if (!welcomed)
+    return (
+      <>
+        <UpdatePrompt />
+        <Welcome />
+      </>
+    );
   return (
     <ErrorBoundary>
     <WalletProvider>

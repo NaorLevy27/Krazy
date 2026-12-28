@@ -128,7 +128,7 @@ const ART: Record<GameId, ReactNode> = {
       {['ש', 'ל', 'ג', 'ל', 'ב', 'ן', 'ג', 'ן', 'ב'].map((t, i) => <Tile key={i} x={29.7 - (i % 3) * 10.6} y={8.5 + Math.floor(i / 3) * 10.6} s={9.8} f={i % 4 === 0 ? sage : paper} t={t} />)}
     </>
   ),
-  worldle: <path d="M19 7c5 0 9 3 9 7l5 4-3 7 2 6-6 4-1 6-5-5-5-1 1-7-4-5 3-6z" fill={ink} />,
+  worldle: <path d="M19 7c5 0 9 3 9 7l5 4-3 7 2 6-6 4-1 6-5-5-5-1 1-7-4-5 3-6z" fill={paper} />,
   globle: (
     <>
       <circle cx="24" cy="24" r="16" fill={sky} />

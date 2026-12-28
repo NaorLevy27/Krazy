@@ -2929,6 +2929,7 @@
 
 .settings__save {
   flex: none;
+  min-height: 44px;
   padding: 0 16px;
   border: 0;
   border-radius: var(--r-md);

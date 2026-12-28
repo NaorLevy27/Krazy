@@ -67,8 +67,8 @@ export default defineConfig({
         // Relative, so the app works from any address (a GitHub Pages subfolder, a custom domain).
         start_url: './',
         scope: './',
-        background_color: '#f8f3ef',
-        theme_color: '#f8f3ef',
+        background_color: '#0b0726',
+        theme_color: '#0b0726',
         icons: [
           { src: 'icons/icon-192.png?v=4', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png?v=4', sizes: '512x512', type: 'image/png' },
@@ -77,6 +77,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,webp,svg,json}'],
+        // Frees a phone whose old version has no update card on the screen it is showing.
+        importScripts: ['sw-rescue.js'],
         // build.json says what is live; it must always come from the network.
         globIgnores: ['build.json'],
         // The app is one bundle of a little over 2 MiB (clue banks, songs, maps): precache it
