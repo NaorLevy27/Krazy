@@ -8,6 +8,7 @@ import { registry } from '../app/games';
 import { CATEGORY_LABEL, DAILY_DIFFICULTY, DIFFICULTY_LABEL } from '../app/labels';
 import { store } from '../app/store';
 import { DifficultySheet } from '../components/DifficultySheet';
+import { useRail } from '../components/useRail';
 import { TabBar } from '../components/TabBar';
 import { Tour } from '../components/Tour';
 import { HelpButton } from '../components/HelpButton';
@@ -34,6 +35,8 @@ export function Library() {
     void store.recentGames(6).then((games) => setRecent(games.filter((g) => !g.solved && registry.has(g.gameId)).slice(0, 3)));
   }, []);
 
+  const rail = useRail<HTMLDivElement>(filter);
+
   const toggleFavorite = async (id: string) => {
     setFavorites(await store.setFavorite(id, !favorites.includes(id)));
   };
@@ -57,7 +60,7 @@ export function Library() {
         <HelpButton onClick={tour.start} />
       </header>
 
-      <div className="chips" role="tablist" aria-label="סינון משחקים">
+      <div {...rail} className="chips" role="tablist" aria-label="סינון משחקים">
         {chips.map((c) => (
           <button key={c.id} role="tab" aria-selected={filter === c.id} className={`chip ${filter === c.id ? 'is-on' : ''}`} onClick={() => setFilter(c.id)}>
             {c.id === 'favorites' && <Heart size={13} filled={filter === c.id} color="currentColor" />}
@@ -112,7 +115,9 @@ export function Library() {
       )}
 
       {ORDER.filter((c) => filter === 'all' || filter === c).map((category) => {
-        const games = registry.byCategory(category);
+        // Favourites already have their own place at the top of the full list.
+        const games = registry.byCategory(category).filter((g) => filter !== 'all' || !favorites.includes(g.meta.id));
+        if (filter === 'all' && !games.length) return null;
         return (
           <section key={category} className="section">
             <h2 className="section__title">{CATEGORY_LABEL[category]}</h2>

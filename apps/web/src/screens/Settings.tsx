@@ -2,16 +2,19 @@ import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { updateSettings, useSettings, type ThemeChoice } from '../app/settings';
+import { useRail } from '../components/useRail';
+import { AccountBox } from '../components/AccountBox';
 import { TabBar } from '../components/TabBar';
 import { BirthdayPicker, GenderPicker } from './Welcome';
 import { exportAll, importAll, isBackup, resetAll } from '@krazy/storage';
 import { PALETTES } from '@krazy/economy';
+import { useOnline } from '../online/account';
 import { useWallet } from '../app/wallet';
 import { useRef } from 'react';
 
 const THEMES: readonly { id: ThemeChoice; label: string; icon: string }[] = [
-  { id: 'light', label: 'בהיר', icon: '☀️' },
-  { id: 'dark', label: 'כהה', icon: '🌙' },
+  { id: 'light', label: 'לילה בהיר', icon: '☀️' },
+  { id: 'dark', label: 'לילה כהה', icon: '🌙' },
   { id: 'system', label: 'לפי המכשיר', icon: '📱' },
 ];
 
@@ -29,6 +32,9 @@ export function Settings() {
   const [section, setSection] = useState<Section>('profile');
   const navigate = useNavigate();
   const settings = useSettings();
+  const { session, sync } = useOnline();
+  const account = session !== null;
+  const rail = useRail<HTMLElement>(section);
   const [name, setName] = useState(settings.name);
   const [saved, setSaved] = useState(false);
 
@@ -90,11 +96,11 @@ export function Settings() {
         </button>
         <div>
           <h1 className="guide__title">הגדרות</h1>
-          <p className="guide__sub">נשמר על המכשיר הזה</p>
+          <p className="guide__sub">{account ? 'נשמר גם בחשבון שלך' : 'נשמר על המכשיר הזה'}</p>
         </div>
       </header>
 
-      <nav className="shop-tabs settings__tabs" role="tablist" aria-label="הגדרות">
+      <nav {...rail} className="shop-tabs settings__tabs" role="tablist" aria-label="הגדרות">
         {SECTIONS.map((t) => (
           <button key={t.id} role="tab" aria-selected={section === t.id} className={section === t.id ? 'is-on' : ''} onClick={() => setSection(t.id)}>
             {t.label}
@@ -105,6 +111,10 @@ export function Settings() {
       <div className="settings__list">
         {section === 'profile' && (
           <>
+            <section className="settings__card">
+              <h2>{account ? 'החשבון שלי' : 'הרשמה והתחברות'}</h2>
+              <AccountBox />
+            </section>
             <section className="settings__card">
               <h2>איך לקרוא לך?</h2>
               <p>השם יופיע בברכה במסך הבית.</p>
@@ -137,6 +147,7 @@ export function Settings() {
           <>
             <section className="settings__card">
               <h2>תצוגה</h2>
+              <p>Krazy תמיד במראה ארקייד של לילה. אפשר לבחור כמה בהיר.</p>
               <div className="settings__themes" role="radiogroup" aria-label="מצב תצוגה">
                 {THEMES.map((t) => (
                   <button key={t.id} role="radio" aria-checked={settings.theme === t.id} className={settings.theme === t.id ? 'is-on' : ''} onClick={() => updateSettings({ theme: t.id })}>
@@ -200,7 +211,7 @@ export function Settings() {
           <>
             <section className="settings__card">
               <h2>גודל טקסט</h2>
-              <p>מגדיל את כל האפליקציה, כולל הלוחות.</p>
+              <p>מגדיל את הטקסט בכל המסכים. במסך הבית ובמשחקים ההגדלה מתונה, כדי שהכול ייכנס למסך, ואת הלוח אפשר להגדיל בצביטה.</p>
               <Choice
                 value={settings.textSize ?? 'normal'}
                 onChange={(textSize) => updateSettings({ textSize })}
@@ -244,7 +255,14 @@ export function Settings() {
           <>
             <section className="settings__card">
               <h2>גיבוי</h2>
-              <p>ההתקדמות שמורה רק על המכשיר הזה. קובץ גיבוי שומר הכול: כוכבים, עיר, משחקים פתוחים והישגים, ומחזיר אותם בכל מכשיר.</p>
+              <p>
+                {!account
+                  ? 'ההתקדמות שמורה רק על המכשיר הזה. עם חשבון היא נשמרת גם בענן, ובלעדיו כדאי לשמור קובץ.'
+                  : sync === 'offline' || sync === 'error'
+                    ? 'הכול שמור על המכשיר. השמירה האחרונה בענן לא הצליחה, וננסה שוב כשיהיה חיבור.'
+                    : 'ההתקדמות שמורה על המכשיר וגם בחשבון שלך בענן, ומחכה בכל טלפון שמתחברים בו.'}{' '}
+                קובץ גיבוי שומר הכול: כוכבים, עיר, משחקים פתוחים והישגים.
+              </p>
               <div className="settings__row">
                 <button className="settings__save" onClick={() => void download()}>
                   לשמור גיבוי

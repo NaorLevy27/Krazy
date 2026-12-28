@@ -1,3 +1,4 @@
+import { useRail } from '../components/useRail';
 import { CIVIC_ITEMS, PRIZE_ITEMS, type AchievementStatus } from '@krazy/economy';
 import { formatClock, IconBack, IsoThumb } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
@@ -34,6 +35,7 @@ export function Museum() {
   const special = [...PRIZE_ITEMS, ...CIVIC_ITEMS].filter((i) => wallet.owned.has(i.id));
   const done = ach.filter((a) => a.done).length;
 
+  const rail = useRail<HTMLElement>(hall);
   return (
     <div className="page venue">
       <header className="shop__head">
@@ -44,7 +46,7 @@ export function Museum() {
         <WalletStars />
       </header>
       <NpcLine who="leo" text={gx(done === 0 ? 'הקירות עוד ריקים. ההישג הראשון ייתלה כאן.' : `${done === 1 ? 'הישג אחד כבר תלוי' : `${done} הישגים כבר תלויים`} על הקירות. [בואי|בוא] נראה מה עוד חסר.`)} />
-      <nav className="shop-tabs" role="tablist" aria-label="אולמות">
+      <nav {...rail} className="shop-tabs" role="tablist" aria-label="אולמות">
         {(
           [
             ['trophies', 'אולם ההישגים'],

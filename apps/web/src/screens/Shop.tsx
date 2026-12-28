@@ -1,3 +1,4 @@
+import { useRail } from '../components/useRail';
 import { byKind, CHAPTERS, isChapterEarned, isChapterOpen, isJourneyItem, itemsIn, landPrice, PRIZE_ITEMS } from '@krazy/economy';
 import { KindChips, type KindFilter } from '../components/KindChips';
 import { WalletStars } from '../components/WalletStars';
@@ -59,6 +60,7 @@ export function Shop() {
     go(tab + (dx > 0 ? 1 : -1));
   };
 
+  const rail = useRail<HTMLElement>(tab);
   return (
     <div className="page shop">
       <header className="shop__head">
@@ -73,7 +75,7 @@ export function Shop() {
       </header>
       <p className="shop__sub">כל מה שקונים מוצב מיד בעיר, ואפשר להזיז אחר כך</p>
 
-      <nav className="shop-tabs" role="tablist" aria-label="פרקים">
+      <nav {...rail} className="shop-tabs" role="tablist" aria-label="פרקים">
         {shelves.map((c, i) => (
           <button key={c.id} role="tab" aria-selected={i === tab} className={i === tab ? 'is-on' : ''} onClick={() => go(i)}>
             {c.name}

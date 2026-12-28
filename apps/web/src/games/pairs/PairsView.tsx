@@ -29,7 +29,7 @@ export function PairsView({ puzzle, state, onMove, disabled, controls }: GameVie
               key={i}
               className={`pr__card ${up(i) ? 'is-up' : ''} ${state.matched.includes(i) ? 'is-matched' : ''} ${missKey && state.open.includes(i) && !missHidden ? 'is-miss' : ''}`}
               onClick={() => !disabled && onMove({ kind: 'flip', cell: i })}
-              aria-label={up(i) ? symbol : 'קלף הפוך'}
+              aria-label={up(i) ? symbol : `קלף ${i + 1}, הפוך`}
             >
               <span className="pr__inner">
                 <span className="pr__back" />

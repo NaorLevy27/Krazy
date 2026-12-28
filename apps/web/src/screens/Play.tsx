@@ -75,6 +75,29 @@ function DuelSession({ game, seed, difficulty }: { game: AnyGameModule; seed: st
   return <PlaySession key={board} game={game} seed={board} difficulty={difficulty} vs={null} duel={view} />;
 }
 
+/** How long the finite animations on the page still have to run, in ms. */
+function stillMoving(el: HTMLElement | null): number {
+  if (!el?.getAnimations) return 0;
+  const left = el.getAnimations({ subtree: true }).map((a) => {
+    const t = a.effect?.getComputedTiming();
+    const end = Number(t?.endTime ?? 0);
+    return a.playState === 'running' && Number.isFinite(end) ? end - Number(a.currentTime ?? 0) : 0;
+  });
+  return Math.max(0, ...left);
+}
+
+const SIDEWAYS = '(orientation: landscape) and (max-height: 430px) and (pointer: coarse)';
+function useSideways(): boolean {
+  const [on, setOn] = useState(() => window.matchMedia(SIDEWAYS).matches);
+  useEffect(() => {
+    const m = window.matchMedia(SIDEWAYS);
+    const f = () => setOn(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return on;
+}
+
 interface SessionProps {
   game: AnyGameModule;
   seed: string;
@@ -101,7 +124,9 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   }, [wallet]);
   /** Until we know whether the rules open by themselves, nothing timed may start. */
   const [ready, setReady] = useState(false);
-  const paused = rulesOpen || !ready;
+  // Turned on its side the phone shows only "turn me back", so the clock waits too.
+  const sideways = useSideways();
+  const paused = rulesOpen || !ready || sideways;
   const session = useGameSession(game, seed, difficulty, { onRecorded, paused });
   const back = backFrom(game.meta.id, seed);
   const rival = useMemo(() => decodeResult(vs), [vs]);
@@ -110,6 +135,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const [shown, setShown] = useState(false);
   const View = views[game.meta.id]!;
 
+  const pageRef = useRef<HTMLDivElement>(null);
   const racing = duel !== undefined;
   const loadedOnce = session.phase === 'playing' || session.phase === 'solved';
   // The match is decided once I am through with every board, or the other side has won it already.
@@ -125,9 +151,13 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
     known.current = mistakes;
     if (before === null || mistakes <= before) return;
     setHeld(true);
+  }, [holds, mistakes, loadedOnce]);
+  // On its own, so nothing that changes meanwhile can leave the board held for good.
+  useEffect(() => {
+    if (!held) return;
     const t = window.setTimeout(() => setHeld(false), 1500);
     return () => window.clearTimeout(t);
-  }, [holds, mistakes, loadedOnce]);
+  }, [held]);
   const reportProgress = duel?.report, reportEnd = duel?.finish;
   useEffect(() => {
     reportProgress?.(session.progress);
@@ -181,18 +211,21 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
     const ending = ENDING_MS[game.meta.id];
     // A game restored already finished has nothing left to show.
     const wait = ending && session.fresh ? (session.result?.solved ? ending.win : ending.loss) : 900;
-    const t = window.setTimeout(() => {
-      setSheetOpen(true);
-      setShown(true);
+    let t = window.setTimeout(() => {
+      // Whatever the game is still playing out on the board gets to end first, within reason.
+      const rest = session.fresh ? Math.min(2600, stillMoving(pageRef.current)) : 0;
+      t = window.setTimeout(() => {
+        setSheetOpen(true);
+        setShown(true);
+      }, rest);
     }, wait);
     return () => window.clearTimeout(t);
   }, [session.phase, session.fresh, session.result?.solved, game.meta.id]);
 
-  const pageRef = useRef<HTMLDivElement>(null);
   useEffect(() => (pageRef.current ? attachPinchZoom(pageRef.current) : undefined), []);
 
   return (
-    <div className="page page--play" ref={pageRef}>
+    <div className={`page page--play ${held ? 'is-held' : ''}`} ref={pageRef}>
       <header className="playbar">
         <button className="icon-btn" onClick={() => void leaving()} aria-label="חזרה">
           <IconBack />
@@ -234,9 +267,19 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
         <div className="load-error" role="alert">
           <span aria-hidden="true">🧩</span>
           <h2>הפאזל לא נטען</h2>
-          <p>כדאי לבדוק את החיבור לאינטרנט ולנסות שוב. מה ששמור לא נמחק.</p>
+          <p>
+            {session.failure === 'offline'
+              ? 'אין חיבור לאינטרנט, והמשחק הזה עוד לא נשמר על המכשיר. כשיחזור החיבור, מנסים שוב.'
+              : session.failure === 'slow'
+                ? 'הכנת הלוח ארכה יותר מדי. בדרך כלל ניסיון נוסף עובד.'
+                : 'משהו השתבש בהכנת הלוח. בדרך כלל ניסיון נוסף עובד.'}{' '}
+            מה ששמור לא נמחק.
+          </p>
           <button className="k-btn k-btn--primary" onClick={session.retry}>
             לנסות שוב
+          </button>
+          <button className="k-btn k-btn--secondary" onClick={() => navigate(back, { replace: true })}>
+            לבחור משחק אחר
           </button>
         </div>
       ) : session.phase === 'loading' || !session.puzzle || !session.state ? (
@@ -244,6 +287,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           <span className="loading__dot" />
           <span className="loading__dot" />
           <span className="loading__dot" />
+          <p className="loading__text">טוענים פאזל…</p>
         </div>
       ) : (
         <View
@@ -320,7 +364,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           rival={rival}
           onClose={() => setSheetOpen(false)}
           onBack={() => navigate(back, { replace: true })}
-          backLabel={stage !== null ? 'לכל השלבים' : seed.startsWith('daily:') ? 'ליומיים' : 'למשחקים'}
+          backLabel={stage !== null ? 'לכל השלבים' : seed.startsWith('daily:') ? 'לאתגר היומי' : 'למשחקים'}
           onReplay={stage !== null && session.result.solved ? () => void stagePath(game.meta.id, stage, true).then((to) => navigate(to, { replace: true })) : undefined}
           againLabel={stage === null ? 'עוד אחד' : session.result.solved ? (stage < STAGE_COUNT ? `לשלב ${stage + 1}` : 'לכל השלבים') : 'לנסות שוב'}
           onAgain={() => {

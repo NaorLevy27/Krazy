@@ -12,9 +12,25 @@ export function AccountPerks() {
   );
 }
 
+/** A password box with a button to see what was typed. */
+export function PasswordInput({ label, name, value, onChange, autoComplete }: { label: string; name: string; value: string; onChange(v: string): void; autoComplete: string }) {
+  const [seen, setSeen] = useState(false);
+  return (
+    <label>
+      {label}
+      <span className="pass">
+        <input value={value} onChange={(e) => onChange(e.target.value)} name={name} type={seen ? 'text' : 'password'} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false} minLength={8} maxLength={72} required dir="ltr" />
+        <button type="button" aria-label={seen ? 'להסתיר את הסיסמה' : 'להראות את הסיסמה'} aria-pressed={seen} onClick={() => setSeen(!seen)}>
+          {seen ? '🙈' : '👁️'}
+        </button>
+      </span>
+    </label>
+  );
+}
+
 /** Opening an account or signing in. `onDone` runs once the player is in and the first sync is over. */
-export function AccountForm({ onDone, onError }: { onDone?(mode: 'in' | 'up'): void; onError?(e: unknown): void }) {
-  const [mode, setMode] = useState<'in' | 'up'>('up');
+export function AccountForm({ start = 'up', onDone, onError }: { start?: 'in' | 'up'; onDone?(mode: 'in' | 'up'): void; onError?(e: unknown): void }) {
+  const [mode, setMode] = useState<'in' | 'up'>(start);
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -54,20 +70,17 @@ export function AccountForm({ onDone, onError }: { onDone?(mode: 'in' | 'up'): v
       <form className="fr-card" onSubmit={(e) => void submit(e)}>
         <div className="fr-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={mode === 'up'} className={mode === 'up' ? 'is-on' : ''} onClick={() => setMode('up')}>
-            חשבון חדש
+            הרשמה
           </button>
           <button type="button" role="tab" aria-selected={mode === 'in'} className={mode === 'in' ? 'is-on' : ''} onClick={() => setMode('in')}>
-            יש לי חשבון
+            התחברות
           </button>
         </div>
         <label>
           שם משתמש
-          <input value={name} onChange={(e) => setName(e.target.value)} name="username" autoComplete="username" maxLength={20} required />
+          <input value={name} onChange={(e) => setName(e.target.value)} name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} required />
         </label>
-        <label>
-          סיסמה
-          <input value={password} onChange={(e) => setPassword(e.target.value)} name="password" type="password" autoComplete={mode === 'up' ? 'new-password' : 'current-password'} minLength={8} required dir="ltr" />
-        </label>
+        <PasswordInput label="סיסמה" name="password" value={password} onChange={setPassword} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} />
         {mode === 'up' && <small>8 תווים לפחות. אין שחזור סיסמה במייל, אז כדאי לשמור אותה בטלפון.</small>}
         {error && (
           <p className="fr-error" role="alert">
@@ -75,9 +88,9 @@ export function AccountForm({ onDone, onError }: { onDone?(mode: 'in' | 'up'): v
           </p>
         )}
         <button className="k-btn k-btn--primary" disabled={busy || name.trim().length < 2 || password.length < 8}>
-          {busy ? 'רגע…' : mode === 'up' ? 'לפתוח חשבון' : 'להתחבר'}
+          {busy ? 'רגע…' : mode === 'up' ? 'להירשם' : 'להתחבר'}
         </button>
-        <small>מה שכבר צברת במכשיר הזה יעבור לחשבון.</small>
+        {mode === 'up' && <small>מה שכבר צברת במכשיר הזה יעבור לחשבון.</small>}
       </form>
   );
 }

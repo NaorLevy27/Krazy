@@ -59,8 +59,8 @@ export function House() {
       <div className="me__panel">
         <h3 className="shop-kind__name">צבע הקירות</h3>
         <div className="me__swatches">
-          {WALLS.map((c) => (
-            <button key={c} className={wall === c ? 'is-on' : ''} style={{ background: c }} onClick={() => paint(c)} aria-label="צבע קיר" />
+          {WALLS.map((c, i) => (
+            <button key={c} className={wall === c ? 'is-on' : ''} style={{ background: c }} onClick={() => paint(c)} aria-label={`קיר ${['ורוד', 'ירוק', 'תכלת', 'שמנת'][i]}`} aria-pressed={wall === c} />
           ))}
         </div>
         <h3 className="shop-kind__name">רהיטים · {owned.size} מתוך {FURNITURE.filter((f) => !f.arcade || has(f.id)).length}</h3>

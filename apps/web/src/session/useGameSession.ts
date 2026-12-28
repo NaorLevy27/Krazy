@@ -41,6 +41,8 @@ export function useGameSession<P, S, M>(game: AnyGameModule, seed: Seed, difficu
   const [history, setHistory] = useState<History<S>>({ stack: [], index: -1 });
   const [phase, setPhase] = useState<Phase>('loading');
   const [attempt, setAttempt] = useState(0);
+  /** Why the board could not be made, as far as can be told. */
+  const [failure, setFailure] = useState<'offline' | 'slow' | 'other'>('other');
   /** Solved just now, in this session (not a finished game opened again). */
   const [fresh, setFresh] = useState(false);
   const [initialMs, setInitialMs] = useState(0);
@@ -103,8 +105,10 @@ export function useGameSession<P, S, M>(game: AnyGameModule, seed: Seed, difficu
       setHistory({ stack: [game.createState(p) as S], index: 0 });
       setInitialMs(0);
       setPhase('playing');
-    })().catch(() => {
-      if (!cancelled) setPhase('error');
+    })().catch((e: unknown) => {
+      if (cancelled) return;
+      setFailure(e instanceof Error && /too long/.test(e.message) ? 'slow' : navigator.onLine === false ? 'offline' : 'other');
+      setPhase('error');
     });
 
     return () => {
@@ -276,6 +280,7 @@ export function useGameSession<P, S, M>(game: AnyGameModule, seed: Seed, difficu
       paid,
       fresh,
       phase,
+      failure,
       puzzle,
       state,
       result,
@@ -296,6 +301,6 @@ export function useGameSession<P, S, M>(game: AnyGameModule, seed: Seed, difficu
       retry: () => setAttempt((n) => n + 1),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [reward, paid, fresh, phase, puzzle, state, result, clock.ms, game, dispatch, undo, history.index, hint, nudgeText, reveal, showNudge, moreHint],
+    [reward, paid, fresh, phase, failure, puzzle, state, result, clock.ms, game, dispatch, undo, history.index, hint, nudgeText, reveal, showNudge, moreHint],
   );
 }

@@ -6,11 +6,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { countOf, DIFFICULTY_LABEL } from '../app/labels';
+import { levelNote } from '../app/levelNotes';
 import { GameIcon } from '../components/GameIcon';
-import { AccountForm, AccountPerks } from '../components/AccountForm';
+import { AccountBox } from '../components/AccountBox';
+import { AccountPerks } from '../components/AccountForm';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
-import { deleteAccount, isMyTurn, leave, refreshSocial, rpc, sayError, syncNow, useOnline, type Duel, type Friend, type Person } from '../online/account';
+import { isMyTurn, refreshSocial, rpc, sayError, syncNow, useOnline, type Duel, type Friend, type Person } from '../online/account';
 import { answerDuel, challenge, duelPath, surprise } from '../online/duel';
 import { Face } from '../online/faces';
 import { invitedBy, shareInvite } from '../online/invite';
@@ -27,7 +29,7 @@ export function Friends() {
       {session ? <Circle /> : (
         <section className="section">
           <AccountPerks />
-          <AccountForm />
+          <AccountBox />
         </section>
       )}
       <TabBar />
@@ -249,7 +251,7 @@ function Circle() {
       </section>
 
       <ChallengeSheet friend={rival} onClose={() => setRival(null)} />
-      <AccountSheet open={menu} onClose={() => setMenu(false)} name={social.me.name} />
+      <AccountSheet open={menu} onClose={() => setMenu(false)} />
     </>
   );
 }
@@ -371,7 +373,10 @@ function ChallengeSheet({ friend, onClose }: { friend: Friend | null; onClose():
                       <i key={i} className={i <= d ? 'on' : ''} />
                     ))}
                   </span>
-                  <span className="level__name">{DIFFICULTY_LABEL[d]}</span>
+                  <span className="level__name">
+                    {DIFFICULTY_LABEL[d]}
+                    <small>{levelNote(game.meta.id, d)}</small>
+                  </span>
                 </button>
               ))}
               <button className="k-btn k-btn--secondary" onClick={() => setGame(null)}>
@@ -414,24 +419,12 @@ function ChallengeSheet({ friend, onClose }: { friend: Friend | null; onClose():
   );
 }
 
-function AccountSheet({ open, onClose, name }: { open: boolean; onClose(): void; name: string }) {
-  const [error, setError] = useState<string | null>(null);
-  const erase = async () => {
-    if (!window.confirm('למחוק את החשבון ואת כל מה שנשמר בענן? אי אפשר לשחזר. מה שעל המכשיר הזה נשאר.')) return;
-    await deleteAccount().catch((e: unknown) => setError(sayError(e)));
-  };
+function AccountSheet({ open, onClose }: { open: boolean; onClose(): void }) {
   return (
     <Sheet open={open} onClose={onClose} label="החשבון שלי">
       <div className="fr-pick">
-        <h2 className="levels__title">{name}</h2>
-        <p className="levels__sub">זה השם שחברים מחפשים כדי להוסיף אותך.</p>
-        {error && <p className="fr-error">{error}</p>}
-        <button className="k-btn k-btn--secondary" onClick={() => void leave()}>
-          להתנתק
-        </button>
-        <button className="fr-remove" onClick={() => void erase()}>
-          למחוק את החשבון
-        </button>
+        <h2 className="levels__title">החשבון שלי</h2>
+        <AccountBox />
       </div>
     </Sheet>
   );

@@ -180,9 +180,15 @@ export function World() {
   }, [wallet.open, wallet.landShort]);
   const locks = useMemo(() => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d, wallet.journey, d === wallet.nextLand ? wallet.landShort : []) })), [visible, wallet.open, wallet.journey, wallet.nextLand, wallet.landShort]);
 
-  const say = (text: string) => {
+  /** The city as it was before the last change, while the note about it is up. */
+  const [back, setBack] = useState<Layout | null>(null);
+  const sayTimer = useRef(0);
+  const say = (text: string, before: Layout | null = null) => {
     setToast(text);
-    window.setTimeout(() => setToast((t) => (t === text ? null : t)), 1800);
+    setBack(before);
+    window.clearTimeout(sayTimer.current);
+    // Long enough to notice the way back.
+    sayTimer.current = window.setTimeout(() => (setToast(null), setBack(null)), before ? 5000 : 2200);
   };
 
   // Arriving from the shop with a fresh build: fly to it and select it.
@@ -365,7 +371,11 @@ export function World() {
     }
     if (mode.kind === 'move') {
       if (hitId === mode.id) return;
-      if (wallet.move(mode.id, tile.c, tile.r)) cancelMode();
+      const before = wallet.layout;
+      if (wallet.move(mode.id, tile.c, tile.r)) {
+        cancelMode();
+        say('הבניין הוזז', before);
+      }
       else say('אי אפשר להזיז לכאן');
       return;
     }
@@ -401,7 +411,11 @@ export function World() {
     if (!p) return;
     if (phase === 'end') {
       const moved = tile.c !== p.c || tile.r !== p.r;
-      if (moved && !wallet.move(id, tile.c, tile.r)) say('אי אפשר להזיז לכאן');
+      const before = wallet.layout;
+      if (moved) {
+        if (wallet.move(id, tile.c, tile.r)) say('הבניין הוזז', before);
+        else say('אי אפשר להזיז לכאן');
+      }
       setDraggingId(null);
       setGhost(null);
       if (mode.kind === 'move') setMode({ kind: 'view' });
@@ -597,6 +611,16 @@ export function World() {
       {toast && (
         <div className="city-toast" role="status">
           {toast}
+          {back && (
+            <button
+              onClick={() => {
+                wallet.restoreLayout(back);
+                say('הוחזר למקום');
+              }}
+            >
+              ביטול
+            </button>
+          )}
         </div>
       )}
 
@@ -641,9 +665,10 @@ export function World() {
             <button onClick={() => wallet.flip(selected.id)}>לסובב</button>
             <button
               onClick={() => {
+                const before = wallet.layout;
                 wallet.store(selected.id);
                 setSelectedId(null);
-                say('הועבר למחסן');
+                say(`${selectedItem.name} במחסן`, before);
               }}
             >
               למחסן

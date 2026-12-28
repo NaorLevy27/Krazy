@@ -2,7 +2,7 @@ import { weekOf } from '@krazy/economy';
 import { changes, forgetSync, resetAll, streak, syncRev, take, type CloudItem } from '@krazy/storage';
 import { useSyncExternalStore } from 'react';
 import { store } from '../app/store';
-import { callServer, endSession, renew, ServerError, signIn, signUp, type Session } from './api';
+import { callServer, endSession, renew, ServerError, setPassword, signIn, signUp, type Session } from './api';
 
 /*
  * The signed-in player, and what the server last said about friends and duels. Optional: with
@@ -69,6 +69,8 @@ export interface Online {
 }
 
 const ACCOUNT = 'krazy.account';
+/** Left by signing out. Starts like the session's key, so it is never synced or backed up. */
+const OUT = 'krazy.account.out';
 /** Whose progress is on this device, kept after signing out, so two players never get mixed. */
 const OWNER = 'krazy.owner';
 
@@ -88,7 +90,10 @@ const set = (patch: Partial<Online>) => {
   listeners.forEach((l) => l());
 };
 const keep = (s: Session | null) => {
-  if (s) localStorage.setItem(ACCOUNT, JSON.stringify(s));
+  if (s) {
+    localStorage.setItem(ACCOUNT, JSON.stringify(s));
+    localStorage.removeItem(OUT);
+  }
   else localStorage.removeItem(ACCOUNT);
   set({ session: s, ...(s ? {} : { social: null }) });
 };
@@ -155,7 +160,8 @@ export async function takeOver(): Promise<void> {
   const s = pending;
   if (!s) return;
   pending = null;
-  await resetAll(['krazy.settings']);
+  // The name and settings were the other player's too.
+  await resetAll();
   await settle(s);
 }
 
@@ -167,11 +173,39 @@ async function settle(s: Session) {
   await refreshSocial().catch(() => undefined);
 }
 
-export async function leave(): Promise<void> {
-  await syncNow();
+/**
+ * Signs out, and the app opens on the way in until someone signs in. Returns false, still signed
+ * in, when the last progress could not be saved first; `anyway` signs out regardless. What is on
+ * the device stays for the same player; another one replaces it (see `enter`).
+ */
+export async function leave(anyway = false): Promise<boolean> {
+  if (!anyway) {
+    await syncNow();
+    if (state.sync !== 'idle' && readSession()) return false;
+  }
   const s = readSession();
   if (s) await endSession(s.access).catch(() => undefined);
+  localStorage.setItem(OUT, '1');
   keep(null);
+  return true;
+}
+
+/** Signed out on purpose: the way in is shown first. */
+export const signedOut = () => {
+  try {
+    return localStorage.getItem(OUT) !== null && !readSession();
+  } catch {
+    return false;
+  }
+};
+
+/** Checks the current password by signing in with it, then sets the new one. */
+export async function changePassword(current: string, next: string): Promise<void> {
+  const was = readSession();
+  if (!was) throw new ServerError('signed_out', 401);
+  const s = await signIn(was.name, current);
+  await setPassword(next, current, s.access);
+  keep(s);
 }
 
 export async function deleteAccount(): Promise<void> {
@@ -271,6 +305,7 @@ export function sayError(e: unknown): string {
   if (code === 'offline') return 'אין חיבור לשרת. כדאי לבדוק את האינטרנט ולנסות שוב.';
   if (code === 'taken') return 'השם הזה כבר תפוס. אולי עם מספר או שם נוסף?';
   if (code === 'bad_name') return 'שם משתמש: 2 עד 20 תווים, אותיות ומספרים.';
+  if (code === 'same_password') return 'זו כבר הסיסמה הנוכחית. צריך סיסמה אחרת.';
   if (code === 'bad_password' || code === 'weak_password') return 'הסיסמה צריכה להיות באורך 8 תווים לפחות.';
   if (code === 'invalid_credentials' || code === 'invalid_grant') return 'השם או הסיסמה לא נכונים.';
   if (code === 'slow_down' || (e instanceof ServerError && e.status === 429)) return 'יותר מדי ניסיונות. כדאי לחכות קצת ולנסות שוב.';

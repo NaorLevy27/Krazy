@@ -4701,7 +4701,7 @@
   border-radius: 6px;
   background: var(--surface);
   text-align: center;
-  opacity: 0.55;
+  opacity: 0.75;
 }
 
 .museum__frame.is-on {
@@ -7690,17 +7690,6 @@ svg image {
   padding: env(safe-area-inset-top) 0 calc(20px + env(safe-area-inset-bottom));
 }
 
-.story__skip {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 8px);
-  inset-inline-end: 12px;
-  z-index: 2;
-  min-height: 44px;
-  padding: 0 12px;
-  font-size: 15px;
-  color: var(--ink-2);
-}
-
 .story__rail {
   display: flex;
   min-height: 0;
@@ -7768,6 +7757,8 @@ svg image {
 }
 
 .story__foot {
+  display: grid;
+  gap: 10px;
   width: min(100%, 400px);
   margin-inline: auto;
   padding: 0 var(--gutter);
@@ -8012,4 +8003,279 @@ svg image {
 /* An invitation can't wait: it stays reachable over the first-visit tour. */
 .invite {
   z-index: 1100;
+}
+
+.pass {
+  position: relative;
+  display: grid;
+}
+
+.fr-card .pass input {
+  padding-right: 52px;
+}
+
+.pass button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 46px;
+  height: 44px;
+  font-size: 20px;
+}
+
+.acc {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.acc p {
+  margin: 0;
+}
+
+.settings__card .fr-card {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.settings__card .fr-error {
+  color: var(--danger);
+}
+
+/* ================= easier to find, read and touch ================= */
+
+/* A row that goes on past the edge fades there, so it is clear there is more. */
+:is(.chips, .shop-tabs, .kind-chips, .fr-crew)[data-more='end'] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent);
+}
+
+:is(.chips, .shop-tabs, .kind-chips, .fr-crew)[data-more='start'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+}
+
+:is(.chips, .shop-tabs, .kind-chips, .fr-crew)[data-more='both'] {
+  mask-image: linear-gradient(to left, transparent, #000 44px, #000 calc(100% - 44px), transparent);
+}
+
+/* Small controls answer to a thumb-sized area around them; how they look stays. */
+:is(.chip, .shop-tabs button, .kind-chips button, .me__chips button, .me__swatches button, .hm__daily-head button, .hm__corner .icon-btn, .home__wallet, .prof__level, .wdl-hint, .nono__mode, .nono__rules button, .mg__scales button, .fr-tabs button, .head-end .icon-btn, .city-hud__name, .stages__go) {
+  position: relative;
+}
+
+:is(.chip, .shop-tabs button, .me__swatches button, .hm__corner .icon-btn, .home__wallet, .nono__mode, .fr-tabs button, .head-end .icon-btn, .stages__go)::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+}
+
+:is(.me__chips button, .wdl-hint, .nono__rules button, .mg__scales button, .home__wallet)::after {
+  content: '';
+  position: absolute;
+  inset: -5px -3px;
+}
+
+:is(.kind-chips button, .prof__level, .city-hud__name)::after {
+  content: '';
+  position: absolute;
+  inset: -8px -3px;
+}
+
+.hm__daily-head button::after {
+  content: '';
+  position: absolute;
+  inset: -12px -8px;
+}
+
+/* The scrolling row would cut the area off: it gets the room, and gives it back outside. */
+.kind-chips {
+  margin-block: -8px 4px;
+  padding-block: 8px;
+}
+
+.daily__more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+}
+
+.daily__more .guide__chev {
+  transition: transform 0.2s var(--ease);
+}
+
+.daily__more[aria-expanded='true'] .guide__chev {
+  transform: rotate(-90deg);
+}
+
+.daily__extras {
+  display: grid;
+  gap: inherit;
+}
+
+.level__name {
+  display: grid;
+  line-height: 1.25;
+  text-align: start;
+}
+
+.level__name small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.loading {
+  flex-wrap: wrap;
+}
+
+.loading__text {
+  flex-basis: 100%;
+  margin: 8px 0 0;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+/* A mistake in a match holds the board a moment, and it looks held. */
+.page--play > *:not(.playbar, .duel-bar, .duel-next) {
+  transition: opacity 0.15s linear;
+}
+
+.page--play.is-held > *:not(.playbar, .duel-bar, .duel-next) {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.city-toast button {
+  min-height: 44px;
+  margin: -12px 0;
+  padding: 0 10px;
+  font-weight: 700;
+  color: var(--gold, inherit);
+  text-decoration: underline;
+}
+
+@media (max-width: 359px) {
+  .story__city {
+    grid-template-columns: repeat(3, 84px);
+  }
+
+  .story__city svg {
+    width: 84px;
+    height: 84px;
+  }
+}
+
+@media (max-height: 620px) {
+  .story__art {
+    min-height: 0;
+  }
+
+  .story__games {
+    grid-template-columns: repeat(6, 44px);
+    gap: 8px;
+  }
+
+  .story__games svg {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* A short line about the game is worth two rows more than an ellipsis. */
+.daily-row__tag {
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.shop__head > * {
+  min-width: 0;
+}
+
+.prof__text small {
+  white-space: normal;
+}
+
+@media (max-width: 374px) {
+  .prof .shop__head {
+    grid-template-columns: auto 1fr;
+    column-gap: 4px;
+  }
+
+  .prof .head-end {
+    gap: 4px;
+    justify-self: end;
+  }
+}
+
+:root:is([data-text='large'], [data-text='xlarge']) .wheel__stage {
+  width: min(calc(84vw / var(--z)), 340px);
+}
+
+:root:is([data-text='large'], [data-text='xlarge']) .prof .shop__head {
+  grid-template-columns: auto 1fr;
+}
+
+:root:is([data-text='large'], [data-text='xlarge']) .prof .head-end {
+  gap: 4px;
+  justify-self: end;
+}
+
+/* These are clipped to their shape, so the button itself is the 44px, in the same space as before. */
+.hm__corner .icon-btn,
+.me__swatches button {
+  width: 44px;
+  height: 44px;
+  margin: -3px;
+}
+
+.city-hud .head-end .icon-btn,
+.city-hud .icon-btn {
+  width: 44px;
+  height: 44px;
+  margin: -4px;
+}
+
+.color-mark {
+  text-shadow: 0 0 1px rgba(20, 10, 50, 0.9), 0 1px 2px rgba(20, 10, 50, 0.7);
+}
+
+/* Headers are icons and an already large title: enlarged text goes to what is read below them. */
+:root:is([data-text='large'], [data-text='xlarge']) .page:not(.page--play) > .shop__head {
+  zoom: 1;
+}
+
+@media (max-width: 359px) {
+  .prof .shop__head {
+    padding-inline: var(--gutter) 8px;
+  }
+
+  .prof .head-end .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* A screen's one column is the screen's width, whatever is in it. */
+.page:is(.prof, .venue, .shop, .me, .wheel, .page--tabs) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.prof__stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.prof__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.prof__card > * {
+  min-width: 0;
+}
+
+:root[data-text='xlarge'] .prof__card {
+  flex-wrap: wrap;
 }

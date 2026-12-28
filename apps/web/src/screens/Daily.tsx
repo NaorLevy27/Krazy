@@ -48,6 +48,13 @@ export function Daily() {
   const lost = main.some((g) => saved[g.meta.id]?.solved && !won(g));
   const open = (g: AnyGameModule) => navigate(playPath(g.meta.id, seedOf(g), DAILY_DIFFICULTY));
 
+  // The extras are folded until asked for, and stay as they were left.
+  const [more, setMore] = useState(() => sessionStorage.getItem('krazy.daily.more') === '1');
+  const toggleMore = () => {
+    sessionStorage.setItem('krazy.daily.more', more ? '0' : '1');
+    setMore(!more);
+  };
+
   const row = (g: AnyGameModule) => {
     const s = saved[g.meta.id];
     return (
@@ -84,7 +91,7 @@ export function Daily() {
           <IconBack />
         </button>
         <div>
-          <h1 className="daily__title">היומיים</h1>
+          <h1 className="daily__title">האתגר היומי</h1>
           <p className="daily__date" data-day={localDay()}>
             {hebrewDate()}
           </p>
@@ -98,7 +105,7 @@ export function Daily() {
       </header>
       <ProgressBar value={main.length ? done / main.length : 0} label="כמה מהאתגר היומי נפתר" />
       <div className="daily__list">
-        <h2 className="section__title">האתגר של היום</h2>
+        <h2 className="section__title">שלושת המשחקים של היום</h2>
         <p className="daily__explain">
           {done === main.length
             ? `סיימת את שלושתם! קיבלת בונוס של ${DAILY_BONUS} ★. מחר יש שלושה חדשים`
@@ -108,10 +115,21 @@ export function Daily() {
         </p>
         {main.map(row)}
         <h2 className="section__title">
-          עוד משחקים של היום <small className="daily__extra">רשות · {extraDone}/{extras.length}</small>
+          <button className="daily__more" aria-expanded={more} aria-controls="daily-extras" onClick={toggleMore}>
+            <span>
+              עוד משחקים להיום <small className="daily__extra">רשות · {extraDone}/{extras.length}</small>
+            </span>
+            <span className="guide__chev" aria-hidden="true">
+              ‹
+            </span>
+          </button>
         </h2>
         <p className="daily__explain">לכל משחק יש גם פאזל יומי משלו. הם לא חלק מהאתגר, אבל נותנים כוכבים כרגיל</p>
-        {extras.map(row)}
+        {more && (
+          <div id="daily-extras" className="daily__extras">
+            {extras.map(row)}
+          </div>
+        )}
       </div>
       <TabBar />
       <Tour open={tour.open} steps={DAILY_TOUR} onClose={tour.close} />

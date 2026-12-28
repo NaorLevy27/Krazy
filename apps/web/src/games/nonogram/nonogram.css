@@ -61,7 +61,7 @@
 
 .nono__clue.is-done {
   color: var(--chocolate-mute, #b9a39c);
-  opacity: 0.55;
+  opacity: 0.8;
 }
 
 .nono__board {
