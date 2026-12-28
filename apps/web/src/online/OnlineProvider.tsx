@@ -142,6 +142,8 @@ export function OnlineRuntime() {
 
   const invite = social?.duels.find(ringing);
   if (!invite || room || !canPlay(invite) || watching.includes(duelSeed(invite.id))) return null;
+  // Another match, offered in the room they are both in: it is on the result card there.
+  if (invite.againOf && watching.includes(duelSeed(invite.againOf))) return null;
   return <Ringing key={invite.id} d={invite} onYes={() => navigate(duelPath(invite))} />;
 }
 

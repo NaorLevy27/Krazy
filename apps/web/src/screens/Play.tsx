@@ -20,8 +20,8 @@ import { freshSeed } from '../worker/client';
 import { useGameSession } from '../session/useGameSession';
 import { useWallet } from '../app/wallet';
 import { useOnline } from '../online/account';
-import { duelId, useDuel, type DuelView } from '../online/duel';
-import { DuelBar, DuelLobby, DuelResult, RoundCard } from '../online/DuelStage';
+import { duelId, leaveRoom, useDuel, type DuelView } from '../online/duel';
+import { DuelBar, DuelLobby, DuelResult, RoundCard, useRematch } from '../online/DuelStage';
 
 export function Play() {
   const { gameId = '' } = useParams();
@@ -61,6 +61,11 @@ function FreshSeed({ gameId, difficulty }: { gameId: string; difficulty: Difficu
 function DuelSession({ seed, difficulty }: { seed: string; difficulty: Difficulty }) {
   const view = useDuel(duelId(seed));
   const { session } = useOnline();
+  useRematch(view);
+  // Leaving after the match, by any way out, tells the other side; going on to the next one together does not.
+  const room = useRef<string | null>(null);
+  room.current = view.duel?.status === 'done' && !view.duel.again?.accepted ? view.duel.id : null;
+  useEffect(() => () => void (room.current && leaveRoom(room.current).catch(() => undefined)), []);
   if (!session) return <Navigate to="/friends" replace />;
   const off = view.duel?.status === 'declined' || view.duel?.status === 'cancelled';
   if (view.startsIn !== 0 || !view.boardReady || off || !view.game) {

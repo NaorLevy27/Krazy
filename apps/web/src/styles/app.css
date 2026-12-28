@@ -8845,3 +8845,31 @@ svg image {
     flex-shrink: 0;
   }
 }
+
+/* Another match, inside the room. */
+.duel-end__card {
+  position: relative;
+}
+
+.duel-end__x {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 48px;
+  height: 48px;
+  font-size: 20px;
+  color: var(--ink-2);
+}
+
+.another {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.another__offer {
+  margin: 0;
+  padding: 12px;
+  background: var(--surface-2);
+  color: var(--ink-strong);
+}

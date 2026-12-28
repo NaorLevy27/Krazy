@@ -42,6 +42,16 @@ export interface DuelPlayer {
   /** In the room right now. */
   readonly here?: boolean;
 }
+export interface Rematch {
+  readonly id: string;
+  readonly status: Duel['status'];
+  /** I offered it. */
+  readonly mine: boolean;
+  readonly accepted: boolean;
+  readonly gameId: string;
+  readonly games?: readonly string[] | null;
+  readonly difficulty: Duel['difficulty'];
+}
 export interface Duel {
   readonly id: string;
   readonly gameId: string;
@@ -54,6 +64,9 @@ export interface Duel {
   /** The games of the rounds, in order. In a draw there are two too many. */
   readonly games?: readonly string[] | null;
   readonly draw?: boolean;
+  /** The match this one was offered after, in its room; and the last one offered after this. */
+  readonly againOf?: string | null;
+  readonly again?: Rematch | null;
   /** I sent the invitation. */
   readonly mine: boolean;
   readonly createdAt: string;

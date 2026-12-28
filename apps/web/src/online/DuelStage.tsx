@@ -8,8 +8,8 @@ import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { GameIcon } from '../components/GameIcon';
 import { ROUND_MAX, SOLVE, SPEED, countsAnswers, pointsOf, prize, roundsWon, roundWinner, type Round } from './score';
-import { refreshSocial, sayError, serverNow, useOnline, type Duel, type DuelPlayer } from './account';
-import { challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, resultPair, roundsToWin, type DuelView, type Format } from './duel';
+import { callPush, refreshSocial, sayError, serverNow, useOnline, type Duel, type DuelPlayer } from './account';
+import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, resultPair, roundsToWin, type DuelView, type Format } from './duel';
 import { Face } from './faces';
 
 /** What the match is about, in the fewest words. The same in the lobby and wherever it is offered. */
@@ -312,11 +312,106 @@ export function RoundCard({ view }: { view: DuelView }) {
   );
 }
 
+/** What another match does to the room, also while a player looks at the board and not at the result card. */
+export function useRematch(view: DuelView): void {
+  const navigate = useNavigate();
+  const { duel, showCard } = view;
+  const next = duel?.status === 'done' ? (duel.again ?? null) : null;
+  // Agreed: both move on to it.
+  const on = !!next && (next.status === 'playing' || next.status === 'invited') && next.accepted;
+  const path = on ? duelPath(next) : null;
+  useEffect(() => {
+    if (path) navigate(path, { replace: true });
+  }, [path, navigate]);
+  // An offer brings the card up.
+  const offered = next?.status === 'invited' && !next.accepted && !next.mine ? next.id : null;
+  useEffect(() => {
+    if (offered) showCard(true);
+  }, [offered, showCard]);
+  // They are gone without a word: now their phone rings.
+  const gone = next?.status === 'invited' && !next.accepted && next.mine && !duel?.players[duel.rival.id]?.here ? next.id : null;
+  useEffect(() => {
+    if (gone) void callPush('invite', gone).catch(() => undefined);
+  }, [gone]);
+}
+
+/**
+ * Another match, without leaving the room. An offer shows here, on the other side's own result
+ * card, and nothing rings. Whoever leaves the room has said no, and the one who offered sees it.
+ */
+function Another({ view, d, lost }: { view: DuelView; d: Duel; lost: boolean }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [withdrawn, setWithdrawn] = useState<string | null>(null);
+  const next = d.again ?? null;
+  const here = d.players[d.rival.id]?.here ?? false;
+  const open = next?.status === 'invited' && !next.accepted;
+  const on = !!next && (next.status === 'playing' || (next.status === 'invited' && next.accepted));
+  const { refresh } = view;
+  const offered = open && !next.mine;
+
+  const act = async (f: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await f();
+      refresh();
+    } catch (e) {
+      setError(sayError(e));
+    }
+    setBusy(false);
+  };
+  const ask = () => act(() => challenge(d.rival.id, d.draw ? [] : gamesOf(d), d.difficulty, d.format === 'best' ? (d.total ?? 3) : 3, d.id));
+  const name = d.rival.name;
+  const out = () => navigate('/friends', { replace: true });
+
+  return (
+    <div className="another" aria-live="polite">
+      {error && <p className="duel-end__error">{error}</p>}
+      {offered ? (
+        <>
+          <p className="another__offer">
+            <b>רוצים עוד משחק?</b> {name} כבר בפנים 🔥
+          </p>
+          <button className="k-btn k-btn--primary" disabled={busy} onClick={() => void act(() => answerDuel(next.id, true))}>
+            יאללה, עוד משחק
+          </button>
+          <button className="k-btn k-btn--secondary" disabled={busy} onClick={out}>
+            לא מתאים, לצאת
+          </button>
+        </>
+      ) : open || on ? (
+        <>
+          <p className="another__offer">{on ? 'מתחילים!' : here ? `מחכים לתשובה של ${name}…` : `${name} לא בחדר, הטלפון מצלצל…`}</p>
+          {!on && (
+            <button className="k-btn k-btn--secondary" disabled={busy} onClick={() => (setWithdrawn(next.id), void act(() => answerDuel(next.id, false)))}>
+              לבטל
+            </button>
+          )}
+        </>
+      ) : (
+        <>
+          {next?.mine && next.status === 'declined' ? (
+            <p className="another__offer">ל{name} לא מתאים עוד משחק עכשיו.</p>
+          ) : next?.mine && next.status === 'cancelled' && withdrawn !== next.id ? (
+            <p className="another__offer">אין תשובה מ{name}.</p>
+          ) : !here ? (
+            <p className="another__offer">{name} כבר לא בחדר.</p>
+          ) : null}
+          <button className={`k-btn k-btn--${here ? 'primary' : 'secondary'}`} disabled={busy} onClick={() => void ask()}>
+            {busy ? 'מכינים לוחות…' : !here ? 'לצלצל בכל זאת' : lost ? 'נקמה! 🔥' : 'עוד משחק'}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Who won, by how much, and what it paid. */
 export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void }) {
   const navigate = useNavigate();
   const d = view.duel;
-  const { busy, error, invite } = useInviteAgain(d);
   const { social } = useOnline();
   const incoming = useIncoming(d?.players[d.rival.id]);
   const decided = d?.status === 'done';
@@ -357,6 +452,9 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
   return (
     <div className={`duel-end ${o.mine === 'won' && decided ? 'is-won' : ''}`} role="dialog" aria-label="תוצאת התחרות">
       <div className="duel-end__card">
+        <button className="duel-end__x" aria-label="לצאת מהחדר" onClick={() => navigate('/friends', { replace: true })}>
+          ✕
+        </button>
         <Versus rival={d.rival} cheer={!decided ? null : o.mine === 'won' ? 'me' : o.mine === 'lost' ? 'rival' : null} />
         {incoming && <span className="duel-end__pop">{incoming}</span>}
         <h2>{title}</h2>
@@ -413,13 +511,7 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
           </p>
         )}
         <Emotes onPick={view.emote} />
-        {error && <p className="duel-end__error">{error}</p>}
-        <button className="k-btn k-btn--primary" disabled={!decided || busy} onClick={invite}>
-          {busy ? 'מכינים לוחות…' : o.mine === 'lost' && decided ? 'נקמה! 🔥' : 'תחרות נוספת'}
-        </button>
-        <button className="k-btn k-btn--secondary" onClick={() => navigate('/friends', { replace: true })}>
-          לחברים
-        </button>
+        {decided && <Another view={view} d={d} lost={o.mine === 'lost'} />}
         <button className="duel-end__look" onClick={onClose}>
           להסתכל על הלוח
         </button>
