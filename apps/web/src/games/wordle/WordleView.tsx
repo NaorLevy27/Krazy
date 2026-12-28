@@ -29,8 +29,8 @@ export function WordleView({ puzzle, state, onMove, disabled, solved: finished, 
   }, [state.guesses.length]);
 
   useEffect(() => {
-    if (!state.error) return;
-    setToast(state.error === 'short' ? 'חסרות אותיות' : 'לא מכירה את המילה. אישור שוב ינחש אותה בכל זאת');
+    if (!state.error) return setToast(null);
+    setToast(state.error === 'short' ? 'חסרות אותיות' : 'המילה לא ברשימה. עוד ״אישור״ ונקבל אותה');
     const t = window.setTimeout(() => setToast(null), state.error === 'short' ? 1500 : 3000);
     return () => window.clearTimeout(t);
   }, [state.errorSeq, state.error]);

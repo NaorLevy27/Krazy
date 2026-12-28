@@ -108,7 +108,7 @@ export function NachshirView({ puzzle, state, onMove, disabled, controls }: Game
         </div>
       )}
 
-      <GameTools controls={{ ...controls, canUndo: false }} />
+      <GameTools undo={false} controls={controls} />
     </div>
   );
 }

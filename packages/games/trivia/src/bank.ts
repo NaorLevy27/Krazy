@@ -5,6 +5,8 @@
  * that keep moving), and every wrong answer is plainly wrong, never "also true".
  */
 
+import { MORE_LINES } from './bank2';
+
 export type Tier = 1 | 2 | 3;
 
 export interface Question {
@@ -186,7 +188,7 @@ const LINES = `
 3|כללי|מה מקור המילה "רובוט"?|מחזה צ'כי של קארל צ'אפק|רומן של אייזק אסימוב|מילה יפנית למכונה|שם של מהנדס אמריקאי
 `;
 
-export const QUESTIONS: readonly Question[] = LINES.trim()
+export const QUESTIONS: readonly Question[] = `${LINES.trim()}\n${MORE_LINES.trim()}`
   .split('\n')
   .map((line, id) => {
     const [tier, subject, text, answer, w1, w2, w3] = line.split('|');

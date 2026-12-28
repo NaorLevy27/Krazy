@@ -27,8 +27,8 @@ export function randomSeed(gameId: GameId): Seed {
 export const STAGE_COUNT = 999;
 export const STAGES_PER_LEVEL = 30;
 
-export function stageSeed(gameId: GameId, stage: number): Seed {
-  return `stage:${gameId}:${stage}`;
+export function stageSeed(gameId: GameId, stage: number, variant = 0): Seed {
+  return `stage:${gameId}:${stage}${variant > 0 ? `~${variant}` : ''}`;
 }
 
 /** Stage 1–30 easy, 31–60 medium, and so on up to Krazy. */
@@ -36,8 +36,15 @@ export function stageDifficulty(stage: number): Difficulty {
   return Math.min(5, 1 + Math.floor((stage - 1) / STAGES_PER_LEVEL)) as Difficulty;
 }
 
+const STAGE_SEED = /^stage:[^:]+:(\d+)(?:~(\d+))?$/;
+
 /** The stage number a seed belongs to, if it is a stage seed. */
 export function stageOf(seed: Seed): number | null {
-  const m = /^stage:[^:]+:(\d+)$/.exec(seed);
+  const m = STAGE_SEED.exec(seed);
   return m ? Number(m[1]) : null;
+}
+
+/** 0 for a stage's own board, 1 and up for the new boards dealt after a loss or a replay. */
+export function variantOf(seed: Seed): number {
+  return Number(STAGE_SEED.exec(seed)?.[2] ?? 0);
 }

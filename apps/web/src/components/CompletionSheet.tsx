@@ -14,6 +14,8 @@ interface Props {
   difficulty: Difficulty;
   result: GameResult;
   reward: Reward | null;
+  /** Stars actually added: a replayed stage pays only what it improved. */
+  paid?: number | null;
   /** Star balance before and after this game, when it just earned stars. */
   balance?: { from: number; to: number } | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -22,11 +24,14 @@ interface Props {
   onAgain(): void;
   /** Button text for onAgain, e.g. the next stage. */
   againLabel?: string;
-  onHome(): void;
+  /** Play a new board of a stage already solved. */
+  onReplay?(): void;
+  onBack(): void;
+  backLabel: string;
   onClose(): void;
 }
 
-export function CompletionSheet({ open, game, seed, difficulty, result, reward, balance, puzzle, rival, onAgain, againLabel, onHome, onClose }: Props) {
+export function CompletionSheet({ open, game, seed, difficulty, result, reward, paid, balance, puzzle, rival, onAgain, againLabel, onReplay, onBack, backLabel, onClose }: Props) {
   const [copied, setCopied] = useState(false);
   const gainRef = useRef<HTMLParagraphElement>(null);
   const verdict = rival ? game.competition.compare(result, rival) : null;
@@ -36,9 +41,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
   const share = async () => {
     const url = challengeUrl({ gameId: game.meta.id, seed, difficulty, result });
     const text = byAttempts
-      ? result.solved
-        ? `פתרתי ${game.meta.name} ב-${result.attempts} ניסיונות. נראה אותך.`
-        : `הפעם ${game.meta.name} ניצח אותי. נראה אותך.`
+      ? `פתרתי ${game.meta.name} ב${result.attempts === 1 ? 'ניסיון אחד' : `-${result.attempts} ניסיונות`}. נראה אותך.`
       : `פתרתי ${game.meta.name} ב-${formatClock(result.timeMs)}. נראה אותך.`;
     try {
       if (navigator.share) {
@@ -82,8 +85,9 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
               <span className="done__times">=</span>
             </p>
             <p className="done__gain" ref={gainRef}>
-              +{reward.stars} {reward.stars === 1 ? 'כוכב' : 'כוכבים'}
+              {paid === 0 ? 'אותה תוצאה כמו קודם' : (paid ?? reward.stars) === 1 ? '+ כוכב אחד' : `+${paid ?? reward.stars} כוכבים`}
             </p>
+            {paid !== null && paid !== undefined && paid < reward.stars && <p className="done__par">על שלב שכבר נפתר מקבלים רק את ההפרש מהתוצאה הקודמת</p>}
             {reward.parMs && <p className="done__par">זמן יעד לשלושה כוכבים: {formatClock(reward.parMs)}</p>}
             {reward.why.map((line) => (
               <p key={line} className="done__par">
@@ -92,11 +96,17 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
             ))}
           </div>
         )}
-        <p className="done__eyebrow">{verdictTitle(verdict, result.solved)}</p>
+        <p className="done__eyebrow">{verdictTitle(verdict, result.solved, seed.startsWith('daily:'))}</p>
         {byAttempts ? (
           <p className="done__time">
-            {result.solved ? result.attempts : '—'}
-            <small className="done__unit">{result.solved ? (result.attempts === 1 ? 'ניסיון אחד' : 'ניסיונות') : 'לא הפעם'}</small>
+            {result.solved ? (
+              <>
+                {result.attempts}
+                <small className="done__unit">{result.attempts === 1 ? 'ניסיון' : 'ניסיונות'}</small>
+              </>
+            ) : (
+              formatClock(result.timeMs)
+            )}
           </p>
         ) : (
           <p className="done__time">{formatClock(result.timeMs)}</p>
@@ -149,16 +159,23 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
         </dl>
 
         <div className="done__actions">
-          <button className="k-btn k-btn--accent k-btn--block" onClick={share}>
-            <IconShare size={20} />
-            {copied ? 'הלינק הועתק' : 'שליחת אתגר על אותו פאזל'}
+          <button className="k-btn k-btn--accent k-btn--block" onClick={onAgain}>
+            {againLabel ?? 'עוד אחד'}
           </button>
           <div className="done__row">
-            <button className="k-btn k-btn--ghost" onClick={onAgain}>
-              {againLabel ?? 'עוד אחד'}
-            </button>
-            <button className="k-btn k-btn--ghost" onClick={onHome}>
-              לדף הבית
+            {result.solved && (
+              <button className="k-btn k-btn--ghost" onClick={share}>
+                <IconShare size={18} />
+                {copied ? 'הקישור הועתק' : 'שליחת אתגר'}
+              </button>
+            )}
+            {onReplay && (
+              <button className="k-btn k-btn--ghost" onClick={onReplay}>
+                לשחק שוב
+              </button>
+            )}
+            <button className="k-btn k-btn--ghost" onClick={onBack}>
+              {backLabel}
             </button>
           </div>
         </div>
@@ -167,9 +184,10 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
   );
 }
 
-function verdictTitle(verdict: -1 | 0 | 1 | null, solved: boolean): string {
+function verdictTitle(verdict: -1 | 0 | 1 | null, solved: boolean, daily: boolean): string {
   if (verdict === -1) return 'ניצחת את האתגר';
   if (verdict === 1) return 'הפעם האתגר ניצח';
   if (verdict === 0) return 'תיקו';
-  return solved ? 'פתרת' : 'הפעם לא, מחר יש עוד אחד';
+  if (solved) return 'פתרת!';
+  return daily ? 'הפעם לא, מחר יש עוד אחד' : 'הפעם לא. עוד ניסיון?';
 }

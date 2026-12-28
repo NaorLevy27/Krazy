@@ -38,7 +38,7 @@ export const HOME_TOUR: readonly TourStep[] = [
   {
     target: '.hm__corner',
     title: 'הגדרות ועזרה',
-    text: 'גלגל השיניים פותח הגדרות: איך לפנות [אלייך|אליך] ומצב כהה. סימן השאלה מפעיל את הסיור הזה שוב, בכל מסך ובכל משחק.',
+    text: 'גלגל השיניים פותח הגדרות: איך לפנות [אלייך|אליך] ומצב כהה. סימן השאלה מפעיל את ההסבר שוב, במסכים הראשיים ובכל משחק.',
   },
 ];
 
@@ -84,7 +84,7 @@ export const WHEEL_TOUR: readonly TourStep[] = [
 
 export const PROFILE_TOUR: readonly TourStep[] = [
   { target: '.prof__card', title: 'זה הפרופיל שלך', text: 'הדמות, התואר של ראש העיר, והפרק במסע. נגיעה בדמות פותחת את הארון, ונגיעה בפרק מראה את כל המסע.' },
-  { target: '.prof__grid', title: 'הישגים ואוספים', text: 'מה שהשגת. הבית, הארון והמוזיאון נמצאים בעיר, בכפתור הסיכה. ההגדרות בגלגל השיניים למעלה.' },
+  { target: '.prof__grid', title: 'הישגים ואוספים', text: 'מה שהשגת. הבית, הארון והמוזיאון נמצאים בעיר, בכפתור ״מקומות״, ונפתחים לאורך המסע. ההגדרות בגלגל השיניים למעלה.' },
 ];
 
 export const DAILY_TOUR: readonly TourStep[] = [
@@ -97,7 +97,7 @@ export const DAILY_TOUR: readonly TourStep[] = [
 export const LIBRARY_TOUR: readonly TourStep[] = [
   { target: '.chips', title: 'סינון', text: 'מילים, היגיון, מספרים, גאוגרפיה ועוד. נגיעה מסננת את הרשימה.' },
   { target: '.resume', title: 'להמשיך', text: 'משחקים שהתחלת ולא גמרת.', optional: true },
-  { target: '.game-row', title: 'משחק', text: 'נגיעה במשחק פותחת את מסלול השלבים שלו, ומשם בוחרים רמה. כל פאזל נוצר מחדש.' },
+  { target: '.game-row', title: 'משחק', text: 'נגיעה במשחק פותחת בחירה: מסלול השלבים, הפאזל היומי, או משחק חופשי ברמה שרוצים.' },
   { target: '.fav', title: 'מועדפים', text: 'הלב שומר משחק למעלה ברשימה.', optional: true },
   NAV,
 ];
@@ -109,7 +109,7 @@ export const ACHIEVEMENTS_TOUR: readonly TourStep[] = [
 
 export const STAGES_TOUR: readonly TourStep[] = [
   { target: '.stages__level', title: 'רמות', text: 'השלבים מסודרים מהקל לקשה. כל רמה שווה יותר כוכבים.', optional: true },
-  { target: '.stage', title: 'שלב', text: 'נגיעה בשלב פותחת אותו. הכוכבים מתחת מראים איך הלך, ואפשר לחזור ולשפר.' },
+  { target: '.stage', title: 'שלב', text: 'נגיעה בשלב פותחת אותו. הכוכבים מתחת מראים איך הלך. אפשר לחזור ולשחק לוח חדש של אותו שלב כדי לשפר.' },
 ];
 
 const BOARD = ['.page--play .pz__stage', '.page--play .sdk-zoom', '.page--play .wdl-board', '.page--play .cn__board', '.page--play .dt__board', '.page--play .pz__board', '.page--play .pz', '.page--play .sdk', '.page--play .wdl'];
@@ -137,19 +137,20 @@ function ruleTarget(line: string): readonly string[] {
 }
 
 /** A game's tour: its rules, each over the part of the screen it is about, then the controls. */
-export function gameTour(meta: GameMeta): readonly TourStep[] {
+/** `controls`: also explain keys, tools and clock. Once, with the first game she opens. */
+export function gameTour(meta: GameMeta, controls = false): readonly TourStep[] {
   const usesKeys = meta.howTo.some((l) => /מקליד|מקלדת/.test(l));
-  const usesHint = meta.howTo.some((l) => /רמז/.test(l));
   return [
     { target: '.playbar__title', title: meta.name, text: meta.tagline },
     ...meta.howTo.map((line, i) => ({ target: ruleTarget(line), title: i === 0 ? 'הרעיון' : `ככה משחקים · ${i + 1}`, text: line })),
     ...(EXTRAS[meta.id] ?? []),
+    ...(!controls ? [] : [
     ...(usesKeys ? [] : [{ target: KEYS, title: 'המקלדת', text: 'מקלדת רגילה בסידור הישראלי. אפשר גם להקליד מהמקלדת של המחשב.', optional: true }]),
     { target: '[aria-label^="נשאר"]', title: 'לבבות', text: 'כמה טעויות עוד מותר. כשהם נגמרים, המשחק נגמר.', optional: true },
     {
       target: TOOLS,
       title: 'כלים',
-      text: usesHint ? 'ביטול מחזיר צעד אחורה. רמז נותן כיוון, לא את התשובה. רק אם עדיין [תקועה|תקוע] אפשר לבקש ממנו לגלות משהו.' : 'ביטול מחזיר צעד אחורה. רמז נותן כיוון, לא את התשובה; רק אם עדיין [תקועה|תקוע] אפשר לבקש לגלות משהו. כל שני כיוונים, או כל גילוי, נחשבים רמז ומורידים כוכבים.',
+      text: 'הרמז נותן קודם כיוון. אם עדיין [תקועה|תקוע] אפשר לבקש ״להראות לי״. כל שני כיוונים, או כל גילוי, נחשבים רמז אחד.',
       optional: true,
     },
     {
@@ -158,5 +159,6 @@ export function gameTour(meta: GameMeta): readonly TourStep[] {
       text: meta.parMs ? 'פתרון מהיר שווה יותר כוכבים. טעות מוסיפה 10 שניות, ורמז 30. כשההסבר פתוח השעון עוצר.' : 'טעות מוסיפה 10 שניות, ורמז 30. כשההסבר פתוח השעון עוצר.',
     },
     { target: '.page--play .tour-help', title: 'ההסבר תמיד כאן', text: 'סימן השאלה מפעיל את הסיור הזה שוב. אפשר גם להגדיל את הלוח בצביטה של שתי אצבעות.' },
+    ]),
   ];
 }

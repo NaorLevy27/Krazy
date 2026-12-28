@@ -120,7 +120,7 @@ export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, contro
           )}
         </>
       )}
-      <GameTools controls={{ ...controls, canUndo: false }} />
+      <GameTools undo={false} controls={controls} />
     </div>
   );
 }

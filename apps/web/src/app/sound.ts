@@ -32,6 +32,8 @@ function tone(freq: number, ms: number, type: OscillatorType = 'sine', gain = 0.
 }
 
 export const sfx = {
+  /** Each pad of Sequence has its own note. */
+  pad: (i: number) => tone([262, 330, 392, 523, 587, 659, 784, 880, 988][i % 9]!, 240, 'triangle', 0.07),
   tap: () => tone(660, 70, 'triangle'),
   hit: () => tone(880, 90, 'square', 0.035),
   miss: () => tone(200, 140, 'sine', 0.05),

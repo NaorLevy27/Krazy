@@ -7,10 +7,10 @@
 }
 
 .wq__grid {
-  --u: min(76px, calc((100dvh - 520px) / 3), calc((100vw - 80px) / 3));
+  --u: min(76px, calc((100dvh - var(--kb, 0px) - 560px) / var(--n, 3)), calc((100vw - 80px) / var(--n, 3)));
   display: grid;
-  grid-template-columns: repeat(3, var(--u));
-  grid-template-rows: repeat(3, var(--u));
+  grid-template-columns: repeat(var(--n, 3), var(--u));
+  grid-template-rows: repeat(var(--n, 3), var(--u));
   gap: 6px;
 }
 
@@ -46,7 +46,7 @@
 .wq__list {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 1px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -55,8 +55,22 @@
 }
 
 .wq__list li {
-  padding: 3px 8px;
   border-radius: 8px;
+}
+
+.wq__list button {
+  width: 100%;
+  padding: 3px 8px;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+}
+
+.wq__missed {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--danger, #b3403a);
 }
 
 .wq__list li.is-on {
@@ -70,13 +84,13 @@
 }
 
 /* Short screens: the clue bar alone, so the grid keeps its size. */
-@media (max-height: 760px) {
+@media (max-height: 800px) {
   .wq__list {
     display: none;
   }
 
   .wq__grid {
-    --u: min(76px, calc((100dvh - 390px) / 3), calc((100vw - 80px) / 3));
+    --u: min(76px, calc((100dvh - var(--kb, 0px) - 390px) / var(--n, 3)), calc((100vw - 80px) / var(--n, 3)));
   }
 }
 

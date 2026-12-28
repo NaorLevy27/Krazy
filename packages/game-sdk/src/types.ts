@@ -38,6 +38,8 @@ export interface GameModule<TPuzzle, TState, TMove> {
   createState(puzzle: TPuzzle): TState;
   applyMove(puzzle: TPuzzle, state: TState, move: TMove): TState;
   isSolved(puzzle: TPuzzle, state: TState): boolean;
+  /** False when a move only changed a message (a refused word): undo then skips over it. */
+  isStep?(before: TState, after: TState): boolean;
   /** For games that can be lost (out of guesses): finished without a solve. */
   isOver?(puzzle: TPuzzle, state: TState): boolean;
   hint?(puzzle: TPuzzle, state: TState): TMove | null;

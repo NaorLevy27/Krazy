@@ -1,8 +1,8 @@
-import { type WordSquareMove, type WordSquarePuzzle, type WordSquareState } from '@krazy/game-word-square';
+import { sizeOf, solutionAt, type WordSquareMove, type WordSquarePuzzle, type WordSquareState } from '@krazy/game-word-square';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { displayLetter } from '@krazy/lexicon';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import '../crossword/crossword.css';
@@ -13,11 +13,13 @@ const KEYS = keyRows();
 
 export function WordSquareView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<WordSquarePuzzle, WordSquareState, WordSquareMove>) {
   const device = useDeviceKeyboard();
+  const n = sizeOf(puzzle);
+  const lineNos = Array.from({ length: n }, (_, k) => k);
   const open = (i: number) => !puzzle.givens.includes(i) && !state.revealed.includes(i);
-  const [sel, setSel] = useState(() => [...Array(9).keys()].find(open) ?? 0);
+  const [sel, setSel] = useState(() => Math.max(0, state.letters.findIndex((ch, i) => open(i) && !ch)));
   const [dir, setDir] = useState<'row' | 'col'>('row');
-  const r = Math.floor(sel / 3), c = sel % 3;
-  const line = dir === 'row' ? [0, 1, 2].map((k) => r * 3 + k) : [0, 1, 2].map((k) => k * 3 + c);
+  const r = Math.floor(sel / n), c = sel % n;
+  const line = dir === 'row' ? lineNos.map((k) => r * n + k) : lineNos.map((k) => k * n + c);
 
   const tap = (i: number) => {
     if (i === sel) setDir((d) => (d === 'row' ? 'col' : 'row'));
@@ -36,7 +38,14 @@ export function WordSquareView({ puzzle, state, onMove, disabled, solved, contro
       if (open(sel)) onMove({ kind: 'type', cell: sel, letter: key });
       const k = line.indexOf(sel);
       const next = line.slice(k + 1).find((i) => open(i) && !state.letters[i]) ?? line.slice(k + 1).find(open);
-      if (next !== undefined) setSel(next);
+      if (next !== undefined) return setSel(next);
+      // End of the word: on to the next line that still has a gap.
+      for (let step = 1; step < n; step++) {
+        const at = ((dir === 'row' ? r : c) + step) % n;
+        const cells = lineNos.map((m) => (dir === 'row' ? at * n + m : m * n + at));
+        const gap = cells.find((i) => i !== sel && open(i) && !state.letters[i]);
+        if (gap !== undefined) return setSel(gap);
+      }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [disabled, sel, line.join(), state.letters, onMove],
@@ -52,6 +61,7 @@ export function WordSquareView({ puzzle, state, onMove, disabled, solved, contro
   }, [press]);
 
   const clueFor = (kind: 'row' | 'col', k: number) => (kind === 'row' ? puzzle.rowClues[k] : puzzle.colClues[k]);
+  const missed = !solved && state.letters.every(Boolean) && state.letters.some((ch, i) => ch !== solutionAt(puzzle, i));
   const activeK = dir === 'row' ? r : c;
 
   return (
@@ -61,28 +71,32 @@ export function WordSquareView({ puzzle, state, onMove, disabled, solved, contro
         <p className="cw__text">
           <span className="cw__num">{puzzle.symmetric ? `שורה וטור ${activeK + 1}` : dir === 'row' ? `שורה ${activeK + 1}` : `טור ${activeK + 1}`}</span>
           {clueFor(dir, activeK)}
+          {missed && <span className="wq__missed" role="status">הכול מלא, אבל יש אות שלא מתאימה</span>}
         </p>
         <span />
       </div>
       <div className="pz__stage">
-        <div className={`wq__grid ${solved ? 'is-solved' : ''}`} dir="rtl">
+        <div className={`wq__grid ${solved ? 'is-solved' : ''}`} dir="rtl" style={{ '--n': n } as CSSProperties}>
           {state.letters.map((ch, i) => (
             <button
               key={i}
               className={`wq__cell ${!open(i) ? 'is-given' : ''} ${line.includes(i) ? 'is-line' : ''} ${i === sel ? 'is-sel' : ''}`}
               onClick={() => tap(i)}
+              aria-label={`שורה ${Math.floor(i / n) + 1}, טור ${(i % n) + 1}: ${ch || 'ריק'}${puzzle.givens.includes(i) ? ', נתון' : ''}`}
               disabled={disabled}
             >
-              {ch ? displayLetter(ch, i % 3 === 2 && (puzzle.symmetric || Math.floor(i / 3) === 2)) : ''}
+              {ch ? displayLetter(ch, i % n === n - 1 && Math.floor(i / n) === n - 1) : ''}
             </button>
           ))}
         </div>
       </div>
       <ol className="wq__list">
         {(puzzle.symmetric ? (['row'] as const) : (['row', 'col'] as const)).flatMap((kind) =>
-          [0, 1, 2].map((k) => (
-            <li key={`${kind}${k}`} className={dir === kind && activeK === k ? 'is-on' : ''} onClick={() => (setDir(kind), setSel(kind === 'row' ? k * 3 : k))}>
-              <b>{puzzle.symmetric ? k + 1 : `${kind === 'row' ? 'שורה' : 'טור'} ${k + 1}`}</b> {clueFor(kind, k)}
+          lineNos.map((k) => (
+            <li key={`${kind}${k}`} className={dir === kind && activeK === k ? 'is-on' : ''}>
+              <button type="button" onClick={() => (setDir(kind), setSel(kind === 'row' ? k * n : k))}>
+                <b>{puzzle.symmetric ? k + 1 : `${kind === 'row' ? 'שורה' : 'טור'} ${k + 1}`}</b> {clueFor(kind, k)}
+              </button>
             </li>
           )),
         )}
@@ -101,7 +115,7 @@ export function WordSquareView({ puzzle, state, onMove, disabled, solved, contro
           ))}
         </div>
       )}
-      <GameTools controls={controls} />
+      <GameTools undo={false} controls={controls} />
     </div>
   );
 }

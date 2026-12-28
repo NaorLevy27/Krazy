@@ -1,6 +1,9 @@
 import { dailySeed, localDay, type AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
-import { CategoryIllustration, formatClock, IconBack, IconCheck, ProgressBar } from '@krazy/ui';
+import { dateOf, useToday } from '../app/useToday';
+import { wasWon } from '../session/stages';
+import { GameIcon } from '../components/GameIcon';
+import { formatClock, IconBack, IconCheck, ProgressBar } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DAILY_BONUS } from '@krazy/economy';
@@ -21,38 +24,45 @@ import { playPath } from '../session/challenge';
 export function Daily() {
   const navigate = useNavigate();
   const tour = useTour('daily');
+  const today = useToday();
+  const seedOf = (g: AnyGameModule) => dailySeed(g.meta.id, DAILY_DIFFICULTY, dateOf(today));
   const games = useMemo(() => allDaily(), []);
   const [saved, setSaved] = useState<Record<string, SavedGame | undefined>>({});
 
   useEffect(() => {
     let alive = true;
-    void Promise.all(games.map(async (g) => [g.meta.id, await store.loadGame(dailySeed(g.meta.id, DAILY_DIFFICULTY))] as const)).then(
+    void Promise.all(games.map(async (g) => [g.meta.id, await store.loadGame(seedOf(g))] as const)).then(
       (entries) => alive && setSaved(Object.fromEntries(entries)),
     );
     return () => {
       alive = false;
     };
-  }, [games]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [games, today]);
 
-  const main = useMemo(() => dailyGames(), []);
+  const main = useMemo(() => dailyGames(dateOf(today)), [today]);
+  const won = (g: AnyGameModule) => Boolean(saved[g.meta.id] && wasWon(saved[g.meta.id]!));
   const extras = games.filter((g) => !main.some((m) => m.meta.id === g.meta.id));
-  const done = main.filter((g) => saved[g.meta.id]?.solved).length;
-  const extraDone = extras.filter((g) => saved[g.meta.id]?.solved).length;
-  const open = (g: AnyGameModule) => navigate(playPath(g.meta.id, dailySeed(g.meta.id, DAILY_DIFFICULTY), DAILY_DIFFICULTY));
+  const done = main.filter(won).length;
+  const extraDone = extras.filter(won).length;
+  const lost = main.some((g) => saved[g.meta.id]?.solved && !won(g));
+  const open = (g: AnyGameModule) => navigate(playPath(g.meta.id, seedOf(g), DAILY_DIFFICULTY));
 
   const row = (g: AnyGameModule) => {
     const s = saved[g.meta.id];
     return (
-      <button key={g.meta.id} className={`daily-row ${s?.solved ? 'is-done' : ''}`} onClick={() => open(g)}>
+      <button key={g.meta.id} className={`daily-row ${won(g) ? 'is-done' : s?.solved ? 'is-lost' : ''}`} onClick={() => open(g)}>
         <span className="daily-row__art">
-          <CategoryIllustration category={g.meta.category} size={36} />
+          <GameIcon id={g.meta.id} size={38} />
         </span>
         <span className="daily-row__body">
           <span className="daily-row__name">{g.meta.name}</span>
           <span className="daily-row__tag">{g.meta.tagline}</span>
         </span>
         <span className="daily-row__status">
-          {s?.solved ? (
+          {s?.solved && !won(g) ? (
+            'הפעם לא'
+          ) : s?.solved ? (
             <>
               <IconCheck size={15} /> {formatClock(s.elapsedMs)}
             </>
@@ -92,7 +102,9 @@ export function Daily() {
         <p className="daily__explain">
           {done === main.length
             ? `סיימת את שלושתם! קיבלת בונוס של ${DAILY_BONUS} ★. מחר יש שלושה חדשים`
-            : `שלושה משחקים, אותם לכולם היום. פותרים את שלושתם ומקבלים בונוס של ${DAILY_BONUS} ★`}
+            : lost
+              ? 'אחד מהשלושה לא הסתדר היום, אז אין בונוס. הכוכבים על כל פתרון נשארים, ומחר יש שלושה חדשים'
+              : `שלושה משחקים, אותם לכולם היום. פותרים את שלושתם ומקבלים בונוס של ${DAILY_BONUS} ★`}
         </p>
         {main.map(row)}
         <h2 className="section__title">

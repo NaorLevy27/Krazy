@@ -1,7 +1,8 @@
-import { lockedCells, wordNudge, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
+import { endsAllWords, lockedCells, wordNudge, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
+import { displayLetter } from '@krazy/lexicon';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
 import { GameTools, ToolButton } from '../shared/GameTools';
 import { useFit } from '../shared/useFit';
@@ -16,11 +17,14 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
   const device = useDeviceKeyboard();
   const { rows, cols, entries } = puzzle;
   // The grid takes exactly the room left between the clue bar and the keyboard.
-  const fit = useFit<HTMLDivElement>(cols, rows, 54, 1);
-  const [cursor, setCursor] = useState(() => ({
-    cell: entries[0]!.cells[0]!,
-    dir: entries[0]!.dir,
-  }));
+  const fit = useFit<HTMLDivElement>(cols, rows, 64, 1);
+  // Start (or come back) on the unfinished word with the most letters in it.
+  const [cursor, setCursor] = useState(() => {
+    const finished = new Set(state.done ?? []);
+    const have = (e: Entry) => e.cells.filter((c) => state.letters[c]).length;
+    const e = entries.filter((_, i) => !finished.has(i)).sort((a, b) => have(b) - have(a))[0] ?? entries[0]!;
+    return { cell: e.cells.find((c) => !state.letters[c]) ?? e.cells[0]!, dir: e.dir };
+  });
 
   const entryAt = useCallback((cell: number, dir: Entry['dir']) => entries.find((e) => e.dir === dir && e.cells.includes(cell)), [entries]);
   const active = entryAt(cursor.cell, cursor.dir) ?? entries.find((e) => e.cells.includes(cursor.cell))!;
@@ -84,6 +88,8 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
     setCursor({ cell: startOf(next), dir: next.dir });
   };
 
+  /** When the last word closed itself. */
+  const closedAt = useRef(0);
   const press = useCallback(
     (key: string) => {
       if (disabled) return;
@@ -115,8 +121,14 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
         }
         return;
       }
-      // Locked letters are skipped: write into the next cell of the word you can change.
-      const target = locked.has(cursor.cell) ? cells.slice(k + 1).find((c) => !locked.has(c)) : cursor.cell;
+      // Letters typed right after a word closed itself belong to that word, not to the next one.
+      if (Date.now() - closedAt.current < 350) return;
+      if (locked.has(cursor.cell) && normalizeKey(key) === puzzle.solution[cursor.cell] && k + 1 < cells.length) {
+        // Typing the whole word: a letter that is already there just moves on.
+        setCursor({ cell: cells[k + 1]!, dir: active.dir });
+        return;
+      }
+      const target = locked.has(cursor.cell) ? (cells.slice(k + 1).find((c) => !locked.has(c)) ?? cells.find((c) => !locked.has(c) && !state.letters[c])) : cursor.cell;
       if (target === undefined) return;
       onMove({ kind: 'type', cell: target, letter: key });
       const t = cells.indexOf(target);
@@ -125,9 +137,13 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
       // A word that comes out right moves the cursor on (see the effect below).
       if (cells.every((c) => after[c] === puzzle.solution[c])) return;
       // Otherwise on to the next open cell of the word; at its end, stay put.
-      const rest = cells.slice(t + 1).filter((c) => !locked.has(c));
-      const nextOpen = rest.find((c) => !after[c]) ?? rest[0];
-      if (nextOpen !== undefined) setCursor({ cell: nextOpen, dir: active.dir });
+      // One square at a time, known letters included, so a whole word can be typed straight through.
+      const rest = cells.slice(t + 1);
+      if (rest.some((c) => !locked.has(c))) setCursor({ cell: rest[0]!, dir: active.dir });
+      else {
+        const gap = cells.find((c) => !after[c]);
+        if (gap !== undefined) setCursor({ cell: gap, dir: active.dir });
+      }
     },
     [active, cursor.cell, disabled, locked, onMove, pin, puzzle.solution, state.letters],
   );
@@ -136,6 +152,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
   const activeIndex = entries.indexOf(active);
   useEffect(() => {
     if (!done.has(activeIndex) || done.size === entries.length) return;
+    closedAt.current = Date.now();
     const next = entryAfter(entries[activeIndex]!, 1);
     setCursor({ cell: startOf(next), dir: next.dir });
     // Only when the set of finished words changes, not when you tap a finished word.
@@ -174,7 +191,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
             {active.cells.map((c, k) => (
               <span key={c} className="cw__slot-wrap">
                 <span className={`cw__slot ${state.letters[c] ? 'is-filled' : ''} ${c === (pin ?? cursor.cell) ? 'is-here' : ''} ${wrong.has(c) ? 'is-wrong' : ''}`}>
-                  {state.letters[c] || '_'}
+                  {state.letters[c] ? displayLetter(state.letters[c]!, k === active.cells.length - 1) : '_'}
                 </span>
                 {breaksOf(active).has(k) && <span className="cw__gap" aria-label="רווח בין מילים" />}
               </span>
@@ -240,8 +257,8 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
               splits.down.has(cell) ? 'is-split-down' : '',
             ].join(' ');
             return (
-              <button key={cell} className={cls} onClick={() => tap(cell)} aria-label={`משבצת ${cell}`}>
-                {letter ?? ''}
+              <button key={cell} className={cls} onClick={() => tap(cell)} aria-label={`שורה ${Math.floor(cell / cols) + 1}, טור ${(cell % cols) + 1}: ${letter || 'ריק'}${wrong.has(cell) ? ', לא מתאים' : ''}`}>
+                {letter ? displayLetter(letter, endsAllWords(puzzle, cell)) : ''}
                 {cell === pin && <LockMark />}
               </button>
             );
@@ -269,14 +286,19 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
         controls={{
           ...controls,
           // A nudge about the word she is on; three nudges later, 'show me' fills the square.
-          hint: () =>
-            controls.showNudge
-              ? controls.showNudge((lv) => wordNudge(puzzle, state, activeIndex, lv), { kind: 'reveal', cell: pin ?? cursor.cell })
-              : onMove({ kind: 'reveal', cell: pin ?? cursor.cell }),
+          hint: () => {
+            // On a word that is already right, help with the next open one instead.
+            const e = done.has(activeIndex) ? entryAfter(active, 1) : active;
+            if (e !== active) setCursor({ cell: startOf(e), dir: e.dir });
+            const gap = e.cells.find((c) => !state.letters[c] && !locked.has(c));
+            const cell = pin ?? (e === active && !state.letters[cursor.cell] ? cursor.cell : (gap ?? e.cells.find((c) => !locked.has(c)) ?? e.cells[0]!));
+            if (controls.showNudge) controls.showNudge((lv) => wordNudge(puzzle, state, entries.indexOf(e), lv), { kind: 'reveal', cell });
+            else onMove({ kind: 'reveal', cell });
+          },
         }}
       >
         <ToolButton
-          label={pin !== null ? 'נעולה' : 'מנעול'}
+          label={pin !== null ? 'בודקת אות' : 'בדיקת אות'}
           onClick={() => setPin(pin !== null ? null : cursor.cell)}
           disabled={disabled || (pin === null && locked.has(cursor.cell))}
           active={pin !== null}
@@ -319,46 +341,31 @@ function slotOf(puzzle: CrosswordPuzzle, e: Entry): number {
 
 type Pt = readonly [number, number];
 interface ArrowShape {
+  /** From the clue's edge, round a corner if need be. In squares, inside the answer's first square. */
   readonly pts: readonly Pt[];
   readonly head: 'left' | 'down';
 }
 
 /**
- * A clue's arrow, in units of one square (0..1 inside the answer's first square), with
- * alternatives to fall back on when another arrow already sits there. It stays inside that
- * square, against the edge it shares with the clue (or in the corner a bent arrow turns in),
- * so it never crosses a grid line and stays clear of the letter in the middle.
+ * A clue's arrow: it leaves the clue's own half of its square, so the eye goes from the words
+ * straight into the first letter, and it points the way the answer is written. All of it stays
+ * in the outer quarter of the answer square, off the letter in the middle.
  */
-function arrowShapes(arrow: Entry['arrow'], slot: number): readonly ArrowShape[] {
-  const e = 0.05;
-  const yS = slot === 0 ? 0.25 : slot === 1 ? 0.75 : 0.5;
-  const xS = slot === 0 ? 0.62 : slot === 1 ? 0.34 : 0.5;
+function arrowShape(arrow: Entry['arrow'], slot: number): ArrowShape {
+  const y = slot === 0 ? 0.24 : slot === 1 ? 0.76 : 0.5;
   switch (arrow) {
-    case 'w': // answer to the left: just inside its right edge, at the clue's own height
-      return [0, 0.13, -0.13, 0.25, -0.25].map((d) => ({ pts: [[1 - e, yS + d], [0.8, yS + d]] as Pt[], head: 'left' as const }));
-    case 's': // answer below: just inside its top edge
-      return [0, -0.14, 0.14, -0.24, 0.24].map((d) => ({ pts: [[xS + d, e], [xS + d, 0.21]] as Pt[], head: 'down' as const }));
-    case 'sw': // below, then left: turns near the top edge
-      return [
-        { pts: [[0.88, e], [0.88, 0.15], [0.72, 0.15]], head: 'left' },
-        { pts: [[0.5, e], [0.5, 0.15], [0.34, 0.15]], head: 'left' },
-        { pts: [[0.88, e], [0.88, 0.3], [0.72, 0.3]], head: 'left' },
-      ];
-    case 'nw': // above, then left: turns near the bottom edge
-      return [
-        { pts: [[0.88, 1 - e], [0.88, 0.85], [0.72, 0.85]], head: 'left' },
-        { pts: [[0.5, 1 - e], [0.5, 0.85], [0.34, 0.85]], head: 'left' },
-      ];
-    case 'ws': {
-      // left, then down: turns near the right edge
-      const y = slot === 1 ? 0.56 : 0.14;
-      return [y, y === 0.14 ? 0.56 : 0.14, 0.36].map((yy) => ({ pts: [[1 - e, yy], [0.88, yy], [0.88, yy + 0.22]] as Pt[], head: 'down' as const }));
-    }
-    case 'es': {
-      // right, then down: turns near the left edge
-      const y = slot === 1 ? 0.56 : 0.14;
-      return [y, y === 0.14 ? 0.56 : 0.14, 0.36].map((yy) => ({ pts: [[e, yy], [0.12, yy], [0.12, yy + 0.22]] as Pt[], head: 'down' as const }));
-    }
+    case 'w': // straight on to the left
+      return { pts: [[1, y], [0.86, y]], head: 'left' };
+    case 's': // straight down
+      return { pts: [[0.5, 0], [0.5, 0.13]], head: 'down' };
+    case 'sw': // down, then left
+      return { pts: [[0.89, 0], [0.89, 0.12], [0.74, 0.12]], head: 'left' };
+    case 'nw': // up, then left
+      return { pts: [[0.89, 1], [0.89, 0.88], [0.74, 0.88]], head: 'left' };
+    case 'ws': // left, then down
+      return { pts: [[1, slot === 1 ? 0.62 : 0.12], [0.88, slot === 1 ? 0.62 : 0.12], [0.88, slot === 1 ? 0.78 : 0.27]], head: 'down' };
+    case 'es': // right, then down
+      return { pts: [[0, slot === 1 ? 0.62 : 0.12], [0.12, slot === 1 ? 0.62 : 0.12], [0.12, slot === 1 ? 0.78 : 0.27]], head: 'down' };
   }
 }
 
@@ -366,40 +373,25 @@ function arrowShapes(arrow: Entry['arrow'], slot: number): readonly ArrowShape[]
 const STEP: Record<Entry['arrow'], readonly [number, number]> = { w: [0, 1], s: [1, 0], sw: [1, 0], nw: [-1, 0], ws: [0, 1], es: [0, -1] };
 
 interface Placed {
-  readonly d: string;
-  readonly box: readonly [number, number, number, number];
+  readonly stem: string;
+  readonly head: string;
 }
 
-const HEAD = 0.075;
-
-function boxOf(pts: readonly Pt[]): [number, number, number, number] {
-  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-  return [Math.min(...xs) - HEAD, Math.min(...ys) - HEAD, Math.max(...xs) + HEAD, Math.max(...ys) + HEAD];
-}
-
-const overlap = (a: readonly number[], b: readonly number[]) => a[0]! < b[2]! && b[0]! < a[2]! && a[1]! < b[3]! && b[1]! < a[3]!;
-
-/** Lays every arrow out, giving way where two would meet in the same square. */
+/** Lays every arrow out: a stem and a solid head. */
 function layArrows(puzzle: CrosswordPuzzle, u: number, gap: number): Placed[] {
   const pitch = u + gap;
-  const inCell = new Map<number, (readonly number[])[]>();
-  const h = Math.max(2.5, u * HEAD);
+  const h = Math.max(4, u * 0.1);
   return puzzle.entries.map((e) => {
     const cr = Math.floor(e.clueCell / puzzle.cols), cc = e.clueCell % puzzle.cols;
     const [dr, dc] = STEP[e.arrow];
-    const tr = cr + dr, tc = cc + dc;
-    const key = tr * puzzle.cols + tc;
-    const taken = inCell.get(key) ?? [];
-    const options = arrowShapes(e.arrow, slotOf(puzzle, e));
-    const pick = options.find((o) => !taken.some((t) => overlap(boxOf(o.pts), t))) ?? options[0]!;
-    inCell.set(key, [...taken, boxOf(pick.pts)]);
-    const x0 = (puzzle.cols - 1 - tc) * pitch, y0 = tr * pitch;
-    const pts = pick.pts.map(([x, y]) => [x0 + x * u, y0 + y * u] as const);
+    const x0 = (puzzle.cols - 1 - (cc + dc)) * pitch, y0 = (cr + dr) * pitch;
+    const shape = arrowShape(e.arrow, slotOf(puzzle, e));
+    const pts = shape.pts.map(([x, y]) => [x0 + x * u, y0 + y * u] as const);
     const [ex, ey] = pts[pts.length - 1]!;
-    const head = pick.head === 'left' ? `M${ex + h} ${ey - h}L${ex} ${ey}L${ex + h} ${ey + h}` : `M${ex - h} ${ey - h}L${ex} ${ey}L${ex + h} ${ey - h}`;
-    const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('');
-    const b = boxOf(pts.map(([x, y]) => [(x - x0) / u, (y - y0) / u]));
-    return { d: line + head, box: [x0 + b[0] * u, y0 + b[1] * u, x0 + b[2] * u, y0 + b[3] * u] };
+    return {
+      stem: pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(''),
+      head: shape.head === 'left' ? `M${ex + h * 0.2} ${ey - h}L${ex - h} ${ey}L${ex + h * 0.2} ${ey + h}Z` : `M${ex - h} ${ey - h * 0.2}L${ex} ${ey + h}L${ex + h} ${ey - h * 0.2}Z`,
+    };
   });
 }
 
@@ -415,7 +407,8 @@ function Arrows({ puzzle, u, active, done }: { puzzle: CrosswordPuzzle; u: numbe
         const cls = e === active ? 'is-on' : done.has(i) ? 'is-done' : '';
         return (
           <g key={i} className={cls}>
-            <path className="cw__arrow-line" d={arrows[i]!.d} />
+            <path className="cw__arrow-line" d={arrows[i]!.stem} />
+            <path className="cw__arrow-head" d={arrows[i]!.head} />
           </g>
         );
       })}

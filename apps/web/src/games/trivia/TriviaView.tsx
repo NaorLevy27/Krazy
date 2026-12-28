@@ -71,7 +71,7 @@ export function TriviaView({ puzzle, state, onMove, disabled, controls }: GameVi
         )}
       </div>
 
-      <GameTools controls={{ ...controls, canHint: controls.canHint && !answered, canUndo: false }} />
+      <GameTools undo={false} controls={{ ...controls, canHint: controls.canHint && !answered }} />
     </div>
   );
 }

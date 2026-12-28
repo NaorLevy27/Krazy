@@ -1,5 +1,5 @@
-import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { ANSWERS, byId } from '@krazy/geo';
+import { compareBy, dealOne, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { ANSWERS, byId, fameOf } from '@krazy/geo';
 import { bordleHint, hintFocus } from './hints';
 
 /*
@@ -26,19 +26,27 @@ export type BordleMove = { readonly kind: 'guess'; readonly id: string } | { rea
 export const LIVES: Record<Difficulty, number> = { 1: 5, 2: 4, 3: 4, 4: 3, 5: 3 };
 
 /** Neighbour counts by level: a handful at first, the crowded crossroads of the world at the top. */
-const RANGE: Record<Difficulty, readonly [number, number, number]> = {
-  1: [3, 6, 120_000],
-  2: [3, 7, 40_000],
-  3: [4, 8, 20_000],
-  4: [5, 16, 0],
-  5: [6, 16, 0],
+const RANGE: Record<Difficulty, { readonly near: readonly [number, number]; readonly fame: number }> = {
+  1: { near: [2, 5], fame: 1 },
+  2: { near: [3, 7], fame: 2 },
+  3: { near: [3, 8], fame: 3 },
+  4: { near: [4, 16], fame: 4 },
+  5: { near: [5, 16], fame: 5 },
 };
+
+/** How hard the neighbours are to name: the average of their fame. */
+const neighbourFame = (ids: readonly string[]) => ids.reduce((n, id) => n + fameOf(id), 0) / ids.length;
 
 export const neighborsOf = (p: BordlePuzzle): readonly string[] => byId.get(p.answer)!.neighbors;
 
 export function pool(d: Difficulty) {
-  const [lo, hi, area] = RANGE[d];
-  return ANSWERS.filter((c) => c.globe && c.area >= area && c.neighbors.length >= lo && c.neighbors.length <= hi);
+  const { near, fame } = RANGE[d];
+  return ANSWERS.filter((c) => {
+    if (!c.globe || c.neighbors.length < near[0] || c.neighbors.length > near[1] || fameOf(c.id) > fame) return false;
+    const f = neighbourFame(c.neighbors);
+    // Easy levels ask for neighbours people know; the hard ones for those they don't.
+    return d <= 2 ? f <= d + 1 : d === 3 ? f >= 1.8 && f <= 3.6 : f >= 2.4;
+  });
 }
 
 const isSolved = (p: BordlePuzzle, s: BordleState) => neighborsOf(p).every((id) => s.found.includes(id));
@@ -53,7 +61,7 @@ export const bordle: GameModule<BordlePuzzle, BordleState, BordleMove> = {
       'מוצגת מדינה אחת. צריך לכתוב את כל המדינות שיש להן גבול יבשתי איתה.',
       'כל שכנה שמצאת נצבעת על המפה. המונה מראה כמה עוד חסרות.',
       'שם של מדינה שאינה שכנה עולה בלב אחד. כשהלבבות נגמרים, המשחק נגמר.',
-      'גבולות ימיים לא נחשבים. רמז חושף שכנה אחת.',
+      'גבולות ימיים לא נחשבים.',
     ],
     daily: true,
     category: 'geography',
@@ -66,7 +74,7 @@ export const bordle: GameModule<BordlePuzzle, BordleState, BordleMove> = {
     result: (p, s, timeMs) => ({ solved: isSolved(p, s), timeMs, moves: s.moves, mistakes: s.wrong.length, hintsUsed: s.hintsUsed }),
     compare: compareBy['first-to-solve'],
   },
-  generate: (rng: Rng, difficulty: Difficulty) => ({ answer: rng.pick(pool(difficulty)).id, difficulty }),
+  generate: (rng: Rng, difficulty: Difficulty) => ({ answer: dealOne('bordle', pool(difficulty), difficulty, rng).id, difficulty }),
   createState: () => ({ found: [], wrong: [], given: [], moves: 0, hintsUsed: 0 }),
   applyMove: (p, s, move) => {
     if (isOver(p, s)) return s;

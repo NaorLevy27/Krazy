@@ -1,5 +1,5 @@
-import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { displayWord, LETTERS, normalize, wordleLexicon } from '@krazy/lexicon';
+import { compareBy, dealOne, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { displayWord, LETTERS, normalize, WORDLE_EASY, WORDLE_HARD, WORDLE_MEDIUM, wordleLexicon } from '@krazy/lexicon';
 
 export type Mark = 'correct' | 'present' | 'absent';
 
@@ -32,8 +32,15 @@ export type WordleMove =
 const LENGTH = 5;
 const MAX_GUESSES = 6;
 
-/** How deep into the frequency list each level may reach. */
-const BAND: Record<Difficulty, number> = { 1: 600, 2: 1200, 3: 1800, 4: 2300, 5: Number.POSITIVE_INFINITY };
+/** The answers each level deals from: things, then ideas, then the ones on the tip of the tongue. */
+const half = (list: readonly string[], k: 0 | 1) => list.filter((_, i) => i % 2 === k);
+const POOL: Record<Difficulty, readonly string[]> = {
+  1: half(WORDLE_EASY, 0),
+  2: half(WORDLE_EASY, 1),
+  3: half(WORDLE_MEDIUM, 0),
+  4: half(WORDLE_HARD, 0),
+  5: [...half(WORDLE_HARD, 1), ...half(WORDLE_MEDIUM, 1)],
+};
 
 /** Standard two-pass scoring, correct with repeated letters. */
 export function evaluate(guess: string, answer: string): Mark[] {
@@ -73,9 +80,7 @@ const solved = (p: WordlePuzzle, s: WordleState) => s.guesses.at(-1) === p.answe
 const over = (p: WordlePuzzle, s: WordleState) => solved(p, s) || s.guesses.length >= p.maxGuesses;
 
 function generate(rng: Rng, difficulty: Difficulty): WordlePuzzle {
-  const { answers } = wordleLexicon();
-  const band = Math.min(answers.length, BAND[difficulty]);
-  return { answer: answers[rng.int(0, band - 1)]!, maxGuesses: MAX_GUESSES, difficulty };
+  return { answer: dealOne('wordle', POOL[difficulty], difficulty, rng), maxGuesses: MAX_GUESSES, difficulty };
 }
 
 function applyMove(puzzle: WordlePuzzle, state: WordleState, move: WordleMove): WordleState {

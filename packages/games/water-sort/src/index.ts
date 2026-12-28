@@ -23,7 +23,7 @@ export interface WaterState {
   readonly planFor?: string;
 }
 
-export type WaterMove = { readonly kind: 'pour'; readonly from: number; readonly to: number } | { readonly kind: 'hint' };
+export type WaterMove = { readonly kind: 'pour'; readonly from: number; readonly to: number } | { readonly kind: 'hint' } | { readonly kind: 'reset' };
 
 const COLORS: Record<Difficulty, number> = { 1: 5, 2: 6, 3: 8, 4: 9, 5: 10 };
 const EMPTY_TUBES = 2;
@@ -103,6 +103,7 @@ function applyMove(p: WaterPuzzle, s: WaterState, move: WaterMove): WaterState {
     const next = pour(s.tubes, move.from, move.to);
     return next ? { ...s, tubes: next, moves: s.moves + 1, plan: undefined, planFor: undefined } : s;
   }
+  if (move.kind === 'reset') return s.moves === 0 ? s : { tubes: p.tubes.map((t) => t.slice()), moves: s.moves + 1, hintsUsed: s.hintsUsed };
   // Follow one plan across hints, so consecutive hints never undo each other.
   const plan = s.plan && s.planFor === snapshot(s.tubes) ? s.plan : solve(s.tubes);
   if (!plan?.length) return s;
@@ -121,6 +122,7 @@ export const waterSort: GameModule<WaterPuzzle, WaterState, WaterMove> = {
       'מוזגים רק לתוך מבחנה ריקה, או על צבע זהה.',
       'בכל מבחנה נכנסות ארבע מנות.',
       'המטרה: שבכל מבחנה יהיה צבע אחד בלבד.',
+      'נתקעת? ״ביטול״ מחזיר מזיגה אחת, ו״מההתחלה״ מחזיר את הלוח כמו שהיה.',
     ],
     category: 'spatial',
     minutes: 3,
@@ -137,18 +139,29 @@ export const waterSort: GameModule<WaterPuzzle, WaterState, WaterMove> = {
   applyMove,
   isSolved: (_p, s) => solvedTubes(s.tubes),
   hint: (_p, s) => (solvedTubes(s.tubes) ? null : { kind: 'hint' }),
-  nudge: (_p, s) => waterNudge(s),
+  nudge: (_p, s, lv) => waterNudge(s, lv),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as WaterPuzzle,
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as WaterState,
 };
 
-/** Which tube to work on first, not where to pour it. */
-export function waterNudge(s: WaterState): string | null {
+/** "the 2nd from the right in the top row": the board is laid out right to left, two rows past seven tubes. */
+export function tubePlace(i: number, count: number): string {
+  const perRow = count > 7 ? Math.ceil(count / 2) : count;
+  const row = Math.floor(i / perRow);
+  const place = `ה־${(i % perRow) + 1} מימין`;
+  return count > 7 ? `${place} בשורה ה${row === 0 ? 'עליונה' : 'תחתונה'}` : place;
+}
+
+/** Which tube to work on first, then what to look for as its target. */
+export function waterNudge(s: WaterState, level = 0): string | null {
   const plan = s.plan && s.planFor === snapshot(s.tubes) ? s.plan : solve(s.tubes);
-  if (!plan) return 'נראה שנתקעת. אפשר לבטל כמה מזיגות אחורה ולנסות סדר אחר.';
+  if (!plan) return 'מכאן כבר אי אפשר לסיים. אפשר לבטל כמה מזיגות, או ללחוץ ״מההתחלה״.';
   if (!plan.length) return null;
-  const [from] = plan[0]!;
-  return `כדאי להתחיל מהמבחנה ה־${from + 1} (מימין): מה שלמעלה בה מחכה למקום משלו.`;
+  const [from, to] = plan[0]!;
+  const n = s.tubes.length;
+  if (level === 0) return `כדאי למזוג עכשיו מהמבחנה ${tubePlace(from, n)}.`;
+  if (level === 1) return s.tubes[to]!.length === 0 ? `מהמבחנה ${tubePlace(from, n)}: המזיגה הטובה היא למבחנה ריקה.` : `מהמבחנה ${tubePlace(from, n)}: יש מבחנה אחרת שאותו צבע כבר למעלה בה.`;
+  return `למזוג מהמבחנה ${tubePlace(from, n)} אל המבחנה ${tubePlace(to, n)}.`;
 }

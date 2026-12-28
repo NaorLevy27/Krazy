@@ -95,13 +95,18 @@ function setPath(p: FlowPuzzle, s: FlowState, color: number, cells: readonly num
   return { ...s, paths, moves: s.moves + 1 };
 }
 
+const samePath = (path: readonly number[], mine: readonly number[]) =>
+  mine.length === path.length && (mine.every((c, i) => c === path[i]) || mine.every((c, i) => c === path[path.length - 1 - i]));
+
 function applyMove(p: FlowPuzzle, s: FlowState, move: FlowMove): FlowState {
   if (move.kind === 'draw') return setPath(p, s, move.color, move.cells);
   if (move.kind === 'clear') {
     if (!s.paths[move.color]?.length) return s;
     return { ...s, paths: s.paths.map((pt, k) => (k === move.color ? [] : pt)), moves: s.moves + 1 };
   }
-  const color = p.ends.findIndex((_, k) => !isConnected(p, s.paths[k]!, k));
+  // First a pair that isn't joined, then a joined one that leaves cells empty.
+  const loose = p.ends.findIndex((_, k) => !isConnected(p, s.paths[k]!, k));
+  const color = loose >= 0 ? loose : p.solution.findIndex((path, k) => !samePath(path, s.paths[k] ?? []));
   if (color === -1) return s;
   return { ...setPath(p, s, color, p.solution[color]!), hintsUsed: s.hintsUsed + 1 };
 }
@@ -140,7 +145,7 @@ export const flow: GameModule<FlowPuzzle, FlowState, FlowMove> = {
   applyMove,
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
-  nudge: (p, s) => flowNudge(p, s),
+  nudge: (p, s, lv) => flowNudge(p, s, lv),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as FlowPuzzle,
   serializeState: (s) => JSON.stringify(s),
@@ -148,16 +153,24 @@ export const flow: GameModule<FlowPuzzle, FlowState, FlowMove> = {
 };
 
 const rowName = (i: number, cols: number) => Math.floor(i / cols) + 1;
-const colName = (i: number, cols: number) => (i % cols) + 1;
 
 /** Which pair of dots to join next (the shortest one still open), not the way to go. */
-export function flowNudge(p: FlowPuzzle, s: FlowState): string | null {
+export const FLOW_COLORS = ['הוורוד', 'הירוק', 'הצהוב', 'הכחול', 'הסגול', 'הכתום', 'החום', 'הטורקיז', 'הבז׳', 'הכחול הכהה'];
+
+export function flowNudge(p: FlowPuzzle, s: FlowState, level = 0): string | null {
   const open = p.solution.map((path, color) => ({ path, color })).filter(({ path, color }) => {
-    const mine = s.paths[color] ?? [];
-    return !(mine.length === path.length && mine.every((c, i) => c === path[i] || c === path[path.length - 1 - i]));
+    return !samePath(path, s.paths[color] ?? []);
   });
   if (!open.length) return null;
-  const { color } = open.sort((a, b) => a.path.length - b.path.length)[0]!;
-  const [a, b] = p.ends[color]!;
-  return `[נסי|נסה] קודם לחבר את הצבע שהנקודות שלו בשורה ${rowName(a, p.cols)} ובשורה ${rowName(b, p.cols)}. קווים קצרים פותחים מקום לארוכים.`;
+  const allJoined = p.ends.every((_, k) => isConnected(p, s.paths[k]!, k));
+  const { color, path } = open.sort((a, b) => a.path.length - b.path.length)[0]!;
+  const name = FLOW_COLORS[color];
+  if (allJoined && level === 0) return 'כל הצבעים מחוברים, אבל נשארו משבצות ריקות. צריך להאריך צינור אחד או יותר כדי למלא אותן.';
+  if (level === 0) return `כדאי להתחיל מהצבע ${name}: הדרך שלו קצרה יחסית, והיא פותחת מקום לאחרים.`;
+  const [a] = p.ends[color]!;
+  const from = path[0] === a ? path : [...path].reverse();
+  const d = from[1]! - from[0]!;
+  const way = d === 1 ? 'ימינה' : d === -1 ? 'שמאלה' : d < 0 ? 'למעלה' : 'למטה';
+  if (level === 1) return `הצינור ${name} באורך ${path.length} משבצות.`;
+  return `הצינור ${name}: מהנקודה שבשורה ${rowName(a, p.cols)} יוצאים ${way}.`;
 }

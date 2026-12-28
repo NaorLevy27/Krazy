@@ -31,8 +31,8 @@ const SHAPE: Record<Difficulty, { size: number; from: number; rounds: number }> 
   1: { size: 4, from: 3, rounds: 6 },
   2: { size: 5, from: 4, rounds: 7 },
   3: { size: 5, from: 5, rounds: 8 },
-  4: { size: 6, from: 6, rounds: 8 },
-  5: { size: 6, from: 7, rounds: 9 },
+  4: { size: 6, from: 5, rounds: 8 },
+  5: { size: 6, from: 6, rounds: 8 },
 };
 
 const pattern = (rng: Rng, size: number, k: number) => rng.shuffle(Array.from({ length: size * size }, (_, i) => i)).slice(0, k).sort((a, b) => a - b);
@@ -82,7 +82,7 @@ export const glance: GameModule<GlancePuzzle, GlanceState, GlanceMove> = {
       'כמה משבצות נדלקות לשנייה ונכבות.',
       'נוגעים בכל המשבצות שנדלקו, בכל סדר.',
       'בכל סיבוב נדלקת עוד משבצת. טעות מורידה לב ומתחילה את הסיבוב מחדש עם דוגמה חדשה.',
-      'יש שלושה לבבות. רמז מסמן משבצת אחת.',
+      'יש שלושה לבבות. פעם אחת בכל סיבוב אפשר לבקש ״להראות שוב״, לפני הנגיעה הראשונה.',
     ],
     category: 'memory',
     minutes: 2,
@@ -101,7 +101,6 @@ export const glance: GameModule<GlancePuzzle, GlanceState, GlanceMove> = {
   isOver: (p, s) => isSolved(p, s) || s.lives <= 0,
   hint: (p, s) => (isSolved(p, s) || s.lives <= 0 ? null : { kind: 'hint' }),
   nudge: (p, s, lv) => glanceNudge(p, s, lv),
-  describeSolution: (p) => `${p.rounds.length} סיבובים`,
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as GlancePuzzle,
   serializeState: (s) => JSON.stringify(s),
@@ -114,5 +113,6 @@ export function glanceNudge(p: GlancePuzzle, s: GlanceState, level = 0): string 
   const left = target.filter((c) => !s.hit.includes(c));
   if (!left.length) return null;
   if (level === 0) return `נשארו עוד ${left.length} משבצות מוארות. [עצמי|עצום] עיניים ו[נסי|נסה] לראות את הצורה.`;
-  return `אחת מהן בשורה ${Math.floor(left[0]! / p.size) + 1} מלמעלה.`;
+  if (level === 1) return `אחת מהן בשורה ${Math.floor(left[0]! / p.size) + 1} מלמעלה.`;
+  return `בשורה ${Math.floor(left[0]! / p.size) + 1} מלמעלה, ${(left[0]! % p.size) < p.size / 2 ? 'בצד ימין' : 'בצד שמאל'}.`;
 }

@@ -8,6 +8,7 @@ import { BANK_E } from './bank-e';
 import { BANK_F } from './bank-f';
 import { BANK_G } from './bank-g';
 import { BANK_H } from './bank-h';
+import { modernBank } from './bank-modern';
 import { CHECKED } from './checked';
 
 /*
@@ -90,11 +91,11 @@ const SUPERLATIVE = /^(ה|וה)(גבוה|גדול|ארוך|ראשון|ראשונ
  * easy clues to get a foothold; from מאתגר up, most of the grid needs thinking.
  */
 export const MIX_BY_LEVEL: Record<Difficulty, Record<Tier, number>> = {
-  1: { 1: 0.55, 2: 0.35, 3: 0.1, 4: 0, 5: 0 },
-  2: { 1: 0.3, 2: 0.4, 3: 0.2, 4: 0.1, 5: 0 },
-  3: { 1: 0.1, 2: 0.25, 3: 0.3, 4: 0.25, 5: 0.1 },
-  4: { 1: 0.05, 2: 0.15, 3: 0.25, 4: 0.35, 5: 0.2 },
-  5: { 1: 0, 2: 0.1, 3: 0.2, 4: 0.4, 5: 0.3 },
+  1: { 1: 0.7, 2: 0.3, 3: 0, 4: 0, 5: 0 },
+  2: { 1: 0.35, 2: 0.45, 3: 0.2, 4: 0, 5: 0 },
+  3: { 1: 0.2, 2: 0.35, 3: 0.35, 4: 0.1, 5: 0 },
+  4: { 1: 0.05, 2: 0.2, 3: 0.4, 4: 0.28, 5: 0.07 },
+  5: { 1: 0, 2: 0.1, 3: 0.35, 4: 0.4, 5: 0.15 },
 };
 
 /** The mix a level aims at (מאתגר is the baseline). */
@@ -148,12 +149,77 @@ interface Parsed {
   readonly rejected: { line: string; problems: string[] }[];
 }
 
+/** Clues that also fit another word of the same length, give the answer away or read wrong: retired. */
+const RETIRED = new Set([
+  'מתגורר',
+  'בן נח',
+  'חיית פרא, בישעיהו',
+  'מילת תנאי',
+  'סיומת בשמות נביאים',
+  'עני מרוד',
+  'דל ואביון',
+  'עני, בספר משלי',
+  'קבצן',
+  'מידת נפח עתיקה',
+  'מילת חיבור',
+  'הסתובב',
+  'זז',
+  'נודד',
+  'רזה',
+  'כך',
+  'בן יפת',
+  'ספירה בקבלה',
+  'חודש לועזי',
+  'איש דת נוצרי',
+  'עוף לילה',
+  'סופה טרופית',
+  'עוף ביצות',
+  'אסף',
+  'מספר עגול',
+  'יגון',
+  'בניין סביל',
+  'כדורגלן ברזילאי',
+  'כלי עם קשת',
+  'סימן פיסוק',
+  'כיסאי אוסטרלי',
+  'בהמה מקרינה',
+  'התואר של בין הקומיקאי',
+  'כסף של ארכיפלג',
+  'מטבע אוסקה',
+  'מת, בפרסית',
+  'אמת',
+  'מטה חבר העמים',
+  'סימן על המצח, ביחזקאל',
+  'כפול',
+  'סלסלה',
+  'אדים',
+  'סבא',
+  'מכשיר מדידה',
+  'עבה',
+  'שומני',
+  'משכורת',
+  'הקדים',
+  'מתחת',
+  'מודד חום',
+  'מכשיר חישוב',
+  'פסל קטן',
+  'עובד בספרייה',
+  'צוק',
+  'אריה',
+  'לילה',
+  'נועל דלת',
+  'צד דגים',
+  'מצרצר בלילה',
+  'משקה לימון',
+]);
+
 /** Reads the banks, keeps every clue that passes the gate and reports the rest. */
 export function parseBank(...banks: string[]): Parsed {
   const clues: Clue[] = [];
   const rejected: Parsed['rejected'] = [];
   const seen = new Set<string>();
-  for (const bank of banks) {
+  for (const [at, bank] of banks.entries()) {
+    const before = at ? new Set(seen) : null;
     let subject = '';
     for (const raw of bank.split('\n')) {
       const line = raw.trim();
@@ -171,6 +237,9 @@ export function parseBank(...banks: string[]): Parsed {
       if (rich) problems.push(...contentProblems({ clue, tier: Number(tier), kind: kind ?? '', status: status ?? '', source: source || undefined, reason: reason || undefined }));
       const answer = normalize(written.replace(' ', ''));
       const key = `${answer}|${clue}`;
+      if (RETIRED.has(clue)) continue;
+      // The same clue again in a later bank is only a repeat; twice in one bank is a slip.
+      if (before?.has(key)) continue;
       if (seen.has(key)) problems.push('duplicate clue');
       seen.add(key);
       if (problems.length) rejected.push({ line, problems });
@@ -194,14 +263,39 @@ export function parseBank(...banks: string[]): Parsed {
 
 let cache: Parsed | null = null;
 export function editorial(): Parsed {
-  return (cache ??= parseBank(BANK_A, BANK_B, BANK_C, BANK_D, BANK_E, BANK_F, BANK_G, BANK_H, ...CHECKED));
+  return (cache ??= parseBank(BANK_A, BANK_B, BANK_C, BANK_D, BANK_E, BANK_F, BANK_G, BANK_H, ...CHECKED, modernBank()));
 }
 
+let index: Map<string, Clue[]> | null = null;
 /** All clues for each answer. */
 export function cluesByAnswer(): Map<string, Clue[]> {
+  if (index) return index;
   const out = new Map<string, Clue[]>();
   for (const c of editorial().clues) out.set(c.answer, [...(out.get(c.answer) ?? []), c]);
+  return (index = out);
+}
+
+const RELIGIOUS = /תנ״ך|בתורה|במקרא|מקרא|איוב|ישעיה|ירמיה|יחזקאל|תהלים|תהילים|משלי|בראשית|שמות|ויקרא|במדבר|דברים|נביא|לוט|דוד|שאול|יהושע|שופטים|מלכים|ארמית|תלמוד|משנה|גמרא|חז״ל|תנא|אמורא|קהלת|רות|אסתר|שיר השירים|פיוט|יעקב|אברהם|משה|יצחק|רחל/;
+/** A clue that leans on the Bible or religious study: a grid gets a couple, never a crowd. */
+export const isReligious = (c: Clue) => c.subject === 'bible' || c.subject === 'jewish' || RELIGIOUS.test(c.clue);
+
+/** Abbreviations and crossword-only fillers: real, but nobody says them out loud. */
+const FILLERS = new Set(['תנכ', 'רשי', 'רדק', 'חזל', 'גרא', 'אגח', 'בגצ', 'סיג', 'הנ', 'צי', 'לצ', 'זד', 'שת', 'זל', 'תפ', 'גד', 'רז', 'חכ', 'נא', 'רש', 'עת', 'אט', 'טפ']);
+
+/** The answers a grid may be built from: words people actually use, each with a clue that isn't religious. */
+export function friendlyAnswers(): Set<string> {
+  const modern = new Set(parseBank(modernBank()).clues.map((c) => c.answer));
+  const out = new Set<string>();
+  for (const [answer, clues] of cluesByAnswer()) {
+    if (FILLERS.has(answer)) continue;
+    if (modern.has(answer) || (answer.length > 2 && clues.some((c) => c.tier <= 3 && !isReligious(c)))) out.add(answer);
+  }
   return out;
+}
+
+/** A plain, non-religious clue for an answer, no harder than `top`; undefined when it has none. */
+export function plainClues(answer: string, top: Tier): string[] {
+  return (cluesByAnswer().get(answer) ?? []).filter((c) => c.tier <= top && !isReligious(c)).map((c) => c.clue);
 }
 
 /** How many clues of each rating a puzzle of n entries aims for, at a level (largest remainders). */

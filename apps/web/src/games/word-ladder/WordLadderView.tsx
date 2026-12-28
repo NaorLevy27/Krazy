@@ -12,7 +12,8 @@ import './word-ladder.css';
 const KEYS = keyRows(true);
 
 const ERRORS: Record<LadderError, string> = {
-  'not-word': 'זו לא מילה שאני מכיר',
+  'not-word': 'המילה הזאת לא ברשימה',
+  rare: 'מילה נדירה. עוד לחיצה על ״אישור״ ונקבל אותה',
   'not-one': 'צריך לשנות אות אחת בדיוק',
   repeat: 'המילה הזו כבר בסולם',
   short: 'חסרות אותיות',
@@ -44,11 +45,11 @@ export function WordLadderView({ puzzle, state, onMove, disabled, solved, contro
   const last = state.chain[state.chain.length - 1] ?? puzzle.start;
 
   useEffect(() => {
-    if (!state.error) return;
+    if (!state.error) return setToast(null);
     setToast(ERRORS[state.error]);
-    const t = window.setTimeout(() => setToast(null), 1500);
+    const t = window.setTimeout(() => setToast(null), state.error === 'rare' ? 3500 : 1900);
     return () => window.clearTimeout(t);
-  }, [state.error, state.moves]);
+  }, [state.error, state.errorSeq, state.moves]);
 
   useEffect(() => {
     setTyped('');
@@ -78,7 +79,8 @@ export function WordLadderView({ puzzle, state, onMove, disabled, solved, contro
   return (
     <div className="pz wl">
       <p className="wl__par">
-        יעד: <b>{puzzle.par}</b> צעדים · עשית <b>{state.chain.length}</b>
+        אפשר ב־<b>{puzzle.par}</b> צעדים · עשית <b>{state.chain.length}</b>
+        {solved && state.chain.length < puzzle.par && ' · מצאת קיצור דרך!'}
       </p>
       <div className="wl__ladder" ref={list}>
         <Row word={puzzle.start} target={puzzle.target} kind="is-start" />
@@ -93,7 +95,7 @@ export function WordLadderView({ puzzle, state, onMove, disabled, solved, contro
           <Row word={puzzle.target} target={last} kind="is-target" />
         </div>
       )}
-      {toast && <div className="wl__toast">{toast}</div>}
+      {toast && <div className="wl__toast" role="status">{toast}</div>}
       {device ? (
         <NativeKeys enterLabel="אישור" enterDisabled={disabled} />
       ) : (

@@ -12,13 +12,13 @@ const W = 320;
 const H = 260;
 const FIT_WORD: Record<Fit, string> = { path: 'על הדרך', near: 'קרוב', far: 'לא בכיוון' };
 
-export function TravleView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<TravlePuzzle, TravleState, TravleMove>) {
+export function TravleView({ puzzle, state, onMove, disabled, won, controls }: GameViewProps<TravlePuzzle, TravleState, TravleMove>) {
   const from = byId.get(puzzle.start)!;
   const to = byId.get(puzzle.target)!;
   const need = between(puzzle);
   const over = disabled;
   // When the round ends without a route, show the one that uses the most of what she named.
-  const missing = over && !solved ? bestRoute(puzzle, state).filter((id) => !state.guesses.includes(id) && !state.given.includes(id)) : [];
+  const missing = over && !won ? bestRoute(puzzle, state).filter((id) => !state.guesses.includes(id) && !state.given.includes(id)) : [];
   const named = [...state.guesses, ...state.given];
   const left = maxGuesses(puzzle) - state.guesses.length;
 
@@ -68,7 +68,7 @@ export function TravleView({ puzzle, state, onMove, disabled, solved, controls }
           <span>{to.he}</span>
         </h2>
         <p className="tr__sub">
-          {need === 1 ? 'מדינה אחת לפחות באמצע' : `${need} מדינות לפחות באמצע`} · {over ? (solved ? 'הגעת!' : 'נגמרו הניחושים') : `נשארו ${left} ניחושים`}
+          {need === 1 ? 'מדינה אחת לפחות באמצע' : `${need} מדינות לפחות באמצע`} · {over ? (won ? 'הגעת!' : 'נגמרו הניחושים') : `נשארו ${left} ניחושים`}
         </p>
       </div>
       <div className="pz__stage">
@@ -110,7 +110,7 @@ export function TravleView({ puzzle, state, onMove, disabled, solved, controls }
           <span className="is-far">לא בכיוון</span>
         </p>
       )}
-      <GameTools controls={{ ...controls, canUndo: false }} />
+      <GameTools undo={false} controls={controls} />
     </div>
   );
 }

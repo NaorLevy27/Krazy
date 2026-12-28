@@ -1,7 +1,7 @@
 import { DAILY_BONUS } from '@krazy/economy';
 import { dailySeed, type AnyGameModule, type GameCategory } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
-import { CategoryIllustration, CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, SudokuIllustration, IconGear } from '@krazy/ui';
+import { CategoryIllustration, CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, IconGear } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dailyGames } from '../app/daily';
@@ -22,17 +22,20 @@ import { useWallet } from '../app/wallet';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { playPath } from '../session/challenge';
+import { wasWon } from '../session/stages';
+import { dateOf, useToday } from '../app/useToday';
+import { GameIcon } from '../components/GameIcon';
 
-type DailyStatus = { kind: 'new' } | { kind: 'playing'; ms: number } | { kind: 'solved'; ms: number };
+type DailyStatus = { kind: 'new' } | { kind: 'lost' } | { kind: 'playing'; ms: number } | { kind: 'solved'; ms: number };
 
 const CATEGORIES: GameCategory[] = ['challenges', 'logic', 'spatial', 'words', 'numbers', 'geography', 'memory'];
 
 function statusOf(saved: SavedGame | undefined): DailyStatus {
   if (!saved) return { kind: 'new' };
+  if (saved.solved && !wasWon(saved)) return { kind: 'lost' };
   return saved.solved ? { kind: 'solved', ms: saved.elapsedMs } : { kind: 'playing', ms: saved.elapsedMs };
 }
 
-const dailyPath = (g: AnyGameModule) => playPath(g.meta.id, dailySeed(g.meta.id, DAILY_DIFFICULTY), DAILY_DIFFICULTY);
 
 /**
  * One screen, never scrolled: the main game (or the one she left half way), the day's
@@ -41,7 +44,10 @@ const dailyPath = (g: AnyGameModule) => playPath(g.meta.id, dailySeed(g.meta.id,
 export function Home() {
   const navigate = useNavigate();
   const wallet = useWallet();
-  const games = useMemo(() => dailyGames(), []);
+  const today = useToday();
+  const games = useMemo(() => dailyGames(dateOf(today)), [today]);
+  const seedOf = (g: AnyGameModule) => dailySeed(g.meta.id, DAILY_DIFFICULTY, dateOf(today));
+  const dailyPath = (g: AnyGameModule) => playPath(g.meta.id, seedOf(g), DAILY_DIFFICULTY);
   const [statuses, setStatuses] = useState<Record<string, DailyStatus>>({});
   const [unfinished, setUnfinished] = useState<SavedGame | null>(null);
   const [catsOpen, setCatsOpen] = useState(false);
@@ -66,7 +72,7 @@ export function Home() {
 
   useEffect(() => {
     let alive = true;
-    void Promise.all(games.map(async (g) => [g.meta.id, statusOf(await store.loadGame(dailySeed(g.meta.id, DAILY_DIFFICULTY)))] as const)).then(
+    void Promise.all(games.map(async (g) => [g.meta.id, statusOf(await store.loadGame(seedOf(g)))] as const)).then(
       (entries) => alive && setStatuses(Object.fromEntries(entries)),
     );
     void store.recentGames(10).then((recent) => {
@@ -77,11 +83,12 @@ export function Home() {
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [games]);
 
   const status = (g: AnyGameModule) => statuses[g.meta.id] ?? { kind: 'new' as const };
   const solved = games.filter((g) => status(g).kind === 'solved').length;
-  const next = games.find((g) => status(g).kind !== 'solved');
+  const next = games.find((g) => status(g).kind !== 'solved' && status(g).kind !== 'lost');
   const resume = unfinished ? registry.get(unfinished.gameId) : null;
 
   return (
@@ -116,8 +123,7 @@ export function Home() {
             title={resume.meta.name}
             meta={`${DIFFICULTY_LABEL[unfinished.difficulty as keyof typeof DIFFICULTY_LABEL] ?? ''} · ${formatClock(unfinished.elapsedMs)}`}
             action={`להמשיך`}
-            category={resume.meta.category}
-            sudoku={resume.meta.id === 'sudoku'}
+            id={resume.meta.id}
             onPlay={() => navigate(playPath(unfinished.gameId, unfinished.seed, unfinished.difficulty as never))}
           />
         ) : next ? (
@@ -126,16 +132,15 @@ export function Home() {
             title={next.meta.name}
             meta={`${DIFFICULTY_LABEL[DAILY_DIFFICULTY]} · כ-${next.meta.minutes} דק׳`}
             action={status(next).kind === 'playing' ? `להמשיך · ${formatClock((status(next) as { ms: number }).ms)}` : 'לשחק'}
-            category={next.meta.category}
-            sudoku={next.meta.id === 'sudoku'}
+            id={next.meta.id}
             onPlay={() => navigate(dailyPath(next))}
           />
         ) : (
           <div className="hm__card hm__card--done">
             <div>
-              <p className="hm__eyebrow">כל הפאזלים של היום נפתרו</p>
-              <h2 className="hm__title">כל הכבוד</h2>
-              <p className="hm__meta">{DAILY_BONUS} כוכבים בונוס נוספו. מחר יש עוד</p>
+              <p className="hm__eyebrow">{solved === games.length ? 'כל הפאזלים של היום נפתרו' : `${solved} מתוך ${games.length} נפתרו היום`}</p>
+              <h2 className="hm__title">{solved === games.length ? 'כל הכבוד' : 'סיימת להיום'}</h2>
+              <p className="hm__meta">{solved === games.length ? `${DAILY_BONUS} כוכבים בונוס נוספו. מחר יש עוד` : 'מחר יש שלושה חדשים, והשלבים תמיד פתוחים'}</p>
             </div>
             <Heart size={46} color="var(--dusty-rose)" filled />
           </div>
@@ -155,9 +160,9 @@ export function Home() {
             const st = status(g);
             return (
               <button key={g.meta.id} className={`hm__daily-item ${st.kind === 'solved' ? 'is-done' : ''}`} onClick={() => navigate(dailyPath(g))}>
-                <CategoryIllustration category={g.meta.category} size={34} />
+                <GameIcon id={g.meta.id} size={36} />
                 <span className="hm__daily-name">{g.meta.name}</span>
-                <span className="hm__daily-status">{st.kind === 'solved' ? <IconCheck size={14} /> : st.kind === 'playing' ? formatClock(st.ms) : 'חדש'}</span>
+                <span className="hm__daily-status">{st.kind === 'solved' ? <IconCheck size={14} /> : st.kind === 'playing' ? formatClock(st.ms) : st.kind === 'lost' ? 'הפעם לא' : 'חדש'}</span>
               </button>
             );
           })}
@@ -249,7 +254,7 @@ export function Home() {
   );
 }
 
-function HeroCard(props: { eyebrow: string; title: string; meta: string; action: string; category: GameCategory; sudoku: boolean; onPlay(): void }) {
+function HeroCard(props: { eyebrow: string; title: string; meta: string; action: string; id: string; onPlay(): void }) {
   return (
     <div className="hm__card">
       <div className="hm__card-body">
@@ -261,7 +266,7 @@ function HeroCard(props: { eyebrow: string; title: string; meta: string; action:
           {props.action}
         </PrimaryButton>
       </div>
-      <div className="hm__art">{props.sudoku ? <SudokuIllustration size={118} /> : <CategoryIllustration category={props.category} size={96} />}</div>
+      <div className="hm__art"><GameIcon id={props.id} size={104} /></div>
     </div>
   );
 }

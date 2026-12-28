@@ -126,7 +126,7 @@ export const loops: GameModule<LoopsPuzzle, LoopsState, LoopsMove> = {
     ],
     category: 'spatial',
     minutes: 2,
-    parMs: { 1: 40_000, 2: 70_000, 3: 100_000, 4: 150_000, 5: 210_000 },
+    parMs: { 1: 75_000, 2: 110_000, 3: 140_000, 4: 190_000, 5: 260_000 },
   },
   competition: {
     rule: 'first-to-solve',
@@ -139,7 +139,7 @@ export const loops: GameModule<LoopsPuzzle, LoopsState, LoopsMove> = {
   applyMove,
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
-  nudge: (p, s) => loopsNudge(p, s),
+  nudge: (p, s, lv) => loopsNudge(p, s, lv),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as LoopsPuzzle,
   serializeState: (s) => JSON.stringify(s),
@@ -150,9 +150,15 @@ const rowName = (i: number, cols: number) => Math.floor(i / cols) + 1;
 const colName = (i: number, cols: number) => (i % cols) + 1;
 
 /** Which line has a tile facing the wrong way: a place to look, not a turn to make. */
-export function loopsNudge(p: LoopsPuzzle, s: LoopsState): string | null {
+export function loopsNudge(p: LoopsPuzzle, s: LoopsState, level = 0): string | null {
   const ok = connectedTiles(p, s);
   const loose = ok.findIndex((v) => !v);
   if (loose < 0) return null;
-  return `בשורה ${rowName(loose, p.cols)} (מלמעלה) יש אריח שהקווים שלו לא נפגשים עם השכנים. [התחילי|התחל] מהפינות ומהקצוות: שם יש פחות כיוונים אפשריים.`;
+  if (level === 0) return 'כדאי להתחיל מהפינות ומהקצוות: שם שום קו לא יכול לפנות החוצה, ולכן נשארים מעט כיוונים.';
+  // A tile that isn't as in the finished board and touches the edge has the fewest options.
+  const wrong = p.tiles.map((_, i) => i).filter((i) => maskAt(p, s, i) !== p.tiles[i]);
+  const edge = (i: number) => i < p.cols || i >= p.cols * (p.rows - 1) || i % p.cols === 0 || i % p.cols === p.cols - 1;
+  const at = wrong.find(edge) ?? wrong[0] ?? loose;
+  if (level === 1) return `בשורה ${rowName(at, p.cols)} מלמעלה יש אריח שעוד צריך סיבוב.`;
+  return `האריח בשורה ${rowName(at, p.cols)}, מספר ${colName(at, p.cols)} משמאל, עוד לא בכיוון הנכון.`;
 }

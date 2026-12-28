@@ -143,7 +143,7 @@ export function DartleView({ puzzle, state, onMove, disabled, controls }: GameVi
           )}
         </div>
       )}
-      <GameTools controls={{ ...controls, canUndo: false }} />
+      <GameTools undo={false} controls={controls} />
     </div>
   );
 }

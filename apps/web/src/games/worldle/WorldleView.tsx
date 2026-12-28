@@ -54,7 +54,7 @@ export function WorldleView({ puzzle, state, onMove, disabled, controls }: GameV
         })}
       </ol>
       {!over && <CountryInput exclude={state.guesses} onPick={(id) => onMove({ kind: 'guess', id })} />}
-      <GameTools controls={{ ...controls, canUndo: false }} />
+      <GameTools undo={false} controls={controls} />
     </div>
   );
 }

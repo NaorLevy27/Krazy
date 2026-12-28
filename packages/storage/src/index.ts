@@ -1,5 +1,5 @@
 import type { GameId, GameResult, Seed } from '@krazy/game-sdk';
-import { createStore, del, get, set, values, type UseStore } from 'idb-keyval';
+import { createStore, del, get, set, update, values, type UseStore } from 'idb-keyval';
 
 export interface SavedGame {
   readonly gameId: GameId;
@@ -8,7 +8,15 @@ export interface SavedGame {
   readonly puzzle: string;
   readonly state: string;
   readonly elapsedMs: number;
+  /** Finished: solved, or lost. `won` tells which. */
   readonly solved: boolean;
+  readonly won?: boolean;
+  /** The recorded result, shown as it was when a finished game is opened again. */
+  readonly result?: GameResult;
+  /** What undo must not erase, and the last positions, so a refresh changes nothing. */
+  readonly peak?: { readonly mistakes: number; readonly hintsUsed: number };
+  readonly nudges?: number;
+  readonly history?: readonly string[];
   readonly updatedAt: number;
 }
 
@@ -27,6 +35,8 @@ export interface ResultRecord {
   readonly result: GameResult;
   /** Stars paid out at solve time, frozen so later tuning never changes a balance. */
   readonly stars: number;
+  /** 0-3, kept apart from `stars`: a replay pays only what it improved. */
+  readonly rating?: number;
   readonly finishedAt: number;
 }
 
@@ -95,9 +105,12 @@ export class IdbProgressStore implements ProgressStore {
   }
 
   async addResult(record: ResultRecord) {
-    const all = (await get<ResultRecord[]>('results', this.meta)) ?? [];
-    if (all.some((r) => r.seed === record.seed)) return;
-    await set('results', [...all, record], this.meta);
+    await this.append<ResultRecord>('results', record, (r) => r.seed === record.seed);
+  }
+
+  /** Read and write in one transaction, so two saves at the same moment never lose one. */
+  private append<T>(key: string, item: T, same: (x: T) => boolean): Promise<void> {
+    return update<T[]>(key, (all = []) => (all.some(same) ? all : [...all, item]), this.meta);
   }
 
   async results(gameId?: GameId) {
@@ -110,9 +123,7 @@ export class IdbProgressStore implements ProgressStore {
   }
 
   async addPurchase(purchase: Purchase) {
-    const all = await this.purchases();
-    if (all.some((p) => p.id === purchase.id)) return;
-    await set('purchases', [...all, purchase], this.meta);
+    await this.append<Purchase>('purchases', purchase, (p) => p.id === purchase.id);
   }
 
   async layout() {
@@ -128,10 +139,8 @@ export class IdbProgressStore implements ProgressStore {
   }
 
   async setFavorite(gameId: GameId, on: boolean) {
-    const all = (await this.favorites()).filter((id) => id !== gameId);
-    const next = on ? [gameId, ...all] : all;
-    await set('favorites', next, this.meta);
-    return next;
+    await update<GameId[]>('favorites', (all = []) => [...(on ? [gameId] : []), ...all.filter((id) => id !== gameId)], this.meta);
+    return this.favorites();
   }
 
   async seen(key: string) {
@@ -139,8 +148,7 @@ export class IdbProgressStore implements ProgressStore {
   }
 
   async markSeen(key: string) {
-    const all = (await get<string[]>('seen', this.meta)) ?? [];
-    if (!all.includes(key)) await set('seen', [...all, key], this.meta);
+    await this.append<string>('seen', key, (k) => k === key);
   }
 
   async bonuses() {
@@ -148,9 +156,7 @@ export class IdbProgressStore implements ProgressStore {
   }
 
   async addBonus(bonus: Bonus) {
-    const all = await this.bonuses();
-    if (all.some((b) => b.id === bonus.id)) return;
-    await set('bonuses', [...all, bonus], this.meta);
+    await this.append<Bonus>('bonuses', bonus, (b) => b.id === bonus.id);
   }
 
   requestBook() {

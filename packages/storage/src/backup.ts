@@ -29,14 +29,28 @@ export async function exportAll(local: Storage = localStorage): Promise<Backup> 
 
 export function isBackup(x: unknown): x is Backup {
   const b = x as Backup;
-  return !!b && b.app === 'krazy' && b.version === 1 && Array.isArray(b.games) && Array.isArray(b.meta) && typeof b.local === 'object';
+  const pairs = (v: unknown) => Array.isArray(v) && v.every((e) => Array.isArray(e) && e.length === 2 && typeof e[0] === 'string');
+  if (!b || b.app !== 'krazy' || b.version !== 1 || !pairs(b.games) || !pairs(b.meta) || !b.local || typeof b.local !== 'object') return false;
+  const lists = ['results', 'purchases', 'bonuses', 'layout', 'seen', 'favorites'];
+  return b.meta.every(([k, v]) => !lists.includes(k) || Array.isArray(v)) && b.games.every(([, v]) => !!v && typeof v === 'object');
 }
 
 /** Replaces everything on this device with the backup. */
 export async function importAll(b: Backup, local: Storage = localStorage): Promise<void> {
   const s = stores();
-  await Promise.all([clear(s.games), clear(s.meta)]);
-  await Promise.all([setMany([...b.games], s.games), setMany([...b.meta], s.meta)]);
+  // Checked before anything is cleared, and put back as it was if writing fails half way.
+  if (!isBackup(b)) throw new Error('not a Krazy backup');
+  const before = await Promise.all([entries(s.games), entries(s.meta)]);
+  const write = async (games: readonly [IDBValidKey, unknown][], meta: readonly [IDBValidKey, unknown][]) => {
+    await Promise.all([clear(s.games), clear(s.meta)]);
+    await Promise.all([setMany([...games], s.games), setMany([...meta], s.meta)]);
+  };
+  try {
+    await write(b.games as never, b.meta as never);
+  } catch (e) {
+    await write(before[0], before[1]);
+    throw e;
+  }
   for (const [k, v] of Object.entries(b.local)) if (k.startsWith('krazy.')) local.setItem(k, v);
 }
 

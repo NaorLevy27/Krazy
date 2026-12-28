@@ -1,7 +1,7 @@
-import { createRng, DIFFICULTIES } from '@krazy/game-sdk';
+import { createRng, DIFFICULTIES, setDealSeed } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { GROUPS } from './bank';
-import { ambiguity, BOARDS, boardProblems, closeness, connections, countSolutions, MAX_MISTAKES, repeatedWords, setDealSeed } from './index';
+import { ambiguity, BOARDS, boardProblems, closeness, connections, countSolutions, MAX_MISTAKES, repeatedWords } from './index';
 
 describe('connections', () => {
   it('every bank group has at least four members and no duplicates', () => {

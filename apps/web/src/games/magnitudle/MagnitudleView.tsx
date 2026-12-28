@@ -97,7 +97,7 @@ export function MagnitudleView({ puzzle, state, onMove, disabled, controls }: Ga
           </button>
         </>
       )}
-      <GameTools controls={{ ...controls, canUndo: false }} />
+      <GameTools undo={false} controls={controls} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { DIFFICULTY_MULTIPLIER } from '@krazy/economy';
-import { DIFFICULTIES, stageDifficulty, stageOf, stageSeed, STAGE_COUNT, STAGES_PER_LEVEL } from '@krazy/game-sdk';
+import { DIFFICULTIES, stageDifficulty, stageOf, STAGE_COUNT, STAGES_PER_LEVEL } from '@krazy/game-sdk';
 import { IconBack, IconLock, IconStar } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -11,7 +11,7 @@ import { Tour } from '../components/Tour';
 import { HelpButton } from '../components/HelpButton';
 import { STAGES_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
-import { playPath } from '../session/challenge';
+import { stagePath } from '../session/stages';
 
 /** Best rating (0–3 stars) per solved stage. */
 async function stageRatings(gameId: string): Promise<Map<number, number>> {
@@ -20,7 +20,7 @@ async function stageRatings(gameId: string): Promise<Map<number, number>> {
     const n = stageOf(r.seed);
     if (n === null || !r.result.solved) continue;
     const mult = DIFFICULTY_MULTIPLIER[stageDifficulty(n)];
-    out.set(n, Math.max(out.get(n) ?? 0, Math.round(r.stars / mult)));
+    out.set(n, Math.max(out.get(n) ?? 0, r.rating ?? Math.round(r.stars / mult)));
   }
   return out;
 }
@@ -50,13 +50,13 @@ export function Stages() {
   }, [ratings]);
 
   if (!game) return null;
-  const open = (n: number) => navigate(playPath(game.meta.id, stageSeed(game.meta.id, n), stageDifficulty(n)));
+  const open = (n: number) => void stagePath(game.meta.id, n).then((to) => navigate(to));
   const stars = [...(ratings?.values() ?? [])].reduce((a, b) => a + b, 0);
 
   return (
     <div className="page page--tabs stages">
       <header className="daily__top">
-        <button className="icon-btn" onClick={() => navigate(-1)} aria-label="חזרה">
+        <button className="icon-btn" onClick={() => navigate('/games')} aria-label="חזרה">
           <IconBack />
         </button>
         <div>

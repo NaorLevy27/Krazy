@@ -27,8 +27,8 @@ const SHAPE: Record<Difficulty, { size: number; dots: number }> = {
   1: { size: 6, dots: 10 },
   2: { size: 6, dots: 7 },
   3: { size: 7, dots: 8 },
-  4: { size: 8, dots: 8 },
-  5: { size: 9, dots: 9 },
+  4: { size: 8, dots: 11 },
+  5: { size: 9, dots: 13 },
 };
 
 function generate(rng: Rng, difficulty: Difficulty): ZipPuzzle {
@@ -54,10 +54,9 @@ function applyMove(p: ZipPuzzle, s: ZipState, move: ZipMove): ZipState {
   const g = { rows: p.rows, cols: p.cols };
   if (move.kind === 'reset') return s.path.length ? { ...s, path: [], moves: s.moves + 1 } : s;
   if (move.kind === 'hint') {
-    let k = 0;
-    while (k < s.path.length && s.path[k] === p.solution[k]) k++;
-    if (k >= p.solution.length) return s;
-    return { ...s, path: p.solution.slice(0, Math.max(k + 1, 2)), moves: s.moves + 1, hintsUsed: s.hintsUsed + 1 };
+    if (isSolved(p, s)) return s;
+    const { keep, line } = planFor(p, s.path);
+    return { ...s, path: line.slice(0, Math.max(keep + 1, 2)), moves: s.moves + 1, hintsUsed: s.hintsUsed + 1 };
   }
   const { cell } = move;
   if (s.path.length === 0) return cell === p.checkpoints[0] ? { ...s, path: [cell], moves: s.moves + 1 } : s;
@@ -76,6 +75,78 @@ function applyMove(p: ZipPuzzle, s: ZipState, move: ZipMove): ZipState {
   return { ...s, path: [...s.path, cell], moves: s.moves + 1 };
 }
 
+/**
+ * A way to finish from the line as drawn, or null. Depth-first, always trying the cell with the
+ * fewest exits first, and giving up on a position that cuts off part of the board.
+ */
+export function completeFrom(p: ZipPuzzle, path: readonly number[], budget = 40_000): number[] | null {
+  const n = total(p);
+  const near = (c: number) => {
+    const out: number[] = [];
+    const x = c % p.cols;
+    if (c >= p.cols) out.push(c - p.cols);
+    if (c + p.cols < n) out.push(c + p.cols);
+    if (x > 0) out.push(c - 1);
+    if (x < p.cols - 1) out.push(c + 1);
+    return out;
+  };
+  const dot = new Map(p.checkpoints.map((c, i) => [c, i]));
+  const line = path.length ? [...path] : [p.checkpoints[0]!];
+  const used = new Uint8Array(n);
+  line.forEach((c) => (used[c] = 1));
+  let next = line.filter((c) => dot.has(c)).length;
+  let nodes = 0;
+  const whole = (from: number) => {
+    // Every empty cell must still be reachable, and only the last dot may be a dead end.
+    const seen = new Uint8Array(n);
+    const stack = [from];
+    let count = 0;
+    while (stack.length) {
+      for (const c of near(stack.pop()!)) if (!used[c] && !seen[c]) (seen[c] = 1), count++, stack.push(c);
+    }
+    if (count !== n - line.length) return false;
+    let dead = 0;
+    for (let c = 0; c < n; c++) {
+      if (used[c]) continue;
+      const exits = near(c).filter((x) => !used[x] || x === from).length;
+      if (exits === 0) return false;
+      if (exits === 1 && c !== p.checkpoints[p.checkpoints.length - 1] && ++dead > 0) return false;
+    }
+    return true;
+  };
+  const walk = (): boolean => {
+    if (line.length === n) return line[n - 1] === p.checkpoints[p.checkpoints.length - 1];
+    if (++nodes > budget) return false;
+    const at = line[line.length - 1]!;
+    if (!whole(at)) return false;
+    const options = near(at)
+      .filter((c) => !used[c] && (!dot.has(c) || (dot.get(c) === next && (next < p.checkpoints.length - 1 || line.length === n - 1))))
+      .sort((a, b) => near(a).filter((x) => !used[x]).length - near(b).filter((x) => !used[x]).length);
+    for (const c of options) {
+      const isDot = dot.has(c);
+      line.push(c);
+      used[c] = 1;
+      if (isDot) next++;
+      if (walk()) return true;
+      line.pop();
+      used[c] = 0;
+      if (isDot) next--;
+    }
+    return false;
+  };
+  return walk() ? line : null;
+}
+
+/** The line to steer towards: the drawn one if it can be finished, else back to where it could. */
+function planFor(p: ZipPuzzle, path: readonly number[]): { keep: number; line: readonly number[] } {
+  if (path.length <= p.solution.length && path.every((c, i) => c === p.solution[i])) return { keep: path.length, line: p.solution };
+  for (let keep = path.length; keep > 0; keep--) {
+    const line = completeFrom(p, path.slice(0, keep), keep === path.length ? 40_000 : 6_000);
+    if (line) return { keep, line };
+  }
+  return { keep: 0, line: p.solution };
+}
+
 const isSolved = (p: ZipPuzzle, s: ZipState) =>
   s.path.length === total(p) && s.path[s.path.length - 1] === p.checkpoints[p.checkpoints.length - 1];
 
@@ -87,7 +158,7 @@ export const zip: GameModule<ZipPuzzle, ZipState, ZipMove> = {
     howTo: [
       'מציירים קו אחד שעובר בכל המשבצות, כל משבצת פעם אחת.',
       'הקו עובר דרך המספרים לפי הסדר: מ-1 ועד המספר האחרון.',
-      'גוררים מהמספר 1. חזרה על הקו מוחקת אותו עד לנקודה הזו.',
+      'גוררים מהמספר 1. חזרה על הקו מוחקת אותו עד לנקודה הזו. אפשר גם לגעת במשבצת הבאה, או להזיז עם חיצי המקלדת.',
     ],
     category: 'spatial',
     minutes: 2,
@@ -111,20 +182,25 @@ export const zip: GameModule<ZipPuzzle, ZipState, ZipMove> = {
   deserializeState: (raw) => JSON.parse(raw) as ZipState,
 };
 
+const stepName = (p: ZipPuzzle, a: number, b: number) => (b === a - p.cols ? 'למעלה' : b === a + p.cols ? 'למטה' : b === a + 1 ? 'ימינה' : 'שמאלה');
+
 /** Where the path went off, or which way it goes next from where it stands. */
 export function zipNudge(p: ZipPuzzle, s: ZipState, level = 0): string | null {
-  let k = 0;
-  while (k < s.path.length && s.path[k] === p.solution[k]) k++;
-  if (k >= p.solution.length) return null;
-  if (k < s.path.length) return `הדרך סטתה אחרי ${k} משבצות. [חזרי|חזור] לשם ו[נסי|נסה] לפנות לכיוון אחר.`;
-  const at = p.solution[k - 1] ?? p.solution[0]!;
-  const next = p.solution[k]!;
+  if (isSolved(p, s)) return null;
+  const { keep: k, line } = planFor(p, s.path);
+  if (k < s.path.length) {
+    if (level === 0) return 'מהמקום הזה כבר אי אפשר לעבור בכל המשבצות. כדאי לחזור קצת על הקו.';
+    const dot = p.checkpoints.filter((c) => line.slice(0, k).includes(c)).length;
+    return `עד המשבצת ה־${k} הדרך טובה (קצת אחרי המספר ${dot}). [חזרי|חזור] לשם ו[נסי|נסה] כיוון אחר.`;
+  }
+  const at = line[k - 1] ?? line[0]!;
+  const next = line[k]!;
   const dr = Math.floor(next / p.cols) - Math.floor(at / p.cols);
   const dc = (next % p.cols) - (at % p.cols);
   const way = dr < 0 ? 'למעלה' : dr > 0 ? 'למטה' : dc > 0 ? 'ימינה' : 'שמאלה';
-  if (k === 0) return 'מתחילים מהנקודה 1.';
+  if (k === 0) return level === 0 ? 'מתחילים מהמספר 1. כדאי קודם להסתכל על הפינות: מהן יש רק שתי דרכים.' : `מהמספר 1 כדאי לצאת ${stepName(p, line[0]!, line[1]!)}.`;
   if (level === 0) return `מהמשבצת שבה הדרך נגמרת, הצעד הבא הוא ${way}. אחר כך הלאה לבד!`;
-  const after = p.solution[k + 1];
+  const after = line[k + 1];
   if (after === undefined) return `הצעד האחרון: ${way}.`;
   const dr2 = Math.floor(after / p.cols) - Math.floor(next / p.cols), dc2 = (after % p.cols) - (next % p.cols);
   const way2 = dr2 < 0 ? 'למעלה' : dr2 > 0 ? 'למטה' : dc2 > 0 ? 'ימינה' : 'שמאלה';

@@ -1,7 +1,7 @@
 import { CAPACITY, pourAmount, type WaterMove, type WaterPuzzle, type WaterState } from '@krazy/game-water-sort';
 import { useState } from 'react';
 import type { GameViewProps } from '../../app/views';
-import { GAME_COLORS, GameTools } from '../shared/GameTools';
+import { COLOR_MARKS, COLOR_NAMES, GAME_COLORS, GameTools, ToolButton } from '../shared/GameTools';
 import './water-sort.css';
 
 export function WaterSortView({ state, onMove, disabled, solved, controls }: GameViewProps<WaterPuzzle, WaterState, WaterMove>) {
@@ -43,7 +43,7 @@ export function WaterSortView({ state, onMove, disabled, solved, controls }: Gam
                 key={i}
                 className={`ws__tube ${picked === i ? 'is-picked' : ''} ${shake === i ? 'is-shake' : ''} ${complete ? 'is-complete' : ''}`}
                 onClick={() => tap(i)}
-                aria-label={`מבחנה ${i + 1}`}
+                aria-label={`מבחנה ${i + 1}: ${tube.length ? [...tube].reverse().map((c) => COLOR_NAMES[c]).join(', ') : 'ריקה'}`}
                 aria-pressed={picked === i}
               >
                 <span className="ws__glass">
@@ -53,8 +53,10 @@ export function WaterSortView({ state, onMove, disabled, solved, controls }: Gam
                       <span
                         key={slot}
                         className="ws__layer"
-                        style={{ background: color === undefined ? 'transparent' : GAME_COLORS[color % GAME_COLORS.length] }}
-                      />
+                        style={{ background: color === undefined ? 'transparent' : GAME_COLORS[color] }}
+                      >
+                        {color !== undefined && <i className="color-mark">{COLOR_MARKS[color]}</i>}
+                      </span>
                     );
                   })}
                 </span>
@@ -63,7 +65,11 @@ export function WaterSortView({ state, onMove, disabled, solved, controls }: Gam
           })}
         </div>
       </div>
-      <GameTools controls={controls} />
+      <GameTools controls={controls}>
+        <ToolButton label="מההתחלה" onClick={() => (setPicked(null), onMove({ kind: 'reset' }))} disabled={disabled || state.moves === 0}>
+          ↺
+        </ToolButton>
+      </GameTools>
     </div>
   );
 }

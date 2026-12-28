@@ -32,7 +32,7 @@ export interface GameControls {
   hint(): void;
   canHint: boolean;
   /** A nudge the view writes itself (it knows the cursor); `reveal` is what 'show me' fills in after three. */
-  showNudge?(text: (level: number) => string | null, reveal?: unknown): void;
+  showNudge?(text: (level: number) => string | null, reveal?: unknown, free?: boolean): void;
 }
 
 export interface GameViewProps<TPuzzle, TState, TMove> {
@@ -40,7 +40,11 @@ export interface GameViewProps<TPuzzle, TState, TMove> {
   state: TState;
   onMove(move: TMove): void;
   disabled: boolean;
+  /** Finished, won or lost. */
   solved: boolean;
+  won?: boolean;
+  /** The rules are open: nothing timed may start or run yet. */
+  paused?: boolean;
   controls: GameControls;
 }
 

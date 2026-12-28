@@ -39,7 +39,7 @@ export function PairsView({ puzzle, state, onMove, disabled, controls }: GameVie
           ))}
         </div>
       </div>
-      <GameTools controls={{ ...controls, canUndo: false }} />
+      <GameTools undo={false} controls={controls} />
     </div>
   );
 }

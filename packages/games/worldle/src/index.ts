@@ -1,5 +1,5 @@
-import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { ANSWERS, bearing, byId, distanceKm, proximity, regionOf, sizeWord, type Country } from '@krazy/geo';
+import { compareBy, dealOne, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { ANSWERS, bearing, fameOf, byId, distanceKm, proximity, countryClue, type Country } from '@krazy/geo';
 
 /*
  * Worldle: name the country from its silhouette. Each wrong guess says how far away it is and
@@ -23,8 +23,8 @@ export type WorldleMove = { readonly kind: 'guess'; readonly id: string } | { re
 
 export const MAX_GUESSES = 6;
 
-/** Smaller countries open up as levels rise. */
-const MIN_AREA: Record<Difficulty, number> = { 1: 300_000, 2: 100_000, 3: 30_000, 4: 8_000, 5: 0 };
+/** From countries everyone can picture to ones only map lovers place. */
+const FAME: Record<Difficulty, readonly number[]> = { 1: [1], 2: [1, 2], 3: [2, 3], 4: [3, 4], 5: [4, 5] };
 
 export interface Feedback {
   readonly country: Country;
@@ -56,7 +56,6 @@ export const worldle: GameModule<WorldlePuzzle, WorldleState, WorldleMove> = {
     daily: true,
     category: 'geography',
     minutes: 2,
-    parMs: { 1: 40_000, 2: 60_000, 3: 80_000, 4: 100_000, 5: 120_000 },
   },
   competition: {
     rule: 'fewest-attempts',
@@ -65,8 +64,8 @@ export const worldle: GameModule<WorldlePuzzle, WorldleState, WorldleMove> = {
     compare: compareBy['fewest-attempts'],
   },
   generate: (rng: Rng, difficulty: Difficulty) => {
-    const pool = ANSWERS.filter((c) => c.area >= MIN_AREA[difficulty]);
-    return { answer: rng.pick(pool).id, difficulty };
+    const pool = ANSWERS.filter((c) => FAME[difficulty].includes(fameOf(c.id)));
+    return { answer: dealOne('worldle', pool, difficulty, rng).id, difficulty };
   },
   createState: () => ({ guesses: [], revealed: 0, moves: 0, hintsUsed: 0 }),
   applyMove: (p, s, move) => {
@@ -82,7 +81,7 @@ export const worldle: GameModule<WorldlePuzzle, WorldleState, WorldleMove> = {
   isSolved,
   isOver,
   hint: (p, s) => (isOver(p, s) ? null : { kind: 'hint' }),
-  nudge: (p, s) => (isOver(p, s) ? null : countryNudge(p.answer, s.guesses.length)),
+  nudge: (p, s, lv) => (isOver(p, s) ? null : countryNudge(p.answer, lv)),
   describeSolution: (p) => byId.get(p.answer)!.he,
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as WorldlePuzzle,
@@ -91,7 +90,4 @@ export const worldle: GameModule<WorldlePuzzle, WorldleState, WorldleMove> = {
 };
 
 /** The region first, then its size: a direction on the map, never the name. */
-const countryNudge = (answer: string, guesses: number) => {
-  const c = byId.get(answer)!;
-  return guesses < 2 ? `המדינה נמצאת ב${regionOf(c)}.` : `המדינה נמצאת ב${regionOf(c)}, והיא ${sizeWord(c.area)}.`;
-};
+const countryNudge = countryClue;

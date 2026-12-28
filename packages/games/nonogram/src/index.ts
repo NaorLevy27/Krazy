@@ -1,4 +1,4 @@
-import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { compareBy, dealIndex, dealOne, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
 import { PICTURES } from './pictures';
 import { drawScene } from './scenes';
 
@@ -128,12 +128,15 @@ export function lineSolve(rows: number, cols: number, rowClues: readonly (readon
 function generate(rng: Rng, difficulty: Difficulty): NonoPuzzle {
   for (let attempt = 0; ; attempt++) {
     const sub = rng.fork(`p${attempt}`);
-    const n = sub.pick(SIZES[difficulty]);
-    const hand = PICTURES.filter((p) => p.rows.length === n);
+    // Every other stage is a hand-drawn picture, each used once before any comes back.
+    const at = dealIndex(difficulty);
+    const drawn = PICTURES.filter((p) => SIZES[difficulty].includes(p.rows.length));
+    const useHand = attempt === 0 && drawn.length > 0 && (at === null ? sub.next() < 0.5 : at % 2 === 0);
+    const pic = useHand ? dealOne('nonogram', drawn, difficulty, sub) : null;
+    const n = pic ? pic.rows.length : sub.pick(SIZES[difficulty]);
     // Hand-drawn pictures when the size has them, otherwise an endless generated drawing.
     let title: string, cells: (0 | 1)[];
-    if (hand.length && (n === 5 || sub.next() < 0.5)) {
-      const pic = sub.pick(hand);
+    if (pic) {
       title = pic.name;
       cells = pic.rows.flatMap((row) => [...row].map((ch) => (ch === '#' ? 1 : 0) as 0 | 1));
     } else {
@@ -226,31 +229,33 @@ export const nonogram: GameModule<NonoPuzzle, NonoState, NonoMove> = {
   deserializeState: (raw) => JSON.parse(raw) as NonoState,
 };
 
-/** Cells forced by overlap alone in a line of `len` with these clues. */
-function overlapCells(clues: readonly number[], len: number): number[] {
-  const total = clues.reduce((a, b) => a + b, 0) + Math.max(0, clues.length - 1);
-  const slack = len - total;
-  const out: number[] = [];
-  let at = 0;
-  for (const n of clues) {
-    for (let k = slack; k < n; k++) out.push(at + k);
-    at += n + 1;
-  }
-  return out;
-}
-
-/** A line where some squares must be filled, by counting alone: where to look, not what. */
+/** The line where the most can be worked out right now: which one, how much, then where in it. */
 export function nonoNudge(p: NonoPuzzle, s: NonoState, level = 0): string | null {
-  for (let r = 0; r < p.rows; r++) {
-    const forced = overlapCells(p.rowClues[r]!, p.cols).map((c) => r * p.cols + c);
-    const left = forced.filter((i) => s.cells[i] !== 1).length;
-    if (left && level >= 1) return `בשורה ${r + 1} יש ${left} משבצות שבטוח צבועות: באמצע של הקבוצות הארוכות. [ספרי|ספור] מהקצה ומהקצה השני.`;
-    if (forced.some((i) => s.cells[i] !== 1)) return `[ספרי|ספור] בשורה ${r + 1}: לפי המספרים, יש בה משבצות שחייבות להיות צבועות, לא משנה איך מסדרים את הקבוצות.`;
-  }
-  for (let c = 0; c < p.cols; c++) {
-    const forced = overlapCells(p.colClues[c]!, p.rows).map((r) => r * p.cols + c);
-    if (forced.some((i) => s.cells[i] !== 1)) return `[ספרי|ספור] בעמודה ${c + 1} (משמאל): לפי המספרים, יש בה משבצות שחייבות להיות צבועות.`;
-  }
-  const row = Array.from({ length: p.rows }, (_, r) => r).find((r) => Array.from({ length: p.cols }, (_, c) => r * p.cols + c).some((i) => (p.solution[i] === 1) !== (s.cells[i] === 1)));
-  return row === undefined ? null : `שורה ${row + 1} עוד לא גמורה. [השווי|השווה] בין המספרים שלה לבין העמודות שחוצות אותה.`;
+  if (isSolved(p, s)) return null;
+  const known = (i: number) => (s.cells[i] === 1 ? 1 : s.cells[i] === 2 ? 0 : -1);
+  let best: { name: string; fill: number[]; empty: number; len: number } | null = null;
+  const look = (name: string, clue: readonly number[], cells: number[]) => {
+    const now = cells.map(known);
+    if (!now.includes(-1)) return;
+    const options = arrangements(clue, now);
+    if (!options.length) return;
+    const fill: number[] = [];
+    let empty = 0;
+    now.forEach((v, k) => {
+      if (v !== -1) return;
+      if (options.every((o) => o[k] === 1)) fill.push(k);
+      else if (options.every((o) => o[k] === 0)) empty++;
+    });
+    const score = fill.length * 2 + empty;
+    if (score && (!best || score > best.fill.length * 2 + best.empty)) best = { name, fill, empty, len: cells.length };
+  };
+  p.rowClues.forEach((c, r) => look(`בשורה ${r + 1} מלמעלה`, c, Array.from({ length: p.cols }, (_, k) => r * p.cols + k)));
+  p.colClues.forEach((c, k) => look(`בטור ${k + 1} משמאל`, c, Array.from({ length: p.rows }, (_, r) => r * p.cols + k)));
+  const b = best as { name: string; fill: number[]; empty: number; len: number } | null;
+  if (!b) return 'כדאי לעבור שוב על השורות והטורים שכמעט גמורים, ולסמן איקס במה שבטוח ריק.';
+  if (level === 0) return `כדאי להסתכל ${b.name}: אפשר להסיק שם משהו בוודאות.`;
+  const what = b.fill.length ? (b.fill.length === 1 ? 'משבצת אחת שבטוח צבועה' : `${b.fill.length} משבצות שבטוח צבועות`) : b.empty === 1 ? 'משבצת אחת שבטוח ריקה' : `${b.empty} משבצות שבטוח ריקות`;
+  if (level === 1) return `${b.name} יש ${what}. [ספרי|ספור] את הרצפים מהקצה האחד ואז מהקצה השני.`;
+  const mid = b.fill.length ? b.fill[Math.floor(b.fill.length / 2)]! / b.len : 0.5;
+  return `${b.name} יש ${what}, ${mid < 0.34 ? 'בשליש הראשון' : mid > 0.66 ? 'בשליש האחרון' : 'באזור האמצע'}.`;
 }
