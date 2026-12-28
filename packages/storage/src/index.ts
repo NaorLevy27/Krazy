@@ -169,7 +169,8 @@ export class IdbProgressStore implements ProgressStore {
 
   async recentGames(limit = 6) {
     const all = await values<SavedGame>(this.games);
-    return all.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit);
+    // A race that is over (or was left) isn't something to go back to.
+    return all.filter((g) => !g.seed.startsWith('duel:')).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit);
   }
 }
 
@@ -188,3 +189,4 @@ export function streak(records: readonly ResultRecord[], today = new Date()): nu
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 export * from './backup';
+export * from './cloud';

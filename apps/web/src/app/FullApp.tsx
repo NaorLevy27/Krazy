@@ -21,6 +21,8 @@ import { useSettings } from './settings';
 import { giftOpen } from '../countdown/plan';
 import { useClockSynced } from '../countdown/useClock';
 import { CountdownApp } from '../countdown/CountdownApp';
+import { Friends } from '../screens/Friends';
+import { OnlineRuntime } from '../online/OnlineProvider';
 import { WalletProvider } from './wallet';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { UpdatePrompt } from '../components/UpdatePrompt';
@@ -41,9 +43,11 @@ export function FullApp() {
     <WalletProvider>
     <UpdatePrompt />
     <HashRouter>
+      <OnlineRuntime />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<Library />} />
+        <Route path="/friends" element={<Friends />} />
         <Route path="/daily" element={<Daily />} />
         <Route path="/stages/:gameId" element={<Stages />} />
         <Route path="/achievements" element={<Achievements />} />

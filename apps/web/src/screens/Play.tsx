@@ -19,6 +19,9 @@ import { backFrom, stagePath } from '../session/stages';
 import { freshSeed } from '../worker/client';
 import { useGameSession } from '../session/useGameSession';
 import { useWallet } from '../app/wallet';
+import { useOnline } from '../online/account';
+import { duelId, useDuel, type DuelView } from '../online/duel';
+import { DuelBar, DuelLobby, DuelResult } from '../online/DuelStage';
 
 export function Play() {
   const { gameId = '' } = useParams();
@@ -31,6 +34,7 @@ export function Play() {
   const stage = seed ? stageOf(seed) : null;
   const asked = Number.isInteger(d) && d >= 1 && d <= 5 ? d : 3;
   const difficulty = (stage !== null ? stageDifficulty(stage) : asked) as Difficulty;
+  if (duelId(seed)) return <DuelSession key={seed} game={registry.get(gameId)} seed={seed!} difficulty={difficulty} />;
   if (!seed) return <FreshSeed gameId={gameId} difficulty={difficulty} />;
   // Keyed by game, seed and level so a new puzzle always starts from a clean session (two games
   // can share a seed, the daily date for one).
@@ -53,14 +57,31 @@ function FreshSeed({ gameId, difficulty }: { gameId: string; difficulty: Difficu
   return null;
 }
 
+/** A race against a friend: the lobby first, then the ordinary play screen with both bars above the board. */
+function DuelSession({ game, seed, difficulty }: { game: AnyGameModule; seed: string; difficulty: Difficulty }) {
+  const view = useDuel(duelId(seed));
+  const { session } = useOnline();
+  if (!session) return <Navigate to="/friends" replace />;
+  const off = view.duel?.status === 'declined' || view.duel?.status === 'cancelled';
+  if (view.startsIn !== 0 || !view.boardReady || off) {
+    return (
+      <div className="page page--play">
+        <DuelLobby view={view} game={game} />
+      </div>
+    );
+  }
+  return <PlaySession game={game} seed={seed} difficulty={difficulty} vs={null} duel={view} />;
+}
+
 interface SessionProps {
   game: AnyGameModule;
   seed: string;
   difficulty: Difficulty;
   vs: string | null;
+  duel?: DuelView;
 }
 
-function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
+function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const navigate = useNavigate();
   const wallet = useWallet();
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -87,12 +108,31 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
   const [shown, setShown] = useState(false);
   const View = views[game.meta.id]!;
 
+  const racing = duel !== undefined;
+  const [endOpen, setEndOpen] = useState(true);
+  const reportProgress = duel?.report, reportEnd = duel?.finish;
+  useEffect(() => {
+    reportProgress?.(session.progress);
+  }, [reportProgress, session.progress]);
+  useEffect(() => {
+    if (session.phase === 'solved' && session.result) reportEnd?.(session.result, session.progress);
+  }, [reportEnd, session.phase, session.result, session.progress]);
+  const leaving = async () => {
+    if (duel && session.phase === 'playing') {
+      if (!window.confirm('לצאת מהדו־קרב? זה ייחשב כפרישה.')) return;
+      await duel.giveUp().catch(() => undefined);
+    }
+    navigate(back, { replace: true });
+  };
+
   const loaded = session.phase === 'playing' || session.phase === 'solved';
   const [firstEver, setFirstEver] = useState(false);
   const tour = useMemo(() => gameTour(game.meta, firstEver), [game.meta, firstEver]);
   // First time with a game: walk over its rules before the clock starts counting.
   useEffect(() => {
     if (!loaded) return;
+    // In a race the rules were in the lobby, and the clock is already running.
+    if (racing) return setReady(true);
     let live = true;
     const key = `howto:${game.meta.id}`;
     void Promise.all([store.seen(key), store.seen('howto:controls')])
@@ -109,7 +149,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
     return () => {
       live = false;
     };
-  }, [game.meta.id, loaded]);
+  }, [game.meta.id, loaded, racing]);
 
   // The balance the moment this game ends, before its stars land: the sheet counts up from it.
   const [balanceBefore, setBalanceBefore] = useState<number | null>(null);
@@ -135,7 +175,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
   return (
     <div className="page page--play" ref={pageRef}>
       <header className="playbar">
-        <button className="icon-btn" onClick={() => navigate(back, { replace: true })} aria-label="חזרה">
+        <button className="icon-btn" onClick={() => void leaving()} aria-label="חזרה">
           <IconBack />
         </button>
         <div className="playbar__title">
@@ -149,6 +189,8 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
           <HelpButton onClick={() => setRulesOpen(true)} label="איך משחקים" />
         </div>
       </header>
+
+      {duel && <DuelBar view={duel} mine={session.phase === 'solved' && session.result?.solved ? 1 : session.progress} />}
 
       {rival && (
         <div className="rival">
@@ -183,11 +225,18 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
           solved={session.phase === 'solved'}
           won={session.phase === 'solved' && Boolean(session.result?.solved)}
           paused={paused}
-          controls={{ undo: session.undo, canUndo: session.canUndo, hint: session.hint, canHint: session.canHint, showNudge: session.showNudge as never }}
+          controls={{ undo: session.undo, canUndo: session.canUndo, hint: racing ? () => undefined : session.hint, canHint: !racing && session.canHint, showNudge: racing ? () => undefined : (session.showNudge as never) }}
         />
       )}
 
-      {session.phase === 'solved' && shown && !sheetOpen && session.result && (
+      {racing && session.phase === 'solved' && shown && endOpen && <DuelResult view={duel} game={game} onClose={() => setEndOpen(false)} />}
+      {racing && session.phase === 'solved' && !endOpen && (
+        <button className="k-btn k-btn--primary reopen" onClick={() => setEndOpen(true)}>
+          לתוצאה
+        </button>
+      )}
+
+      {!racing && session.phase === 'solved' && shown && !sheetOpen && session.result && (
         <button className="k-btn k-btn--primary reopen" onClick={() => setSheetOpen(true)}>
           {session.result.solved ? `פתרת ב-${formatClock(session.result.timeMs)}` : 'הפעם לא, לסיכום'}
         </button>
@@ -228,7 +277,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
 
       <Tour open={rulesOpen} steps={tour} onClose={() => setRulesOpen(false)} />
 
-      {session.result && (
+      {!racing && session.result && (
         <CompletionSheet
           open={sheetOpen}
           game={game}

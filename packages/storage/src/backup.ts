@@ -14,6 +14,9 @@ export interface Backup {
   readonly local: Readonly<Record<string, string>>;
 }
 
+/** The signed-in account and its sync bookkeeping belong to the device, never to a backup file. */
+const DEVICE = /^krazy\.(account|sync|owner)/;
+
 const stores = () => ({ games: createStore('krazy-games', 'games'), meta: createStore('krazy-meta', 'meta') });
 
 export async function exportAll(local: Storage = localStorage): Promise<Backup> {
@@ -22,7 +25,7 @@ export async function exportAll(local: Storage = localStorage): Promise<Backup> 
   const keep: Record<string, string> = {};
   for (let i = 0; i < local.length; i++) {
     const k = local.key(i);
-    if (k && k.startsWith('krazy.')) keep[k] = local.getItem(k) ?? '';
+    if (k && k.startsWith('krazy.') && !DEVICE.test(k)) keep[k] = local.getItem(k) ?? '';
   }
   return { app: 'krazy', version: 1, at: Date.now(), games: games.map(([k, v]) => [String(k), v]), meta: meta.map(([k, v]) => [String(k), v]), local: keep };
 }
@@ -51,7 +54,9 @@ export async function importAll(b: Backup, local: Storage = localStorage): Promi
     await write(before[0], before[1]);
     throw e;
   }
-  for (const [k, v] of Object.entries(b.local)) if (k.startsWith('krazy.')) local.setItem(k, v);
+  for (const [k, v] of Object.entries(b.local)) if (k.startsWith('krazy.') && !DEVICE.test(k)) local.setItem(k, v);
+  // With an account, the restored progress is compared with the cloud from scratch.
+  local.removeItem('krazy.sync');
 }
 
 /**
