@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import changes from '../app/changes.json';
 import { applyUpdate, justUpdated, latest, onUpdateReady } from '../app/update';
 
@@ -24,7 +24,24 @@ export function UpdatePrompt() {
   }, []);
 
   // "Not now" holds for a while, not for good.
+  const stopped = useRef(false);
+  const [slow, setSlow] = useState<string | null>(null);
+  const go = async () => {
+    stopped.current = false;
+    setBusy(true);
+    setSlow(null);
+    const t = window.setTimeout(() => setSlow('עוד רגע, מורידים את הגרסה…'), 5000);
+    const r = await applyUpdate(() => stopped.current);
+    window.clearTimeout(t);
+    if (r === 'slow') {
+      setSlow('החיבור חלש כרגע. אפשר לנסות שוב.');
+      setBusy(false);
+    }
+  };
   const later = () => {
+    stopped.current = true;
+    setBusy(false);
+    setSlow(null);
     setReady(false);
     window.setTimeout(() => setReady(true), 20 * 60_000);
   };
@@ -52,10 +69,11 @@ export function UpdatePrompt() {
         )}
         {ready ? (
           <>
-            <button className="k-btn k-btn--primary update__go" disabled={busy} onClick={() => (setBusy(true), void applyUpdate())}>
+            <button className="k-btn k-btn--primary update__go" disabled={busy} onClick={() => void go()}>
               {busy ? 'מעדכנים…' : 'לעדכן עכשיו'}
             </button>
-            <button className="k-btn k-btn--secondary update__later" disabled={busy} onClick={later}>
+            {slow && <p role="status">{slow}</p>}
+            <button className="k-btn k-btn--secondary update__later" onClick={later}>
               אחר כך
             </button>
           </>

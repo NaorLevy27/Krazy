@@ -105,27 +105,41 @@ export function onUpdateReady(l: Listener): () => void {
 }
 
 const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+/** Whether it came through in time. An iPhone may leave any of the calls below without an answer, for good. */
+const within = (p: Promise<unknown> | undefined, ms: number): Promise<boolean> =>
+  Promise.race([Promise.resolve(p).then(() => true, () => false), wait(ms).then(() => false)]);
 
-/** Goes to the new version, whatever state the offline copy is in. */
-export async function applyUpdate(): Promise<void> {
+/**
+ * Goes to the new version, whatever state the offline copy is in. No step may hang: each has its
+ * time, and past it there is another way. Says 'slow' when the site itself can't be reached, and
+ * then nothing was touched. `stopped`: the player chose to go on playing meanwhile.
+ */
+export async function applyUpdate(stopped: () => boolean = () => false): Promise<'slow' | 'done'> {
   try {
-    await worker?.update().catch(() => undefined);
-    // Usually it is ready already, or a few seconds away.
-    for (let i = 0; i < 24 && worker?.installing; i++) await wait(500);
+    await within(worker?.update(), 5000);
+    // Usually it is ready already, or a few seconds away; longer on a weak line.
+    for (let i = 0; i < 50 && worker?.installing && !stopped(); i++) await wait(500);
+    if (stopped()) return 'done';
     if (worker?.waiting) {
       const taken = new Promise<void>((r) => navigator.serviceWorker.addEventListener('controllerchange', () => r(), { once: true }));
       worker.waiting.postMessage({ type: 'SKIP_WAITING' });
-      await Promise.race([taken, wait(4000)]);
-    } else if (worker && navigator.onLine) {
-      // The offline copy is stuck on the old build: drop it, and the reload fetches everything new.
-      // Progress lives elsewhere (IndexedDB) and is not touched.
-      await worker.unregister();
-      await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+      await within(taken, 4000);
+    } else if (worker) {
+      // The offline copy is stuck on the old build. Dropping it makes the reload fetch everything
+      // new, so first be sure that the site answers. Progress lives elsewhere and is not touched.
+      const stop = new AbortController();
+      const reached = await within(fetch(`${import.meta.env.BASE_URL}build.json?t=${Date.now()}`, { cache: 'no-store', signal: stop.signal }).then((r) => (r.ok ? r.text() : Promise.reject(new Error('site')))), 6000);
+      stop.abort();
+      if (!reached) return 'slow';
+      if (stopped()) return 'done';
+      await within(worker.unregister(), 3000);
+      await within(caches.keys().then((all) => Promise.all(all.map((k) => caches.delete(k)))), 3000);
     }
   } catch {
     // The reload below still does what it can.
   }
   window.location.reload();
+  return 'done';
 }
 
 const LAST = 'krazy.seen.build';
