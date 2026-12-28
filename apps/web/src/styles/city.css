@@ -200,11 +200,11 @@
 .homes { display: grid; gap: 10px; }
 .homes__sum { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font-size: 15px; }
 .homes__sum b { font: 800 17px/1 var(--font-digits); }
-.stages { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.stages li { display: grid; justify-items: center; gap: 2px; padding: 4px 0 6px; background: var(--surface-2); font-size: 11.5px; opacity: 0.55; }
-.stages li.is-on { opacity: 1; box-shadow: inset 0 0 0 2px var(--accent); }
-.stages li.is-past { opacity: 1; }
-.stages small { font: 700 11.5px/1 var(--font-digits); color: var(--ink-2); }
+.homes__stages { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.homes__stages li { display: grid; justify-items: center; gap: 2px; padding: 4px 0 6px; background: var(--surface-2); font-size: 11.5px; opacity: 0.55; }
+.homes__stages li.is-on { opacity: 1; box-shadow: inset 0 0 0 2px var(--accent); }
+.homes__stages li.is-past { opacity: 1; }
+.homes__stages small { font: 700 11.5px/1 var(--font-digits); color: var(--ink-2); }
 
 @media (max-width: 380px) {
   .world-city .city-dock { gap: 3px; }
@@ -212,3 +212,6 @@
   :root .world-city .city-dock__btn { flex-basis: 34px; width: 34px; }
   .cbig { width: 68px; }
 }
+
+/* The button keeps the page's side margins, as a full-width one would add to them. */
+.way ~ .k-btn { width: auto; }
