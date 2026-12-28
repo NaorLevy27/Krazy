@@ -42,6 +42,24 @@ export function roundOf(meta: GameMeta, d: Difficulty, r: Pick<GameResult, 'solv
 export const pointsOf = (rounds: readonly Round[]) => rounds.reduce((n, r) => n + r.base + r.speed, 0);
 export const timeOf = (rounds: readonly Round[]) => rounds.reduce((n, r) => n + r.ms, 0);
 
+/** Who took a round: the better answer, then the shorter time. -1 the first, 1 the second, 0 neither. */
+export function roundWinner(a: Round, b: Round): -1 | 0 | 1 {
+  if (a.base !== b.base) return a.base > b.base ? -1 : 1;
+  if (a.base === 0 || a.ms === b.ms) return 0;
+  return a.ms < b.ms ? -1 : 1;
+}
+
+/** Rounds taken by each, over those both have played. Same rule as krazy.round_wins on the server. */
+export function roundsWon(a: readonly Round[], b: readonly Round[]): readonly [number, number] {
+  let mine = 0, theirs = 0;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const w = roundWinner(a[i]!, b[i]!);
+    if (w < 0) mine++;
+    if (w > 0) theirs++;
+  }
+  return [mine, theirs];
+}
+
 export type Outcome = 'won' | 'lost' | 'draw';
 
 /** Stars for a match: in proportion to the points, more for harder levels, doubled for the winner. Giving up earns none. */

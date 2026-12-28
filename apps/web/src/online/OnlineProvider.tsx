@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAvatar } from '../app/avatar';
-import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { useWallet } from '../app/wallet';
 import { onProgressTaken, refreshSocial, setTotals, syncNow, useOnline, type Duel } from './account';
-import { answerDuel, duelPath, duelSeed, outcomeOf } from './duel';
+import { answerDuel, canPlay, duelPath, duelSeed, formatOf, gamesLine, outcomeOf, resultPair } from './duel';
 
 /** Keeps the save in the cloud and the friends list fresh, and shows a duel invitation on any screen. */
 export function OnlineRuntime() {
@@ -60,7 +59,7 @@ export function OnlineRuntime() {
     if (!ready || !social) return;
     for (const d of social.duels) {
       // Matches from before points have no rounds, and paid their boards one by one.
-      if (d.status !== 'done' || !registry.has(d.gameId) || !Object.values(d.players).some((p) => p.rounds)) continue;
+      if (d.status !== 'done' || !canPlay(d) || !Object.values(d.players).some((p) => p.rounds)) continue;
       const id = `duel:${d.id}`;
       if (bonusIds.has(id) || paid.current.has(id)) continue;
       paid.current.add(id);
@@ -78,7 +77,7 @@ export function OnlineRuntime() {
         <p>
           <b>{o.mine === 'won' ? `ניצחת את ${told.rival.name}! 🏆` : o.mine === 'lost' ? `הפעם הניצחון של ${told.rival.name}` : `תיקו מול ${told.rival.name}`}</b>
           <br />
-          {registry.get(told.gameId).meta.name} · אני {told.players[social.me.id]?.score ?? 0}, {told.rival.name} {told.players[told.rival.id]?.score ?? 0} · <bdi dir="ltr">+{o.stars} ★</bdi> לך
+          {formatOf(told).name} · אני {resultPair(told, social.me.id)[0]}, {told.rival.name} {resultPair(told, social.me.id)[1]} · <bdi dir="ltr">+{o.stars} ★</bdi> לך
         </p>
         <div>
           <button className="k-btn k-btn--primary" onClick={() => (close(), navigate(duelPath(told)))}>
@@ -93,7 +92,7 @@ export function OnlineRuntime() {
   }
 
   const invite = social?.duels.find((d) => d.status === 'invited' && !d.mine);
-  if (!invite || near || !registry.has(invite.gameId)) return null;
+  if (!invite || near || !canPlay(invite)) return null;
   const answer = async (yes: boolean) => {
     await answerDuel(invite.id, yes).catch(() => undefined);
     await refreshSocial().catch(() => undefined);
@@ -102,7 +101,9 @@ export function OnlineRuntime() {
   return (
     <div className={`invite ${busy ? 'is-small' : ''}`} role="alertdialog" aria-label="הזמנה לדו־קרב">
       <p>
-        הזמנה לתחרות מ<b>{invite.rival.name}</b>: {registry.get(invite.gameId).meta.name}, {DIFFICULTY_LABEL[invite.difficulty]}
+        הזמנה לתחרות מ<b>{invite.rival.name}</b>
+        <br />
+        {formatOf(invite).icon} {formatOf(invite).name} · {gamesLine(invite)} · {DIFFICULTY_LABEL[invite.difficulty]}
       </p>
       <div>
         <button className="k-btn k-btn--primary" onClick={() => void answer(true)}>

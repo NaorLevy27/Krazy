@@ -33,6 +33,8 @@ export interface DuelPlayer {
   readonly timeMs: number | null;
   readonly gaveUp: boolean;
   readonly rounds?: readonly Round[] | null;
+  /** When the last of them ended, by the server's clock. */
+  readonly roundAt?: string | null;
   readonly emote?: string | null;
   readonly emoteAt?: string | null;
 }
@@ -42,6 +44,11 @@ export interface Duel {
   readonly difficulty: 1 | 2 | 3 | 4 | 5;
   readonly status: 'invited' | 'playing' | 'done' | 'declined' | 'cancelled';
   readonly winner: string | null;
+  /** 'best': most rounds won. 'points': most points. */
+  readonly format?: 'best' | 'points';
+  readonly total?: number;
+  /** The game of each round, in order. */
+  readonly games?: readonly string[] | null;
   /** 'live': a race that starts together. 'turns': each plays the same board whenever it suits. */
   readonly mode?: 'live' | 'turns';
   /** I sent the invitation. */

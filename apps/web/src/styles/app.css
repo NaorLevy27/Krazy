@@ -8426,4 +8426,172 @@ svg image {
 .settings__version {
   justify-items: center;
   text-align: center;
+/* ================= kinds of match and rounds ================= */
+
+.fr-formats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.fr-formats button {
+  display: grid;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  text-align: start;
+}
+
+.fr-formats small {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.fr-levels {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.fr-levels button {
+  min-width: 0;
+  min-height: 44px;
+  background: var(--surface-2);
+  font-size: 14px;
+}
+
+:is(.fr-formats, .fr-levels, .fr-games) button.is-on {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+.fr-games button {
+  position: relative;
+}
+
+.fr-games button i {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 6px;
+  width: 22px;
+  height: 22px;
+  background: var(--gold);
+  font: 700 14px/22px var(--font-digits);
+  font-style: normal;
+  color: #1a1046;
+}
+
+/* The way on stays in reach however long the list of games is. */
+.fr-start {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+  background: var(--bg);
+}
+
+.fr-start .fr-prize {
+  font-size: 14px;
+}
+
+.fr-row__open {
+  text-align: start;
+}
+
+.duel-lobby {
+  align-content: safe center;
+  overflow-y: auto;
+}
+
+.duel-lobby__format {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.duel-lobby .figure {
+  width: 68px;
+  height: 117px;
+}
+
+.duel-lobby__games {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.duel-lobby__games li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 58px;
+  text-align: center;
+}
+
+.duel-lobby__games small {
+  font-size: 12px;
+  line-height: 1.15;
+}
+
+.round-card {
+  top: 24%;
+  gap: 10px;
+}
+
+.round-card strong {
+  font-size: 26px;
+}
+
+.round-card__two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+.round-card__two span {
+  display: grid;
+  padding: 8px;
+  background: var(--surface-2);
+}
+
+.round-card__two b {
+  font: 700 19px/1.3 var(--font-digits);
+}
+
+.round-card__score b {
+  font: 700 20px/1 var(--font-digits);
+  color: var(--gold);
+}
+
+.round-card__next {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+}
+
+.round-card__next small {
+  display: block;
+  color: var(--ink-2);
+}
+
+.round-card__in {
+  font-weight: 700;
+}
+
+.duel-end__rounds .is-took {
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.duel-bar__note {
+  letter-spacing: 1px;
 }
