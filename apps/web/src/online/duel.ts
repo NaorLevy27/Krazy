@@ -1,6 +1,7 @@
 import type { AnyGameModule, Difficulty, GameResult } from '@krazy/game-sdk';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { registry } from '../app/games';
+import { ServerError } from './api';
 import { store } from '../app/store';
 import { playPath } from '../session/challenge';
 import { generatePuzzle } from '../worker/client';
@@ -90,7 +91,12 @@ export async function challenge(friend: string, chosen: readonly string[], diffi
     i++;
   }
   // 'mix': a name the app's older versions don't know, so they leave these matches alone.
-  const d = await rpc<Duel>('kz_duel_new', { p_friend: friend, p_game: 'mix', p_difficulty: difficulty, p_puzzle: JSON.stringify({ boards }), p_mode: 'live', p_format: 'best', p_games: games, p_total: total, ...(again ? { p_again: again } : {}) });
+  const ask = { p_friend: friend, p_game: 'mix', p_difficulty: difficulty, p_puzzle: JSON.stringify({ boards }), p_mode: 'live', p_format: 'best', p_games: games, p_total: total };
+  const d = await rpc<Duel>('kz_duel_new', again ? { ...ask, p_again: again } : ask).catch((e: unknown) => {
+    // A server that does not know rooms yet: an ordinary invitation, with a ring.
+    if (again && e instanceof ServerError && e.status === 404) return rpc<Duel>('kz_duel_new', ask);
+    throw e;
+  });
   // Rings the friend's phone. For another match the server skips it while they still sit in the room.
   void callPush('invite', d.id).catch(() => undefined);
   return d;

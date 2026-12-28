@@ -345,7 +345,8 @@ function Another({ view, d, lost }: { view: DuelView; d: Duel; lost: boolean }) 
   const [error, setError] = useState<string | null>(null);
   const [withdrawn, setWithdrawn] = useState<string | null>(null);
   const next = d.again ?? null;
-  const here = d.players[d.rival.id]?.here ?? false;
+  // A server that does not know rooms yet says nothing of `again`, nor of who is still here.
+  const here = d.again === undefined || (d.players[d.rival.id]?.here ?? false);
   const open = next?.status === 'invited' && !next.accepted;
   const on = !!next && (next.status === 'playing' || (next.status === 'invited' && next.accepted));
   const { refresh } = view;
@@ -362,7 +363,7 @@ function Another({ view, d, lost }: { view: DuelView; d: Duel; lost: boolean }) 
     }
     setBusy(false);
   };
-  const ask = () => act(() => challenge(d.rival.id, d.draw ? [] : gamesOf(d), d.difficulty, d.format === 'best' ? (d.total ?? 3) : 3, d.id));
+  const ask = () => act(() => challenge(d.rival.id, d.draw ? [] : gamesOf(d), d.difficulty, d.format === 'best' ? (d.total ?? 3) : 3, d.id).then((n) => !n.againOf && navigate(duelPath(n), { replace: true })));
   const name = d.rival.name;
   const out = () => navigate('/friends', { replace: true });
 
