@@ -7199,7 +7199,20 @@ svg image {
   color: var(--chocolate-strong);
 }
 
-/* While the phone's own keyboard is up, the tools and the clue list step aside for the board. */
+/* While the phone's keyboard is up, the play screen is exactly the part still in sight. */
+.kb-open .page--play {
+  position: fixed;
+  z-index: 5;
+  top: var(--vvt, 0px);
+  inset-inline: 0;
+  height: var(--vvh, 100dvh);
+  margin-inline: auto;
+  padding-bottom: 4px;
+  gap: 6px;
+  overflow: hidden;
+}
+
+/* The tools and the clue list step aside for the board. */
 .kb-open .page--play .gt,
 .kb-open .wq__list,
 .kb-open .dt__darts li:not(.is-hit):not(.is-bounce) {
@@ -7208,6 +7221,118 @@ svg image {
 
 .kb-open .dt__board {
   padding-block: 4px;
+}
+
+.kb-open .playbar {
+  min-height: 40px;
+}
+
+.kb-open .playbar__level,
+.kb-open .native-keys__toggle,
+.kb-open .geo-in__note:empty,
+.kb-open .tr__legend {
+  display: none;
+}
+
+.kb-open .native-keys {
+  padding-block: 0;
+}
+
+.kb-open .native-keys__enter {
+  flex: 1;
+  max-width: 280px;
+  min-height: 40px;
+  justify-content: center;
+}
+
+.kb-open .wdl {
+  --tile: min(52px, calc((var(--vvh) - 150px) / 6.8));
+}
+
+.kb-open .wq__grid {
+  --u: min(76px, calc((var(--vvh) - 190px) / var(--n, 3)));
+}
+
+/* The word itself is lit up in the grid; the definition alone stays above it. */
+.kb-open .cw__pattern,
+.kb-open .wd__row.is-empty {
+  display: none;
+}
+
+.kb-open .cw__clue {
+  min-height: 44px;
+  padding-block: 2px;
+}
+
+.kb-open .cw__num {
+  display: inline;
+  margin-inline-end: 6px;
+}
+
+.kb-open .wd__card {
+  width: clamp(110px, calc(var(--vvh) - 250px), 260px);
+  flex: none;
+}
+
+.kb-open .wd__rows,
+.kb-open .gl__list,
+.kb-open .bd__chips {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.kb-open .gl__globe {
+  width: min(100%, 330px, calc(var(--vvh) - 245px));
+}
+
+.kb-open .bd__chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.kb-open .gl__empty,
+.kb-open .tr__sub,
+.kb-open .bd__count {
+  display: none;
+}
+
+.kb-open .bd__map,
+.kb-open .tr__map {
+  width: min(100%, 360px, calc((var(--vvh) - 235px) * 1.23));
+}
+
+/* Countries: the names sit in one row above the field, so the map stays in sight while typing. */
+.kb-open .geo-in__list {
+  position: static;
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 0;
+  overflow-x: auto;
+  background: none;
+  box-shadow: none;
+  scrollbar-width: none;
+}
+
+.kb-open .geo-in__list li {
+  flex: none;
+}
+
+.kb-open .geo-in__list button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 0;
+  background: var(--surface-2, var(--surface));
+  white-space: nowrap;
+}
+
+.kb-open .geo-in__field {
+  height: 46px;
+}
+
+.kb-open .geo-in__note {
+  margin: 0 0 4px;
 }
 
 /* A phone on its side has no room for a board: ask to turn it. */

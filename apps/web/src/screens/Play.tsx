@@ -11,6 +11,7 @@ import { achievementStars } from '@krazy/economy';
 import { newlyUnlocked } from '../app/achievements';
 import { store } from '../app/store';
 import { Tour } from '../components/Tour';
+import { usePhoneKeyboard } from '../app/phoneKeyboard';
 import { gx } from '../app/settings';
 import { HelpButton } from '../components/HelpButton';
 import { gameTour } from '../app/tours';
@@ -25,6 +26,7 @@ import { duelId, leaveRoom, useDuel, type DuelView } from '../online/duel';
 import { DuelBar, DuelLobby, DuelResult, RoundCard, useRematch } from '../online/DuelStage';
 
 export function Play() {
+  usePhoneKeyboard();
   const { gameId = '' } = useParams();
   const [params] = useSearchParams();
   if (!registry.has(gameId) || !views[gameId]) return <Navigate to="/" replace />;
