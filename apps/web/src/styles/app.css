@@ -8846,6 +8846,32 @@ svg image {
   }
 }
 
+/* Mistakes in a match cost time, and it shows. */
+.duel-bar__miss {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--danger);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: center;
+  animation: miss-in 0.4s var(--ease-spring);
+}
+
+@keyframes miss-in {
+  from { transform: scale(1.35); }
+}
+
+.round-card__two small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.round-card__stop {
+  color: var(--gold);
+  font-weight: 700;
+}
+
 /* Another match, inside the room. */
 .duel-end__card {
   position: relative;
@@ -9028,4 +9054,177 @@ svg image {
 
 .settings__version.set {
   justify-items: stretch;
+}
+
+/* ================= games: alone or a battle ================= */
+.doors {
+  display: grid;
+  grid-template-rows: auto 1fr 1fr;
+  gap: 16px;
+  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 110px);
+  padding-inline: var(--gutter);
+}
+
+.door {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  background: var(--surface);
+  color: var(--ink-strong);
+}
+
+.door > span {
+  font-size: 64px;
+  line-height: 1.1;
+}
+
+.door b {
+  font-size: 28px;
+}
+
+.door small {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.lib .guide__top .help {
+  margin-inline-start: auto;
+}
+
+.lib__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 6px var(--gutter) 0;
+}
+
+.lib__tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 77px;
+  padding: 4px 2px;
+  background: var(--surface);
+  color: var(--ink-strong);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.lib__tile > svg:last-child:not(:first-child) {
+  position: absolute;
+  top: 5px;
+  inset-inline-start: 5px;
+}
+
+.levels__title:has(.levels__fav) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.levels__fav {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.battle__in {
+  display: grid;
+  gap: 14px;
+  padding: 0 var(--gutter);
+}
+
+.battle__in :is(h2, p) {
+  margin: 0;
+}
+
+.battle__in h2 {
+  font-size: 16px;
+}
+
+.battle__past {
+  margin-inline-start: auto;
+  min-height: 44px;
+  color: var(--rose-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.battle__rule {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.battle .fr-crew {
+  justify-content: flex-start;
+}
+
+.battle .fr-crew button {
+  opacity: 0.55;
+}
+
+.battle .fr-crew button.is-on {
+  opacity: 1;
+}
+
+.battle .fr-crew .is-on .fr-table__face {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+
+.friends__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--gutter) 14px;
+}
+
+.friends__top .page__title {
+  margin: 0;
+}
+
+.friends__list {
+  display: grid;
+  gap: 10px;
+  padding: 0 var(--gutter);
+}
+
+.friends__none {
+  display: grid;
+  gap: 16px;
+  text-align: center;
+}
+
+.friends__who {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: inherit;
+  text-align: start;
+}
+
+.friends__who:disabled {
+  opacity: 1;
+}
+
+.friends__who .fr-table__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.friends__go {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
 }

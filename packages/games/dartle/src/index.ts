@@ -115,7 +115,7 @@ export const dartle: GameModule<DartlePuzzle, DartleState, DartleMove> = {
   },
   generate: (rng: Rng, difficulty: Difficulty) => {
     // Short lists can be tried out one by one: fine for a start, not for the top levels.
-    const pool = CATEGORIES.filter((c) => c.from <= difficulty && (difficulty < 3 || c.items.length >= 12));
+    const pool = CATEGORIES.filter((c) => c.from <= difficulty && c.from >= difficulty - 2 && (difficulty < 3 || c.items.length >= 12));
     const c = dealOne('dartle', pool, difficulty, rng.fork('category'));
     return { category: c.id, target: targetFor(rng, c, difficulty), difficulty };
   },

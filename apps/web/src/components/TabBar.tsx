@@ -1,4 +1,4 @@
-import { BottomNavigation, IconGrid, IconHome, IconUser, IconWorld } from '@krazy/ui';
+import { BottomNavigation, IconGrid, IconHome, IconWorld } from '@krazy/ui';
 import { NavLink } from 'react-router-dom';
 import { useOnline, waitingFor } from '../online/account';
 
@@ -14,7 +14,6 @@ const ITEMS = [
   { to: '/games', label: 'משחקים', icon: <IconGrid size={21} /> },
   { to: '/world', label: 'העיר', icon: <IconWorld size={21} /> },
   { to: '/friends', label: 'חברים', icon: <IconFriends /> },
-  { to: '/profile', label: 'אני', icon: <IconUser size={21} /> },
 ];
 
 export function TabBar() {

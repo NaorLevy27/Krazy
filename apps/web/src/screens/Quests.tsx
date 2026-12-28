@@ -18,9 +18,9 @@ function whereTo(progress: readonly GoalProgress[]): string {
   const goal = (progress.find((p) => p.value < p.target) ?? progress[0])?.goal;
   if (goal?.type === 'solve' && goal.games?.length === 1) return `/stages/${goal.games[0]}`;
   if (goal?.type === 'solve' && goal.games?.includes('crossword')) return '/stages/crossword';
-  if (goal?.type === 'solve' && goal.category) return `/games?cat=${goal.category}`;
+  if (goal?.type === 'solve' && goal.category) return `/games/casual?cat=${goal.category}`;
   if (goal?.type === 'decorate' || goal?.type === 'upgrade') return '/world';
-  return '/games';
+  return '/games/casual';
 }
 
 /** Quests: what the town's people would love, and every one of them is solved in the puzzles. */

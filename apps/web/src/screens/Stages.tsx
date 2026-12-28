@@ -56,7 +56,7 @@ export function Stages() {
   return (
     <div className="page page--tabs stages">
       <header className="daily__top">
-        <button className="icon-btn" onClick={() => navigate('/games')} aria-label="חזרה">
+        <button className="icon-btn" onClick={() => navigate('/games/casual')} aria-label="חזרה">
           <IconBack />
         </button>
         <div>

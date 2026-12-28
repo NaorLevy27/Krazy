@@ -7,7 +7,7 @@ import { gx } from '../app/settings';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { GameIcon } from '../components/GameIcon';
-import { ROUND_MAX, SOLVE, SPEED, countsAnswers, pointsOf, prize, roundsWon, roundWinner, type Round } from './score';
+import { MISS_MS, ROUND_MAX, SOLVE, SPEED, countsAnswers, pointsOf, prize, roundsWon, roundWinner, type Round } from './score';
 import { callPush, refreshSocial, sayError, serverNow, useOnline, type Duel, type DuelPlayer } from './account';
 import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, resultPair, roundsToWin, type DuelView, type Format } from './duel';
 import { Face } from './faces';
@@ -15,8 +15,9 @@ import { Face } from './faces';
 /** What the match is about, in the fewest words. The same in the lobby and wherever it is offered. */
 export function formatRule(f: Format): string {
   if (f.by === 'points') return `${f.rounds} סבבים. פתרון שווה ${SOLVE} נקודות, ועד ${SPEED} על מהירות. סך הנקודות קובע.`;
-  if (f.rounds === 1) return 'מי שפותר בפחות זמן מנצח.';
-  return `בכל סבב מנצח מי שפתר בפחות זמן. הראשון שלוקח ${roundsToWin(f.rounds)} סבבים מנצח.`;
+  const miss = `כל טעות מוסיפה ${MISS_MS / 1000} שניות.`;
+  if (f.rounds === 1) return `הראשון שפותר נכון עוצר את הקרב. ${miss}`;
+  return `הראשון שפותר נכון עוצר את הסבב. ${miss} ${roundsToWin(f.rounds)} סבבים מנצחים.`;
 }
 
 const rulesOf = (game: AnyGameModule, n: number) =>
@@ -45,7 +46,7 @@ export function DuelLobby({ view }: { view: DuelView }) {
   const [mineToCancel, setMineToCancel] = useState(false);
   const waiting = d?.status === 'invited';
   const ringLeft = useCountdown(d && waiting ? new Date(d.acceptedAt ?? d.createdAt).getTime() + RING_MS : null);
-  const out = () => navigate('/friends', { replace: true });
+  const out = () => navigate('/games/battle', { replace: true });
   if (view.failed && !d) return <Notice title="התחרות לא נטענה" text="כדאי לבדוק את החיבור לאינטרנט, או להזמין מחדש." onOut={out} />;
   if (!d || !view.boardReady) return <Notice title="מכינים את החדר…" />;
   if (d.status === 'declined') return <Notice title="הפעם לא" text={`ל${d.rival.name} לא מתאים עכשיו. אפשר להזמין שוב אחר כך.`} onOut={out} />;
@@ -204,6 +205,16 @@ function Emotes({ onPick }: { onPick(e: string): void }) {
   );
 }
 
+/** What the mistakes on this board have cost so far, and a flash with every new one. */
+function Misses({ n }: { n: number }) {
+  if (!n) return null;
+  return (
+    <p className="duel-bar__miss" key={n} role="status">
+      ❌ {n === 1 ? 'טעות אחת' : `${n} טעויות`} · <bdi dir="ltr">+{(n * MISS_MS) / 1000}</bdi> שניות
+    </p>
+  );
+}
+
 /** Both players above the board: rounds taken and how this one goes, or the points as they grow. */
 export function DuelBar({ view }: { view: DuelView }) {
   const d = view.duel;
@@ -236,9 +247,10 @@ export function DuelBar({ view }: { view: DuelView }) {
       {best
         ? row(d.rival.name, theyEnded ? 1 : (rival?.progress ?? 0), 'is-rival', pips(lost), lost > won)
         : row(d.rival.name, theirPoints / full, 'is-rival', String(theirPoints), theirPoints > view.points)}
+      <Misses n={view.missed} />
       {view.left !== null && (
         <p className="duel-bar__last" role="status">
-          {d.rival.name} כבר בסוף הסבב! נשארו לך {Math.ceil(view.left / 1000)} שניות
+          {view.chasing ? `${d.rival.name} בסוף, עם זמן קנס! ${Math.ceil(view.left / 1000)} שניות לעקוף` : `${d.rival.name} כבר בסוף הסבב! נשארו לך ${Math.ceil(view.left / 1000)} שניות`}
         </p>
       )}
       {incoming && (
@@ -256,9 +268,12 @@ export function DuelBar({ view }: { view: DuelView }) {
 
 /** How a round went, in a cell: the time when solved, else what it reached. */
 const said = (r: Round | undefined, gameId: string) =>
-  !r ? '–' : countsAnswers(gameId) ? `${r.base}% · ${clock(r.ms)}` : r.solved ? clock(r.ms) : 'לא נפתר';
+  !r ? '–' : countsAnswers(gameId) ? `${r.base}% · ${clock(r.ms)}` : r.solved ? clock(r.ms) : r.cut ? 'נעצר' : 'לא נפתר';
 /** Tenths matter when the shorter time takes the round. */
 const clock = (ms: number) => (ms < 60_000 ? `${(ms / 1000).toFixed(1)} שנ׳` : formatClock(ms));
+
+/** "Including +10 for mistakes", under a time. */
+const Penalty = ({ r }: { r: Round }) => (r.miss ? <small>כולל +{(r.miss * MISS_MS) / 1000} על טעויות</small> : null);
 
 /** Between rounds: waiting for the other side, then who took it, the score, and what comes next. */
 export function RoundCard({ view }: { view: DuelView }) {
@@ -277,15 +292,18 @@ export function RoundCard({ view }: { view: DuelView }) {
       </span>
       {theirs ? (
         <>
+          {(mine.cut || theirs.cut) && <span className="round-card__stop">{mine.cut ? `⛔ ${d.rival.name} כבר עם פתרון. הסבב נעצר` : `⚡ פתרת לפני ${d.rival.name}. הסבב נעצר`}</span>}
           <strong className={w < 0 ? 'is-won' : ''}>{w < 0 ? 'הסבב שלך! 🔥' : w > 0 ? `הסבב של ${d.rival.name}` : 'אף אחד לא לקח'}</strong>
           <div className="round-card__two">
             <span>
               אני
               <b>{best ? said(mine, view.game.meta.id) : `+${mine.base + mine.speed}`}</b>
+              <Penalty r={mine} />
             </span>
             <span>
               {d.rival.name}
               <b>{best ? said(theirs, view.game.meta.id) : `+${theirs.base + theirs.speed}`}</b>
+              <Penalty r={theirs} />
             </span>
           </div>
           <span className="round-card__score">
@@ -295,7 +313,7 @@ export function RoundCard({ view }: { view: DuelView }) {
       ) : (
         <>
           <strong>{best ? said(mine, view.game.meta.id) : `+${mine.base + mine.speed} נקודות`}</strong>
-          <span>מחכים ל{d.rival.name}… יש עד דקה לסיים</span>
+          <span>מחכים ל{d.rival.name}…</span>
         </>
       )}
       {next && theirs && (
@@ -365,7 +383,7 @@ function Another({ view, d, lost }: { view: DuelView; d: Duel; lost: boolean }) 
   };
   const ask = () => act(() => challenge(d.rival.id, d.draw ? [] : gamesOf(d), d.difficulty, d.format === 'best' ? (d.total ?? 3) : 3, d.id).then((n) => !n.againOf && navigate(duelPath(n), { replace: true })));
   const name = d.rival.name;
-  const out = () => navigate('/friends', { replace: true });
+  const out = () => navigate('/games/battle', { replace: true });
 
   return (
     <div className="another" aria-live="polite">
@@ -453,7 +471,7 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
   return (
     <div className={`duel-end ${o.mine === 'won' && decided ? 'is-won' : ''}`} role="dialog" aria-label="תוצאת התחרות">
       <div className="duel-end__card">
-        <button className="duel-end__x" aria-label="לצאת מהחדר" onClick={() => navigate('/friends', { replace: true })}>
+        <button className="duel-end__x" aria-label="לצאת מהחדר" onClick={() => navigate('/games/battle', { replace: true })}>
           ✕
         </button>
         <Versus rival={d.rival} cheer={!decided ? null : o.mine === 'won' ? 'me' : o.mine === 'lost' ? 'rival' : null} />

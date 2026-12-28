@@ -6,7 +6,7 @@ describe('trivia bank', () => {
   it('has well-formed questions with four distinct answers', () => {
     expect(QUESTIONS.length).toBeGreaterThanOrEqual(150);
     for (const q of QUESTIONS) {
-      expect([1, 2, 3]).toContain(q.tier);
+      expect([1, 2, 3, 4, 5]).toContain(q.tier);
       expect(q.text.length).toBeGreaterThan(5);
       expect(new Set([q.answer, ...q.wrong]).size, q.text).toBe(4);
       for (const a of [q.answer, ...q.wrong]) expect(a.trim().length, q.text).toBeGreaterThan(0);
@@ -17,8 +17,8 @@ describe('trivia bank', () => {
     expect(new Set(QUESTIONS.map((q) => q.text)).size).toBe(QUESTIONS.length);
   });
 
-  it('has enough of every tier for the hardest mix', () => {
-    for (const t of [1, 2, 3]) expect(QUESTIONS.filter((q) => q.tier === t).length).toBeGreaterThanOrEqual(40);
+  it('has enough of every level', () => {
+    for (const t of [1, 2, 3, 4, 5]) expect(QUESTIONS.filter((q) => q.tier === t).length).toBeGreaterThanOrEqual(40);
   });
 });
 
@@ -30,6 +30,9 @@ describe('trivia rounds', () => {
       expect(a.questions).toHaveLength(ROUND);
       expect(new Set(a.questions.map((q) => q.id)).size).toBe(ROUND);
       expect(a).toEqual(b);
+      // Mostly of its own level, and never easier than the one below.
+      expect(a.questions.filter((q) => q.tier === d).length).toBeGreaterThanOrEqual(8);
+      expect(Math.min(...a.questions.map((q) => q.tier))).toBeGreaterThanOrEqual(Math.max(1, d - 1));
       for (const q of a.questions) expect(q.options[q.correct]).toBe(QUESTIONS[q.id]!.answer);
     }
   });

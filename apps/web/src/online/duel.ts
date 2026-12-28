@@ -6,7 +6,7 @@ import { store } from '../app/store';
 import { playPath } from '../session/challenge';
 import { generatePuzzle } from '../worker/client';
 import { callPush, noteTime, rpc, serverNow, useOnline, type Duel } from './account';
-import { pointsOf, prize, roundOf, roundsWon, timeOf, type Outcome, type Round } from './score';
+import { isRight, MISS_MS, pointsOf, prize, roundOf, roundsWon, timeOf, type Outcome, type Round } from './score';
 
 /* ---------- kinds of match ---------- */
 
@@ -162,7 +162,7 @@ async function layBoards(d: Duel): Promise<Round[]> {
   return rounds;
 }
 
-/** Once one side of a live match ends a round, the other has this long. */
+/** Once one side ends a round without getting it all right, the other has this long. */
 const LAST_MS = 60_000;
 /** From both being done to the next round: time to see who took it and read what comes. */
 const BREAK_MS = 9_000;
@@ -192,8 +192,12 @@ export interface DuelView {
   readonly points: number;
   /** How far the open board is, 0 to 1. */
   readonly progress: number;
-  /** Time left for the open round, once the other side of a live match has ended it; else null. */
+  /** Time left for the open round, once the other side has ended it; else null. */
   readonly left: number | null;
+  /** They got it right, and only time added for mistakes keeps the round open. */
+  readonly chasing: boolean;
+  /** Mistakes on the open board. */
+  readonly missed: number;
   /** This round is over for me, and the match is not: waiting for the other side, or between rounds. */
   readonly between: boolean;
   /** Milliseconds to the next round, once both are ready for it */
@@ -203,7 +207,7 @@ export interface DuelView {
   /** The result card, once there is one: closed to look at the board. */
   readonly cardOpen: boolean;
   showCard(open: boolean): void;
-  report(result: Pick<GameResult, 'score' | 'timeMs'>, progress: number): void;
+  report(result: Pick<GameResult, 'score' | 'timeMs' | 'mistakes'>, progress: number): void;
   finish(result: GameResult, progress: number): void;
   giveUp(): Promise<void>;
   cancel(): Promise<void>;
@@ -271,11 +275,15 @@ export function useDuel(id: string | null): DuelView {
   const myRoundAt = duel ? ms(duel.players[me]?.roundAt) : 0, theirRoundAt = duel ? ms(duel.players[duel.rival.id]?.roundAt) : 0;
   const known = duel?.players[me]?.rounds?.length ?? 0;
   const nextAt = bothIn && known > at ? Math.max(myRoundAt, theirRoundAt) + BREAK_MS : null;
-  // They are ahead: a minute, then whatever is on the board counts.
-  const deadline = playing && !through && !between && theirs.length > at ? theirRoundAt + LAST_MS : null;
-
-  /** When the round on the table began, for a live match's honest clock: it runs also when the app is put away. */
+  /** When the round on the table began, for an honest clock: it runs also when the app is put away. */
   const roundStart = useRef(0);
+  // They finished. All right: the round stops as soon as their time can't be beaten any more, which
+  // is at once, unless mistakes added to it. Not all right: a minute, and whatever is on the board counts.
+  const ahead = playing && !through && !between ? theirs[at] : undefined;
+  const chasing = !!ahead && isRight(ahead);
+  const missed = open?.miss ?? 0;
+  const deadline = !ahead ? null : chasing ? (roundStart.current || startAt || 0) + ahead.ms - missed * MISS_MS : theirRoundAt + LAST_MS;
+
   useEffect(() => {
     if (playing && at === 0 && !roundStart.current) roundStart.current = startAt ?? serverNow();
   }, [playing, at, startAt]);
@@ -301,7 +309,7 @@ export function useDuel(id: string | null): DuelView {
   }, [ticking]);
   const left = deadline === null ? null : Math.max(0, deadline - now);
   useEffect(() => {
-    if (left === 0 && deadline !== null && serverNow() >= deadline) close({ base: openRef.current?.base ?? 0, speed: 0, ms: serverNow() - (roundStart.current || serverNow()), solved: false });
+    if (left === 0 && deadline !== null && serverNow() >= deadline) close({ base: openRef.current?.base ?? 0, speed: 0, ms: serverNow() - (roundStart.current || serverNow()) + (openRef.current?.miss ?? 0) * MISS_MS, solved: false, ...(openRef.current?.miss ? { miss: openRef.current.miss } : {}), cut: true });
   }, [left, deadline, close]);
   const nextIn = nextAt === null ? null : Math.max(0, nextAt - now);
   useEffect(() => {
@@ -382,6 +390,8 @@ export function useDuel(id: string | null): DuelView {
     points,
     progress,
     left,
+    chasing,
+    missed,
     between,
     nextIn,
     through,

@@ -156,10 +156,10 @@ export function Home() {
         </div>
       </section>
 
-      <button className="hm__versus" onClick={() => navigate('/friends')}>
+      <button className="hm__versus" onClick={() => navigate('/games/battle')}>
         <span aria-hidden="true">⚔️</span>
         <span>
-          <b>תחרות בלייב</b>
+          <b>קרב נגד חברים</b>
           <small>{here ? `🟢 ${here.name} באפליקציה עכשיו` : 'מול חבר או חברה, באותו רגע'}</small>
         </span>
         <i aria-hidden="true">‹</i>

@@ -129,21 +129,21 @@ export const magnitudle: GameModule<MagnitudlePuzzle, MagnitudleState, Magnitudl
   deserializeState: (raw) => JSON.parse(raw) as MagnitudleState,
 };
 
-/** Things you can picture come first, then countries and history, then space and the very small. */
-function shelf(difficulty: Difficulty): number[] {
-  const ease = (i: number) => {
-    const [text, answer] = QUESTIONS[i]!;
-    const far = Math.abs(Math.log10(answer) - 2);
-    const near = /ישראל|ירושלים|תל אביב|חיפה|אילת|כנרת|בגוף|ביממה|בשנה|כמה ימים|אותיות|קלידים|מרתון|שחקנים/.test(text) ? -2.5 : 0;
-    const remote = /גלקסיה|יקום|תאי |תאים|אטומ|קמ״ר|לפני כמה|גיל/.test(text) ? 2 : 0;
-    return far + near + remote;
-  };
-  const order = QUESTIONS.map((_, i) => i).sort((a, b) => ease(a) - ease(b) || a - b);
-  const size = Math.floor(order.length / 5);
-  // Neighbouring levels share a little, so each has enough to go round.
-  const from = Math.max(0, (difficulty - 1) * size - Math.floor(size / 4));
-  return order.slice(from, difficulty === 5 ? undefined : difficulty * size + Math.floor(size / 4));
-}
+/**
+ * Which level each question belongs to, set by hand: 1 is something you know or can count, 2 you
+ * can picture, 3 takes general knowledge, 4 is for people who like numbers, and all the others,
+ * the cosmic and the never thought of, are 5. The numbers are places in QUESTIONS.
+ */
+const LEVELS: Readonly<Record<1 | 2 | 3 | 4, string>> = {
+  1: '4 17 21 24 27 30 37 38 52 58 63 64 66 68 83 84 86 88 92 95 97 98 100 105 151 152 163 164 170 171 172 173 183 186 191 200 205 209 215 216 218 219 221 222',
+  2: '0 2 3 11 16 18 22 25 31 32 33 35 45 46 54 62 69 70 72 74 75 79 85 89 90 91 93 96 99 101 103 104 107 126 127 144 153 157 158 160 166 167 168 184 185 187 189 204 206 207 208 210 211 212 217 220 223 229 233',
+  3: '1 5 7 8 14 15 19 23 29 34 36 41 42 47 49 50 53 55 57 67 71 73 76 77 78 80 94 106 108 109 110 111 118 119 120 121 122 123 124 129 131 132 133 136 140 147 148 150 155 159 165 169 177 180 181 182 190 192 193 213 227 230 231 232 234',
+  4: '12 20 28 39 43 51 56 59 60 61 65 82 87 112 116 117 125 130 134 135 142 145 146 149 154 156 175 176 178 179 188 199 202 203 224',
+};
+const shelves = Object.values(LEVELS).map((s) => s.split(' ').map(Number));
+const placed = new Set(shelves.flat());
+shelves.push(QUESTIONS.map((_, i) => i).filter((i) => !placed.has(i)));
+const shelf = (difficulty: Difficulty): readonly number[] => shelves[difficulty - 1]!;
 
 /** How many digits, then which way to lean from a round number. */
 export function magnitudleNudge(p: MagnitudlePuzzle, s: MagnitudleState, level = 0): string | null {

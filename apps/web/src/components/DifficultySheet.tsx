@@ -1,6 +1,7 @@
 import { DIFFICULTIES, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { levelNote } from '../app/levelNotes';
+import { Heart } from '@krazy/ui';
 import { Sheet } from './Sheet';
 
 interface Props {
@@ -10,15 +11,25 @@ interface Props {
   onDaily?(): void;
   /** Open the game's stage map. */
   onStages?(): void;
+  /** Kept first in the list. */
+  favorite?: boolean;
+  onFavorite?(): void;
   onClose(): void;
 }
 
-export function DifficultySheet({ game, onPick, onDaily, onStages, onClose }: Props) {
+export function DifficultySheet({ game, onPick, onDaily, onStages, favorite, onFavorite, onClose }: Props) {
   return (
     <Sheet open={game !== null} onClose={onClose} label="בחירת רמה">
       {game && (
         <div className="levels">
-          <h2 className="levels__title">{game.meta.name}</h2>
+          <h2 className="levels__title">
+            {game.meta.name}
+            {onFavorite && (
+              <button className="levels__fav" aria-pressed={favorite} aria-label={favorite ? 'להסיר מהמועדפים' : 'להוסיף למועדפים'} onClick={onFavorite}>
+                <Heart size={22} filled={favorite} color="var(--dusty-rose)" />
+              </button>
+            )}
+          </h2>
           <div className="levels__modes">
             {onStages && (
               <button className="k-btn k-btn--primary" onClick={onStages}>

@@ -2,6 +2,8 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Home } from '../screens/Home';
 import { Achievements } from '../screens/Achievements';
 import { Daily } from '../screens/Daily';
+import { Games } from '../screens/Games';
+import { Battle } from '../screens/Battle';
 import { Library } from '../screens/Library';
 import { Stages } from '../screens/Stages';
 import { Play } from '../screens/Play';
@@ -56,7 +58,9 @@ export function FullApp() {
       <OnlineRuntime />
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/games" element={<Library />} />
+        <Route path="/games" element={<Games />} />
+        <Route path="/games/casual" element={<Library />} />
+        <Route path="/games/battle" element={<Battle />} />
         <Route path="/friends" element={<Friends />} />
         <Route path="/daily" element={<Daily />} />
         <Route path="/stages/:gameId" element={<Stages />} />
