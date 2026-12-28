@@ -2,7 +2,7 @@
   display: grid;
   gap: var(--s-4) var(--s-3);
   width: min(100%, 440px);
-  direction: ltr;
+  direction: rtl;
 }
 
 .ws__tube {
@@ -41,6 +41,7 @@
 }
 
 .ws__layer {
+  position: relative;
   flex: 1;
   margin-top: 1px;
   transition: background 260ms var(--ease);

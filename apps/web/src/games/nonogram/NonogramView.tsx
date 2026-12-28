@@ -101,6 +101,8 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved: finished
           <div
             className="nono__board"
             style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }}
+            role="grid"
+            aria-label="לוח. חיצים מזיזים, רווח מסמן"
             {...pointer}
           >
             {state.cells.map((v, cell) => {
@@ -116,7 +118,7 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved: finished
                 r % 5 === 4 && r < rows - 1 ? 'edge-b' : '',
               ].join(' ');
               return (
-                <div key={cell} data-cell={cell} className={cls} role="gridcell" aria-label={`שורה ${r + 1} טור ${c + 1}`}>
+                <div key={cell} data-cell={cell} className={cls} role="gridcell" aria-label={`שורה ${r + 1}, טור ${c + 1}: ${v === 1 ? 'צבוע' : v === 2 ? 'מסומן ריק' : 'לא מסומן'}`}>
                   {v === 2 && !(lost && puzzle.solution[cell] === 1) && (
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M7 7l10 10M17 7L7 17" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />

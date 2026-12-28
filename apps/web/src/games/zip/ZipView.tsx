@@ -40,9 +40,9 @@ export function ZipView({ puzzle, state, onMove, disabled, solved, controls }: G
     <div className="pz">
       <p className="pz__rule">קו אחד מ-1 עד {puzzle.checkpoints.length}, דרך כל המשבצות</p>
       <div className="pz__stage">
-        <div className={`pz__board zp ${solved ? 'is-solved' : ''}`} dir="ltr" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }} {...pointer}>
+        <div className={`pz__board zp ${solved ? 'is-solved' : ''}`} dir="ltr" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }} role="grid" aria-label="לוח. חיצים מזיזים, רווח מתחיל ומסיים קו" {...pointer}>
           {Array.from({ length: rows * cols }, (_, i) => (
-            <div key={i} data-cell={i} className={`pz__cell zp__cell ${visited.has(i) ? 'is-on' : ''}`} />
+            <div key={i} data-cell={i} className={`pz__cell zp__cell ${visited.has(i) ? 'is-on' : ''}`} role="gridcell" aria-label={`שורה ${Math.floor(i / cols) + 1}, טור ${(i % cols) + 1}${puzzle.checkpoints.includes(i) ? `, המספר ${puzzle.checkpoints.indexOf(i) + 1}` : ''}${visited.has(i) ? ', בדרך' : ''}`} />
           ))}
           <svg className="zp__svg" viewBox={`0 0 ${cols} ${rows}`} preserveAspectRatio="none" aria-hidden="true">
             {line.length > 1 && (

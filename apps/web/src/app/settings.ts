@@ -39,7 +39,10 @@ const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', g
 
 function read(): Settings {
   try {
-    return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>) };
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown> | null;
+    // Only fields of the right kind: a damaged value falls back to its default.
+    const good = Object.entries(saved ?? {}).filter(([k, v]) => k in DEFAULTS && typeof v === typeof DEFAULTS[k as keyof Settings]);
+    return { ...DEFAULTS, ...(Object.fromEntries(good) as Partial<Settings>) };
   } catch {
     return DEFAULTS;
   }

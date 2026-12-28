@@ -5,7 +5,8 @@
 .wd__card {
   display: grid;
   place-items: center;
-  width: min(100%, 300px, calc(100dvh - 520px));
+  width: clamp(150px, calc(100dvh - var(--kb, 0px) - 500px), 300px);
+  margin-inline: auto;
   aspect-ratio: 1;
   padding: 12px;
   border-radius: var(--r-lg);
@@ -67,6 +68,16 @@
   background: var(--surface);
   font-size: 14.5px;
   color: var(--chocolate-strong);
+}
+
+@media (max-height: 740px) {
+  .wd__row {
+    height: 30px;
+  }
+
+  .wd__row.is-empty {
+    height: 14px;
+  }
 }
 
 .wd__row.is-empty {

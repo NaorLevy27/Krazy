@@ -1,7 +1,7 @@
 import { dotAt, flow, isConnected, type FlowMove, type FlowPuzzle, type FlowState } from '@krazy/game-flow';
 import { useRef, useState } from 'react';
 import type { GameViewProps } from '../../app/views';
-import { COLOR_MARKS, GAME_COLORS, GameTools } from '../shared/GameTools';
+import { COLOR_MARKS, COLOR_NAMES, GAME_COLORS, GameTools } from '../shared/GameTools';
 import { usePointerCells } from '../shared/usePointerCells';
 import './flow.css';
 
@@ -71,13 +71,15 @@ export function FlowView({ puzzle, state, onMove, disabled, solved, controls }: 
         {tip || (done === puzzle.ends.length && full < cells ? `הכול מחובר! נשארו ${cells - full} משבצות ריקות למלא` : `${done} מתוך ${puzzle.ends.length} צבעים · ${full} מתוך ${cells} משבצות`)}
       </p>
       <div className="pz__stage">
-        <div className={`pz__board fl ${solved ? 'is-solved' : ''}`} dir="ltr" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }} {...pointer}>
+        <div className={`pz__board fl ${solved ? 'is-solved' : ''}`} dir="ltr" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }} role="grid" aria-label="לוח. חיצים מזיזים, רווח מתחיל ומסיים קו" {...pointer}>
           {Array.from({ length: rows * cols }, (_, i) => {
             const k = owner.get(i);
             return (
               <div
                 key={i}
                 data-cell={i}
+                role="gridcell"
+                aria-label={`שורה ${Math.floor(i / cols) + 1}, טור ${(i % cols) + 1}: ${dotAt(puzzle, i) >= 0 ? `נקודה בצבע ${COLOR_NAMES[dotAt(puzzle, i)]}` : k === undefined ? 'ריק' : `קו בצבע ${COLOR_NAMES[k]}`}`}
                 className={`pz__cell fl__cell ${k === undefined && done === puzzle.ends.length ? 'is-missing' : ''}`}
                 style={k !== undefined ? { background: `${GAME_COLORS[k % GAME_COLORS.length]}2E` } : undefined}
               />

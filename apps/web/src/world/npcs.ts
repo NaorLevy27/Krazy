@@ -41,7 +41,7 @@ export const NPC_LOOKS: Record<NpcId, Avatar> = {
 export const NPC_SPOTS: Record<NpcId, readonly string[]> = {
   maya: ['clock-tower', 'fountain', 'library', 'cafe', 'pink-house'],
   alon: ['library', 'bakery', 'cafe', 'flower-shop'],
-  max: ['arcade'],
-  leo: ['museum'],
+  max: ['park-bench', 'bench', 'cafe', 'fountain', 'lamp'],
+  leo: ['museum', 'library', 'statue', 'bakery'],
   lily: ['greenhouse', 'flower-bed', 'pond', 'tree', 'bush'],
 };

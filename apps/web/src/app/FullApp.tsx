@@ -22,6 +22,7 @@ import { giftOpen } from '../countdown/plan';
 import { useClockSynced } from '../countdown/useClock';
 import { CountdownApp } from '../countdown/CountdownApp';
 import { WalletProvider } from './wallet';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { UpdatePrompt } from '../components/UpdatePrompt';
 
 /**
@@ -36,6 +37,7 @@ export function FullApp() {
   if (!welcomed && !giftOpen()) return <CountdownApp />;
   if (!welcomed) return <Welcome />;
   return (
+    <ErrorBoundary>
     <WalletProvider>
     <UpdatePrompt />
     <HashRouter>
@@ -62,5 +64,6 @@ export function FullApp() {
       </Routes>
     </HashRouter>
     </WalletProvider>
+    </ErrorBoundary>
   );
 }

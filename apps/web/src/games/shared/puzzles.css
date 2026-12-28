@@ -26,7 +26,7 @@
 .pz__board {
   position: relative;
   display: grid;
-  width: min(100%, 440px, calc(100dvh - 330px));
+  width: min(100%, 440px, calc(100dvh - var(--kb, 0px) - 330px));
   aspect-ratio: 1;
   border-radius: var(--r-md);
   background: var(--surface);
@@ -132,4 +132,15 @@
     width: 40px;
     height: 40px;
   }
+}
+
+/* The square the keyboard is on. */
+[data-kb] {
+  outline: 3px solid var(--rose-ink);
+  outline-offset: -3px;
+  z-index: 2;
+}
+
+[data-kb='held'] {
+  outline-style: double;
 }

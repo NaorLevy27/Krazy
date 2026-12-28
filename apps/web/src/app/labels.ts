@@ -22,3 +22,6 @@ export const DAILY_DIFFICULTY: Difficulty = 3;
 
 export const hebrewDate = (date = new Date()) =>
   new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
+
+/** One, or many: `countOf(1, 'תושב אחד', 'תושבים')`. */
+export const countOf = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);

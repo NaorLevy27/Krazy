@@ -28,6 +28,7 @@ import { BuildingCard } from '../world/BuildingCard';
 import { cityPolaroid } from '../world/polaroid';
 import { deleteDesign, loadDesigns, saveDesign, usable, type Design } from '../app/designs';
 import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
+import { countOf } from '../app/labels';
 import { ProjectSheet } from '../components/ProjectSheet';
 import { dockBadge, MENU_HINT, MENU_TITLE, menuActions, menuItems, type MenuContext, type MenuItem, type MenuKind } from '../world/cityMenus';
 
@@ -519,7 +520,7 @@ export function World() {
                 </button>
               </h1>
               <p>
-                {wallet.open.size} רובעים · {pop} תושבים · {size.name}
+                {countOf(wallet.open.size, 'רובע אחד', 'רובעים')} · {pop === 0 ? 'עוד אין תושבים' : countOf(pop, 'תושב אחד', 'תושבים')} · {size.name}
               </p>
             </div>
             <span className="head-end">

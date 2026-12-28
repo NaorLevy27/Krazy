@@ -351,7 +351,9 @@ interface ArrowShape {
  * straight into the first letter, and it points the way the answer is written. All of it stays
  * in the outer quarter of the answer square, off the letter in the middle.
  */
-function arrowShape(arrow: Entry['arrow'], slot: number): ArrowShape {
+function arrowShape(arrow: Entry['arrow'], slot: number, low: boolean): ArrowShape {
+  // Another arrow already turns in the top corner: this one takes the lower half of the edge.
+  const turn = slot === 1 || low ? 0.62 : 0.12;
   const y = slot === 0 ? 0.24 : slot === 1 ? 0.76 : 0.5;
   switch (arrow) {
     case 'w': // straight on to the left
@@ -363,9 +365,9 @@ function arrowShape(arrow: Entry['arrow'], slot: number): ArrowShape {
     case 'nw': // up, then left
       return { pts: [[0.89, 1], [0.89, 0.88], [0.74, 0.88]], head: 'left' };
     case 'ws': // left, then down
-      return { pts: [[1, slot === 1 ? 0.62 : 0.12], [0.88, slot === 1 ? 0.62 : 0.12], [0.88, slot === 1 ? 0.78 : 0.27]], head: 'down' };
+      return { pts: [[1, turn], [0.88, turn], [0.88, turn + 0.15]], head: 'down' };
     case 'es': // right, then down
-      return { pts: [[0, slot === 1 ? 0.62 : 0.12], [0.12, slot === 1 ? 0.62 : 0.12], [0.12, slot === 1 ? 0.78 : 0.27]], head: 'down' };
+      return { pts: [[0, turn], [0.12, turn], [0.12, turn + 0.15]], head: 'down' };
   }
 }
 
@@ -385,7 +387,9 @@ function layArrows(puzzle: CrosswordPuzzle, u: number, gap: number): Placed[] {
     const cr = Math.floor(e.clueCell / puzzle.cols), cc = e.clueCell % puzzle.cols;
     const [dr, dc] = STEP[e.arrow];
     const x0 = (puzzle.cols - 1 - (cc + dc)) * pitch, y0 = (cr + dr) * pitch;
-    const shape = arrowShape(e.arrow, slotOf(puzzle, e));
+    const target = (cr + dr) * puzzle.cols + cc + dc;
+    const crowded = e.arrow === 'ws' && puzzle.entries.some((o) => o.arrow === 'sw' && o.cells[0] === target);
+    const shape = arrowShape(e.arrow, slotOf(puzzle, e), crowded);
     const pts = shape.pts.map(([x, y]) => [x0 + x * u, y0 + y * u] as const);
     const [ex, ey] = pts[pts.length - 1]!;
     return {

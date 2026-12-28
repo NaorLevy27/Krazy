@@ -65,6 +65,8 @@ export const QUESTS: readonly Quest[] = [
   // Weekly projects.
   { id: 'w-cats', kind: 'weekly', npc: 'maya', title: 'ארבע קטגוריות השבוע', goals: [{ type: 'categories', count: 4 }], reward: 20 },
   { id: 'w-earn', kind: 'weekly', npc: 'alon', title: '100 כוכבים מפאזלים השבוע', goals: [{ type: 'earn', stars: 100 }], reward: 25 },
+  { id: 'w-think', kind: 'weekly', npc: 'leo', title: 'חמישה פאזלים של היגיון השבוע', goals: [{ type: 'solve', count: 5, category: 'logic' }], reward: 20 },
+  { id: 'w-words', kind: 'weekly', npc: 'lily', title: 'חמישה משחקי מילים השבוע', goals: [{ type: 'solve', count: 5, category: 'words' }], reward: 20 },
   { id: 'w-hard', kind: 'weekly', npc: 'max', title: 'שני פאזלים קשים השבוע', goals: [{ type: 'solve', count: 2, minDifficulty: 4 }], reward: 20 },
 ];
 
