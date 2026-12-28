@@ -128,7 +128,7 @@
 
 /* ---------- lettering ---------- */
 :root[data-skin='pixel'][data-theme]
-  :is(.page__title, .shop__title, .hm__title, .playbar__name, .levels__title, .store-sheet__title, .done__title, .duel-lobby h2, .duel-end__card h2, .prof__name, .tour__title, .welcome h1) {
+  :is(.page__title, .shop__title, .daily__title, .guide__title, .welcome__title, .build__name, .finale__title, .hm__title, .playbar__name, .levels__title, .store-sheet__title, .done__title, .duel-lobby h2, .duel-end__card h2, .prof__name, .tour__title, .welcome h1) {
   font-family: var(--font-arcade);
   font-weight: 400;
   -webkit-text-stroke: 0.6px currentColor;
@@ -421,4 +421,83 @@
 
 :root[data-skin='pixel'][data-theme] .done__star.is-on {
   color: var(--gold);
+}
+
+/* ---------- every other screen ---------- */
+
+/* Panels drawn with a fixed rounding of their own become arcade frames like the rest. */
+:root[data-skin='pixel'][data-theme]
+  :is(.k-nav__bar, .city-menu, .prog__level, .prog__goal, .prog__stat, .prog__road li, .prof__card, .prof__tile, .prof__stats > div, .quest, .museum__card, .col-card, .house__item, .howto__item, .asks__item, .today__item, .npc-line, .rec-row, .records li, .toast, .nudge, .update, .k-nav__item, .venue__row, .cols > *, .cols__pieces > *, .trophy, .museum__wall > *, .shot, .city-menu button, .wheel__prize, .city-dock__bar, .city-dock__bar button, .city-dock__view, .tour__bubble, .tour__spot, .hm__proj-art) {
+  border-radius: 0;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.update, .npc-line, .level) {
+  box-shadow: var(--px-panel);
+  clip-path: var(--px-notch);
+}
+
+:root[data-skin='pixel'][data-theme] .update {
+  background: var(--night);
+}
+
+:root[data-skin='pixel'][data-theme] .update__go {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* The next stage glows gold; the locked ones wait in the dark. */
+:root[data-skin='pixel'][data-theme] .stage.is-next {
+  background: var(--gold);
+  color: #1a1046;
+  box-shadow: 0 0 0 4px rgba(255, 201, 40, 0.35);
+}
+
+:root[data-skin='pixel'][data-theme] .tour__spot {
+  box-shadow: 0 0 0 3px var(--cyan), 0 0 0 200vmax rgba(6, 3, 28, 0.78);
+  animation-name: tour-pulse-arcade;
+}
+
+:root[data-skin='pixel'][data-theme] .tour__dim {
+  background: rgba(6, 3, 28, 0.78);
+}
+
+@keyframes tour-pulse-arcade {
+  50% {
+    box-shadow: 0 0 0 6px var(--gold), 0 0 0 200vmax rgba(6, 3, 28, 0.78);
+  }
+}
+
+:root[data-skin='pixel'][data-theme] :is(.hm__art, .hm__proj-art) {
+  background: rgba(11, 7, 38, 0.45);
+}
+
+:root[data-skin='pixel'][data-theme] .kind-chips button.is-on {
+  background: var(--cyan);
+  color: #12093a;
+}
+
+:root[data-skin='pixel'][data-theme] .wheel__label {
+  fill: #fff;
+}
+
+:root[data-skin='pixel'][data-theme] .wheel__hub {
+  fill: var(--gold);
+}
+
+:root[data-skin='pixel'][data-theme] .game-icon {
+  background-color: transparent;
+}
+
+/* Signs over the city. */
+:root[data-skin='pixel'][data-theme] .city__svg :is(rect[fill='#FFFFFF'][stroke='#EADBD4'], rect[fill='#FFFFFF'][stroke='#D9A3AC'], rect[fill='#FFF6DD']) {
+  fill: #2a1a78;
+  stroke: var(--cyan);
+}
+
+:root[data-skin='pixel'][data-theme] .city__svg rect[fill='#FFF6DD'] {
+  stroke: var(--gold);
+}
+
+:root[data-skin='pixel'][data-theme] .city__svg rect:is([fill='#FFFFFF'], [fill='#FFF6DD']) ~ text {
+  fill: #fff;
 }

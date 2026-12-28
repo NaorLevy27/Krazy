@@ -11,7 +11,7 @@ import { WalletStars } from '../components/WalletStars';
 
 const R = 140;
 const SLICE = 360 / WHEEL.length;
-const FILLS = ['#F6DFE0', '#E9BFC2', '#FBEEEE', '#C5D6BF', '#F6DFE0', '#E9BFC2', '#FBEEEE', '#F0CF8E'];
+const FILLS = ['#6A2FE0', '#C2268A', '#2A1C70', '#0F8F58', '#6A2FE0', '#C2268A', '#2A1C70', '#B87400'];
 const SPIN_MS = 4200;
 
 /** A point on the wheel, degrees clockwise from the top. */
@@ -74,14 +74,14 @@ export function Wheel() {
           style={{ transform: `rotate(${turn}deg)`, transitionDuration: spinning ? `${SPIN_MS}ms` : '0ms' }}
           aria-hidden="true"
         >
-          <circle r={R + 4} fill="#76564E" />
+          <circle r={R + 4} fill="#FFC928" />
           {WHEEL.map((s, i) => {
             const [x1, y1] = at(i * SLICE, R);
             const [x2, y2] = at((i + 1) * SLICE, R);
             const [tx, ty] = at(i * SLICE + SLICE / 2, R * 0.66);
             return (
               <g key={i}>
-                <path d={`M0 0L${x1} ${y1}A${R} ${R} 0 0 1 ${x2} ${y2}z`} fill={FILLS[i % FILLS.length]} stroke="#FFFFFF" strokeWidth={2} />
+                <path d={`M0 0L${x1} ${y1}A${R} ${R} 0 0 1 ${x2} ${y2}z`} fill={FILLS[i % FILLS.length]} stroke="#0B0726" strokeWidth={2} />
                 <text x={tx} y={ty} transform={`rotate(${i * SLICE + SLICE / 2} ${tx} ${ty})`} textAnchor="middle" dominantBaseline="middle" className="wheel__label">
                   {s.label}
                 </text>
@@ -90,9 +90,9 @@ export function Wheel() {
           })}
           {WHEEL.map((_, i) => {
             const [x, y] = at(i * SLICE, R - 2);
-            return <circle key={`p${i}`} cx={x} cy={y} r={3.2} fill="#F0CF8E" stroke="#76564E" strokeWidth={1} />;
+            return <circle key={`p${i}`} cx={x} cy={y} r={3.2} fill="#FFFFFF" stroke="#0B0726" strokeWidth={1} />;
           })}
-          <circle r={26} fill="#FFFFFF" stroke="#76564E" strokeWidth={2} />
+          <circle r={26} fill="#0B0726" stroke="#FFC928" strokeWidth={3} />
           <text textAnchor="middle" dominantBaseline="middle" className="wheel__hub">
             ★
           </text>
