@@ -43,7 +43,7 @@ export function Museum() {
         <h1 className="shop__title">המוזיאון</h1>
         <WalletStars />
       </header>
-      <NpcLine who="leo" text={gx(`${done} הישגים כבר תלויים על הקירות. [בואי|בוא] נראה מה עוד חסר.`)} />
+      <NpcLine who="leo" text={gx(done === 0 ? 'הקירות עוד ריקים. ההישג הראשון ייתלה כאן.' : `${done === 1 ? 'הישג אחד כבר תלוי' : `${done} הישגים כבר תלויים`} על הקירות. [בואי|בוא] נראה מה עוד חסר.`)} />
       <nav className="shop-tabs" role="tablist" aria-label="אולמות">
         {(
           [

@@ -3,6 +3,7 @@ import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { displayWord } from '@krazy/lexicon';
 import { useCallback, useEffect, useState } from 'react';
+import { gx } from '../../app/settings';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import '../crossword/crossword.css';
@@ -86,7 +87,7 @@ export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, contro
               <p key={i}>{lock.input === 'letters' && lock.kind === 'cipher' ? displayWord(line) : line}</p>
             ))}
           </div>
-          <p className="er__prompt">{lock.prompt}</p>
+          <p className="er__prompt">{gx(lock.prompt)}</p>
           {shown && (
             <p className="er__hint">
               מתחיל ב: <b>{shown}</b>
@@ -120,7 +121,7 @@ export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, contro
           )}
         </>
       )}
-      <GameTools controls={{ ...controls, canUndo: false }} />
+      <GameTools undo={false} controls={controls} />
     </div>
   );
 }

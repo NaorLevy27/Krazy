@@ -1,4 +1,4 @@
-import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { compareBy, dealOne, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
 import { songById, SONGS, songsIn, type Kind, type Lang, type Song } from './songs';
 
 /*
@@ -28,8 +28,15 @@ export type NachshirMove = { readonly kind: 'guess'; readonly id: string } | { r
 export const MAX_GUESSES = 6;
 export const CLUES = 5;
 
-/** Which songs a level draws from: the best known first. */
-const TIERS: Record<Difficulty, readonly number[]> = { 1: [1], 2: [1, 2], 3: [1, 2, 3], 4: [2, 3], 5: [3] };
+/**
+ * Each level's own shelf: the songs in order of how well known they are, cut into five. No song
+ * is met on two levels, and the last level holds the ones for music lovers.
+ */
+function shelf(pool: readonly Song[], difficulty: Difficulty): readonly Song[] {
+  const ordered = [...pool].sort((a, b) => a.tier - b.tier);
+  const size = Math.ceil(ordered.length / 5);
+  return ordered.slice((difficulty - 1) * size, difficulty * size);
+}
 
 export const isSolved = (p: NachshirPuzzle, s: NachshirState) => s.guesses.includes(p.answer);
 export const isOver = (p: NachshirPuzzle, s: NachshirState) => isSolved(p, s) || s.guesses.length >= MAX_GUESSES;
@@ -108,8 +115,7 @@ function makeModule(lang: Lang): GameModule<NachshirPuzzle, NachshirState, Nachs
       },
     },
     generate: (rng: Rng, difficulty: Difficulty) => {
-      const songs = pool.filter((s) => TIERS[difficulty].includes(s.tier));
-      return { answer: rng.pick(songs.length ? songs : pool).id, lang, difficulty };
+      return { answer: dealOne(`nachshir-${lang}`, shelf(pool, difficulty), difficulty, rng).id, lang, difficulty };
     },
     createState: () => ({ guesses: [], hintsUsed: 0, moves: 0 }),
     applyMove: (p, s, move) => {
@@ -140,21 +146,42 @@ function makeModule(lang: Lang): GameModule<NachshirPuzzle, NachshirState, Nachs
 export const nachshir = makeModule('he');
 export const nachshirEnglish = makeModule('en');
 
-const clean = (s: string) =>
+/** Other names people type for a performer. */
+const ALSO: Readonly<Record<string, string>> = {
+  'נטע': 'נטע ברזילי', 'תיסלם': 'טיסלאם', 'סטטיק ובן אל': 'סטטיק ובן אל תבורי', 'כוורת': 'פוגי',
+  'Beyoncé': 'ביונסה', 'Adele': 'אדל', 'Queen': 'קווין', 'The Beatles': 'ביטלס', 'ABBA': 'אבבא', 'Coldplay': 'קולדפליי', 'Rihanna': 'ריהאנה',
+  'Madonna': 'מדונה', 'Michael Jackson': 'מייקל ג׳קסון', 'Britney Spears': 'בריטני ספירס', 'Taylor Swift': 'טיילור סוויפט', 'Ed Sheeran': 'אד שירן', 'Lady Gaga': 'ליידי גאגא',
+};
+
+const wordsOf = (s: string) =>
   s
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[\s\-־׳'"״.,!?&’]/g, '');
+    .replace(/[̀-ͯ׳'"״.,!?&’]/g, '')
+    .split(/[\s\-־()/]+/)
+    .filter(Boolean);
 
-/** Songs for the guess box: titles that start with the text first, then titles or artists that hold it. */
+/** Songs for the guess box: every typed word starts a word of the title or the performer; best title match first. */
 export function searchSongs(lang: Lang, text: string, exclude: readonly string[], limit = 6): Song[] {
-  const q = clean(text);
-  if (!q) return [];
-  const pool = songsIn(lang).filter((s) => !exclude.includes(s.id));
-  const starts = pool.filter((s) => clean(s.title).startsWith(q));
-  const inside = pool.filter((s) => !starts.includes(s) && (clean(s.title).includes(q) || clean(s.artist).includes(q)));
-  return [...starts, ...inside].slice(0, limit);
+  const typed = wordsOf(text);
+  if (!typed.length) return [];
+  const whole = typed.join('');
+  const score = (s: Song): number => {
+    const title = wordsOf(s.title), artist = [...wordsOf(s.artist), ...wordsOf(ALSO[s.artist] ?? '')];
+    const joined = title.join('');
+    if (joined === whole) return 5;
+    if (joined.startsWith(whole)) return 4;
+    if (typed.every((w) => title.some((t) => t.startsWith(w)))) return 3;
+    if (typed.every((w) => [...title, ...artist].some((t) => t.startsWith(w)))) return 2;
+    return joined.includes(whole) || artist.join('').includes(whole) ? 1 : 0;
+  };
+  return songsIn(lang)
+    .filter((s) => !exclude.includes(s.id))
+    .map((s) => ({ s, n: score(s) }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, limit)
+    .map((x) => x.s);
 }
 
 export { SONGS, songById, songsIn };

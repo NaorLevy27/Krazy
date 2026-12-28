@@ -1,5 +1,5 @@
-import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { ANSWERS, borderKm, byId, COUNTRIES, regionOf, sizeWord } from '@krazy/geo';
+import { compareBy, dealOne, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { ANSWERS, borderKm, byId, COUNTRIES, countryClue, fameOf } from '@krazy/geo';
 
 /*
  * Globle: find the mystery country on a globe. Every guess is coloured by how close its
@@ -19,7 +19,7 @@ export interface GlobleState {
 
 export type GlobleMove = { readonly kind: 'guess'; readonly id: string } | { readonly kind: 'hint' };
 
-const MIN_AREA: Record<Difficulty, number> = { 1: 250_000, 2: 80_000, 3: 25_000, 4: 5_000, 5: 0 };
+const FAME: Record<Difficulty, readonly number[]> = { 1: [1], 2: [1, 2], 3: [2, 3], 4: [3, 4], 5: [4, 5] };
 
 export const closenessKm = (p: GloblePuzzle, id: string) => borderKm(byId.get(id)!, byId.get(p.answer)!);
 
@@ -33,23 +33,26 @@ export const globle: GameModule<GloblePuzzle, GlobleState, GlobleMove> = {
     howTo: [
       'מנחשים מדינה, והיא נצבעת על הגלובוס.',
       'ככל שהצבע כהה יותר, הגבול שלה קרוב יותר למדינה הסודית. מדינה שכנה כמעט שחורה.',
-      'אין הגבלה על ניחושים. המטרה: כמה שפחות.',
-      'גוררים כדי לסובב את הגלובוס. רמז צובע מדינה קרובה.',
+      'אין הגבלה על ניחושים. המטרה: כמה שפחות. עד חמישה ניחושים שווים שלושה כוכבים.',
+      'גוררים כדי לסובב את הגלובוס.',
     ],
     daily: true,
     category: 'geography',
     minutes: 3,
-    parMs: { 1: 60_000, 2: 90_000, 3: 120_000, 4: 150_000, 5: 180_000 },
   },
   competition: {
     rule: 'fewest-attempts',
     progress: (p, s) => (isSolved(p, s) ? 1 : Math.max(0, ...s.guesses.map((g) => 1 - closenessKm(p, g) / 15000))),
     result: (p, s, timeMs) => ({ solved: isSolved(p, s), timeMs, attempts: s.guesses.length, moves: s.guesses.length, mistakes: Math.max(0, s.guesses.length - 1), hintsUsed: s.hintsUsed }),
     compare: compareBy['fewest-attempts'],
+    rate: (r) => {
+      const n = r.attempts ?? 99;
+      return { rating: n <= 5 ? 3 : n <= 9 ? 2 : 1, why: '3 כוכבים: עד 5 ניחושים · 2: עד 9 · 1: יותר' };
+    },
   },
   generate: (rng: Rng, difficulty: Difficulty) => {
-    const pool = ANSWERS.filter((c) => c.globe && c.area >= MIN_AREA[difficulty]);
-    return { answer: rng.pick(pool).id, difficulty };
+    const pool = ANSWERS.filter((c) => c.globe && FAME[difficulty].includes(fameOf(c.id)));
+    return { answer: dealOne('globle', pool, difficulty, rng).id, difficulty };
   },
   createState: () => ({ guesses: [], moves: 0, hintsUsed: 0 }),
   applyMove: (p, s, move) => {
@@ -65,7 +68,7 @@ export const globle: GameModule<GloblePuzzle, GlobleState, GlobleMove> = {
   },
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
-  nudge: (p, s) => (isSolved(p, s) ? null : countryNudge(p.answer, s.guesses.length)),
+  nudge: (p, s, lv) => (isSolved(p, s) ? null : countryNudge(p.answer, lv)),
   describeSolution: (p) => byId.get(p.answer)!.he,
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as GloblePuzzle,
@@ -74,7 +77,4 @@ export const globle: GameModule<GloblePuzzle, GlobleState, GlobleMove> = {
 };
 
 /** The region first, then its size: a direction on the map, never the name. */
-const countryNudge = (answer: string, guesses: number) => {
-  const c = byId.get(answer)!;
-  return guesses < 2 ? `המדינה נמצאת ב${regionOf(c)}.` : `המדינה נמצאת ב${regionOf(c)}, והיא ${sizeWord(c.area)}.`;
-};
+const countryNudge = countryClue;

@@ -1,5 +1,5 @@
-import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { LETTERS, normalize, THEMES } from '@krazy/lexicon';
+import { compareBy, dealOne, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { ladderLexicon, LETTERS, normalize, THEMES, wordleLexicon } from '@krazy/lexicon';
 
 /*
  * Escape room (חדר בריחה): a themed room locked by five puzzles in a row: a cipher, an
@@ -67,7 +67,7 @@ const words = (min: number, max: number) =>
   THEMES.flatMap((t) => t.words.map((w) => ({ word: normalize(w), theme: t.name }))).filter((w) => w.word.length >= min && w.word.length <= max);
 
 function cipher(rng: Rng, d: Difficulty): Lock {
-  const { word } = rng.pick(words(d <= 2 ? 3 : d <= 3 ? 4 : 5, d <= 2 ? 4 : d <= 3 ? 6 : 8));
+  const { word } = dealOne('escape-cipher', words(d <= 2 ? 3 : d <= 3 ? 4 : 5, d <= 2 ? 4 : d <= 3 ? 6 : 8), d, rng);
   // From level 5 the cipher is אתב״ש (א↔ת, ב↔ש...), named but not explained.
   if (d >= 5 && rng.next() < 0.5) {
     const enc = [...word].map((ch) => LETTERS[LETTERS.length - 1 - LETTERS.indexOf(ch)]!).join('');
@@ -86,12 +86,23 @@ function cipher(rng: Rng, d: Difficulty): Lock {
   return { kind: 'cipher', scene: rng.pick(SCENES.cipher), prompt: key, lines: [enc], answer: word, input: 'letters' };
 }
 
+let twinCache: Set<string> | null = null;
+/** Words whose letters also spell another everyday word: they'd have two right answers. */
+function twins(): Set<string> {
+  if (twinCache) return twinCache;
+  const sorted = (w: string) => [...w].sort().join('');
+  const by = new Map<string, Set<string>>();
+  for (const w of [...words(4, 8).map((x) => x.word), ...ladderLexicon().common, ...wordleLexicon().answers]) by.set(sorted(w), (by.get(sorted(w)) ?? new Set()).add(w));
+  return (twinCache = new Set([...by.values()].filter((s) => s.size > 1).flatMap((s) => [...s])));
+}
+
 function anagram(rng: Rng, d: Difficulty): Lock {
-  const { word, theme } = rng.pick(words(d <= 2 ? 4 : d <= 3 ? 5 : 7, d <= 2 ? 5 : d <= 3 ? 7 : 8).filter((w) => new Set(w.word).size > 3));
+  const pool = words(d <= 2 ? 4 : d <= 3 ? 5 : 6, d <= 2 ? 5 : d <= 3 ? 7 : 8).filter((w) => new Set(w.word).size > 3 && !twins().has(w.word));
+  const { word, theme } = dealOne('escape-anagram', pool, d, rng);
   let mixed = word;
   for (let i = 0; i < 20 && mixed === word; i++) mixed = rng.shuffle([...word]).join('');
   // The top level gives no topic.
-  const prompt = d >= 5 ? 'סדרי את האותיות למילה אחת.' : `סדרי את האותיות למילה מהנושא ״${theme}״.`;
+  const prompt = d >= 5 ? '[סדרי|סדר] את האותיות למילה אחת.' : `[סדרי|סדר] את האותיות למילה מהנושא ״${theme}״.`;
   return { kind: 'anagram', scene: rng.pick(SCENES.anagram), prompt, lines: [[...mixed].join(' ')], answer: word, input: 'letters' };
 }
 
@@ -145,6 +156,8 @@ function sequence(rng: Rng, d: Difficulty): Lock {
     terms = [a];
     while (terms.length < 6) terms.push(terms[terms.length - 1]! + first + terms.length - 1);
   }
+  // Five terms that another simple rule continues differently would have two fair answers.
+  if (nextBy(terms.slice(0, 5)).some((n) => n !== terms[5])) return sequence(rng.fork('again'), d);
   return {
     kind: 'sequence',
     scene: rng.pick(SCENES.sequence),
@@ -153,6 +166,24 @@ function sequence(rng: Rng, d: Difficulty): Lock {
     answer: String(terms[5]),
     input: 'digits',
   };
+}
+
+/** What each familiar rule says comes after these five terms. */
+function nextBy(t: readonly number[]): number[] {
+  const [a, b, c, d, e] = t as [number, number, number, number, number];
+  const out: number[] = [];
+  const diff = [b - a, c - b, d - c, e - d] as const;
+  const second = [diff[1] - diff[0], diff[2] - diff[1], diff[3] - diff[2]] as const;
+  if (second.every((x) => x === second[0])) out.push(e + diff[3] + second[0]);
+  if (c === a + b && d === b + c && e === c + d) out.push(d + e);
+  if (d === a + b + c && e === b + c + d) out.push(c + d + e);
+  if (b !== a && (c - b) % (b - a) === 0) {
+    const r = (c - b) / (b - a), k = b - a * r;
+    if (d === c * r + k && e === d * r + k) out.push(e * r + k);
+  }
+  if (diff[0] === diff[2] && diff[1] === diff[3]) out.push(e + diff[0]);
+  if (c - a === e - c) out.push(d + (d - b));
+  return [...new Set(out)];
 }
 
 const SYMBOLS = ['🍎', '🍌', '🍇', '🍓', '⭐', '🌙', '🎈', '🌸'];
@@ -183,43 +214,43 @@ function symbols(rng: Rng, d: Difficulty): Lock {
 }
 
 const RIDDLES: readonly { q: string; a: string; also?: string[] }[] = [
-  { q: 'מה נעשה רטוב יותר ככל שהוא מייבש?', a: 'מגבת' },
+  { q: 'נעשית רטובה יותר ככל שהיא מייבשת.', a: 'מגבת' },
   { q: 'יש לו צוואר, אבל אין לו ראש.', a: 'בקבוק' },
   { q: 'יש לו שיניים, והוא אף פעם לא נושך.', a: 'מסרק', also: ['מזלג'] },
   { q: 'מה מלא חורים ובכל זאת מחזיק מים?', a: 'ספוג' },
   { q: 'צריך לשבור אותה לפני שמשתמשים בה.', a: 'ביצה' },
-  { q: 'ככל שלוקחים ממנו יותר, הוא נעשה גדול יותר.', a: 'בור' },
+  { q: 'ככל שלוקחים ממנו יותר, הוא נעשה גדול יותר.', a: 'בור', also: ['חור'] },
   { q: 'שייך לך, אבל אחרים משתמשים בו הרבה יותר ממך.', a: 'שם' },
   { q: 'יש לו ראש וזנב, אבל אין לו גוף.', a: 'מטבע' },
-  { q: 'רץ כל הזמן, ואין לו רגליים.', a: 'נהר', also: ['מים', 'זמן'] },
+  { q: 'רץ כל הזמן, ואין לו רגליים.', a: 'נהר', also: ['מים', 'זמן', 'נחל', 'שעון', 'ברז'] },
   { q: 'תמיד לפנייך, ואי אפשר לראות אותו.', a: 'עתיד' },
   { q: 'מספיק להגיד את השם שלו, והוא נשבר.', a: 'שקט' },
   { q: 'קלה כנוצה, ואפילו החזק ביותר לא יחזיק אותה יותר מכמה דקות.', a: 'נשימה' },
   { q: 'עולה ואף פעם לא יורד.', a: 'גיל' },
   { q: 'יש לו מיטה, ואף פעם הוא לא ישן.', a: 'נהר' },
-  { q: 'הולך כל היום ולא זז ממקומו.', a: 'שעון' },
+  { q: 'הולך כל היום ולא זז ממקומו.', a: 'שעון', also: ['מחוג', 'הליכון'] },
   { q: 'יש בה ערים בלי בתים, יערות בלי עצים וימים בלי מים.', a: 'מפה' },
-  { q: 'אפשר לתפוס אותו, אבל לא לזרוק אותו.', a: 'הצטננות', also: ['שפעת', 'נזלת'] },
-  { q: 'מה יש לו הרבה מפתחות ולא פותח אף דלת?', a: 'מקלדת', also: ['פסנתר'] },
+  { q: 'אפשר לתפוס אותה, אבל לא לזרוק אותה.', a: 'הצטננות', also: ['שפעת', 'נזלת', 'צינון'] },
+  { q: 'יש לה הרבה מקשים, והיא לא מנגנת.', a: 'מקלדת' },
   { q: 'שומעים אותו ולא רואים אותו, והוא עונה רק כשמדברים אליו.', a: 'הד' },
   { q: 'ככל שיש ממנו יותר, רואים פחות.', a: 'חושך', also: ['ערפל'] },
   { q: 'יש לו עין אחת, והוא לא רואה כלום.', a: 'מחט' },
   { q: 'עולות ויורדות כל היום, ולא זזות ממקומן.', a: 'מדרגות' },
-  { q: 'יש לו כתר, והוא לא מלך.', a: 'אננס', also: ['שן', 'תרנגול'] },
-  { q: 'יש לו עלים, והוא לא עץ.', a: 'ספר' },
-  { q: 'בבוקר הולך על ארבע, בצהריים על שתיים ובערב על שלוש.', a: 'אדם' },
+  { q: 'יש לו כתר, והוא לא מלך.', a: 'אננס', also: ['שן', 'תרנגול', 'רימון', 'עץ'] },
+  { q: 'יש לו עלים, והוא לא עץ.', a: 'ספר', also: ['שיח', 'פרח', 'כרוב', 'צמח', 'חסה'] },
+  { q: 'בבוקר הולך על ארבע, בצהריים על שתיים ובערב על שלוש.', a: 'אדם', also: ['בןאדם', 'איש', 'אנוש'] },
   { q: 'נכנס יבש ויוצא רטוב, וככל שהוא נשאר יותר הוא חזק יותר.', a: 'תה', also: ['שקיק'] },
   { q: 'נולד מהמים, וכשהוא חוזר למים הוא נעלם.', a: 'מלח', also: ['קרח'] },
-  { q: 'יש לה צוואר ושני שרוולים, אבל אין לה ראש.', a: 'חולצה' },
-  { q: 'עובר דרך הזכוכית בלי לשבור אותה.', a: 'אור' },
-  { q: 'תמיד רעבה, וכל מה שהיא נוגעת בו מאדים.', a: 'אש' },
-  { q: 'עולה כשהגשם יורד.', a: 'מטרייה' },
-  { q: 'כולם עוברים עליו, ואף אחד לא עובר אותו.', a: 'גשר', also: ['כביש'] },
+  { q: 'יש לה צוואר ושני שרוולים, אבל אין לה ראש.', a: 'חולצה', also: ['שמלה', 'גלימה'] },
+  { q: 'עובר דרך הזכוכית בלי לשבור אותה.', a: 'אור', also: ['קרן', 'מבט', 'שמש'] },
+  { q: 'תמיד רעבה, וכל מה שהיא נוגעת בו מאדים.', a: 'אש', also: ['להבה', 'שלהבת', 'מדורה'] },
+  { q: 'עולה כשהגשם יורד, ויורדת כשהוא נגמר.', a: 'מטרייה' },
+  { q: 'כולם עוברים עליו, ואף אחד לא עובר אותו.', a: 'גשר', also: ['כביש', 'שביל', 'דרך', 'מעבר'] },
   { q: 'אפשר להחזיק אותו ביד שמאל, אבל אף פעם לא ביד ימין.', a: 'מרפק' },
   { q: 'יש לו טבעות, ואין לו אצבעות.', a: 'עץ', also: ['שבתאי'] },
   { q: 'יש לו ידיים ואין לו אצבעות, יש לו פנים ואין לו עיניים.', a: 'שעון' },
-  { q: 'מתקצר ככל שהוא בוער.', a: 'נר' },
-  { q: 'יש לו ארבע רגליים, והוא אף פעם לא הולך.', a: 'שולחן', also: ['כיסא'] },
+  { q: 'מתקצר ככל שהוא בוער.', a: 'נר', also: ['גפרור'] },
+  { q: 'יש לו ארבע רגליים, והוא אף פעם לא הולך.', a: 'שולחן', also: ['כיסא', 'ספסל', 'שרפרף', 'מיטה'] },
   { q: 'אפשר לחלוק אותו עם חבר, ואחרי שחולקים אותו הוא כבר לא קיים.', a: 'סוד' },
   { q: 'צריך לתת אותה כדי לשמור עליה.', a: 'מילה', also: ['הבטחה'] },
   { q: 'יש לו לב, והוא לא פועם.', a: 'ארטישוק', also: ['חסה'] },
@@ -239,32 +270,31 @@ const RIDDLES: readonly { q: string; a: string; also?: string[] }[] = [
   { q: 'תמיד בדרך, ואף פעם לא מגיע.', a: 'מחר' },
   { q: 'שייך לכולם, ואף אחד לא יכול למכור אותו.', a: 'אוויר', also: ['זמן'] },
   { q: 'לבן כשהוא מלוכלך, ושחור כשהוא נקי.', a: 'לוח' },
-  { q: 'ככל שמוסיפים לו, הוא נעשה קל יותר.', a: 'חור' },
   { q: 'עובר בין ערים ושדות, ולא זז ממקומו.', a: 'כביש', also: ['דרך'] },
-  { q: 'גדלה רק כשמחלקים אותה.', a: 'שמחה', also: ['אהבה'] },
+  { q: 'גדלה רק כשמחלקים אותה עם אחרים.', a: 'שמחה', also: ['אהבה'] },
   { q: 'אין לו רגליים, והוא מטפס על הקיר.', a: 'קיסוס', also: ['גפן'] },
   { q: 'שותה כל היום, ואין לה פה.', a: 'אדמה', also: ['ספוג', 'צמח'] },
   { q: 'הדבר המהיר ביותר בעולם.', a: 'מחשבה', also: ['אור'] },
-  { q: 'יש לו מסך ומקשים, ואפשר לשים אותו בכיס.', a: 'טלפון', also: ['סמארטפון'] },
+  { q: 'יש לו מסך ומקשים, ואפשר לשים אותו בכיס.', a: 'טלפון', also: ['סמארטפון', 'נייד', 'סלולרי', 'סלולר', 'פלאפון', 'מחשבון'] },
   { q: 'יש לו בטן ואין לו טבור, ומנגנים עליו.', a: 'תוף', also: ['גיטרה', 'כינור'] },
-  { q: 'יש לו שוליים ואין לו רגליים, ושמים אותו על הראש.', a: 'כובע' },
+  { q: 'יש לו שוליים ואין לו רגליים, ושמים אותו על הראש.', a: 'כובע', also: ['מגבעת'] },
   { q: 'נופל בחורף ולא נפגע, ובאביב נעלם.', a: 'שלג' },
   { q: 'יש לו שיניים ולב של פלדה, והוא פותח את כל מה שנסגר.', a: 'מפתח' },
   { q: 'הולכים אחריו כל היום, ובלילה הוא נעלם.', a: 'צל' },
-  { q: 'יש בו שישה פרצופים ואין לו עיניים, ומזל בכל זריקה.', a: 'קובייה' },
-  { q: 'קם בבוקר, שוקע בערב, ואף פעם לא ישן.', a: 'שמש' },
+  { q: 'יש לה שש פאות ואין לה פנים, ומזל בכל זריקה.', a: 'קובייה' },
+  { q: 'קמה בבוקר, שוקעת בערב, ואף פעם לא ישנה.', a: 'שמש' },
   { q: 'יש לו כנפיים ואינו ציפור, יש לו גלגלים ואינו מכונית.', a: 'מטוס' },
   { q: 'מתחיל בטיפה, נגמר בים.', a: 'נהר', also: ['נחל'] },
   { q: 'כולם רוצים אותו, וכשמקבלים אותו מחכים לעוד אחד.', a: 'סופשבוע', also: ['חופש', 'כסף'] },
   { q: 'אפשר לראות אותו פעם בחודש מלא, ופעם אחרת לא רואים אותו בכלל.', a: 'ירח' },
-  { q: 'יש לו מאה רגליים, והוא לא מצליח לעמוד.', a: 'מטאטא', also: ['מברשת'] },
+  { q: 'שערות ארוכות על מקל, ועובר בכל פינה בבית.', a: 'מטאטא', also: ['מגב', 'סמרטוט'] },
   { q: 'יש לו מים בלי דגים, יבשה בלי אדמה ושמיים בלי ציפורים.', a: 'גלובוס', also: ['מפה'] },
-  { q: 'יש לו פה ואין לו לשון, והוא תמיד רעב לנייר.', a: 'מגרסה', also: ['מדפסת'] },
+  { q: 'תמיד רעבה לנייר, ומה שנכנס אליה יוצא רצועות.', a: 'מגרסה', also: ['מדפסת'] },
   { q: 'יש לו חוט ואין לו מחט, והוא עף בלי כנפיים.', a: 'עפיפון' },
 ];
 
-function riddle(rng: Rng): Lock {
-  const r = rng.pick(RIDDLES);
+function riddle(rng: Rng, d: Difficulty): Lock {
+  const r = dealOne('escape-riddle', RIDDLES, d, rng);
   return { kind: 'riddle', scene: rng.pick(SCENES.riddle), prompt: 'מה התשובה? מילה אחת.', lines: [r.q], answer: normalize(r.a), also: r.also?.map(normalize), input: 'letters' };
 }
 
@@ -332,10 +362,10 @@ function code(rng: Rng, d: Difficulty): Lock {
 }
 
 function generate(rng: Rng, difficulty: Difficulty): EscapePuzzle {
-  const room = rng.pick(ROOMS);
+  const room = dealOne('escape-room', ROOMS, difficulty, rng.fork('room'));
   // Harder rooms have more locks: riddles join from level 3, and the top level doubles up.
   const kinds: ((r: Rng, d: Difficulty) => Lock)[] = [cipher, anagram, sequence, symbols];
-  if (difficulty >= 3) kinds.push((r) => riddle(r));
+  if (difficulty >= 3) kinds.push(riddle);
   if (difficulty >= 5) kinds.push(sequence, cipher);
   const count = { 1: 3, 2: 4, 3: 4, 4: 5, 5: 6 }[difficulty];
   const middle = rng.shuffle(kinds).slice(0, count);
@@ -354,7 +384,9 @@ function applyMove(p: EscapePuzzle, s: EscapeState, move: EscapeMove): EscapeSta
   }
   const text = lock.input === 'letters' ? normalize(move.text.replace(/\s/g, '')) : move.text.replace(/\D/g, '');
   if (!text) return s;
-  if (text === lock.answer || lock.also?.includes(text)) return { ...s, at: s.at + 1, revealed: 0, wrong: false, moves: s.moves + 1 };
+  // "השעון" is as good as "שעון".
+  const forms = lock.kind === 'riddle' && text.startsWith('ה') ? [text, text.slice(1)] : [text];
+  if (forms.some((f) => f === lock.answer || lock.also?.includes(f))) return { ...s, at: s.at + 1, revealed: 0, wrong: false, moves: s.moves + 1 };
   return { ...s, wrong: true, moves: s.moves + 1, mistakes: s.mistakes + 1 };
 }
 
@@ -367,7 +399,7 @@ export const escapeRoom: GameModule<EscapePuzzle, EscapeState, EscapeMove> = {
       'נכנסת לחדר נעול. כדי לצאת צריך לפתוח את כל המנעולים, אחד אחרי השני. ככל שהרמה קשה יותר, יש יותר מנעולים.',
       'בכל מנעול יש חידה: צופן, אותיות מבולגנות, סדרת מספרים, משוואות בציורים, חידות מילים, ובסוף קוד ליציאה.',
       'מקלידים את התשובה ולוחצים ״לפתוח״. תשובה שגויה נחשבת טעות.',
-      'רמז חושף עוד תו מהתשובה של המנעול הנוכחי.',
+      'הרמז מסביר איך לחשוב על המנעול שלפניך.',
     ],
     category: 'challenges',
     minutes: 8,
@@ -383,7 +415,7 @@ export const escapeRoom: GameModule<EscapePuzzle, EscapeState, EscapeMove> = {
   createState: () => ({ at: 0, revealed: 0, wrong: false, moves: 0, mistakes: 0, hintsUsed: 0 }),
   applyMove,
   isSolved,
-  nudge: (p, s) => escapeNudge(p, s),
+  nudge: (p, s, lv) => escapeNudge(p, s, lv),
   hint: (p, s) => {
     const lock = p.locks[s.at];
     if (!lock) return null;
@@ -396,17 +428,32 @@ export const escapeRoom: GameModule<EscapePuzzle, EscapeState, EscapeMove> = {
   deserializeState: (raw) => JSON.parse(raw) as EscapeState,
 };
 
-/** How to think about the lock, by its kind; never its letters or digits. */
-const ESCAPE_NUDGE: Record<LockKind, (l: Lock) => string> = {
-  cipher: () => 'כל סימן מחליף אות אחת, תמיד את אותה אות. [חפשי|חפש] מילה קצרה שכבר מזהים, ומשם הלאה.',
-  anagram: (l) => `אותן אותיות, בסדר אחר. ${l.input === 'letters' ? `התשובה היא מילה של ${[...l.answer].length} אותיות.` : ''} [נסי|נסה] להתחיל מהאות שהכי מתאימה לסוף מילה.`,
-  sequence: () => '[בדקי|בדוק] מה ההפרש בין כל שני מספרים צמודים, ואם ההפרשים עצמם משתנים לפי חוק.',
-  symbols: () => '[התחילי|התחל] מהשורה שיש בה סמל אחד בלבד: היא אומרת כמה הוא שווה, ומשם מציבים בשאר.',
-  riddle: (l) => `[קראי|קרא] את החידה מילה במילה: יש בה משמעות כפולה. התשובה: ${[...l.answer].length} אותיות.`,
-  code: () => 'כל רמז מספר כמה ספרות נכונות ובמקום. [התחילי|התחל] מהרמז שפוסל הכי הרבה ספרות.',
+/** How to think about the lock, by its kind, closer each time; the answer itself stays hidden. */
+const ESCAPE_NUDGE: Record<LockKind, (l: Lock) => readonly [string, string, string]> = {
+  cipher: (l) => {
+    const n = LETTERS.length, step = (LETTERS.indexOf([...l.lines[0]!][0]!) - LETTERS.indexOf([...l.answer][0]!) + n) % n;
+    const mirror = l.prompt.includes('אתב״ש');
+    return [
+      mirror ? 'באתב״ש האות הראשונה באלף־בית מתחלפת עם האחרונה, השנייה עם זו שלפניה, וכן הלאה.' : 'כל אות זזה אותו מספר מקומות באלף־בית. כדי לפענח חוזרים אחורה.',
+      mirror ? 'א היא ת, ב היא ש, ג היא ר, ד היא ק.' : step === 1 ? 'חוזרים אות אחת אחורה: ב היא א, ג היא ב.' : `חוזרים ${step} אותיות אחורה: ${LETTERS[step]} היא א.`,
+      `המילה מתחילה ב־${[...l.answer][0]}.`,
+    ];
+  },
+  anagram: (l) => [`אותן אותיות, בסדר אחר: מילה אחת של ${[...l.answer].length} אותיות.`, `המילה מסתיימת ב־${[...l.answer].at(-1)}.`, `היא מתחילה ב־${[...l.answer].slice(0, 2).join('')}.`],
+  sequence: (l) => {
+    const t = l.lines[0]!.split(' , ').slice(0, 5).map(Number);
+    const gaps = t.slice(1).map((v, i) => v - t[i]!);
+    return ['כדאי לכתוב את ההפרש בין כל שני מספרים צמודים.', `ההפרשים הם ${gaps.join(', ')}. מה החוק שלהם?`, `ההפרש הבא הוא ${Number(l.answer) - t[4]!}.`];
+  },
+  symbols: (l) =>
+    l.lines.length > 4
+      ? ['שתי השורות הראשונות הן סכום ומכפלה של אותם שני ציורים. אילו שני מספרים מתאימים?', 'יש שתי אפשרויות לשני הציורים הראשונים. השורה השלישית מכריעה מי מהם מי.', `התוצאה היא ${Number(l.answer) % 2 ? 'אי־זוגית' : 'זוגית'}, ו${Number(l.answer) > 20 ? 'גדולה' : 'לא גדולה'} מ־20.`]
+      : ['כדאי להתחיל מהשורה שיש בה רק ציור אחד: שלושה כאלה יחד נותנים את התוצאה.', 'אחרי הציור הראשון, מציבים אותו בשורה השנייה ומגלים את השני. משם לשלישית.', `התוצאה היא ${Number(l.answer) % 2 ? 'אי־זוגית' : 'זוגית'}.`],
+  riddle: (l) => [`יש בחידה משמעות כפולה. התשובה: ${[...l.answer].length} אותיות.`, `התשובה מתחילה ב־${[...l.answer][0]}.`, `היא מתחילה ב־${[...l.answer][0]} ומסתיימת ב־${[...l.answer].at(-1)}.`],
+  code: (l) => ['כדאי להתחיל מהרמז שפוסל הכי הרבה ספרות, ולמחוק אותן מכל השאר.', `אחת הספרות בקוד היא ${[...l.answer].at(-1)}.`, `הספרה הראשונה היא ${[...l.answer][0]}.`],
 };
 
-export function escapeNudge(p: EscapePuzzle, s: EscapeState): string | null {
+export function escapeNudge(p: EscapePuzzle, s: EscapeState, level = 0): string | null {
   const lock = p.locks[s.at];
-  return lock ? ESCAPE_NUDGE[lock.kind](lock) : null;
+  return lock ? ESCAPE_NUDGE[lock.kind](lock)[Math.min(level, 2)]! : null;
 }

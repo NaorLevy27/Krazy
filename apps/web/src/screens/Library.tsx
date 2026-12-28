@@ -1,7 +1,7 @@
 import { dailySeed, randomSeed, type AnyGameModule, type Difficulty, type GameCategory } from '@krazy/game-sdk';
 import { freshSeed } from '../worker/client';
 import type { SavedGame } from '@krazy/storage';
-import { CategoryIllustration, formatClock, Heart, IconChevron, IconPlay } from '@krazy/ui';
+import { formatClock, Heart, IconChevron, IconPlay } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
@@ -14,6 +14,7 @@ import { HelpButton } from '../components/HelpButton';
 import { LIBRARY_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { playPath } from '../session/challenge';
+import { GameIcon } from '../components/GameIcon';
 
 const ORDER: GameCategory[] = ['challenges', 'logic', 'spatial', 'words', 'numbers', 'geography', 'memory'];
 type Filter = 'all' | 'favorites' | GameCategory;
@@ -141,7 +142,10 @@ export function Library() {
           if (!picking) return;
           const id = picking.meta.id;
           setPicking(null);
-          void freshSeed(id, d).then((seed) => navigate(playPath(id, seed, d)));
+          void freshSeed(id, d).then(
+            (seed) => navigate(playPath(id, seed, d)),
+            () => navigate(playPath(id, randomSeed(id), d)),
+          );
         }}
       />
       <TabBar />
@@ -155,7 +159,7 @@ function GameRow({ game, favorite, onToggle, onOpen }: { game: AnyGameModule; fa
     <div className="game-row">
       <button className="game-row__main" onClick={onOpen}>
         <span className="game-row__art">
-          <CategoryIllustration category={game.meta.category} size={44} />
+          <GameIcon id={game.meta.id} size={46} />
         </span>
         <span className="game-row__body">
           <span className="game-row__name">{game.meta.name}</span>

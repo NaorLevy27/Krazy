@@ -1,9 +1,8 @@
 import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
 import { normalize } from '@krazy/lexicon';
-import { buildArrowword, setRecentAnswers, type Arrow, type ClueMode } from './arrow';
+import { buildArrowword, type Arrow, type ClueMode } from './arrow';
 import type { Subject, Tier } from './editorial';
 
-export { setRecentAnswers };
 export * from './editorial';
 import { BANK } from './bank';
 import { EXTRA } from './extra';
@@ -98,6 +97,9 @@ function generateWith(mode: ClueMode, rng: Rng, difficulty: Difficulty): Crosswo
   }));
   const byCell = new Map<number, number[]>();
   entries.forEach((e, i) => byCell.set(e.clueCell, [...(byCell.get(e.clueCell) ?? []), i]));
+  // In a square with two clues, the upper one is the one whose arrow leaves higher up.
+  const EXIT: Record<Arrow, number> = { nw: 0, w: 1, es: 2, ws: 3, sw: 4, s: 5 };
+  for (const list of byCell.values()) list.sort((a, b) => EXIT[entries[a]!.arrow] - EXIT[entries[b]!.arrow]);
   const clueCells = [...byCell].map(([cell, list]) => ({
     cell,
     entries: list,
@@ -132,9 +134,10 @@ function checkWordsAt(p: CrosswordPuzzle, s: CrosswordState, cell: number, count
       e.cells.forEach((c) => wrong.delete(c));
     } else {
       pending.push(e.cells);
-      if (counts) mistakes++;
     }
   });
+  // One letter can finish two wrong words; it is still one mistake.
+  if (counts && pending.length) mistakes++;
   const locked = lockedCells(p, { ...s, done: [...done] });
   for (const cells of pending) for (const c of cells) if (!locked.has(c)) wrong.add(c);
   return { ...s, done: [...done], wrong: [...wrong], mistakes };
@@ -160,7 +163,8 @@ function applyMove(p: CrosswordPuzzle, s: CrosswordState, move: CrosswordMove): 
         wrong: unmarkWordsAt(p, s.wrong, move.cell),
         moves: s.moves + 1,
       };
-      return checkWordsAt(p, next, move.cell, true);
+      // Swapping one letter of a full word is a correction, not another mistake.
+      return checkWordsAt(p, next, move.cell, !s.letters[move.cell]);
     }
     case 'guess': {
       if (p.solution[move.cell] === '' || locked.has(move.cell)) return s;
@@ -245,16 +249,15 @@ export const crossword = makeCrossword('mixed', {
   name: 'תשחץ',
   tagline: 'הגדרות בתוך המשבצות, חצים לתשובות',
   howTo: [
-    'כמו בתשחץ של העיתון: ההגדרה כתובה במשבצת, והחץ מראה לאן התשובה הולכת.',
-    'נוגעים בהגדרה או במשבצת. ההגדרה המלאה מופיעה למעלה, ונגיעה נוספת מחליפה בין מאוזן למאונך.',
-    'מקלידים במקלדת. אות סופית ורגילה נחשבות אותו דבר.',
-    'כשמילה כתובה במלואה היא נבדקת: נכונה מקבלת ✓ וננעלת, ושגויה מסמנת באדום את האותיות הלא נכונות ונחשבת טעות.',
-    'רמז חושף את האות במשבצת שבחרת ונועל אותה במנעול.',
-  ],
+      'כמו בתשחץ של העיתון: ההגדרה כתובה במשבצת, והחץ מראה לאן התשובה הולכת.',
+      'נוגעים בהגדרה או במשבצת. ההגדרה המלאה מופיעה למעלה, ונגיעה נוספת מחליפה בין מאוזן למאונך.',
+      'מקלידים במקלדת. אות סופית ורגילה נחשבות אותו דבר.',
+      'כשמילה כתובה במלואה היא נבדקת: נכונה מקבלת ✓ וננעלת, ושגויה מסומנת כולה באדום ונחשבת טעות אחת.',
+    ],
   daily: true,
   category: 'words',
   minutes: 6,
-  parMs: { 1: 120_000, 2: 200_000, 3: 300_000, 4: 420_000, 5: 600_000 },
+  parMs: { 1: 300_000, 2: 360_000, 3: 480_000, 4: 600_000, 5: 720_000 },
 });
 
 export const englishCrossword = makeCrossword('english', {
@@ -262,14 +265,14 @@ export const englishCrossword = makeCrossword('english', {
   name: 'תשחץ באנגלית',
   tagline: 'הגדרה באנגלית, תשובה בעברית',
   howTo: [
-    'תשחץ שבו כל הגדרה היא מילה באנגלית, והתשובה היא התרגום שלה לעברית.',
-    'למשל Moon זה ירח, ו־Book זה ספר.',
-    'ההגדרה מופיעה גם למעלה. נגיעה נוספת במשבצת מחליפה כיוון.',
-    'מילה שכתבת במלואה נבדקת: נכונה מקבלת ✓ וננעלת. רמז חושף אות וננעל.',
-  ],
+      'תשחץ שבו כל הגדרה היא מילה באנגלית, והתשובה היא התרגום שלה לעברית.',
+      'למשל Moon זה ירח, ו־Book זה ספר.',
+      'ההגדרה מופיעה גם למעלה. נגיעה נוספת במשבצת מחליפה כיוון.',
+      'מילה שכתבת במלואה נבדקת: נכונה מקבלת ✓ וננעלת. ',
+    ],
   category: 'words',
   minutes: 5,
-  parMs: { 1: 100_000, 2: 150_000, 3: 220_000, 4: 300_000, 5: 400_000 },
+  parMs: { 1: 240_000, 2: 300_000, 3: 390_000, 4: 450_000, 5: 540_000 },
 });
 
 /** True if a cell's letter is the last of every word through it: then it shows in final form. */
@@ -350,7 +353,7 @@ export function wordNudge(p: CrosswordPuzzle, s: CrosswordState, index: number, 
     const missing = answer.filter((ch, i) => !filled[i]);
     const pick = missing[seed % missing.length]!;
     const decoys = [...HEB].filter((ch) => !answer.includes(ch));
-    const three = [pick, decoys[seed % decoys.length]!, decoys[(seed >> 4) % decoys.length]!];
+    const three = [pick, decoys[seed % decoys.length]!, decoys[(seed + 1 + ((seed >>> 4) % (decoys.length - 1))) % decoys.length]!];
     const uniq = [...new Set(three)].sort((a, b) => ((a.charCodeAt(0) * 7 + seed) % 13) - ((b.charCodeAt(0) * 7 + seed) % 13));
     return `באחת המשבצות הריקות של ״${e.short}״ יש אחת מהאותיות: ${uniq.join(', ')}.`;
   }

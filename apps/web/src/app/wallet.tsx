@@ -51,7 +51,7 @@ import { localDay } from '@krazy/game-sdk';
 import type { Bonus, Purchase, ResultRecord } from '@krazy/storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { grantAchievementStars } from './achievements';
-import { DAILY_COUNT } from './daily';
+import { countsForDay, DAILY_COUNT } from './daily';
 import { store } from './store';
 
 export type BuyResult = BuyCheck & { placementId?: string };
@@ -212,6 +212,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         purchases,
         DAILY_COUNT,
         bonuses,
+        countsForDay,
       ) + PREVIEW_STARS,
     [results, purchases, bonuses],
   );
@@ -462,7 +463,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [journey, open, commitLayout]);
   const investedAll = useMemo(() => [...investedIn(purchases).values()].reduce((a, b) => a + b, 0), [purchases]);
   const lifetime = useMemo(
-    () => earnedTotal(results.map((r) => ({ seed: r.seed, gameId: r.gameId, solved: r.result.solved, stars: r.stars ?? 0 })), DAILY_COUNT) + bonuses.reduce((n, b) => n + b.stars, 0),
+    () => earnedTotal(results.map((r) => ({ seed: r.seed, gameId: r.gameId, solved: r.result.solved, stars: r.stars ?? 0 })), DAILY_COUNT, countsForDay) + bonuses.reduce((n, b) => n + b.stars, 0),
     [results, bonuses],
   );
   const upgrade = useCallback(

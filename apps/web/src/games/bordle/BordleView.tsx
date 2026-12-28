@@ -120,7 +120,7 @@ export function BordleView({ puzzle, state, onMove, disabled, solved, controls }
       {!over && !solved && (
         <CountryInput exclude={[puzzle.answer, ...state.found, ...state.wrong]} onPick={(id) => onMove({ kind: 'guess', id })} />
       )}
-      <GameTools controls={{ ...controls, canUndo: false }} />
+      <GameTools undo={false} controls={controls} />
     </div>
   );
 }

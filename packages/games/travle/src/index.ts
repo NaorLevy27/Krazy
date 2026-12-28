@@ -1,5 +1,5 @@
-import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { ANSWERS, byId, COUNTRIES } from '@krazy/geo';
+import { compareBy, dealOne, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { ANSWERS, byId, COUNTRIES, fameOf, regionOf } from '@krazy/geo';
 
 /*
  * דרכון: get from one country to another over land. She names the countries in between, in
@@ -115,12 +115,12 @@ export function bestRoute(p: TravlePuzzle, s: TravleState): string[] {
 
 /** Countries in between, by level. */
 const SPAN: Record<Difficulty, [number, number]> = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4, 5], 5: [5, 7] };
-/** Endpoints big enough to be known at each level (km²). */
-const MIN_AREA: Record<Difficulty, number> = { 1: 200_000, 2: 120_000, 3: 60_000, 4: 30_000, 5: 10_000 };
+/** How well known both ends are, at most. */
+const FAME: Record<Difficulty, number> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 };
 /** Guesses allowed on top of the shortest route. */
 export const SPARE: Record<Difficulty, number> = { 1: 4, 2: 4, 3: 5, 4: 5, 5: 6 };
 
-const ENDPOINTS = (d: Difficulty) => ANSWERS.filter((c) => c.globe && c.area >= MIN_AREA[d] && (GRAPH.get(c.id)?.length ?? 0) > 0);
+const ENDPOINTS = (d: Difficulty) => ANSWERS.filter((c) => c.globe && fameOf(c.id) <= FAME[d] && (GRAPH.get(c.id)?.length ?? 0) > 0);
 
 export function pairs(d: Difficulty): [string, string][] {
   const [lo, hi] = SPAN[d];
@@ -151,12 +151,11 @@ export const travle: GameModule<TravlePuzzle, TravleState, TravleMove> = {
       'שתי מדינות על המפה: נקודת יציאה ויעד. צריך לעבור ביניהן ביבשה.',
       'כותבים מדינות שבדרך, באיזה סדר שרוצים. כשהמדינות שכתבת מחברות בין השתיים, הגעת.',
       'ירוק: על הדרך הקצרה ביותר. כתום: קרוב, צעד אחד ממנה. אדום: לא בכיוון.',
-      'כמה מדינות לפחות יש באמצע כתוב למעלה. רמז מוסיף את המדינה הבאה בדרך.',
+      'כמה מדינות לפחות יש באמצע כתוב למעלה. הרמז אומר באיזה אזור מחפשים.',
     ],
     daily: true,
     category: 'geography',
     minutes: 3,
-    parMs: { 1: 60_000, 2: 90_000, 3: 120_000, 4: 160_000, 5: 220_000 },
   },
   competition: {
     rule: 'fewest-attempts',
@@ -183,10 +182,11 @@ export const travle: GameModule<TravlePuzzle, TravleState, TravleMove> = {
   generate: (rng: Rng, difficulty: Difficulty) => {
     let list = pairCache.get(difficulty);
     if (!list) pairCache.set(difficulty, (list = pairs(difficulty)));
-    const [a, b] = rng.pick(list);
+    const [a, b] = dealOne('travle', list, difficulty, rng);
     return rng.next() < 0.5 ? { start: a, target: b, difficulty } : { start: b, target: a, difficulty };
   },
   createState: () => ({ guesses: [], given: [], moves: 0, hintsUsed: 0 }),
+  nudge: (p, s, lv) => travleNudge(p, s, lv),
   applyMove: (p, s, move) => {
     if (isOver(p, s)) return s;
     if (move.kind === 'hint') {
@@ -210,3 +210,16 @@ export const travle: GameModule<TravlePuzzle, TravleState, TravleMove> = {
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as TravleState,
 };
+
+/** The next country on the way: its region and size, then who it borders, then its first letter. */
+export function travleNudge(p: TravlePuzzle, s: TravleState, level = 0): string | null {
+  if (isOver(p, s)) return null;
+  const next = bestRoute(p, s).find((id) => !s.guesses.includes(id) && !s.given.includes(id));
+  if (!next) return null;
+  const c = byId.get(next)!;
+  const have = [p.start, ...s.guesses, ...s.given, p.target];
+  const beside = c.neighbors.filter((n) => have.includes(n)).map((n) => byId.get(n)!.he);
+  if (level === 0) return `אחת המדינות שחסרות בדרך נמצאת באזור: ${regionOf(c)}.`;
+  if (level === 1) return beside.length ? `יש מדינה שגובלת ב${beside.join(' וגם ב')} ומקדמת אל היעד.` : `המדינה החסרה גובלת עם ${c.neighbors.length} מדינות, באזור ${regionOf(c)}.`;
+  return `השם שלה מתחיל באות ${[...c.he][0]}, ויש בו ${c.he.replace(/\s/g, '').length} אותיות.`;
+}

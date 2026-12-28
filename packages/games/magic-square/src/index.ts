@@ -85,26 +85,41 @@ export function countSolutions(n: number, values: readonly number[], target: num
       return open === 0 ? sum === target : sum < target;
     });
 
-  const order = Array.from({ length: n * n }, (_, i) => i).filter((i) => grid[i] === null);
-  const go = (k: number) => {
+  // Always fill the cell whose line has the fewest gaps: with one gap its number is forced, which
+  // keeps even an empty 4x4 board to a few thousand steps.
+  const nextCell = () => {
+    let best = -1, bestOpen = 99, need = 0;
+    for (const line of all) {
+      let open = 0, sum = 0, gap = -1;
+      for (const i of line) {
+        const v = grid[i];
+        if (v === null || v === undefined) open++, (gap = gap < 0 ? i : gap);
+        else sum += v;
+      }
+      if (open && open < bestOpen) (best = gap), (bestOpen = open), (need = target - sum);
+    }
+    return { cell: best, forced: bestOpen === 1 ? need : null };
+  };
+  const go = () => {
     if (count >= limit) return;
-    if (k === order.length) {
+    const { cell, forced } = nextCell();
+    if (cell < 0) {
       count++;
       if (first && count === 1) first.splice(0, first.length, ...(grid as number[]));
       return;
     }
-    const cell = order[k]!;
-    const options = rng ? rng.shuffle(free.filter((v) => !used.has(v))) : free.filter((v) => !used.has(v));
+    const left = free.filter((v) => !used.has(v) && (forced === null || v === forced));
+    const options = rng ? rng.shuffle(left) : left;
     for (const v of options) {
       grid[cell] = v;
       used.add(v);
-      if (ok(cell)) go(k + 1);
+      if (ok(cell)) go();
       used.delete(v);
       grid[cell] = null;
       if (count >= limit) return;
     }
   };
-  go(0);
+  go();
   return count;
 }
 
@@ -187,7 +202,7 @@ export const magicSquare: GameModule<MagicPuzzle, MagicState, MagicMove> = {
   applyMove,
   isSolved,
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
-  nudge: (p, s) => magicNudge(p, s),
+  nudge: (p, s, lv) => magicNudge(p, s, lv),
   serializePuzzle: (p) => JSON.stringify(p),
   deserializePuzzle: (raw) => JSON.parse(raw) as MagicPuzzle,
   serializeState: (s) => JSON.stringify(s),
@@ -195,7 +210,7 @@ export const magicSquare: GameModule<MagicPuzzle, MagicState, MagicMove> = {
 };
 
 /** A line whose sum is off, or one with a single gap: the arithmetic is hers to do. */
-export function magicNudge(p: MagicPuzzle, s: MagicState): string | null {
+export function magicNudge(p: MagicPuzzle, s: MagicState, level = 0): string | null {
   const n = p.n;
   const lines: { name: string; cells: number[] }[] = [];
   for (let r = 0; r < n; r++) lines.push({ name: `בשורה ${r + 1}`, cells: Array.from({ length: n }, (_, c) => r * n + c) });
@@ -203,9 +218,21 @@ export function magicNudge(p: MagicPuzzle, s: MagicState): string | null {
   lines.push({ name: 'באלכסון היורד', cells: Array.from({ length: n }, (_, i) => i * n + i) });
   lines.push({ name: 'באלכסון העולה', cells: Array.from({ length: n }, (_, i) => i * n + (n - 1 - i)) });
   const sum = (cells: number[]) => cells.reduce((t, c) => t + (s.cells[c] ?? 0), 0);
+  const filled = s.cells.filter((v): v is number => v !== null);
+  const twice = filled.find((v, i) => filled.indexOf(v) !== i);
+  if (twice !== undefined) return `המספר ${twice} מופיע פעמיים, וכל מספר נכנס רק פעם אחת.`;
   const off = lines.find((l) => l.cells.every((c) => s.cells[c] !== null) && sum(l.cells) !== p.target);
   if (off) return `${off.name} הסכום יוצא ${sum(off.cells)}, ולא ${p.target}. משהו שם צריך להתחלף.`;
   const gap = lines.find((l) => l.cells.filter((c) => s.cells[c] === null).length === 1);
-  if (gap) return `${gap.name} חסר מספר אחד בלבד. כמה חסר כדי להגיע ל־${p.target}?`;
-  return `כל שורה, עמודה ואלכסון מסתכמים ב־${p.target}. כדאי להתחיל מהמשבצת האמצעית: היא נמצאת בהכי הרבה קווים.`;
+  if (gap) {
+    if (level === 0) return 'יש קו שחסר בו רק מספר אחד. איפה?';
+    if (level === 1) return `${gap.name} חסר מספר אחד בלבד.`;
+    return `${gap.name} הסכום עכשיו ${sum(gap.cells)}. כמה חסר כדי להגיע ל־${p.target}?`;
+  }
+  const best = lines.map((l) => ({ l, open: l.cells.filter((c) => s.cells[c] === null).length })).filter((x) => x.open > 0).sort((a, b) => a.open - b.open)[0];
+  if (level === 0 || !best) return n === 3 ? 'בריבוע של 3 על 3, המספר שבאמצע הוא בדיוק שליש מהסכום.' : 'כדאי להתחיל מהקו שבו הכי פחות משבצות ריקות.';
+  const missing = p.target - sum(best.l.cells);
+  if (level === 1) return `${best.l.name} חסרים ${best.open} מספרים, ויחד הם ${missing}.`;
+  const left = p.range ? p.values.filter((v) => !filled.includes(v)) : [];
+  return left.length ? `המספרים שעוד לא שובצו: ${left.join(', ')}. אילו ${best.open} מהם נותנים יחד ${missing}?` : `${best.l.name}: ${best.open} מספרים שונים שסכומם ${missing}.`;
 }

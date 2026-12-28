@@ -1,6 +1,7 @@
 import { geoDistance } from 'd3-geo';
 import type { Feature, Geometry } from 'geojson';
 import { feature } from 'topojson-client';
+import { ALIASES, regionName } from './known';
 import type { Topology } from 'topojson-specification';
 import countriesData from '../data/countries.json';
 import worldData from '../data/world.json';
@@ -86,15 +87,51 @@ export function borderKm(a: Country, b: Country): number {
 
 /** Finds a country by what a player typed: Hebrew name, ignoring spaces, hyphens and geresh. */
 export function findCountry(text: string): Country | undefined {
-  const clean = (s: string) => s.replace(/[\s\-־׳'"״]/g, '');
-  const want = clean(text);
-  return COUNTRIES.find((c) => clean(c.he) === want);
+  const want = cleanName(text);
+  return want ? COUNTRIES.find((c) => namesOf(c).includes(want)) : undefined;
+}
+
+/** For comparing names: no spaces, hyphens, geresh or final letters, and doubled ו/י as one. */
+export const cleanName = (s: string) =>
+  s
+    .replace(/[\s\-־׳'"״`’]/g, '')
+    .replace(/[ךםןףץ]/g, (ch) => ({ ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' })[ch]!)
+    .replace(/וו/g, 'ו')
+    .replace(/יי/g, 'י')
+    .toLowerCase();
+
+const namesCache = new Map<string, readonly string[]>();
+export function namesOf(c: Country): readonly string[] {
+  let names = namesCache.get(c.id);
+  if (!names) namesCache.set(c.id, (names = [c.he, ...(ALIASES[c.id] ?? [])].map(cleanName)));
+  return names;
+}
+
+/** Suggestions for what was typed: whole names first, then beginnings, then anywhere in the name. */
+export function searchCountries(text: string, pool: readonly Country[] = COUNTRIES, limit = 5): { country: Country; exact: boolean }[] {
+  const q = cleanName(text);
+  if (!q) return [];
+  const rank = (c: Country) => {
+    const names = namesOf(c);
+    if (names.includes(q)) return 0;
+    if (names[0]!.startsWith(q)) return 1;
+    if (names.some((n) => n.startsWith(q))) return 2;
+    return names[0]!.includes(q) ? 3 : 9;
+  };
+  return pool
+    .map((country) => ({ country, r: rank(country) }))
+    .filter((x) => x.r < 9)
+    .sort((a, b) => a.r - b.r)
+    .slice(0, limit)
+    .map((x) => ({ country: x.country, exact: x.r === 0 }));
 }
 
 export const WORLD = worldData as unknown as Topology;
 
 /** A rough region, in Hebrew, for nudges: "it's in Europe", never the country. */
-export function regionOf(c: Pick<Country, 'lon' | 'lat'>): string {
+export function regionOf(c: Pick<Country, 'lon' | 'lat'> & { readonly id?: string }): string {
+  const named = c.id && regionName(c.id);
+  if (named) return named;
   const { lon, lat } = c;
   if (lon < -30) return lat > 23 ? 'צפון אמריקה' : lat > 7 ? 'מרכז אמריקה והקריביים' : 'דרום אמריקה';
   if (lat < -10 && lon > 110) return 'אוקיאניה';
@@ -110,3 +147,14 @@ export function sizeWord(area: number): string {
   return area > 1_000_000 ? 'גדולה מאוד' : area > 300_000 ? 'גדולה' : area > 50_000 ? 'בגודל בינוני' : 'קטנה';
 }
 export * from './facts';
+export * from './known';
+
+/** Three clues that each add something: the region, the size, then how many neighbours it has. */
+export function countryClue(id: string, level = 0): string {
+  const c = byId.get(id)!;
+  if (level === 0) return `המדינה נמצאת באזור: ${regionOf(c)}.`;
+  if (level === 1) return `באזור ${regionOf(c)}, והיא ${sizeWord(c.area)}.`;
+  const n = c.neighbors.length;
+  const borders = n === 0 ? 'אין לה גבול יבשתי עם אף מדינה' : n === 1 ? 'יש לה גבול יבשתי עם מדינה אחת בלבד' : `יש לה גבול יבשתי עם ${n} מדינות`;
+  return `${borders}. השם שלה מתחיל באות ${[...c.he.replace(/^ה(?=פיליפינים|רפובליקה)/, '')][0]}.`;
+}

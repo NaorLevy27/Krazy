@@ -29,8 +29,8 @@ export function WordleView({ puzzle, state, onMove, disabled, solved: finished, 
   }, [state.guesses.length]);
 
   useEffect(() => {
-    if (!state.error) return;
-    setToast(state.error === 'short' ? 'חסרות אותיות' : 'לא מכירה את המילה. אישור שוב ינחש אותה בכל זאת');
+    if (!state.error) return setToast(null);
+    setToast(state.error === 'short' ? 'חסרות אותיות' : 'המילה לא ברשימה. עוד ״אישור״ ונקבל אותה');
     const t = window.setTimeout(() => setToast(null), state.error === 'short' ? 1500 : 3000);
     return () => window.clearTimeout(t);
   }, [state.errorSeq, state.error]);
@@ -142,7 +142,7 @@ export function WordleView({ puzzle, state, onMove, disabled, solved: finished, 
                   className={`wdl-key ${wide ? 'is-wide' : ''} ${mark ? `is-${mark}` : ''}`}
                   onClick={() => press(keyValue(key))}
                   disabled={disabled}
-                  aria-label={key === 'back' ? 'מחיקה' : key === 'enter' ? 'אישור' : key}
+                  aria-label={key === 'back' ? 'מחיקה' : key === 'enter' ? 'אישור' : `${key}${mark ? `, ${MARK_NAME[mark]}` : ''}`}
                 >
                   {key === 'back' ? <BackIcon /> : key === 'enter' ? 'אישור' : key}
                 </button>
@@ -160,6 +160,8 @@ function displayWordFor(answer: string): string {
   return [...answer].map((ch, i) => displayLetter(ch, i === answer.length - 1)).join('');
 }
 
+const MARK_NAME: Record<Mark, string> = { correct: 'במקום הנכון', present: 'במילה, במקום אחר', absent: 'לא במילה' };
+
 interface TileProps {
   letter: string;
   mark?: Mark;
@@ -174,8 +176,8 @@ function Tile({ letter, mark, hinted, filled, reveal, index }: TileProps) {
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={cls} style={{ '--i': index } as CSSProperties} role="gridcell">
-      <span>{letter}</span>
+    <div className={cls} style={{ '--i': index } as CSSProperties} role="gridcell" aria-label={`${letter || 'ריק'}${mark ? `, ${MARK_NAME[mark]}` : hinted ? ', מרמז' : ''}`}>
+      <span aria-hidden="true">{letter}</span>
     </div>
   );
 }

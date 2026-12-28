@@ -4,13 +4,15 @@ import type { GameControls } from '../../app/views';
 import './puzzles.css';
 
 /** The shared tools row: undo and hint, plus any game-specific buttons. */
-export function GameTools({ controls, children }: { controls: GameControls; children?: ReactNode }) {
+export function GameTools({ controls, children, undo = true }: { controls: GameControls; children?: ReactNode; /** False where a move can't be taken back: no dead button. */ undo?: boolean }) {
   return (
     <div className="gt">
-      <button className="gt__btn" onClick={controls.undo} disabled={!controls.canUndo}>
-        <span className="gt__icon"><IconUndo /></span>
-        <span className="gt__label">ביטול</span>
-      </button>
+      {undo && (
+        <button className="gt__btn" onClick={controls.undo} disabled={!controls.canUndo}>
+          <span className="gt__icon"><IconUndo /></span>
+          <span className="gt__label">ביטול</span>
+        </button>
+      )}
       {children}
       <button className="gt__btn" onClick={controls.hint} disabled={!controls.canHint}>
         <span className="gt__icon"><IconBulb /></span>
@@ -43,4 +45,8 @@ export function ToolButton({
 }
 
 /** Pastel-but-distinct colours for games that need many hues. Kept warm to sit with the palette. */
-export const GAME_COLORS = ['#D98C99', '#8FB3A0', '#E8B86B', '#8FAFCB', '#B39CD0', '#E6967A', '#76564E', '#7FC4C0', '#C9A48F'];
+export const GAME_COLORS = ['#D9758B', '#5F9470', '#EDBE5E', '#6E9FD2', '#9A7CC6', '#E5874F', '#6B4A43', '#5DBDB4', '#D8BDA6', '#3F5878'];
+
+/** A mark per colour, so no two are told apart by hue alone. */
+export const COLOR_MARKS = ['♥', '▲', '★', '◆', '●', '■', '✚', '☾', '⬢', '✦'];
+export const COLOR_NAMES = ['ורוד', 'ירוק', 'צהוב', 'כחול', 'סגול', 'כתום', 'חום', 'טורקיז', 'בז׳', 'כחול כהה'];

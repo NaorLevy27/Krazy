@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { gx } from '../app/settings';
+import { useDialogFocus } from './useDialogFocus';
 
 /**
  * One stop on a tour. `target` is a CSS selector (or a list tried in order); the first
@@ -69,6 +70,7 @@ export function Tour({ open, steps, onClose, finish }: Props) {
   const [bubbleH, setBubbleH] = useState(170);
   const bubble = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLButtonElement>(null);
+  useDialogFocus(bubble, open && live.length > 0);
 
   // On open: keep the steps whose targets are actually here (after a frame, so the page is laid out).
   useEffect(() => {

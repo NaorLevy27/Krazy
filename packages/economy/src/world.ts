@@ -153,7 +153,8 @@ export function isChapterOpen(chapter: Chapter, owned: ReadonlySet<string>): boo
   // A district opened by the journey is open, whatever else is built.
   if (land && owned.has(land)) return true;
   if (!isChapterEarned(chapter, owned)) return false;
-  return !land || ITEMS.some((i) => i.chapter === chapter.id && owned.has(i.id));
+  // Built in from before districts had a price. A present alone (the fountain) doesn't open a district.
+  return !land || ITEMS.some((i) => i.chapter === chapter.id && i.id !== 'fountain' && owned.has(i.id));
 }
 
 export type BuyCheck =

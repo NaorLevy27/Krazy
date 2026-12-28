@@ -1,4 +1,4 @@
-import { compareBy, createRng, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { compareBy, dealMany, dealOne, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
 import { GROUPS, type Group } from './bank';
 import { BOARDS } from './boards';
 import type { Board, BoardLevel } from './boards/types';
@@ -59,35 +59,10 @@ const KIDS = new Set([
   'בני משפחה', 'ימות השבוע', 'צורות', 'רגשות', 'כלי כתיבה', 'חדרים בבית', 'חודשים לועזיים', 'חיות בספארי',
 ]);
 
-let dealSeed = '';
-/** The seed being dealt: daily and stage boards follow a fixed rotation, so none repeats. */
-export function setDealSeed(seed: string): void {
-  dealSeed = seed;
-}
-
-/** A level's boards in a fixed shuffled order; daily boards walk through it day by day. */
-const ROTATION = new Map<BoardLevel, readonly Board[]>();
-function rotation(level: BoardLevel): readonly Board[] {
-  let order = ROTATION.get(level);
-  if (!order) {
-    order = createRng(`connections:rotation:${level}`).shuffle(BOARDS.filter((b) => b.level === level));
-    ROTATION.set(level, order);
-  }
-  return order;
-}
-
+/** A level's hand-built boards, dealt one after another; none comes back before all were used. */
 function pickBoard(rng: Rng, level: BoardLevel): Board | null {
-  const order = rotation(level);
-  if (!order.length) return null;
-  const daily = /^daily:(\d{4})-(\d{2})-(\d{2}):/.exec(dealSeed);
-  if (daily) {
-    const day = Math.round(Date.UTC(+daily[1]!, +daily[2]! - 1, +daily[3]!) / 86_400_000);
-    return order[day % order.length]!;
-  }
-  const stage = /^stage:[^:]+:(\d+)$/.exec(dealSeed);
-  // Stages start half way round the rotation, away from the dailies of the coming weeks.
-  if (stage) return order[(Number(stage[1]) + Math.floor(order.length / 2)) % order.length]!;
-  return order[rng.int(0, order.length - 1)]!;
+  const boards = BOARDS.filter((b) => b.level === level);
+  return boards.length ? dealOne('connections', boards, level, rng.fork('board')) : null;
 }
 
 function fromBoard(rng: Rng, b: Board, difficulty: Difficulty): ConnectionsPuzzle {
@@ -101,10 +76,13 @@ function assemble(rng: Rng, level: 1 | 2): ConnectionsPuzzle {
   for (let attempt = 0; attempt < 400 && !(best && best.score >= OVERLAP[level]); attempt++) {
     const sub = rng.fork(`c${attempt}`);
     const chosen: Group[] = [];
-    for (const tier of TIERS[level]) {
-      const options = GROUPS.filter((g) => g.tier === tier && !KIDS.has(g.name) && !chosen.includes(g));
-      chosen.push(sub.pick(options));
-    }
+    TIERS[level].forEach((tier, slot) => {
+      const options = GROUPS.filter((g) => g.tier === tier && !KIDS.has(g.name));
+      // The stage's own groups first (three to choose from per slot), so neighbours differ.
+      const dealt = dealMany(`connections-${slot}`, options, 3, level, rng.fork(`s${slot}`));
+      const from = (attempt < 120 ? dealt : options).filter((g) => !chosen.includes(g));
+      chosen.push(sub.pick(from.length ? from : options.filter((g) => !chosen.includes(g))));
+    });
     // Each group takes four of its members; a word may be listed by another chosen group too.
     const taken = new Set<string>();
     const groups: ShownGroup[] = [];

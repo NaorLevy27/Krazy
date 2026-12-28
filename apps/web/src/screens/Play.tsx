@@ -1,4 +1,4 @@
-import { randomSeed, stageDifficulty, stageOf, stageSeed, STAGE_COUNT, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
+import { randomSeed, stageDifficulty, stageOf, STAGE_COUNT, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
 import { formatClock, IconBack } from '@krazy/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { attachPinchZoom } from '../games/shared/pinchZoom';
@@ -15,9 +15,13 @@ import { gx } from '../app/settings';
 import { HelpButton } from '../components/HelpButton';
 import { gameTour } from '../app/tours';
 import { decodeResult, playPath } from '../session/challenge';
+import { backFrom, stagePath } from '../session/stages';
 import { freshSeed } from '../worker/client';
 import { useGameSession } from '../session/useGameSession';
 import { useWallet } from '../app/wallet';
+import { useOnline } from '../online/account';
+import { duelId, useDuel, type DuelView } from '../online/duel';
+import { DuelBar, DuelLobby, DuelResult } from '../online/DuelStage';
 
 export function Play() {
   const { gameId = '' } = useParams();
@@ -25,8 +29,12 @@ export function Play() {
   if (!registry.has(gameId) || !views[gameId]) return <Navigate to="/" replace />;
 
   const d = Number(params.get('d') ?? 3);
-  const difficulty = (d >= 1 && d <= 5 ? d : 3) as Difficulty;
   const seed = params.get('seed');
+  // A stage's level is the stage's, whatever the address says.
+  const stage = seed ? stageOf(seed) : null;
+  const asked = Number.isInteger(d) && d >= 1 && d <= 5 ? d : 3;
+  const difficulty = (stage !== null ? stageDifficulty(stage) : asked) as Difficulty;
+  if (duelId(seed)) return <DuelSession key={seed} game={registry.get(gameId)} seed={seed!} difficulty={difficulty} />;
   if (!seed) return <FreshSeed gameId={gameId} difficulty={difficulty} />;
   // Keyed by game, seed and level so a new puzzle always starts from a clean session (two games
   // can share a seed, the daily date for one).
@@ -38,7 +46,10 @@ function FreshSeed({ gameId, difficulty }: { gameId: string; difficulty: Difficu
   const navigate = useNavigate();
   useEffect(() => {
     let live = true;
-    void freshSeed(gameId, difficulty).then((seed) => live && navigate(playPath(gameId, seed, difficulty), { replace: true }));
+    void freshSeed(gameId, difficulty).then(
+      (seed) => live && navigate(playPath(gameId, seed, difficulty), { replace: true }),
+      () => live && navigate(playPath(gameId, randomSeed(gameId), difficulty), { replace: true }),
+    );
     return () => {
       live = false;
     };
@@ -46,14 +57,31 @@ function FreshSeed({ gameId, difficulty }: { gameId: string; difficulty: Difficu
   return null;
 }
 
+/** A race against a friend: the lobby first, then the ordinary play screen with both bars above the board. */
+function DuelSession({ game, seed, difficulty }: { game: AnyGameModule; seed: string; difficulty: Difficulty }) {
+  const view = useDuel(duelId(seed));
+  const { session } = useOnline();
+  if (!session) return <Navigate to="/friends" replace />;
+  const off = view.duel?.status === 'declined' || view.duel?.status === 'cancelled';
+  if (view.startsIn !== 0 || !view.boardReady || off) {
+    return (
+      <div className="page page--play">
+        <DuelLobby view={view} game={game} />
+      </div>
+    );
+  }
+  return <PlaySession game={game} seed={seed} difficulty={difficulty} vs={null} duel={view} />;
+}
+
 interface SessionProps {
   game: AnyGameModule;
   seed: string;
   difficulty: Difficulty;
   vs: string | null;
+  duel?: DuelView;
 }
 
-function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
+function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const navigate = useNavigate();
   const wallet = useWallet();
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -69,29 +97,59 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
       window.setTimeout(() => setUnlocked(null), 3600);
     });
   }, [wallet]);
-  const session = useGameSession(game, seed, difficulty, onRecorded, rulesOpen);
+  /** Until we know whether the rules open by themselves, nothing timed may start. */
+  const [ready, setReady] = useState(false);
+  const paused = rulesOpen || !ready;
+  const session = useGameSession(game, seed, difficulty, { onRecorded, paused });
+  const back = backFrom(game.meta.id, seed);
   const rival = useMemo(() => decodeResult(vs), [vs]);
   const stage = stageOf(seed);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [shown, setShown] = useState(false);
   const View = views[game.meta.id]!;
 
-  const loaded = session.phase !== 'loading';
-  const tour = useMemo(() => gameTour(game.meta), [game.meta]);
+  const racing = duel !== undefined;
+  const [endOpen, setEndOpen] = useState(true);
+  const reportProgress = duel?.report, reportEnd = duel?.finish;
+  useEffect(() => {
+    reportProgress?.(session.progress);
+  }, [reportProgress, session.progress]);
+  useEffect(() => {
+    if (session.phase === 'solved' && session.result) reportEnd?.(session.result, session.progress);
+  }, [reportEnd, session.phase, session.result, session.progress]);
+  const leaving = async () => {
+    if (duel && session.phase === 'playing') {
+      if (!window.confirm('לצאת מהדו־קרב? זה ייחשב כפרישה.')) return;
+      await duel.giveUp().catch(() => undefined);
+    }
+    navigate(back, { replace: true });
+  };
+
+  const loaded = session.phase === 'playing' || session.phase === 'solved';
+  const [firstEver, setFirstEver] = useState(false);
+  const tour = useMemo(() => gameTour(game.meta, firstEver), [game.meta, firstEver]);
   // First time with a game: walk over its rules before the clock starts counting.
   useEffect(() => {
     if (!loaded) return;
+    // In a race the rules were in the lobby, and the clock is already running.
+    if (racing) return setReady(true);
     let live = true;
     const key = `howto:${game.meta.id}`;
-    void store.seen(key).then((seen) => {
-      if (!live || seen) return;
-      setRulesOpen(true);
-      void store.markSeen(key);
-    });
+    void Promise.all([store.seen(key), store.seen('howto:controls')])
+      .then(([seen, controls]) => {
+        if (!live || seen) return;
+        // Tools and clock are explained once, with the first game; after that, only the rules.
+        setFirstEver(!controls);
+        setRulesOpen(true);
+        void store.markSeen(key);
+        void store.markSeen('howto:controls');
+      })
+      .catch(() => undefined)
+      .finally(() => live && setReady(true));
     return () => {
       live = false;
     };
-  }, [game.meta.id, loaded]);
+  }, [game.meta.id, loaded, racing]);
 
   // The balance the moment this game ends, before its stars land: the sheet counts up from it.
   const [balanceBefore, setBalanceBefore] = useState<number | null>(null);
@@ -117,7 +175,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
   return (
     <div className="page page--play" ref={pageRef}>
       <header className="playbar">
-        <button className="icon-btn" onClick={() => navigate('/')} aria-label="חזרה">
+        <button className="icon-btn" onClick={() => void leaving()} aria-label="חזרה">
           <IconBack />
         </button>
         <div className="playbar__title">
@@ -132,6 +190,8 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
         </div>
       </header>
 
+      {duel && <DuelBar view={duel} mine={session.phase === 'solved' && session.result?.solved ? 1 : session.progress} />}
+
       {rival && (
         <div className="rival">
           <span>האתגר: לפתור מתחת ל-{formatClock(rival.timeMs)}</span>
@@ -141,7 +201,16 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
         </div>
       )}
 
-      {session.phase === 'loading' || !session.puzzle || !session.state ? (
+      {session.phase === 'error' ? (
+        <div className="load-error" role="alert">
+          <span aria-hidden="true">🧩</span>
+          <h2>הפאזל לא נטען</h2>
+          <p>כדאי לבדוק את החיבור לאינטרנט ולנסות שוב. מה ששמור לא נמחק.</p>
+          <button className="k-btn k-btn--primary" onClick={session.retry}>
+            לנסות שוב
+          </button>
+        </div>
+      ) : session.phase === 'loading' || !session.puzzle || !session.state ? (
         <div className="loading" aria-live="polite">
           <span className="loading__dot" />
           <span className="loading__dot" />
@@ -154,11 +223,20 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
           onMove={session.dispatch}
           disabled={session.phase !== 'playing'}
           solved={session.phase === 'solved'}
-          controls={{ undo: session.undo, canUndo: session.canUndo, hint: session.hint, canHint: session.canHint, showNudge: session.showNudge as never }}
+          won={session.phase === 'solved' && Boolean(session.result?.solved)}
+          paused={paused}
+          controls={{ undo: session.undo, canUndo: session.canUndo, hint: racing ? () => undefined : session.hint, canHint: !racing && session.canHint, showNudge: racing ? () => undefined : (session.showNudge as never) }}
         />
       )}
 
-      {session.phase === 'solved' && shown && !sheetOpen && session.result && (
+      {racing && session.phase === 'solved' && shown && endOpen && <DuelResult view={duel} game={game} onClose={() => setEndOpen(false)} />}
+      {racing && session.phase === 'solved' && !endOpen && (
+        <button className="k-btn k-btn--primary reopen" onClick={() => setEndOpen(true)}>
+          לתוצאה
+        </button>
+      )}
+
+      {!racing && session.phase === 'solved' && shown && !sheetOpen && session.result && (
         <button className="k-btn k-btn--primary reopen" onClick={() => setSheetOpen(true)}>
           {session.result.solved ? `פתרת ב-${formatClock(session.result.timeMs)}` : 'הפעם לא, לסיכום'}
         </button>
@@ -175,7 +253,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
       )}
 
       {session.nudgeText && session.phase === 'playing' && (
-        <div className="nudge" role="dialog" aria-label="רמז">
+        <div className="nudge" role="status" aria-label="רמז">
           <span className="nudge__bulb" aria-hidden="true">
             💡
           </span>
@@ -199,7 +277,7 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
 
       <Tour open={rulesOpen} steps={tour} onClose={() => setRulesOpen(false)} />
 
-      {session.result && (
+      {!racing && session.result && (
         <CompletionSheet
           open={sheetOpen}
           game={game}
@@ -207,18 +285,22 @@ function PlaySession({ game, seed, difficulty, vs }: SessionProps) {
           difficulty={difficulty}
           result={session.result}
           reward={session.reward}
-          balance={balanceBefore !== null && session.reward && session.reward.stars > 0 ? { from: balanceBefore, to: balanceBefore + session.reward.stars } : null}
+          paid={session.paid}
+          balance={balanceBefore !== null && session.paid ? { from: balanceBefore, to: balanceBefore + session.paid } : null}
           puzzle={session.puzzle}
           rival={rival}
           onClose={() => setSheetOpen(false)}
-          onHome={() => navigate('/')}
-          againLabel={stage !== null && session.result.solved && stage < STAGE_COUNT ? `לשלב ${stage + 1}` : undefined}
+          onBack={() => navigate(back, { replace: true })}
+          backLabel={stage !== null ? 'לכל השלבים' : seed.startsWith('daily:') ? 'ליומיים' : 'למשחקים'}
+          onReplay={stage !== null && session.result.solved ? () => void stagePath(game.meta.id, stage, true).then((to) => navigate(to, { replace: true })) : undefined}
+          againLabel={stage === null ? 'עוד אחד' : session.result.solved ? (stage < STAGE_COUNT ? `לשלב ${stage + 1}` : 'לכל השלבים') : 'לנסות שוב'}
           onAgain={() => {
             // From a stage, "again" is the next stage once this one is solved.
             if (stage !== null) {
-              const next = session.result?.solved ? Math.min(stage + 1, STAGE_COUNT) : stage;
-              if (next !== stage) return navigate(playPath(game.meta.id, stageSeed(game.meta.id, next), stageDifficulty(next)), { replace: true });
-              return navigate(`/stages/${game.meta.id}`);
+              // After a loss it's the same stage with a new board.
+              const next = session.result?.solved ? stage + 1 : stage;
+              if (next > STAGE_COUNT) return navigate(back, { replace: true });
+              return void stagePath(game.meta.id, next).then((to) => navigate(to, { replace: true }));
             }
             void freshSeed(game.meta.id, difficulty).then((seed) => navigate(playPath(game.meta.id, seed, difficulty), { replace: true }));
           }}

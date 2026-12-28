@@ -68,6 +68,7 @@ export function NativeKeys({ enterLabel, enterDisabled, digits }: Props) {
           ? Math.max(0, window.innerHeight - vv.height)
           : 0;
       document.documentElement.style.setProperty("--kb", `${Math.round(kb)}px`);
+      document.documentElement.classList.toggle("kb-open", kb > 80);
     };
     const onFocus = () => {
       setOpen(true);
@@ -111,6 +112,7 @@ export function NativeKeys({ enterLabel, enterDisabled, digits }: Props) {
       document.removeEventListener("pointerdown", onDown, true);
       document.removeEventListener("click", onClick);
       document.documentElement.style.setProperty("--kb", "0px");
+      document.documentElement.classList.remove("kb-open");
     };
   }, []);
 
@@ -140,6 +142,7 @@ export function NativeKeys({ enterLabel, enterDisabled, digits }: Props) {
       />
       <button
         className="native-keys__toggle"
+        onPointerDown={(e) => e.preventDefault()}
         onClick={toggle}
         aria-pressed={open}
       >

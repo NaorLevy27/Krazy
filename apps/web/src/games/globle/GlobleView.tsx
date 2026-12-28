@@ -77,7 +77,7 @@ export function GlobleView({ puzzle, state, onMove, disabled, solved, controls }
         ))}
       </ul>
       {!disabled && <CountryInput exclude={state.guesses} filter={(c) => c.globe} onPick={(id) => onMove({ kind: 'guess', id })} />}
-      <GameTools controls={{ ...controls, canUndo: false }} />
+      <GameTools undo={false} controls={controls} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { compareBy, dealOne, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
 import { normalize, THEMES } from '@krazy/lexicon';
 
 /*
@@ -80,7 +80,9 @@ function generate(rng: Rng, difficulty: Difficulty): WordSearchPuzzle {
   const target = COUNT[difficulty];
   for (let attempt = 0; ; attempt++) {
     const sub = rng.fork(`w${attempt}`);
-    const theme = sub.pick(THEMES);
+    const usable = THEMES.filter((t) => t.words.filter((w) => [...w].length <= size).length >= target + 2);
+    // The stage's own theme first; if its words won't fit together, any other.
+    const theme = attempt < 25 ? dealOne('word-search', usable, difficulty, rng.fork('theme')) : sub.pick(usable);
     const pool = sub
       .shuffle(theme.words.filter((w) => [...w].length <= size && [...w].reverse().join('') !== w))
       .slice(0, target + 4)
@@ -139,7 +141,8 @@ function applyMove(p: WordSearchPuzzle, s: WordSearchState, move: WordSearchMove
   const index = p.words.findIndex(
     (w, i) => !s.found.includes(i) && ((w.start === move.from && w.end === move.to) || (w.start === move.to && w.end === move.from)),
   );
-  if (index === -1) return { ...s, moves: s.moves + 1 };
+  // Not a word on the list: nothing to undo, so nothing is recorded.
+  if (index === -1) return s;
   return { ...s, found: [...s.found, index], moves: s.moves + 1 };
 }
 
@@ -154,7 +157,7 @@ export const wordSearch: GameModule<WordSearchPuzzle, WordSearchState, WordSearc
       'כל המילים ברשימה מסתתרות בלוח, לפי הנושא שלמעלה.',
       'גוררים את האצבע מהאות הראשונה של מילה ועד האחרונה, בקו ישר.',
       'מילים נקראות מימין לשמאל, מלמעלה למטה ובאלכסון. מהרמה הבינונית יש גם מילים הפוכות.',
-      'רמז מסמן את האות הראשונה של מילה. רמז נוסף כשכולן כבר מסומנות חושף מילה שלמה.',
+      'מילים יכולות לחצות זו את זו ולחלוק אותיות.',
     ],
     category: 'words',
     minutes: 4,

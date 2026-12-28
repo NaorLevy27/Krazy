@@ -1,4 +1,5 @@
 import ladderData from '../data/he-ladder.json';
+import { LADDER_ENDS, LADDER_EXTRA, LADDER_NOT_PATH } from './ladderWords';
 import wordleData from '../data/he-wordle.json';
 
 /** The 22 regular Hebrew letters, in the order used by the packed word lists. */
@@ -58,24 +59,36 @@ export function wordleLexicon(): WordleLexicon {
 export { THEMES, type Theme } from './themes';
 
 export interface LadderLexicon {
-  /** Common four-letter words, normalised, most common first: the path hints walk through. */
+  /** Everyday four-letter words, normalised, most common first: the only words a hint walks through. */
   readonly common: readonly string[];
+  /** Words a ladder may start or end on. */
+  readonly ends: readonly string[];
+  /** A word the ladder takes at once. */
   isWord(word: string): boolean;
+  /** Found in the full list only: rare, or a slip; taken if the player insists. */
+  isRare(word: string): boolean;
 }
 
 let ladderCache: LadderLexicon | null = null;
 
-/** Four-letter Hebrew words for the word ladder, from the same wordfreq source as Wordle. */
-/** How many of the most common four-letter forms the ladder accepts. */
+/** How many of the most common four-letter forms the ladder takes without asking. */
 export const LADDER_WORDS = 7000;
 
+/** Four-letter Hebrew words for the word ladder, from the same wordfreq source as Wordle. */
 export function ladderLexicon(): LadderLexicon {
   if (ladderCache) return ladderCache;
   const { length, answers, guesses } = ladderData as { length: number; answers: string; guesses: string };
   // The list runs from most to least common; past the first few thousand it is mostly noise
-  // (typos, Yiddish, names), so only those count as words.
-  const set = new Set([...unpack(guesses, length).slice(0, LADDER_WORDS), ...unpack(answers, length)]);
-  const common = unpack(answers, length);
-  ladderCache = { common, isWord: (w) => set.has(normalize(w)) };
+  // (typos, Yiddish, names), so those words need a second press.
+  const all = unpack(guesses, length);
+  const extra = LADDER_EXTRA.filter((w) => w.length === length);
+  const ends = [...new Set(LADDER_ENDS.filter((w) => w.length === length))];
+  const listed = unpack(answers, length);
+  const taken = new Set([...all.slice(0, LADDER_WORDS), ...listed, ...extra, ...ends]);
+  const rare = new Set(all);
+  const common = [...new Set([...listed, ...extra, ...ends])].filter((w) => !LADDER_NOT_PATH.has(w) || ends.includes(w));
+  ladderCache = { common, ends, isWord: (w) => taken.has(normalize(w)), isRare: (w) => !taken.has(normalize(w)) && rare.has(normalize(w)) };
   return ladderCache;
 }
+
+export { WORDLE_EASY, WORDLE_HARD, WORDLE_MEDIUM } from './wordleWords';

@@ -1,4 +1,4 @@
-import { goalText, itemById, type QuestKind } from '@krazy/economy';
+import { goalText, itemById, type GoalProgress, type QuestKind } from '@krazy/economy';
 import { IconBack, IconStar, IsoThumb } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -12,6 +12,16 @@ const SECTIONS: readonly { kind: QuestKind; title: string; note: string }[] = [
   { kind: 'milestone', title: 'אבני דרך', note: 'רק פאזלים, בלי לקנות כלום. כל שלב פותח את הבא.' },
   { kind: 'weekly', title: 'השבוע', note: 'מתחדש בכל יום שני. שבוע שמפספסים הוא סתם שבוע חדש.' },
 ];
+
+/** Straight to what the first unfinished goal asks for: the game's stages, the category, or the city. */
+function whereTo(progress: readonly GoalProgress[]): string {
+  const goal = (progress.find((p) => p.value < p.target) ?? progress[0])?.goal;
+  if (goal?.type === 'solve' && goal.games?.length === 1) return `/stages/${goal.games[0]}`;
+  if (goal?.type === 'solve' && goal.games?.includes('crossword')) return '/stages/crossword';
+  if (goal?.type === 'solve' && goal.category) return `/games?cat=${goal.category}`;
+  if (goal?.type === 'decorate' || goal?.type === 'upgrade') return '/world';
+  return '/games';
+}
 
 /** Quests: what the town's people would love, and every one of them is solved in the puzzles. */
 export function Quests() {
@@ -87,8 +97,8 @@ export function Quests() {
                         לאסוף
                       </button>
                     ) : (
-                      <button className="quest__go" onClick={() => navigate('/games')}>
-                        לפאזלים ←
+                      <button className="quest__go" onClick={() => navigate(whereTo(s.progress))}>
+                        {whereTo(s.progress) === '/world' ? 'לעיר' : 'לפאזלים'} ←
                       </button>
                     )}
                   </footer>

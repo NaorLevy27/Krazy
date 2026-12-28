@@ -1,4 +1,4 @@
-import { connectedTiles, E, N, S, W, type LoopsMove, type LoopsPuzzle, type LoopsState } from '@krazy/game-loops';
+import { connectedTiles, maskAt, E, N, S, W, type LoopsMove, type LoopsPuzzle, type LoopsState } from '@krazy/game-loops';
 import { useMemo } from 'react';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
@@ -22,7 +22,7 @@ export function LoopsView({ puzzle, state, onMove, disabled, solved, controls }:
               key={i}
               className={`pz__cell lp__cell ${linked[i] ? 'is-linked' : ''}`}
               onClick={() => !disabled && onMove({ kind: 'rotate', cell: i })}
-              aria-label={`אריח ${i + 1}`}
+              aria-label={`שורה ${Math.floor(i / cols) + 1}, טור ${(i % cols) + 1}: פתוח ${dirNames(maskAt(puzzle, state, i))}${linked[i] ? ', מחובר' : ''}`}
             >
               <span className="lp__bg" aria-hidden="true" />
               <svg className="lp__tile" viewBox="0 0 40 40" style={{ transform: `rotate(${state.turns[i]! * 90}deg)` }} aria-hidden="true">
@@ -36,6 +36,8 @@ export function LoopsView({ puzzle, state, onMove, disabled, solved, controls }:
     </div>
   );
 }
+
+const dirNames = (m: number) => [m & N && 'למעלה', m & E && 'ימינה', m & S && 'למטה', m & W && 'שמאלה'].filter(Boolean).join(' ו');
 
 const MID: Record<number, string> = { [N]: '20 0', [E]: '40 20', [S]: '20 40', [W]: '0 20' };
 

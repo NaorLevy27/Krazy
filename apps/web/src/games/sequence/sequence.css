@@ -24,3 +24,8 @@
   transform: scale(1.05);
   box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.9), 0 0 24px var(--c);
 }
+
+.sq__pad.is-wrong {
+  box-shadow: inset 0 0 0 4px var(--danger);
+  animation: cw-shake 260ms var(--ease);
+}

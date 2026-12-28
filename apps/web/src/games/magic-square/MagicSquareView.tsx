@@ -1,5 +1,5 @@
 import { lines, type MagicMove, type MagicPuzzle, type MagicState } from '@krazy/game-magic-square';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import './magic-square.css';
@@ -10,6 +10,7 @@ export function MagicSquareView({ puzzle, state, onMove, disabled, solved, contr
   const all = useMemo(() => lines(n), [n]);
   const sum = (line: number[]) => line.reduce((a, i) => a + (state.cells[i] ?? 0), 0);
   const full = (line: number[]) => line.every((i) => state.cells[i] !== null);
+  const twice = new Set(state.cells.filter((v, i) => v !== null && state.cells.indexOf(v) !== i));
   const status = (line: number[]) => (full(line) ? (sum(line) === target ? 'is-ok' : 'is-bad') : '');
   const maxDigits = String(Math.max(...puzzle.solution)).length;
 
@@ -28,6 +29,16 @@ export function MagicSquareView({ puzzle, state, onMove, disabled, solved, contr
     const typed = now !== null && String(now).length < maxDigits ? now * 10 + Number(k) : Number(k);
     onMove({ kind: 'place', cell: sel, value: typed });
   };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (/^[0-9]$/.test(e.key)) key(e.key);
+      else if (e.key === 'Backspace') key('back');
+      else if (e.key === 'Enter') key('next');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const rows = all.slice(0, n), cols = all.slice(n, 2 * n), [d1, d2] = [all[2 * n]!, all[2 * n + 1]!];
 
@@ -56,7 +67,8 @@ export function MagicSquareView({ puzzle, state, onMove, disabled, solved, contr
                 return (
                   <button
                     key={cell}
-                    className={`ms__cell ${given ? 'is-given' : ''} ${sel === cell ? 'is-sel' : ''}`}
+                    className={`ms__cell ${given ? 'is-given' : ''} ${sel === cell ? 'is-sel' : ''} ${state.cells[cell] !== null && twice.has(state.cells[cell]!) ? 'is-twice' : ''}`}
+                    aria-label={`שורה ${r + 1}, טור ${(cell % n) + 1}: ${state.cells[cell] ?? 'ריק'}${given ? ', נתון' : ''}`}
                     onClick={() => !given && setSel(cell)}
                     disabled={disabled}
                   >

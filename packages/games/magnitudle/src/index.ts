@@ -1,4 +1,4 @@
-import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { compareBy, dealMany, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
 import { QUESTIONS } from './questions';
 
 /*
@@ -101,8 +101,12 @@ export const magnitudle: GameModule<MagnitudlePuzzle, MagnitudleState, Magnitudl
     progress: (_p, s) => s.guesses.length / ROUND,
     result: (p, s, timeMs) => ({ solved: isSolved(p, s), timeMs, score: total(p, s), moves: s.moves, mistakes: s.guesses.filter((g, k) => points(p, k, g) < 50).length, hintsUsed: s.hintsUsed }),
     compare: compareBy['high-score'],
+    rate: (r) => {
+      const score = r.score ?? 0;
+      return { rating: score >= 400 ? 3 : score >= 325 ? 2 : 1, why: `3 כוכבים: 400 נקודות · 2: 325 · 1: ${PASS}` };
+    },
   },
-  generate: (rng: Rng, difficulty: Difficulty) => ({ questions: rng.shuffle(QUESTIONS.map((_, i) => i)).slice(0, ROUND), difficulty }),
+  generate: (rng: Rng, difficulty: Difficulty) => ({ questions: dealMany('magnitudle', shelf(difficulty), ROUND, difficulty, rng), difficulty }),
   createState: () => ({ guesses: [], hinted: [], moves: 0, hintsUsed: 0 }),
   applyMove: (p, s, move) => {
     if (isOver(p, s)) return s;
@@ -116,6 +120,7 @@ export const magnitudle: GameModule<MagnitudlePuzzle, MagnitudleState, Magnitudl
   },
   isSolved,
   isOver,
+  nudge: (p, s, lv) => magnitudleNudge(p, s, lv),
   hint: (p, s) => (isOver(p, s) || s.hinted.includes(s.guesses.length) ? null : { kind: 'hint' }),
   describeSolution: (p) => p.questions.map((i) => `${QUESTIONS[i]![1].toLocaleString('he-IL')} ${QUESTIONS[i]![2]}`).join(' · '),
   serializePuzzle: (p) => JSON.stringify(p),
@@ -123,3 +128,30 @@ export const magnitudle: GameModule<MagnitudlePuzzle, MagnitudleState, Magnitudl
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as MagnitudleState,
 };
+
+/** Things you can picture come first, then countries and history, then space and the very small. */
+function shelf(difficulty: Difficulty): number[] {
+  const ease = (i: number) => {
+    const [text, answer] = QUESTIONS[i]!;
+    const far = Math.abs(Math.log10(answer) - 2);
+    const near = /ישראל|ירושלים|תל אביב|חיפה|אילת|כנרת|בגוף|ביממה|בשנה|כמה ימים|אותיות|קלידים|מרתון|שחקנים/.test(text) ? -2.5 : 0;
+    const remote = /גלקסיה|יקום|תאי |תאים|אטומ|קמ״ר|לפני כמה|גיל/.test(text) ? 2 : 0;
+    return far + near + remote;
+  };
+  const order = QUESTIONS.map((_, i) => i).sort((a, b) => ease(a) - ease(b) || a - b);
+  const size = Math.floor(order.length / 5);
+  // Neighbouring levels share a little, so each has enough to go round.
+  const from = Math.max(0, (difficulty - 1) * size - Math.floor(size / 4));
+  return order.slice(from, difficulty === 5 ? undefined : difficulty * size + Math.floor(size / 4));
+}
+
+/** How many digits, then which way to lean from a round number. */
+export function magnitudleNudge(p: MagnitudlePuzzle, s: MagnitudleState, level = 0): string | null {
+  if (isOver(p, s)) return null;
+  const [, answer, unit] = question(p, s.guesses.length);
+  const digits = Math.floor(Math.log10(answer)) + 1;
+  const mid = 10 ** (digits - 1) * 3;
+  if (level === 0) return answer < 100 ? 'המספר קטן ממה שנדמה: פחות ממאה.' : answer < 10_000 ? 'מדובר במאות או באלפים, לא יותר.' : answer < 10_000_000 ? 'גדול, אבל עוד לא עשרות מיליונים.' : 'מספר ענק: עשרות מיליונים ומעלה.';
+  if (level === 1) return `בתשובה יש ${digits === 1 ? 'ספרה אחת' : `${digits} ספרות`}.`;
+  return `${answer >= mid ? 'יותר' : 'פחות'} מ־${mid.toLocaleString('he-IL')} ${unit}.`;
+}

@@ -1,4 +1,5 @@
 import { createRng, DIFFICULTIES } from '@krazy/game-sdk';
+import { rateSudoku } from './rate';
 import { describe, expect, it } from 'vitest';
 import { PEERS } from './grid';
 import { isUnique, sudoku } from './index';
@@ -31,11 +32,13 @@ describe('sudoku generator', () => {
     }
   });
 
-  it('harder levels keep fewer givens', () => {
-    const givens = (d: (typeof DIFFICULTIES)[number]) =>
-      gen(`count-${d}`, d).givens.filter((g) => g !== 0).length;
-    expect(givens(1)).toBeGreaterThan(givens(3));
-    expect(givens(3)).toBeGreaterThan(givens(5));
+  it('each level needs its own kind of step, and none needs a guess', () => {
+    const most = { 1: 1, 2: 1, 3: 2, 4: 3, 5: 4 } as const;
+    for (const d of DIFFICULTIES) {
+      const boards = Array.from({ length: 5 }, (_, i) => rateSudoku(gen(`rate-${d}-${i}`, d).givens).technique);
+      expect(boards.every((t) => t < 5)).toBe(true);
+      expect(boards.filter((t) => t === most[d]).length).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it('counts 0 solutions for contradicting givens', () => {

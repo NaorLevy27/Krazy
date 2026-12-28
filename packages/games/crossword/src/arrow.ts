@@ -1,4 +1,4 @@
-import type { Difficulty, Rng } from '@krazy/game-sdk';
+import { dealIndex, dealOne, type Difficulty, type Rng } from '@krazy/game-sdk';
 import { normalize } from '@krazy/lexicon';
 import { BANK } from './bank';
 import { EXTRA } from './extra';
@@ -7,7 +7,7 @@ import { ENGLISH_MORE } from './english2';
 import { ENGLISH_EXTRA } from './english3';
 
 const englishFor = (written: string): string | undefined => ENGLISH[written] ?? ENGLISH_MORE[written] ?? ENGLISH_EXTRA[written];
-import { assignClues, cluesByAnswer, editorial, mixError, MIX_BY_LEVEL, subjectSpread, SUBJECT_CAP, TIERS, type Clue, type Tier } from './editorial';
+import { assignClues, cluesByAnswer, editorial, isReligious, mixError, MIX_BY_LEVEL, subjectSpread, SUBJECT_CAP, TIERS, type Clue, type Tier } from './editorial';
 import { LIBRARY, type LibraryWord } from './library';
 
 /** Where clues come from: mixed (plain, clever higher up), clever only, or English clues for Hebrew answers. */
@@ -32,12 +32,6 @@ export interface Word {
   readonly options?: readonly Clue[];
   /** The editorial clue chosen for this puzzle. */
   readonly chosen?: Clue;
-}
-
-/** Answers used in the last few puzzles: drawn only when nothing else fits. */
-let recent = new Set<string>();
-export function setRecentAnswers(answers: Iterable<string>): void {
-  recent = new Set([...answers].map(normalize));
 }
 
 const editorialCache = new Map<Difficulty, { words: Word[]; weight: Map<string, number> }>();
@@ -84,10 +78,13 @@ export interface Placed extends Word {
   readonly arrow: Arrow;
 }
 
-/** Grid sizes per level: square and newspaper-sized, about 40 clues at 10x10 and 48 at 11x11. The English grid stays smaller: its word list is short. */
+/**
+ * Grid sizes per level, always taller than wide so squares stay big on a phone: about 24 clues
+ * on 9x7 and 31 on 10x8.
+ */
 const GRID: Record<ClueMode, Record<Difficulty, readonly [number, number]>> = {
-  mixed: { 1: [10, 10], 2: [10, 10], 3: [10, 10], 4: [11, 11], 5: [11, 11] },
-  english: { 1: [8, 7], 2: [8, 7], 3: [9, 8], 4: [9, 8], 5: [10, 8] },
+  mixed: { 1: [9, 7], 2: [9, 7], 3: [10, 8], 4: [10, 8], 5: [10, 8] },
+  english: { 1: [8, 7], 2: [8, 7], 3: [9, 8], 4: [9, 8], 5: [9, 8] },
 };
 
 /** Where a clue for a word starting at (r, c) may sit, best first, with the arrow it needs. */
@@ -114,7 +111,7 @@ function levelWords(rng: Rng, difficulty: Difficulty, max: number, mode: ClueMod
   const { words, weight } = editorialWords(difficulty);
   return words
     .filter((w) => w.word.length <= max)
-    .map((w) => ({ w, k: -Math.log(1 - rng.next()) / (weight.get(w.word)! * (recent.has(w.word) ? 0.02 : 1)) }))
+    .map((w) => ({ w, k: -Math.log(1 - rng.next()) / (weight.get(w.word)!) }))
     .sort((a, b) => a.k - b.k)
     .map((x) => x.w);
 }
@@ -208,51 +205,52 @@ function attempt(rng: Rng, rows: number, cols: number, difficulty: Difficulty, m
   return placed;
 }
 
+/** The longest clue that reads well in half a square. */
+const HALF = 17;
+
 /** Chooses the editorial clue of every placed word, aiming at the level's mix. */
 function withClues(rng: Rng, placed: Placed[], level: Difficulty): Placed[] {
   if (!placed.every((p) => p.options)) return placed;
   // A clue may not give away another answer in the same grid ("אריה" for ארי beside אריה).
   const answers = new Set(placed.map((p) => p.word));
-  const fair = (p: Placed) => {
-    const ok = p.options!.filter((c) => !c.clue.split(/[\s,־״"׳'()]+/).some((w) => w && w !== p.word && answers.has(normalize(w))));
-    return ok.length ? ok : p.options!;
+  const sharing = new Map<string, number>();
+  for (const p of placed) sharing.set(p.clueAt.join(), (sharing.get(p.clueAt.join()) ?? 0) + 1);
+  // At most one word in ten may be clued from the Bible or tradition, and none on the easy levels.
+  let religious = level >= 3 ? Math.floor(placed.length / 10) : 0;
+  const keep = (list: readonly Clue[], test: (c: Clue) => boolean) => {
+    const ok = list.filter(test);
+    return ok.length ? ok : list;
   };
-  const chosen = assignClues(
-    placed.map(fair),
-    (n) => rng.int(0, n - 1),
-    level,
-  );
+  const top = level === 1 ? 2 : level === 2 ? 3 : level === 3 ? 4 : 5;
+  const options = placed.map((p) => {
+    let list: readonly Clue[] = p.options!;
+    const allow = religious > 0 && rng.next() < 0.12;
+    if (allow) religious--;
+    else list = keep(list, (c) => !isReligious(c));
+    list = keep(list, (c) => c.tier <= top);
+    // Higher up, a word that has a trickier clue doesn't get its plain one.
+    if (level >= 4) list = keep(list, (c) => c.tier >= level - 2);
+    list = keep(list, (c) => !c.clue.split(/[\s,־״"׳'()]+/).some((w) => w && w !== p.word && answers.has(normalize(w))));
+    if (sharing.get(p.clueAt.join())! > 1) list = keep(list, (c) => c.clue.length <= HALF);
+    return list;
+  });
+  const chosen = assignClues(options, (n) => rng.int(0, n - 1), level);
   return placed.map((p, i) => ({ ...p, chosen: chosen[i]!, short: chosen[i]!.clue, clue: chosen[i]!.clue }));
 }
 
-/** The two-letter words the grid library leans on most (אי, מר, מן…): a grid gets a few, not a crowd. */
-let fillerCache: Set<string> | null = null;
-function fillers(): Set<string> {
-  if (fillerCache) return fillerCache;
-  const n = new Map<string, number>();
-  for (const lib of Object.values(LIBRARY.mixed)) for (const g of lib.grids) for (const w of g) if (w[0].length === 2) n.set(w[0], (n.get(w[0]) ?? 0) + 1);
-  return (fillerCache = new Set([...n].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([w]) => w)));
-}
-const FILLER_FREE = 4;
-
-/** How good a dealt grid is: on the level's mix, spread across subjects, new to the player, not crowded with fillers. */
-function quality(placed: Placed[], level: Difficulty): number {
-  const letters = new Set(placed.flatMap((p) => [...p.word].map((_, k) => `${p.r + (p.dir === 'down' ? k : 0)},${p.c + (p.dir === 'across' ? k : 0)}`))).size;
-  const crowd2 = Math.max(0, placed.filter((p) => fillers().has(p.word)).length - FILLER_FREE);
-  const repeats = placed.filter((p) => recent.has(p.word)).length;
+/** How far a set of clues is from the level's mix, and how much it leans on one subject. */
+function strain(placed: Placed[], level: Difficulty): number {
   const clues = placed.map((p) => p.chosen).filter((c): c is Clue => !!c);
-  if (clues.length < placed.length) return letters - 3 * repeats;
-  const spread = subjectSpread(clues);
-  const crowd = Math.max(0, spread.share - SUBJECT_CAP) * clues.length;
-  return letters - 10 * mixError(clues.map((c) => c.tier), level) - 8 * crowd - 3 * repeats - 3 * crowd2;
+  if (clues.length < placed.length) return 0;
+  const spread = subjectSpread(clues.filter((c) => c.subject !== 'lang'));
+  return mixError(clues.map((c) => c.tier), level) + Math.max(0, spread.share - SUBJECT_CAP) * clues.length;
 }
 
-/** A library grid as placed words, optionally transposed (rows become columns). */
-function fromLibrary(grid: readonly LibraryWord[], flip: boolean, mode: ClueMode): Placed[] | null {
-  const byWord = mode === 'english' ? new Map(allWords().map((w) => [w.word, w])) : null;
-  const clues = mode === 'english' ? null : cluesByAnswer();
+/** A library grid as placed words; null if one of its words has lost its clue. */
+function fromLibrary(grid: readonly LibraryWord[], mode: ClueMode): Placed[] | null {
+  const byWord = mode === 'english' ? englishByWord() : null;
+  const clues = mode === 'english' ? null : clueIndex();
   const out: Placed[] = [];
-  const T: Record<Arrow, Arrow> = { w: 's', s: 'w', sw: 'ws', ws: 'sw', nw: 'es', es: 'nw' };
   for (const [word, r, c, d, cr, cc, arrow] of grid) {
     let base: Word;
     if (byWord) {
@@ -264,49 +262,81 @@ function fromLibrary(grid: readonly LibraryWord[], flip: boolean, mode: ClueMode
       if (!options) return null;
       base = { word, short: options[0]!.clue, clue: options[0]!.clue, options };
     }
-    const dir = (d === 0) !== flip ? 'across' : 'down';
-    out.push(
-      flip
-        ? { ...base, r: c, c: r, dir, clueAt: [cc, cr], arrow: T[arrow as Arrow] }
-        : { ...base, r, c, dir, clueAt: [cr, cc], arrow: arrow as Arrow },
-    );
+    out.push({ ...base, r, c, dir: d === 0 ? 'across' : 'down', clueAt: [cr, cc], arrow: arrow as Arrow });
   }
   return out;
 }
 
+let englishIndex: Map<string, Word> | null = null;
+const englishByWord = () => (englishIndex ??= new Map(allWords().map((w) => [w.word, w])));
+let clueCache: Map<string, Clue[]> | null = null;
+const clueIndex = () => (clueCache ??= cluesByAnswer());
+
+/** How demanding an English word is: the basic list, the wider one, then the rest; long words up one. */
+function englishTier(english: string, basic: ReadonlySet<string>, more: ReadonlySet<string>): number {
+  return (basic.has(english) ? 1 : more.has(english) ? 2 : 3) + (english.length > 8 ? 1 : 0);
+}
+const hardnessCache = new Map<object, number>();
+function englishHardness(grid: readonly LibraryWord[], byWord: ReadonlyMap<string, Word>, basic: ReadonlySet<string>, more: ReadonlySet<string>): number {
+  const known = hardnessCache.get(grid);
+  if (known !== undefined) return known;
+  const sum = grid.reduce((n, [w]) => n + englishTier(byWord.get(w)?.english ?? '', basic, more), 0) / grid.length;
+  hardnessCache.set(grid, sum);
+  return sum;
+}
+
+/** The grids a level deals from. Levels that share a size split its shelf, so no grid is met twice. */
+function shelfOf(mode: ClueMode, difficulty: Difficulty) {
+  const [rows, cols] = GRID[mode][difficulty];
+  const lib = Object.values(LIBRARY[mode]).find((l) => l.rows === rows && l.cols === cols);
+  if (!lib) return null;
+  const sharing = ([1, 2, 3, 4, 5] as const).filter((d) => GRID[mode][d][0] === rows && GRID[mode][d][1] === cols);
+  const place = sharing.indexOf(difficulty);
+  let grids = lib.grids;
+  if (mode === 'english') {
+    // Easier words first: each level gets the next slice.
+    const byWord = englishByWord();
+    const basic = new Set(Object.values(ENGLISH)), more = new Set(Object.values(ENGLISH_MORE));
+    grids = [...grids].sort((a, b) => englishHardness(a, byWord, basic, more) - englishHardness(b, byWord, basic, more));
+    const size = Math.floor(grids.length / sharing.length);
+    grids = grids.slice(place * size, place === sharing.length - 1 ? undefined : (place + 1) * size);
+  } else grids = grids.filter((_, i) => i % sharing.length === place);
+  return { rows, cols, grids };
+}
+
 /**
- * Deals a puzzle: a full grid from the library (every square a letter or a clue), the best of a
- * handful for the level's mix and the player's recent answers. Without a library for the size,
- * falls back to building a criss-cross grid on the spot.
+ * Deals a puzzle: the next full grid from the level's shelf (every square a letter or a clue),
+ * then the best of a few ways to clue it. The same seed always gives the same puzzle, on every
+ * phone. Without a library for the size, falls back to building a criss-cross grid on the spot.
  */
 export function buildArrowword(rng: Rng, difficulty: Difficulty, mode: ClueMode = 'mixed'): { rows: number; cols: number; placed: Placed[] } {
   const [rows, cols] = GRID[mode][difficulty];
-  // The level's own size first; while that shelf is still thin, the nearest size helps out.
-  const libs = Object.values(LIBRARY[mode]).filter((l) => l.grids.length);
-  const own = libs.find((l) => l.rows === rows && l.cols === cols);
-  const near = libs.filter((l) => l !== own).sort((a, b) => Math.abs(a.rows - rows) - Math.abs(b.rows - rows))[0];
-  const shelves = [own, (!own || own.grids.length < 40) && near].filter((l): l is NonNullable<typeof own> => !!l);
-  if (shelves.length) {
-    let best: { rows: number; cols: number; placed: Placed[] } | null = null;
-    let bestScore = -Infinity;
-    for (let i = 0; i < (difficulty >= 4 ? 56 : 28); i++) {
-      const lib = shelves[i % shelves.length]!;
-      // Portrait phones: keep a grid standing up (more rows than columns); a square one may turn either way.
-      const flip = lib.rows < lib.cols || (lib.rows === lib.cols && rng.next() < 0.5);
-      const raw = fromLibrary(lib.grids[rng.int(0, lib.grids.length - 1)]!, flip, mode);
-      if (!raw) continue;
-      const placed = withClues(rng.fork(`c${i}`), raw, difficulty);
-      const score = quality(placed, difficulty) - (lib === own ? 0 : 12);
-      if (score > bestScore) (bestScore = score), (best = { rows: flip ? lib.cols : lib.rows, cols: flip ? lib.rows : lib.cols, placed });
+  const shelf = shelfOf(mode, difficulty);
+  if (shelf) {
+    const top = difficulty === 1 ? 2 : 3;
+    const plain = (g: Placed[]) => mode === 'english' || g.every((p) => p.options!.some((c) => c.tier <= 3 && !isReligious(c)));
+    const all = shelf.grids.map((g) => fromLibrary(g, mode)).filter((g): g is Placed[] => !!g && plain(g));
+    // On the first level nearly every word has a plain clue.
+    const easy = all.filter((g) => mode === 'english' || g.filter((p) => p.options!.some((c) => c.tier <= top && !isReligious(c))).length >= g.length - 2);
+    const usable = difficulty === 1 && easy.length >= 12 ? easy : all;
+    if (usable.length) {
+      const raw = dealOne(`crossword-${mode}`, usable, difficulty, rng.fork('grid'));
+      // Once the shelf comes round again the same grid gets fresh clues.
+      const lap = Math.floor((dealIndex(difficulty) ?? 0) / usable.length);
+      let best = raw;
+      let bestStrain = Infinity;
+      for (let i = 0; i < 24; i++) {
+        const placed = withClues(rng.fork(`c${lap}:${i}`), raw, difficulty);
+        const n = strain(placed, difficulty);
+        if (n < bestStrain) (bestStrain = n), (best = placed);
+      }
+      return { rows, cols, placed: best };
     }
-    if (best) return best;
   }
   let best: Placed[] = [];
-  let bestScore = -Infinity;
   for (let i = 0; i < 12; i++) {
     const placed = withClues(rng.fork(`c${i}`), attempt(rng.fork(`a${i}`), rows, cols, difficulty, mode), difficulty);
-    const score = quality(placed, difficulty);
-    if (score > bestScore) (bestScore = score), (best = placed);
+    if (placed.length > best.length) best = placed;
   }
   return { rows, cols, placed: best };
 }

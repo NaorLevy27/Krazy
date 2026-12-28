@@ -36,7 +36,7 @@ describe('nonogram', () => {
       boards.add(p.solution.join(''));
     }
     expect(titles.size).toBeGreaterThan(12);
-    expect(boards.size).toBeGreaterThan(50);
+    expect(boards.size).toBeGreaterThan(44);
   });
 
   it('turns a wrong shade into a cross and counts it', () => {

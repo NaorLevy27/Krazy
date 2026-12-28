@@ -1,4 +1,4 @@
-import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { compareBy, dealMany, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
 import { QUESTIONS, type Question, type Tier } from './bank';
 
 /*
@@ -51,19 +51,12 @@ function toQuestion(q: Question, rng: Rng): TriviaQuestion {
 
 function generate(rng: Rng, difficulty: Difficulty): TriviaPuzzle {
   const picked: Question[] = [];
-  const subjects = new Set<string>();
   MIX[difficulty].forEach((n, i) => {
-    const pool = rng.shuffle(QUESTIONS.filter((q) => q.tier === i + 1));
-    // Spread the subjects: a new subject first, repeats only when the pool runs short.
-    const chosen: Question[] = [];
-    for (const q of pool) {
-      if (chosen.length === n) break;
-      if (subjects.has(q.subject)) continue;
-      chosen.push(q);
-      subjects.add(q.subject);
-    }
-    for (const q of pool) if (chosen.length < n && !chosen.includes(q)) chosen.push(q);
-    picked.push(...chosen);
+    if (!n) return;
+    // The next questions in line first, so none comes back until the tier runs out.
+    const tier = QUESTIONS.filter((q) => q.tier === i + 1);
+    const pool = [...new Set([...dealMany(`trivia-${i + 1}`, tier, n, difficulty, rng.fork(`t${i}`)), ...rng.shuffle(tier)])];
+    picked.push(...pool.slice(0, n));
   });
   // Easier first, so a round warms up.
   const questions = picked.sort((a, b) => a.tier - b.tier).map((q) => toQuestion(q, rng));
@@ -120,6 +113,7 @@ export const trivia: GameModule<TriviaPuzzle, TriviaState, TriviaMove> = {
   applyMove,
   isSolved,
   isOver: finished,
+  nudge: (p, s, lv) => (finished(p, s) ? null : triviaNudge(p, s, lv)),
   hint: (p, s) => (finished(p, s) || s.removed[s.picks.length] ? null : { kind: 'hint' }),
   describeSolution: () => 'התשובה הנכונה הופיעה אחרי כל שאלה',
   serializePuzzle: (p) => JSON.stringify(p),
@@ -127,5 +121,17 @@ export const trivia: GameModule<TriviaPuzzle, TriviaState, TriviaMove> = {
   serializeState: (s) => JSON.stringify(s),
   deserializeState: (raw) => JSON.parse(raw) as TriviaState,
 };
+
+/** Which answer is surely wrong: one, then a second. Never the right one. */
+export function triviaNudge(p: TriviaPuzzle, s: TriviaState, level = 0): string | null {
+  const at = s.picks.length;
+  const q = p.questions[at];
+  if (!q) return null;
+  const wrong = q.options.filter((_, i) => i !== q.correct && !s.removed[at]?.includes(i));
+  if (wrong.length < 2) return 'נשארו רק שתי תשובות. עכשיו זה עליך.';
+  const start = q.id % wrong.length;
+  const out = wrong[start]!, next = wrong[(start + 1) % wrong.length]!;
+  return level === 0 ? `אפשר לפסול את ״${out}״.` : `אפשר לפסול גם את ״${next}״.`;
+}
 
 export { QUESTIONS };

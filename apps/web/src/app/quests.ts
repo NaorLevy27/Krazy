@@ -7,7 +7,8 @@ import { useWallet } from './wallet';
 const KEY = 'krazy.quests';
 const readStarted = (): Record<string, number> => {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, number>;
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as unknown;
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? (saved as Record<string, number>) : {};
   } catch {
     return {};
   }
@@ -36,7 +37,8 @@ export function useQuests() {
     const fresh = board.filter((s) => s.quest.kind !== 'weekly' && started[s.quest.id] === undefined);
     if (!fresh.length) return;
     const next = { ...started };
-    for (const s of fresh) next[s.quest.id] = Date.now();
+    // The first step of a chain counts everything solved so far; later steps start when they open.
+    for (const s of fresh) next[s.quest.id] = s.quest.kind === 'milestone' && !s.quest.after ? 0 : Date.now();
     setStarted(next);
     try {
       localStorage.setItem(KEY, JSON.stringify(next));

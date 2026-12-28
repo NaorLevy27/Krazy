@@ -23,7 +23,7 @@ export function ConnectionsView({ puzzle, state, onMove, disabled, controls }: G
   const say = (text: string) => {
     setToast(text);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setToast(null), 1600);
+    timer.current = window.setTimeout(() => setToast(null), 2200);
   };
 
   const toggle = (w: string) => {
@@ -38,7 +38,8 @@ export function ConnectionsView({ puzzle, state, onMove, disabled, controls }: G
     if (!right) {
       setShake(true);
       window.setTimeout(() => setShake(false), 450);
-      if (closeness(puzzle, picked) === 3) say('כמעט! חסרה מילה אחת');
+      const near = closeness(puzzle, picked);
+      say(near === 3 ? 'כמעט! מילה אחת לא שייכת' : near === 2 ? 'רק שתיים מהן באותה קבוצה' : 'ארבע מילים מארבע קבוצות שונות');
     }
     onMove({ kind: 'guess', words: picked });
   };
@@ -69,6 +70,7 @@ export function ConnectionsView({ puzzle, state, onMove, disabled, controls }: G
             <button
               key={w}
               className={`cn__tile ${picked.includes(w) ? 'is-on' : ''} ${w.length > 6 ? 'is-long' : ''}`}
+              aria-pressed={picked.includes(w)}
               onClick={() => toggle(w)}
               disabled={disabled}
             >
@@ -99,8 +101,8 @@ export function ConnectionsView({ puzzle, state, onMove, disabled, controls }: G
         </div>
       )}
 
-      {toast && <div className="cn__toast">{toast}</div>}
-      <GameTools controls={{ ...controls, canUndo: false }} />
+      <div role="status" aria-live="polite">{toast && <div className="cn__toast">{toast}</div>}</div>
+      <GameTools undo={false} controls={controls} />
     </div>
   );
 }
