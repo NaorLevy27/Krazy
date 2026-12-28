@@ -1,12 +1,12 @@
-import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { CATEGORIES, type Category } from './categories';
+import { compareBy, dealOne, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
+import { CATEGORIES, OTHER_NAMES, type Category } from './categories';
 
 /*
  * Dartle: a category and a target. Throw up to three answers; each one's number is revealed
  * and taken off the target. Hit zero exactly to win; a throw past zero bounces off.
  */
 
-export { CATEGORIES };
+export { CATEGORIES, OTHER_NAMES };
 export type { Category };
 
 export interface DartlePuzzle {
@@ -65,16 +65,22 @@ export function solutions(c: Category, target: number, darts = DARTS): string[][
 const isSolved = (p: DartlePuzzle, s: DartleState) => remaining(p, s).left === 0;
 const isOver = (p: DartlePuzzle, s: DartleState) => isSolved(p, s) || s.darts.length >= DARTS;
 
-/** Level 1–2 aim at the classic 100 where the category reaches it; higher levels draw a target. */
+/** How many different throws may win: fewer means the values really have to be known. */
+const WAYS: Record<Difficulty, number> = { 1: 60, 2: 40, 3: 24, 4: 12, 5: 6 };
+
+/** A target that is never a single answer's own number. */
 function targetFor(rng: Rng, c: Category, d: Difficulty): number {
-  if (d <= 2 && solutions(c, 100).length) return 100;
-  // A target hit by three answers, with few enough ways that it takes knowing the values.
-  for (let i = 0; i < 200; i++) {
-    const three = rng.shuffle(c.items.slice()).slice(0, 3);
-    const t = three.reduce((sum, [, v]) => sum + v, 0);
+  // The first levels can be closed in two darts; from the third on it takes all three.
+  let best = 0, fewest = Infinity;
+  for (let i = 0; i < 300; i++) {
+    const picked = rng.shuffle(c.items.slice()).slice(0, d <= 1 ? 2 : 3);
+    const t = picked.reduce((sum, [, v]) => sum + v, 0);
+    if (solutions(c, t, d >= 3 ? 2 : 1).length) continue;
     const ways = solutions(c, t).length;
-    if (ways >= 1 && ways <= (d >= 5 ? 6 : 14)) return t;
+    if (ways < fewest) (fewest = ways), (best = t);
+    if (ways >= 1 && ways <= WAYS[d]) return t;
   }
+  if (best) return best;
   return c.items.slice(0, 3).reduce((sum, [, v]) => sum + v, 0);
 }
 
@@ -84,7 +90,7 @@ export const dartle: GameModule<DartlePuzzle, DartleState, DartleMove> = {
     name: 'דארטל',
     tagline: 'שלושה חצים, מספר מטרה אחד',
     howTo: [
-      'מקבלים קטגוריה ומספר מטרה. לכל תשובה בקטגוריה יש מספר: יסוד לפי המספר האטומי, נשיא לפי מספרו, אות לפי הגימטריה.',
+      'מקבלים קטגוריה ומספר מטרה. לכל תשובה בקטגוריה יש מספר: יסוד לפי המספר האטומי, מדינה לפי קידומת הטלפון, אות לפי הגימטריה.',
       'בוחרים עד שלוש תשובות. המספר של כל אחת נחשף ומורד מהמטרה.',
       'צריך להגיע בדיוק לאפס. חץ שעובר את האפס ניתז, והוא לא נחשב.',
       'ברמות הגבוהות המטרה משתנה ויש פחות דרכים להגיע אליה. רמז מסמן תשובה אחת שמובילה לניצחון.',
@@ -108,8 +114,9 @@ export const dartle: GameModule<DartlePuzzle, DartleState, DartleMove> = {
     },
   },
   generate: (rng: Rng, difficulty: Difficulty) => {
-    const pool = CATEGORIES.filter((c) => c.from <= difficulty);
-    const c = rng.pick(pool);
+    // Short lists can be tried out one by one: fine for a start, not for the top levels.
+    const pool = CATEGORIES.filter((c) => c.from <= difficulty && (difficulty < 3 || c.items.length >= 12));
+    const c = dealOne('dartle', pool, difficulty, rng.fork('category'));
     return { category: c.id, target: targetFor(rng, c, difficulty), difficulty };
   },
   createState: () => ({ darts: [], hint: null, moves: 0, hintsUsed: 0 }),
@@ -128,7 +135,7 @@ export const dartle: GameModule<DartlePuzzle, DartleState, DartleMove> = {
   isSolved,
   isOver,
   hint: (p, s) => (isOver(p, s) || s.hint ? null : { kind: 'hint' }),
-  nudge: (p, s) => dartleNudge(p, s),
+  nudge: (p, s, lv) => dartleNudge(p, s, lv),
   describeSolution: (p) => {
     const w = solutions(categoryOf(p), p.target)[0] ?? [];
     return w.map((n) => `${n} (${valueOf(p, n)})`).join(' + ');
@@ -140,12 +147,18 @@ export const dartle: GameModule<DartlePuzzle, DartleState, DartleMove> = {
 };
 
 /** How many darts it can still be done in, and whether to aim high or low; never a name. */
-export function dartleNudge(p: DartlePuzzle, s: DartleState): string | null {
+export function dartleNudge(p: DartlePuzzle, s: DartleState, level = 0): string | null {
   if (isOver(p, s)) return null;
   const left = remaining(p, s).left;
   const darts = DARTS - s.darts.length;
   for (let n = 1; n <= darts; n++) {
     const ways = solutions(categoryOf(p), left, n).filter((w) => w.every((x) => !s.darts.includes(x)));
+    if (ways.length && level > 0) {
+      const names = ways[0]!;
+      const top = names.reduce((a, b) => (valueOf(p, b)! > valueOf(p, a)! ? b : a));
+      const v = valueOf(p, top)!;
+      return level === 1 ? `אחד החצים שווה ${v}. איזו תשובה זו?` : `התשובה ששווה ${v} מתחילה ב־${[...top][0]}.`;
+    }
     if (ways.length) return n === 1 ? `נשאר ${left}: אפשר לסגור את זה בחץ אחד!` : `נשאר ${left}: אפשר לסגור בעוד ${n} חצים. [כווני|כוון] קודם לגבוה, ואחר כך לדיוק.`;
   }
   return `נשאר ${left}, וזה כבר קשה לסגור. [נסי|נסה] להתקרב כמה שאפשר.`;

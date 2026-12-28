@@ -25,28 +25,29 @@ export type BordleMove = { readonly kind: 'guess'; readonly id: string } | { rea
 
 export const LIVES: Record<Difficulty, number> = { 1: 5, 2: 4, 3: 4, 4: 3, 5: 3 };
 
-/** Neighbour counts by level: a handful at first, the crowded crossroads of the world at the top. */
-const RANGE: Record<Difficulty, { readonly near: readonly [number, number]; readonly fame: number }> = {
-  1: { near: [2, 5], fame: 1 },
-  2: { near: [3, 7], fame: 2 },
-  3: { near: [3, 8], fame: 3 },
-  4: { near: [4, 16], fame: 4 },
-  5: { near: [5, 16], fame: 5 },
-};
-
 /** How hard the neighbours are to name: the average of their fame. */
 const neighbourFame = (ids: readonly string[]) => ids.reduce((n, id) => n + fameOf(id), 0) / ids.length;
 
 export const neighborsOf = (p: BordlePuzzle): readonly string[] => byId.get(p.answer)!.neighbors;
 
+/** Each level's countries, easiest first: few neighbours that everyone knows, up to many obscure ones. */
+let ranked: ReturnType<typeof rank> | null = null;
+function rank() {
+  // The country is shown by name, so what counts is how hard its neighbours are to name, and how many.
+  const ease = (c: (typeof ANSWERS)[number]) => neighbourFame(c.neighbors) + 0.35 * (c.neighbors.length - 1) + 0.7 * fameOf(c.id);
+  return ANSWERS.filter((c) => c.globe && c.neighbors.length > 0)
+    .map((c) => ({ c, n: ease(c) }))
+    .sort((a, b) => a.n - b.n)
+    .map((x) => x.c);
+}
 export function pool(d: Difficulty) {
-  const { near, fame } = RANGE[d];
-  return ANSWERS.filter((c) => {
-    if (!c.globe || c.neighbors.length < near[0] || c.neighbors.length > near[1] || fameOf(c.id) > fame) return false;
-    const f = neighbourFame(c.neighbors);
-    // Easy levels ask for neighbours people know; the hard ones for those they don't.
-    return d <= 2 ? f <= d + 1 : d === 3 ? f >= 1.8 && f <= 3.6 : f >= 2.4;
-  });
+  ranked ??= rank();
+  // A single neighbour is a warm-up; from the third level on there are at least three to find.
+  const least = d <= 1 ? 1 : d === 2 ? 2 : 3;
+  const list = ranked.filter((c) => c.neighbors.length >= least);
+  const size = Math.min(32, list.length);
+  const from = Math.round(((list.length - size) * (d - 1)) / 4);
+  return list.slice(from, from + size);
 }
 
 const isSolved = (p: BordlePuzzle, s: BordleState) => neighborsOf(p).every((id) => s.found.includes(id));

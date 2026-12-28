@@ -1,4 +1,4 @@
-import { categoryOf, DARTS, remaining, valueOf, type DartleMove, type DartlePuzzle, type DartleState } from '@krazy/game-dartle';
+import { categoryOf, DARTS, OTHER_NAMES, remaining, valueOf, type DartleMove, type DartlePuzzle, type DartleState } from '@krazy/game-dartle';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { gx } from '../../app/settings';
 import type { GameViewProps } from '../../app/views';
@@ -20,7 +20,7 @@ const fold = (s: string) =>
 export function matchAnswer(names: readonly string[], typed: string): string[] {
   const t = fold(typed);
   if (!t) return [];
-  const exact = names.filter((n) => fold(n) === t);
+  const exact = names.filter((n) => fold(n) === t || OTHER_NAMES[n]?.some((x) => fold(x) === t));
   if (exact.length) return exact;
   return names.filter((n) => n.split(/[\s־-]+/).some((w) => fold(w) === t));
 }
@@ -86,7 +86,7 @@ export function DartleView({ puzzle, state, onMove, disabled, controls }: GameVi
     <div className="pz dt">
       <div className="dt__head">
         <p className="dt__cat">{cat.title}</p>
-        <p className="dt__what">כל תשובה שווה את ה{cat.value} שלה</p>
+        <p className="dt__what">{cat.line}</p>
         <div className="dt__board" aria-label={`נשאר ${left}`}>
           <span className="dt__left">{left}</span>
           <span className="dt__of">מתוך {puzzle.target}</span>
