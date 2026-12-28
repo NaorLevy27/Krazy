@@ -75,7 +75,7 @@ describe('resident requests', () => {
 
 describe('town size', () => {
   it('names the stage and how far the next one is', () => {
-    expect(townSize(0)).toMatchObject({ name: 'שכונה', next: { name: 'כפר', at: 8 }, missing: 8 });
+    expect(townSize(0)).toMatchObject({ name: 'מושבה', next: { name: 'כפר', at: 8 }, missing: 8 });
     expect(townSize(25).name).toBe('עיירה');
     expect(townSize(30).progress).toBeCloseTo(0.5);
     expect(townSize(1000)).toMatchObject({ name: 'עיר בירה', next: null, progress: 1 });

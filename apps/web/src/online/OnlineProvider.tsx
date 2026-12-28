@@ -6,6 +6,7 @@ import { useWallet } from '../app/wallet';
 import { beforeLeave, onProgressTaken, refreshSocial, rpc, ringing, setTotals, syncNow, useOnline, type Duel } from './account';
 import { answerDuel, canPlay, duelPath, duelSeed, formatOf, gamesLine, outcomeOf, resultPair } from './duel';
 import { RING_MS, useCountdown, Versus } from './DuelStage';
+import { changePlayer } from './city';
 import { keepOn, turnOff } from './push';
 
 /** Keeps the save in the cloud and the friends list fresh, and shows a duel invitation on any screen. */
@@ -17,6 +18,9 @@ export function OnlineRuntime() {
   const { session, social } = useOnline();
   const signedIn = session !== null;
   setTotals({ stars: wallet.lifetime, avatar });
+
+  const player = session?.id;
+  useEffect(changePlayer, [player]);
 
   const refresh = useRef(wallet.refresh);
   refresh.current = wallet.refresh;

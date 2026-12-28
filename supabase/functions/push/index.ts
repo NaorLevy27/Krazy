@@ -1,5 +1,5 @@
 // Sends a phone notification: an invitation to a match, "they are waiting in the room", or a
-// friend request; and every morning, that the day's games are here. The caller only names what they did; the database checks that it happened, that
+// friend request; every morning, that the day's games are here; and that a building in the city is done. The caller only names what they did; the database checks that it happened, that
 // it was theirs, and that it was not sent before, and says which phones to write to.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
@@ -67,6 +67,18 @@ Deno.serve(async (req) => {
     if (!subs) return reply(200, { sent: 0 });
     const day = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' })).getDay();
     return send(subs, { title: 'האתגר היומי מחכה 🎲', body: `${MORNINGS[day]} על שלושתם בונוס 5 ★`, kind: 'daily', url: '#/daily', tag: 'daily' }, 36_000, 'normal');
+  }
+
+  // Every few minutes, when something in someone's city was just finished.
+  if (body.kind === 'city') {
+    const { data: jobs } = await admin.rpc('kz_push_city_job', { p_secret: String(body.secret ?? '') });
+    let sent = 0;
+    for (const j of (jobs ?? []) as { name: string | null; level: number; subs: Sub[] }[]) {
+      const what = j.name === null ? 'שכונה חדשה נפתחה' : j.level === 1 ? `${j.name}: הבנייה הסתיימה` : `${j.name}: רמה ${j.level}`;
+      const res = await send(j.subs, { title: `${what} 🎉`, body: 'יש פועל פנוי, ויש מה לבנות.', kind: 'city', url: '#/world', tag: 'city' }, 7_200, 'normal');
+      sent += ((await res.json()) as { sent: number }).sent;
+    }
+    return reply(200, { sent });
   }
 
   const { data: who } = await admin.auth.getUser((req.headers.get('authorization') ?? '').replace(/^Bearer /i, ''));

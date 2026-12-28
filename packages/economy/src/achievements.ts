@@ -94,9 +94,9 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'connections-0', name: 'רואה קשרים', description: 'קשרים בלי אף טעות', icon: '🧩', goal: 1, progress: (ctx) => of(ctx, 'connections').filter((r) => !r.result.mistakes && !r.result.hintsUsed).length },
   { id: 'night-owl', name: '[ינשופה|ינשוף]', description: 'לפתור פאזל אחרי חצות', icon: '🦉', goal: 1, progress: (ctx) => solved(ctx).filter((r) => hour(r) < 5).length },
   { id: 'early-bird', name: 'ציפור בוקר', description: 'לפתור פאזל לפני שמונה בבוקר', icon: '🐦', goal: 1, progress: (ctx) => solved(ctx).filter((r) => hour(r) >= 5 && hour(r) < 8).length },
-  { id: 'builder-1', name: 'הלבנה הראשונה', description: 'לקנות משהו ראשון לעיר', icon: '🧱', goal: 1, progress: (ctx) => ctx.purchases.filter((p) => itemById(p.itemId) !== undefined).length },
-  { id: 'builder-20', name: '[אדריכלית|אדריכל]', description: '20 דברים בעיר', icon: '🏗️', goal: 20, progress: (ctx) => ctx.purchases.filter((p) => itemById(p.itemId) !== undefined).length },
-  { id: 'land-1', name: 'שטח חדש', description: 'לקנות שכונה חדשה', icon: '🗺️', goal: 1, progress: (ctx) => ctx.purchases.filter((p) => p.itemId.startsWith('land:')).length },
+  { id: 'builder-1', name: 'הלבנה הראשונה', description: 'לקנות משהו ראשון לעיר', icon: '🧱', goal: 1, progress: (ctx) => ctx.purchases.filter((p) => p.itemId !== 'hall' && itemById(p.itemId) !== undefined).length },
+  { id: 'builder-20', name: '[אדריכלית|אדריכל]', description: '20 דברים בעיר', icon: '🏗️', goal: 20, progress: (ctx) => ctx.purchases.filter((p) => p.itemId !== 'hall' && itemById(p.itemId) !== undefined).length },
+  { id: 'land-1', name: 'שטח חדש', description: 'לפתוח שכונה חדשה', icon: '🗺️', goal: 1, progress: (ctx) => ctx.purchases.filter((p) => p.itemId.startsWith('land:')).length },
   { id: 'finale', name: 'הבית על הגבעה', description: 'לבנות את הבית על הגבעה', icon: '🏡', goal: 1, progress: (ctx) => (ctx.purchases.some((p) => p.itemId === FINALE) ? 1 : 0) },
 ];
 
@@ -107,7 +107,9 @@ export const ACHIEVEMENT_STARS: Readonly<Record<string, number>> = {
   'hard-1': 10, 'hard-10': 30, 'flawless-hard': 15,
   'streak-3': 10, 'streak-7': 25, 'streak-30': 80, 'daily-1': 10, 'daily-7': 30,
   'crossword-10': 15, 'wordle-2': 15, 'worldle-1': 10, 'globle-3': 10, 'connections-0': 15,
-  'night-owl': 5, 'early-bird': 5, 'builder-1': 5, 'builder-20': 20, 'land-1': 10, finale: 50,
+  'night-owl': 5, 'early-bird': 5, 
+  // The city's own are for the pride of it: stars come from the games alone.
+  'builder-1': 0, 'builder-20': 0, 'land-1': 0, finale: 0,
 };
 export const achievementStars = (id: string) => ACHIEVEMENT_STARS[id] ?? 5;
 

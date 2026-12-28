@@ -91,7 +91,7 @@ export function Quests() {
                       <button
                         className="bcard__visit quest__claim"
                         onClick={() =>
-                          void claim(s).then((ok) => ok && setPaid(`${npc.name}: תודה! ${s.quest.reward} ★${gift ? ` ו${gift.name} מחכים במחסן` : ' נוספו'}`))
+                          void claim(s).then((ok) => ok && setPaid(`${npc.name}: תודה! ${s.quest.reward} ★${gift ? ` ו${gift.name} מחכים בארגז הקישוטים` : ' נוספו'}`))
                         }
                       >
                         לאסוף

@@ -9,6 +9,7 @@ import {
   inventory,
   landId,
   nextLand,
+  workSpot,
   openDistricts,
   terrainAt,
   visibleDistricts,
@@ -82,6 +83,20 @@ describe('endless city', () => {
     ];
     expect(inventory([{ id: 'p1', itemId: 'tree' }, { id: 'p3', itemId: 'lamp' }, { id: 'l', itemId: landId(4) }], layout)).toEqual([{ id: 'p3', itemId: 'lamp' }]);
     expect(depthSorted(layout).map((p) => p.id)).toEqual(['p1', 'p2']);
+  });
+});
+
+describe('workSpot', () => {
+  it('leaves a tile between working buildings while there is room, and still finds a place after', () => {
+    let layout: Layout = [{ id: 'hall', itemId: 'hall', c: 0, r: 0, flip: false }];
+    const open = new Set([0]);
+    for (const id of ['mill', 'quarry', 'warehouse']) {
+      const s = workSpot(layout, id, open)!;
+      for (const p of layout) expect(Math.max(Math.abs(p.c - s.c), Math.abs(p.r - s.r))).toBeGreaterThan(1);
+      layout = [...layout, { id, itemId: id, ...s, flip: false }];
+    }
+    const full: Layout = Array.from({ length: 35 }, (_, i) => ({ id: `t${i}`, itemId: 'tree', c: i % 6, r: Math.floor(i / 6), flip: false }));
+    expect(workSpot(full, 'mill', open)).toEqual({ c: 5, r: 5 });
   });
 });
 

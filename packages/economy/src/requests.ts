@@ -160,7 +160,7 @@ export function serve(book: RequestBook, id: string, now: number): RequestBook {
 /* ---------------- town size ---------------- */
 
 export const TOWN_SIZES: readonly { readonly at: number; readonly name: string }[] = [
-  { at: 0, name: 'שכונה' },
+  { at: 0, name: 'מושבה' },
   { at: 8, name: 'כפר' },
   { at: 20, name: 'עיירה' },
   { at: 40, name: 'עיר' },

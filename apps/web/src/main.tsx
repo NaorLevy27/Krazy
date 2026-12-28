@@ -7,6 +7,7 @@ import '@krazy/ui/src/components.css';
 import './styles/app.css';
 import './styles/pixel.css';
 import './styles/arcade.css';
+import './styles/city.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

@@ -1,5 +1,6 @@
 import { awning, board, dome, ridgeChimney, door, flat, flowerBox, gable, hip, onL, onR, top, walls, windows, type Box } from './build';
 import { C, inPoly, rng, type Painter, type Pt } from './paint';
+import { WORKS } from './works';
 
 /*
  * Every thing that stands in the city, as pixel art. A sprite is painted on its own small
@@ -630,6 +631,7 @@ export function groundPiece(p: Painter, id: string, seed: number) {
 }
 
 export const SPRITES: Record<string, Sprite> = {
+  ...WORKS,
   'pink-house': pinkHouse,
   cafe,
   'flower-shop': flowerShop,

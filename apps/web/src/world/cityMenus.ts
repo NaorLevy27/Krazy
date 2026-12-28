@@ -1,8 +1,8 @@
 /*
  * What the city's dock offers. Three menus, each about one thing, and every entry in exactly
  * one of them:
- *   משימות  what is asked of her: the main project, residents' requests, milestones, the journey
- *   לבנות   changing the city: the shop, storage, the layout tools
+ *   משימות  what is asked of her: residents' requests, milestones, the way ahead
+ *   לבנות   changing the city: its buildings, the shop, storage, the layout tools
  *   מקומות  places to visit (home, wardrobe, and the buildings she has put up), plus two
  *           things to do with the view (a photo, evening)
  * Pure data, no React: the screen decides what each entry does when tapped.
@@ -23,9 +23,9 @@ export interface MenuItem {
 
 export interface MenuContext {
   readonly owned: ReadonlySet<string>;
-  readonly project: { readonly title: string; readonly invested: number; readonly cost: number; readonly ready: boolean } | null;
-  readonly chapterNo: number;
-  readonly chapters: number;
+  readonly hall: number;
+  /** The next goal can start this minute. */
+  readonly canBuild: boolean;
   /** Residents' requests open, and how many of them are ready to collect. */
   readonly requests: number;
   readonly requestsReady: number;
@@ -39,22 +39,13 @@ export interface MenuContext {
 export const MENU_TITLE: Record<MenuKind, string> = { tasks: 'משימות', build: 'לבנות', places: 'מקומות' };
 
 export const MENU_HINT: Partial<Record<MenuKind, string>> = {
-  build: 'כדי להזיז, לסובב או להחזיר למחסן: לגעת בבניין בעיר.',
+  build: 'כדי להזיז, לסובב או להחזיר לארגז: לגעת בבניין בעיר.',
 };
 
 export function menuItems(kind: MenuKind, ctx: MenuContext): MenuItem[] {
   switch (kind) {
     case 'tasks': {
-      const items: MenuItem[] = [];
-      if (ctx.project)
-        items.push({
-          id: 'project',
-          emoji: '🏗️',
-          name: ctx.project.title,
-          blurb: ctx.project.ready ? 'מוכן לחנוכה' : `הפרויקט הראשי · ${ctx.project.invested}/${ctx.project.cost} ★`,
-          badge: ctx.project.ready ? 1 : 0,
-        });
-      items.push(
+      return [
         {
           id: 'requests',
           emoji: '💌',
@@ -63,14 +54,14 @@ export function menuItems(kind: MenuKind, ctx: MenuContext): MenuItem[] {
           badge: ctx.requestsReady,
         },
         { id: 'quests', emoji: '📜', name: 'אבני דרך', blurb: ctx.questsReady ? `${ctx.questsReady} מחכות לאיסוף` : 'יעדים ארוכים ופרסים', badge: ctx.questsReady, to: '/quests' },
-        { id: 'journey', emoji: '🧭', name: 'המסע', blurb: `פרק ${ctx.chapterNo} מתוך ${ctx.chapters}`, to: '/progress' },
-      );
-      return items;
+        { id: 'journey', emoji: '🧭', name: 'הדרך קדימה', blurb: `העירייה ברמה ${ctx.hall} מתוך 5`, to: '/progress' },
+      ];
     }
     case 'build':
       return [
-        { id: 'shop', emoji: '🛍️', name: 'חנות', blurb: 'לקנות ולהוסיף לעיר', to: '/shop' },
-        { id: 'storage', emoji: '📦', name: 'מחסן', blurb: ctx.stored ? `${ctx.stored} מחכים להצבה` : 'ריק כרגע', badge: ctx.stored },
+        { id: 'works', emoji: '🏗️', name: 'מבני העיר', blurb: 'לבנות ולשדרג', badge: ctx.canBuild ? 1 : 0 },
+        { id: 'shop', emoji: '🛍️', name: 'חנות', blurb: 'קישוטים, צמחים ושבילים', to: '/shop' },
+        { id: 'storage', emoji: '📦', name: 'ארגז הקישוטים', blurb: ctx.stored ? `${ctx.stored} מחכים להצבה` : 'ריק כרגע', badge: ctx.stored },
         { id: 'design', emoji: '🗂️', name: 'עיצוב העיר', blurb: 'בנייה אוטומטית, מאפס, ועיצובים שמורים' },
       ];
     case 'places': {

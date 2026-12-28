@@ -208,6 +208,26 @@ export function autoPlace(layout: Layout, itemId: string, open: ReadonlySet<numb
 }
 
 /**
+ * A spot for one of the city's working buildings: near the middle, with a tile of air around
+ * it where there is room, so its signs don't cover its neighbours'.
+ */
+export function workSpot(layout: Layout, itemId: string, open: ReadonlySet<number>): { c: number; r: number } | null {
+  const others = layout.filter((p) => itemById(p.itemId)?.landmark);
+  let best: { c: number; r: number; score: number } | null = null;
+  for (const k of [...open].sort((a, b) => a - b)) {
+    const mid = districtCenter(k);
+    for (const t of districtTiles(k)) {
+      if (!canPlace(layout, itemId, t.c, t.r, open)) continue;
+      const crowd = others.filter((p) => footprint(itemById(p.itemId)!, p.c, p.r).some(([c, r]) => Math.max(Math.abs(c - t.c), Math.abs(r - t.r)) < 2)).length;
+      const score = crowd * 100 + (t.c - mid.c) ** 2 + (t.r - mid.r) ** 2;
+      if (!best || score < best.score) best = { ...t, score };
+    }
+    if (best && best.score < 100) break;
+  }
+  return best && { c: best.c, r: best.r };
+}
+
+/**
  * Lays things out by area, the way a town grows: each thing goes to its own district (garden
  * things to the garden, beach things to the beach; the rest spread over the plain land),
  * buildings along the streets with a gap between them, trees and flower beds in the middle,

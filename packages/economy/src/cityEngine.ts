@@ -184,15 +184,16 @@ export function statusOf(s: CityState, kind: CityKind, stars: number, cfg: CityC
 }
 
 /**
- * What to aim for next, so there is always something: the town hall, once what it asks for
- * stands; until then the first of those; and past the last hall, the next district.
+ * What to aim for next, so there is always something: what the next town hall asks for, then a
+ * new district, then the hall itself; and past the last hall, whatever is still open.
  */
 export function nextGoal(s: CityState, cfg: CityConfig = CITY): CityTarget {
   const hall = priceOf('hall', nextLevel(s, 'hall'), cfg);
   const pending = (t: CityTarget) => s.jobs.some((j) => j.target === t);
   if (hall && !pending('hall')) {
     const short = Object.entries(hall.needs ?? {}).filter(([k, n]) => levelOf(s, k as CityKind) < n! && !pending(k as CityKind));
-    if (!short.length) return 'hall';
+    // Before the next hall, the districts this one opened: somewhere to put what comes with it.
+    if (!short.length) return s.land < levelOf(s, 'hall') - 1 && !pending('land') ? 'land' : 'hall';
     // The furthest behind first, so the city grows evenly.
     return short.sort((a, b) => levelOf(s, a[0] as CityKind) - a[1]! - (levelOf(s, b[0] as CityKind) - b[1]!))[0]![0] as CityKind;
   }
