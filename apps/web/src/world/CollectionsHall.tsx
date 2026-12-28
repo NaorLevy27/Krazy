@@ -1,7 +1,8 @@
-import { collectionStatus, FURNITURE, itemById, WEAR } from '@krazy/economy';
+import { collectionStatus, COLLECTION_GIFT, FURNITURE, itemById, WEAR } from '@krazy/economy';
 import { IsoThumb } from '@krazy/ui';
 import { useMemo } from 'react';
 import { useWallet } from '../app/wallet';
+import { giftCity } from '../online/city';
 
 const RARITY = { common: 'רגיל', rare: 'נדיר', legendary: 'אגדי' } as const;
 
@@ -18,7 +19,7 @@ export function CollectionsHall() {
               {c.icon} {c.name}
             </b>
             <small>
-              {have.size}/{c.pieces.length} · פרס {c.reward} ★
+              {have.size}/{c.pieces.length} · מתנה: {COLLECTION_GIFT.wood} עץ, {COLLECTION_GIFT.stone} אבן
             </small>
           </header>
           <div className="cols__pieces">
@@ -37,8 +38,8 @@ export function CollectionsHall() {
             (claimed ? (
               <p className="cols__claimed">האוסף שלם ✓</p>
             ) : (
-              <button className="bcard__visit" onClick={() => void wallet.claim(`col:${c.id}`, c.reward, 'collection')}>
-                לאסוף את הפרס · {c.reward} ★
+              <button className="bcard__visit" onClick={() => void giftCity('collection', c.id).then((g) => g && wallet.claim(`col:${c.id}`, 0, 'collection'))}>
+                לקבל את המתנה
               </button>
             ))}
         </section>

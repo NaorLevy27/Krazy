@@ -1,19 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { expectedStars, prizeItem, sliceFor, WHEEL } from './wheel';
+import { prizeItem, WHEEL } from './wheel';
 import { inventory } from './city';
 import { isChapterEarned, CHAPTERS, ITEMS, PRIZE_ITEMS } from './world';
 
 describe('wheel of fortune', () => {
-  it('gives a modest daily gift on average', () => {
-    expect(expectedStars()).toBeGreaterThan(3);
-    expect(expectedStars()).toBeLessThan(12);
-  });
-
-  it('maps every roll to a slice, edges included', () => {
-    expect(sliceFor(0)).toBe(0);
-    expect(sliceFor(0.999999)).toBe(WHEEL.length - 1);
-    const hits = new Set(Array.from({ length: 1000 }, (_, i) => sliceFor(i / 1000)));
-    expect(hits.size).toBe(WHEEL.length);
+  it('gives a little wood or stone, or a decoration, and never stars', () => {
+    const total = WHEEL.reduce((n, w) => n + w.weight, 0);
+    const mean = WHEEL.reduce((n, w) => n + (w.wood + w.stone) * w.weight, 0) / total;
+    expect(mean).toBeGreaterThan(10);
+    // Less than an hour and a half of a grown city's own making.
+    expect(mean).toBeLessThan(25);
+    for (const w of WHEEL) expect(w).not.toHaveProperty('stars');
+    for (const w of WHEEL) expect(w.item || w.wood + w.stone > 0).toBe(true);
   });
 
   it('gives a decoration she lacks first', () => {

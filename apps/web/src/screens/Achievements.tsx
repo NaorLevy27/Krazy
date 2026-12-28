@@ -48,7 +48,7 @@ export function Achievements() {
             <strong>{gx(a.name)}</strong>
             <span className="ach__desc">{a.description}</span>
             {!on && a.goal > 1 && <ProgressBar value={value / a.goal} label={`${value} מתוך ${a.goal}`} />}
-            <span className={`ach__stars ${on ? 'is-paid' : ''}`}>{on ? `קיבלת ${achievementStars(a.id)} ★` : `+${achievementStars(a.id)} ★`}</span>
+            <span className={`ach__stars ${on ? 'is-paid' : ''}`}>{!achievementStars(a.id) ? 'הישג של העיר' : on ? `קיבלת ${achievementStars(a.id)} ★` : `+${achievementStars(a.id)} ★`}</span>
           </div>
         ))}
       </div>

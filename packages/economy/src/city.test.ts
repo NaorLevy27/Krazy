@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   autoPlace,
-  districtsShort,
   autoBuild,
-  DISTRICT_FILL,
   canPlace,
   depthSorted,
   district,
   districtAt,
   inventory,
   landId,
-  landPrice,
   nextLand,
+  workSpot,
   openDistricts,
   terrainAt,
   visibleDistricts,
@@ -41,14 +39,11 @@ describe('endless city', () => {
     expect(spots.size).toBe(40);
   });
 
-  it('opens the story districts in order, then sells land at rising prices', () => {
-    // The journey opens the story districts one after another.
+  it('opens the story districts in order, then land without end', () => {
     expect(nextLand(new Set([0, 1]))).toBe(2);
     expect(nextLand(new Set([0]))).toBe(1);
-    expect(landPrice(1)).toBe(20);
     expect(nextLand(story)).toBe(4);
-    expect(landPrice(5)).toBeGreaterThan(landPrice(4));
-    const owned = new Set(['pink-house', 'tree', 'lamp', 'bakery', 'fountain', 'library', 'greenhouse', 'pond', 'swing', landId(3), landId(4), landId(5)]);
+    const owned = new Set(['pink-house', 'tree', 'lamp', 'bakery', 'fountain', 'library', 'greenhouse', 'pond', 'swing', landId(1), landId(2), landId(3), landId(4), landId(5)]);
     expect([...openDistricts(owned)].sort()).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
@@ -91,16 +86,17 @@ describe('endless city', () => {
   });
 });
 
-describe('districtsShort', () => {
-  it('asks for a few things in every open district before the next opens', () => {
+describe('workSpot', () => {
+  it('leaves a tile between working buildings while there is room, and still finds a place after', () => {
+    let layout: Layout = [{ id: 'hall', itemId: 'hall', c: 0, r: 0, flip: false }];
     const open = new Set([0]);
-    const empty = districtsShort(1, open, []);
-    expect(empty).toEqual([{ index: 0, have: 0, need: DISTRICT_FILL.story }]);
-    const layout = [0, 1, 2, 3].map((i) => ({ id: `t${i}`, itemId: 'tree', c: i, r: 0, flip: false }));
-    expect(districtsShort(1, open, layout)).toEqual([]);
-    // Paths don't count.
-    const paths = [0, 1, 2, 3].map((i) => ({ id: `p${i}`, itemId: 'path', c: i, r: 1, flip: false }));
-    expect(districtsShort(1, open, paths)).toHaveLength(1);
+    for (const id of ['mill', 'quarry', 'warehouse']) {
+      const s = workSpot(layout, id, open)!;
+      for (const p of layout) expect(Math.max(Math.abs(p.c - s.c), Math.abs(p.r - s.r))).toBeGreaterThan(1);
+      layout = [...layout, { id, itemId: id, ...s, flip: false }];
+    }
+    const full: Layout = Array.from({ length: 35 }, (_, i) => ({ id: `t${i}`, itemId: 'tree', c: i % 6, r: Math.floor(i / 6), flip: false }));
+    expect(workSpot(full, 'mill', open)).toEqual({ c: 5, r: 5 });
   });
 });
 

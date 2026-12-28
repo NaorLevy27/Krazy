@@ -66,6 +66,8 @@ export interface ProgressStore {
   purchases(): Promise<Purchase[]>;
   /** Appends once per purchase id, so a double tap never charges twice. */
   addPurchase(purchase: Purchase): Promise<void>;
+  /** Drops purchases that `keep` turns down, with whatever of theirs stood in the city and what was asked for there. Returns whether any went. */
+  dropPurchases(keep: (p: Purchase) => boolean): Promise<boolean>;
   layout(): Promise<StoredPlacement[]>;
   saveLayout(layout: readonly StoredPlacement[]): Promise<void>;
   favorites(): Promise<GameId[]>;
@@ -124,6 +126,17 @@ export class IdbProgressStore implements ProgressStore {
 
   async addPurchase(purchase: Purchase) {
     await this.append<Purchase>('purchases', purchase, (p) => p.id === purchase.id);
+  }
+
+  async dropPurchases(keep: (p: Purchase) => boolean) {
+    const all = await this.purchases();
+    const left = all.filter(keep);
+    if (left.length === all.length) return false;
+    const ids = new Set(left.map((p) => p.id));
+    await set('purchases', left, this.meta);
+    await this.saveLayout((await this.layout()).filter((p) => ids.has(p.id)));
+    await set('requests', { active: [], lastAt: 0, served: 0 }, this.meta);
+    return true;
   }
 
   async layout() {

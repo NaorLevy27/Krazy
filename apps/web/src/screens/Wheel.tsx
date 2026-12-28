@@ -1,10 +1,12 @@
 import { itemById, PRIZE_ITEMS, WHEEL } from '@krazy/economy';
-import { IconBack, IsoThumb, PrimaryButton, SecondaryButton } from '@krazy/ui';
-import { useState } from 'react';
+import { IconBack, IsoThumb, PixelSign, PixelSignAt, PrimaryButton, SecondaryButton } from '@krazy/ui';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { WHEEL_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { useWallet } from '../app/wallet';
+import { plus } from '../world/cityText';
+import { loadCity, type CityGift } from '../online/city';
 import { HelpButton } from '../components/HelpButton';
 import { Tour } from '../components/Tour';
 import { WalletStars } from '../components/WalletStars';
@@ -20,7 +22,7 @@ const at = (deg: number, r: number) => {
   return [Math.cos(a) * r, Math.sin(a) * r] as const;
 };
 
-type Outcome = { stars: number; itemId?: string };
+type Outcome = { gift: CityGift; itemId?: string };
 
 /** The daily spin: once a day, free, a small gift. Never a thing to pay for. */
 export function Wheel() {
@@ -30,6 +32,8 @@ export function Wheel() {
   const [turn, setTurn] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+
+  useEffect(() => void loadCity(), []);
 
   const go = async () => {
     if (spinning) return;
@@ -43,7 +47,7 @@ export function Wheel() {
     setTurn((t) => t - (t % 360) + 360 * 5 + target);
     window.setTimeout(() => {
       setSpinning(false);
-      setOutcome({ stars: r.stars, itemId: r.itemId });
+      setOutcome({ gift: r.gift, itemId: r.itemId });
       void wallet.refresh();
     }, SPIN_MS);
   };
@@ -64,7 +68,7 @@ export function Wheel() {
           <WalletStars />
         </span>
       </header>
-      <p className="shop__sub">מתנה קטנה כל יום: כמה כוכבים, או קישוט מיוחד לעיר</p>
+      <p className="shop__sub">מתנה קטנה כל יום: קצת עץ, קצת אבן, או קישוט מיוחד לעיר</p>
 
       <div className="wheel__stage">
         <span className="wheel__pointer" aria-hidden="true" />
@@ -82,9 +86,21 @@ export function Wheel() {
             return (
               <g key={i}>
                 <path d={`M0 0L${x1} ${y1}A${R} ${R} 0 0 1 ${x2} ${y2}z`} fill={FILLS[i % FILLS.length]} stroke="#0B0726" strokeWidth={2} />
-                <text x={tx} y={ty} transform={`rotate(${i * SLICE + SLICE / 2} ${tx} ${ty})`} textAnchor="middle" dominantBaseline="middle" className="wheel__label">
-                  {s.label}
-                </text>
+                <g transform={`translate(${tx} ${ty}) rotate(${i * SLICE + SLICE / 2})`}>
+                  {s.item ? (
+                    <text textAnchor="middle" dominantBaseline="middle" className="wheel__label">
+                      🎁
+                    </text>
+                  ) : (
+                    <>
+                      <PixelSignAt id={s.wood ? 'wood' : 'stone'} x={-13} y={-24} size={26} />
+                      {s.wood > 0 && s.stone > 0 && <PixelSignAt id="stone" x={1} y={-30} size={22} />}
+                      <text y={14} textAnchor="middle" dominantBaseline="middle" className="wheel__label">
+                        {Math.max(s.wood, s.stone)}
+                      </text>
+                    </>
+                  )}
+                </g>
               </g>
             );
           })}
@@ -106,21 +122,24 @@ export function Wheel() {
               <IsoThumb id={prize.id} size={64} />
               <div>
                 <b>זכית: {prize.name}!</b>
-                <span>מחכה במחסן, להציב איפה שרוצים</span>
+                <span>מחכה בארגז הקישוטים, להציב איפה שרוצים</span>
               </div>
               <SecondaryButton small onClick={() => navigate('/world')}>
                 לעיר
               </SecondaryButton>
             </div>
-          ) : outcome.stars ? (
-            <div className="wheel__won">
-              <b dir="ltr">+{outcome.stars} ★</b>
-              <span>{outcome.stars >= 50 ? 'מתנה גדולה!' : outcome.stars >= 15 ? 'יפה!' : 'מתנה קטנה להיום'}</span>
-            </div>
           ) : (
-            <div className="wheel__won is-miss">
-              <b>כמעט!</b>
-              <span>מחר יש עוד סיבוב</span>
+            <div className="wheel__won">
+              <b>
+                {(['wood', 'stone'] as const)
+                  .filter((r) => outcome.gift[r] > 0)
+                  .map((r) => (
+                    <span key={r}>
+                      {plus(outcome.gift[r])} <PixelSign id={r} size={22} />{' '}
+                    </span>
+                  ))}
+              </b>
+              <span>כבר בעיר שלך</span>
             </div>
           ))}
       </div>

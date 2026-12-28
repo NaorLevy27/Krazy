@@ -19,7 +19,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^2.1.0
-        version: 2.1.9(terser@5.51.4)
+        version: 2.1.9(@types/node@26.6.12)(terser@5.51.4)
 
   apps/web:
     dependencies:
@@ -152,13 +152,13 @@ importers:
         version: 18.3.7(@types/react@18.3.32)
       '@vitejs/plugin-react':
         specifier: ^4.3.4
-        version: 4.7.0(vite@5.4.21(terser@5.51.4))
+        version: 4.7.0(vite@5.4.21(@types/node@26.6.12)(terser@5.51.4))
       vite:
         specifier: ^5.4.11
-        version: 5.4.21(terser@5.51.4)
+        version: 5.4.21(@types/node@26.6.12)(terser@5.51.4)
       vite-plugin-pwa:
         specifier: ^0.21.1
-        version: 0.21.2(vite@5.4.21(terser@5.51.4))(workbox-build@7.4.1(@types/babel__core@7.20.5))(workbox-window@7.4.1)
+        version: 0.21.2(vite@5.4.21(@types/node@26.6.12)(terser@5.51.4))(workbox-build@7.4.1(@types/babel__core@7.20.5))(workbox-window@7.4.1)
       workbox-window:
         specifier: ^7.4.1
         version: 7.4.1
@@ -168,6 +168,13 @@ importers:
       '@krazy/game-sdk':
         specifier: workspace:*
         version: link:../game-sdk
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: 0.6.4
+        version: 0.6.4
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
 
   packages/game-sdk: {}
 
@@ -936,6 +943,9 @@ packages:
     resolution: {integrity: sha512-/XKpKDakL//LZ66bq1XsZOswuqeI5MZqPLDu18o3XdkU1fNJ7bdPtzgnc4ZNS+bBGHV0FJG8jjb8SwcC3nNVQQ==}
     engines: {node: '>=6.9.0'}
 
+  '@electric-sql/pglite@0.6.4':
+    resolution: {integrity: sha512-iRuBmkwJ0/vjJ9YQDJC1kk5s1eZI+hiNE9bvLXF7FaO0nvLyYc31l4sek+oDmBkBYz8rJp/XK6gg3SnTdNs0vQ==}
+
   '@esbuild/aix-ppc64@0.21.5':
     resolution: {integrity: sha512-1SDgH6ZSPTlggy1yI6+Dbkiz8xzpHJEVAlF/AM1tHPLsf5STom9rwtjE4hKAF20FfXXNTFqEYXyJNWh1GiZedQ==}
     engines: {node: '>=12'}
@@ -1502,6 +1512,9 @@ packages:
 
   '@types/geojson@7946.0.16':
     resolution: {integrity: sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==}
+
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@types/prop-types@15.7.15':
     resolution: {integrity: sha512-F6bEyamV9jKGAFBEmlQnesRPGOQqS2+Uwi0Em15xenOxHaf2hv6L8YCVn3rPdPJOiJfPiCnLIRyvwVaqMY3MIw==}
@@ -2461,6 +2474,9 @@ packages:
     resolution: {integrity: sha512-nWJ91DjeOkej/TA8pXQ3myruKpKEYgqvpw9lz4OPHj/NWFNluYrjbz9j01CJ8yKQd2g4jFoOkINCTW2I5LEEyw==}
     engines: {node: '>= 0.4'}
 
+  undici-types@8.9.0:
+    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
+
   unicode-canonical-property-names-ecmascript@2.0.1:
     resolution: {integrity: sha512-dA8WbNeb2a6oQzAQ55YlT5vQAWGV9WXOsi3SskE3bcCdM0P4SDd+24zS/OCacdRq5BkdsRj9q3Pg6YyQoxIGqg==}
     engines: {node: '>=4'}
@@ -3328,6 +3344,8 @@ snapshots:
       '@babel/helper-string-parser': 7.29.15
       '@babel/helper-validator-identifier': 7.29.7
 
+  '@electric-sql/pglite@0.6.4': {}
+
   '@esbuild/aix-ppc64@0.21.5':
     optional: true
 
@@ -3687,6 +3705,10 @@ snapshots:
 
   '@types/geojson@7946.0.16': {}
 
+  '@types/node@26.6.12':
+    dependencies:
+      undici-types: 8.9.0
+
   '@types/prop-types@15.7.15': {}
 
   '@types/react-dom@18.3.7(@types/react@18.3.32)':
@@ -3711,7 +3733,7 @@ snapshots:
 
   '@types/trusted-types@2.0.7': {}
 
-  '@vitejs/plugin-react@4.7.0(vite@5.4.21(terser@5.51.4))':
+  '@vitejs/plugin-react@4.7.0(vite@5.4.21(@types/node@26.6.12)(terser@5.51.4))':
     dependencies:
       '@babel/core': 7.29.16
       '@babel/plugin-transform-react-jsx-self': 7.29.7(@babel/core@7.29.16)
@@ -3719,7 +3741,7 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-beta.27
       '@types/babel__core': 7.20.5
       react-refresh: 0.17.0
-      vite: 5.4.21(terser@5.51.4)
+      vite: 5.4.21(@types/node@26.6.12)(terser@5.51.4)
     transitivePeerDependencies:
       - supports-color
 
@@ -3730,13 +3752,13 @@ snapshots:
       chai: 5.3.3
       tinyrainbow: 1.2.0
 
-  '@vitest/mocker@2.1.9(vite@5.4.21(terser@5.51.4))':
+  '@vitest/mocker@2.1.9(vite@5.4.21(@types/node@26.6.12)(terser@5.51.4))':
     dependencies:
       '@vitest/spy': 2.1.9
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 5.4.21(terser@5.51.4)
+      vite: 5.4.21(@types/node@26.6.12)(terser@5.51.4)
 
   '@vitest/pretty-format@2.1.9':
     dependencies:
@@ -4835,6 +4857,8 @@ snapshots:
       has-symbols: 1.1.0
       which-boxed-primitive: 1.1.1
 
+  undici-types@8.9.0: {}
+
   unicode-canonical-property-names-ecmascript@2.0.1: {}
 
   unicode-match-property-ecmascript@2.0.0:
@@ -4860,13 +4884,13 @@ snapshots:
       escalade: 3.2.0
       picocolors: 1.1.1
 
-  vite-node@2.1.9(terser@5.51.4):
+  vite-node@2.1.9(@types/node@26.6.12)(terser@5.51.4):
     dependencies:
       cac: 6.7.14
       debug: 4.4.3
       es-module-lexer: 1.7.0
       pathe: 1.1.2
-      vite: 5.4.21(terser@5.51.4)
+      vite: 5.4.21(@types/node@26.6.12)(terser@5.51.4)
     transitivePeerDependencies:
       - '@types/node'
       - less
@@ -4878,30 +4902,31 @@ snapshots:
       - supports-color
       - terser
 
-  vite-plugin-pwa@0.21.2(vite@5.4.21(terser@5.51.4))(workbox-build@7.4.1(@types/babel__core@7.20.5))(workbox-window@7.4.1):
+  vite-plugin-pwa@0.21.2(vite@5.4.21(@types/node@26.6.12)(terser@5.51.4))(workbox-build@7.4.1(@types/babel__core@7.20.5))(workbox-window@7.4.1):
     dependencies:
       debug: 4.4.3
       pretty-bytes: 6.1.1
       tinyglobby: 0.2.17
-      vite: 5.4.21(terser@5.51.4)
+      vite: 5.4.21(@types/node@26.6.12)(terser@5.51.4)
       workbox-build: 7.4.1(@types/babel__core@7.20.5)
       workbox-window: 7.4.1
     transitivePeerDependencies:
       - supports-color
 
-  vite@5.4.21(terser@5.51.4):
+  vite@5.4.21(@types/node@26.6.12)(terser@5.51.4):
     dependencies:
       esbuild: 0.21.5
       postcss: 8.5.34
       rollup: 4.68.9
     optionalDependencies:
+      '@types/node': 26.6.12
       fsevents: 2.3.3
       terser: 5.51.4
 
-  vitest@2.1.9(terser@5.51.4):
+  vitest@2.1.9(@types/node@26.6.12)(terser@5.51.4):
     dependencies:
       '@vitest/expect': 2.1.9
-      '@vitest/mocker': 2.1.9(vite@5.4.21(terser@5.51.4))
+      '@vitest/mocker': 2.1.9(vite@5.4.21(@types/node@26.6.12)(terser@5.51.4))
       '@vitest/pretty-format': 2.1.9
       '@vitest/runner': 2.1.9
       '@vitest/snapshot': 2.1.9
@@ -4917,9 +4942,11 @@ snapshots:
       tinyexec: 0.3.2
       tinypool: 1.1.1
       tinyrainbow: 1.2.0
-      vite: 5.4.21(terser@5.51.4)
-      vite-node: 2.1.9(terser@5.51.4)
+      vite: 5.4.21(@types/node@26.6.12)(terser@5.51.4)
+      vite-node: 2.1.9(@types/node@26.6.12)(terser@5.51.4)
       why-is-node-running: 2.3.0
+    optionalDependencies:
+      '@types/node': 26.6.12
     transitivePeerDependencies:
       - less
       - lightningcss

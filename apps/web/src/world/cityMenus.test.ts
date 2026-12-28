@@ -3,9 +3,8 @@ import { dockBadge, menuActions, menuItems, type MenuContext, type MenuKind } fr
 
 const base: MenuContext = {
   owned: new Set(),
-  project: { title: 'חנות הפרחים', invested: 10, cost: 50, ready: false },
-  chapterNo: 1,
-  chapters: 5,
+  hall: 1,
+  canBuild: false,
   requests: 0,
   requestsReady: 0,
   questsReady: 0,
@@ -34,9 +33,9 @@ describe('city menus', () => {
     for (const k of KINDS) expect(menuItems(k, ctx).length, k).toBeLessThanOrEqual(4);
   });
 
-  it('lists the main project first among the tasks, and drops it once the journey is over', () => {
-    expect(menuItems('tasks', base)[0]!.id).toBe('project');
-    expect(menuItems('tasks', { ...base, project: null }).map((i) => i.id)).not.toContain('project');
+  it('puts the city buildings first under build, with a mark when the next goal can start', () => {
+    expect(menuItems('build', base)[0]).toMatchObject({ id: 'works', badge: 0 });
+    expect(menuItems('build', { ...base, canBuild: true })[0]!.badge).toBe(1);
   });
 
   it('shows the museum only once it stands in the city', () => {
@@ -52,9 +51,9 @@ describe('city menus', () => {
 
   it('counts on the dock only what is waiting for her', () => {
     expect(dockBadge('tasks', base)).toBe(0);
-    const busy = { ...base, requestsReady: 2, questsReady: 1, project: { ...base.project!, ready: true }, stored: 3 };
-    expect(dockBadge('tasks', busy)).toBe(4);
-    expect(dockBadge('build', busy)).toBe(3);
+    const busy = { ...base, requestsReady: 2, questsReady: 1, canBuild: true, stored: 3 };
+    expect(dockBadge('tasks', busy)).toBe(3);
+    expect(dockBadge('build', busy)).toBe(4);
     expect(dockBadge('places', busy)).toBe(0);
   });
 

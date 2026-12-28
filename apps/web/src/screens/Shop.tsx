@@ -1,5 +1,5 @@
 import { useRail } from '../components/useRail';
-import { byKind, CHAPTERS, isChapterEarned, isChapterOpen, isJourneyItem, itemsIn, landPrice, PRIZE_ITEMS } from '@krazy/economy';
+import { byKind, CHAPTERS, city as rules, isChapterOpen, itemsIn, PRIZE_ITEMS } from '@krazy/economy';
 import { KindChips, type KindFilter } from '../components/KindChips';
 import { WalletStars } from '../components/WalletStars';
 import { Tour } from '../components/Tour';
@@ -19,11 +19,9 @@ export function Shop() {
   const [selected, setSelected] = useState<string | null>(null);
   const chapters = CHAPTERS.filter((c) => isChapterOpen(c, wallet.owned));
   // Each open stage is a shelf, and the special decorations one more at the end.
-  // The journey's buildings go up through their projects; once one stands, more can be bought.
-  const sold = (id: string) => !isJourneyItem(id) || wallet.owned.has(id);
-  const shelves = [...chapters.map((c) => ({ id: c.id, name: c.name, items: itemsIn(c.id).filter((i) => sold(i.id)) })).filter((sh) => sh.items.length > 0), { id: 'special', name: '✨ מיוחדים', items: [...PRIZE_ITEMS] }];
+  const shelves = [...chapters.map((c) => ({ id: c.id, name: c.name, items: itemsIn(c.id) })).filter((sh) => sh.items.length > 0), { id: 'special', name: '✨ מיוחדים', items: [...PRIZE_ITEMS] }];
   // Only the stages she has reached; the next one is a promise, shown as a locked last tab.
-  const next = CHAPTERS.find((c) => !isChapterOpen(c, wallet.owned));
+  const next = CHAPTERS.find((c) => c.id !== 'home' && !isChapterOpen(c, wallet.owned));
   const pages = shelves.length + (next ? 1 : 0);
   // Opens on the newest stage: that is where the new things are.
   const [tab, setTab] = useState(() => {
@@ -73,7 +71,7 @@ export function Shop() {
           <WalletStars />
         </span>
       </header>
-      <p className="shop__sub">כל מה שקונים מוצב מיד בעיר, ואפשר להזיז אחר כך</p>
+      <p className="shop__sub">קישוטים, צמחים ובתים. מוצבים מיד בעיר, ואפשר להזיז</p>
 
       <nav {...rail} className="shop-tabs" role="tablist" aria-label="פרקים">
         {shelves.map((c, i) => (
@@ -128,27 +126,14 @@ export function Shop() {
         ) : (
           next && (
             <section key="next" className={`shop-ch is-${dir}`} role="tabpanel" aria-label={next.name}>
-              {(() => {
-                const after = CHAPTERS.find((c) => c.id === next.unlockAfter?.chapter);
-                const need = next.unlockAfter ? Math.max(0, next.unlockAfter.built - itemsIn(next.unlockAfter.chapter).filter((i) => !i.flat && wallet.owned.has(i.id)).length) : 0;
-                const earned = isChapterEarned(next, wallet.owned);
-                return (
-                  <div className={`shop-next ${earned ? 'is-ready' : ''}`} aria-label="השלב הבא" onClick={() => earned && navigate('/world')}>
-                    <IconLock size={18} />
-                    <div>
-                      <b>השלב הבא: {next.name}</b>
-                      <p>
-                        {earned && wallet.nextLand !== null
-                          ? `אפשר לפתוח אותו בעולם ב־${landPrice(wallet.nextLand)} ★`
-                          : next.unlockAfter
-                          ? `נפתח אחרי שבונים עוד ${need} ${need === 1 ? 'בניין שונה' : 'בניינים שונים'} ב${(after?.name ?? '').replace(/^ה/, '')}`
-                          : 'נפתח כשכל הבניינים בעיר עומדים'}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })()}
-              <p className="shop-next__more">עוד {itemsIn(next.id).filter((i) => !i.flat).length} בניינים מחכים כאן.</p>
+              <div className="shop-next" onClick={() => navigate('/world?build=land')}>
+                <IconLock size={18} />
+                <div>
+                  <b>השלב הבא: {next.name}</b>
+                  <p>נפתח בעיר, כשהעירייה ברמה {rules.priceOf('land', CHAPTERS.indexOf(next))!.hall} והפועלים מפנים את השטח</p>
+                </div>
+              </div>
+              <p className="shop-next__more">עוד {itemsIn(next.id).filter((i) => !i.flat).length} דברים מחכים כאן.</p>
             </section>
           )
         )}

@@ -1,4 +1,4 @@
-import { DAILY_BONUS } from '@krazy/economy';
+import { CITY, DAILY_BONUS } from '@krazy/economy';
 import { dailySeed, type AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, IconGear } from '@krazy/ui';
@@ -12,7 +12,9 @@ import { gx, isBirthday, useSettings } from '../app/settings';
 import { useOnline } from '../online/account';
 import { useAvatar } from '../app/avatar';
 import { AvatarArt } from '../world/AvatarArt';
-import { BIRTHDAY_STARS, grantBirthday } from '../app/birthday';
+import { grantBirthday } from '../app/birthday';
+import { CityTeaser } from '../world/CityTeaser';
+import { plus } from '../world/cityText';
 import { Confetti } from '../components/Confetti';
 import { Tour } from '../components/Tour';
 import { HelpButton } from '../components/HelpButton';
@@ -61,11 +63,7 @@ export function Home() {
   const [gift, setGift] = useState(false);
   useEffect(() => {
     if (!bday) return;
-    void grantBirthday().then((n) => {
-      if (!n) return;
-      void wallet.refresh();
-      setGift(true);
-    });
+    void grantBirthday().then((g) => g && setGift(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bday]);
   const tour = useTour('home', true);
@@ -186,27 +184,7 @@ export function Home() {
         </div>
       </section>
 
-      {wallet.journey.active && (() => {
-        const j = wallet.journey;
-        const p = j.active!;
-        return (
-          <button className={`hm__proj ${j.ready ? 'is-ready' : ''}`} onClick={() => navigate('/world?project=1')} aria-label={`הפרויקט בעיר: ${p.title}, ${j.invested} מתוך ${p.cost} כוכבים`}>
-            <span className="hm__proj-art" aria-hidden="true">
-              {p.build.kind === 'item' ? <IsoThumb id={p.build.itemId as never} size={52} /> : '🗺️'}
-            </span>
-            <span className="hm__proj-body">
-              <small>
-                בונים בעיר · פרק {j.chapterNo}, פרויקט {j.step}/{j.steps}
-              </small>
-              <b>{p.title}</b>
-              <span className="hm__proj-bar">
-                <span style={{ width: `${Math.round(j.share * 100)}%` }} />
-              </span>
-            </span>
-            <span className="hm__proj-go">{j.ready ? 'לחנוך ✂️' : `${j.invested}/${p.cost} ★`}</span>
-          </button>
-        );
-      })()}
+      <CityTeaser />
 
       {bday && <Confetti pieces={28} balloons={3} />}
       <Sheet open={gift} onClose={() => setGift(false)} label="מתנת יום הולדת">
@@ -216,7 +194,7 @@ export function Home() {
           </span>
           <h2>יום הולדת שמח{name ? `, ${name}` : ''}!</h2>
           <p>כל העיירה התכוננה להיום. בינתיים, מתנה קטנה מכולם:</p>
-          <b className="bday-gift__stars" dir="ltr">+{BIRTHDAY_STARS} ★</b>
+          <b className="bday-gift__stars" dir="rtl">{plus(CITY.gifts.birthday.wood)} עץ · {plus(CITY.gifts.birthday.stone)} אבן</b>
           <PrimaryButton
             block
             onClick={() => {

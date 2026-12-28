@@ -1,5 +1,5 @@
 import { IconGear } from '@krazy/ui';
-import { collectionStatus, JOURNEY } from '@krazy/economy';
+import { city as rules, collectionStatus } from '@krazy/economy';
 import { streak } from '@krazy/storage';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { useAvatar } from '../app/avatar';
 import { cityName } from '../app/cityName';
 import { gx, useSettings } from '../app/settings';
 import { useWallet } from '../app/wallet';
+import { useCity } from '../online/city';
 import { TabBar } from '../components/TabBar';
 import { HelpButton } from '../components/HelpButton';
 import { Tour } from '../components/Tour';
@@ -25,6 +26,8 @@ export function Profile() {
   const settings = useSettings();
   const avatar = useAvatar();
   const wallet = useWallet();
+  const { city } = useCity();
+  const hall = city ? rules.levelOf(city, 'hall') : 1;
   const tour = useTour('profile', true);
   const [ach, setAch] = useState<{ done: number; all: number } | null>(null);
   useEffect(() => {
@@ -76,10 +79,10 @@ export function Profile() {
           <p className="prof__title">👑 ראש העיר של {cityName()}</p>
           <button className="prof__level" onClick={() => navigate('/progress')}>
             <span>
-              פרק {wallet.journey.chapterNo} · {wallet.journey.chapter.name}
+              עירייה ברמה {hall}
             </span>
             <span className="prof__xp">
-              <span style={{ width: `${Math.round((wallet.journey.done.size / JOURNEY.length) * 100)}%` }} />
+              <span style={{ width: `${hall * 20}%` }} />
             </span>
           </button>
         </div>

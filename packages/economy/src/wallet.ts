@@ -1,3 +1,4 @@
+import { spentFor } from './journey';
 import { DAILY_BONUS } from './stars';
 
 export interface EarnRecord {
@@ -8,6 +9,7 @@ export interface EarnRecord {
 }
 
 export interface PurchaseRecord {
+  readonly id?: string;
   readonly itemId: string;
   readonly price: number;
   readonly at: number;
@@ -38,5 +40,5 @@ export interface BonusRecord {
 }
 
 export function balance(records: readonly EarnRecord[], purchases: readonly PurchaseRecord[], dailyGameCount: number, bonuses: readonly BonusRecord[] = [], counts?: (day: string, gameId: string) => boolean): number {
-  return earnedTotal(records, dailyGameCount, counts) + bonuses.reduce((s, b) => s + b.stars, 0) - purchases.reduce((s, p) => s + p.price, 0);
+  return earnedTotal(records, dailyGameCount, counts) + bonuses.reduce((s, b) => s + b.stars, 0) - spentFor(purchases.map((p) => ({ id: p.id ?? p.itemId, price: p.price }))).reduce((s, p) => s + p.price, 0);
 }

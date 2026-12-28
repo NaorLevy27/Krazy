@@ -6,11 +6,10 @@ const r = (gameId: string, at: number, extra: Partial<{ category: string; stars:
 describe('quests', () => {
   it('counts only what happened since a quest opened', () => {
     const now = Date.UTC(2026, 10, 30, 12);
-    const results = [r('sudoku', now - 10_000), ...Array.from({ length: 5 }, (_, i) => r('sudoku', now + i))];
-    const purchases = [{ itemId: 'bench', at: now + 1 }, { itemId: 'tree', at: now + 2 }];
-    const board = questBoard(results, purchases, new Set(), { p1: now }, now + 100);
+    const results = [r('sudoku', now - 10_000), ...Array.from({ length: 6 }, (_, i) => r('sudoku', now + i))];
+    const board = questBoard(results, [], new Set(), { p1: now }, now + 100);
     const p1 = board.find((s) => s.quest.id === 'p1')!;
-    expect(p1.progress.map((p) => p.value)).toEqual([5, 2]);
+    expect(p1.progress.map((p) => p.value)).toEqual([6]);
     expect(p1.done).toBe(true);
   });
 

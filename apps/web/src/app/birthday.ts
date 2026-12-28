@@ -1,16 +1,9 @@
-import { store } from './store';
+import { giftCity, type CityGift } from '../online/city';
 import { gx, isBirthday } from './settings';
 
-/** Stars the town gives on her birthday, once a year. */
-export const BIRTHDAY_STARS = 50;
-
-/** Pays the birthday gift if today is the day and it wasn't paid this year. Returns the stars paid. */
-export async function grantBirthday(d = new Date()): Promise<number> {
-  if (!isBirthday(undefined, d)) return 0;
-  const id = `bday:${d.getFullYear()}`;
-  if ((await store.bonuses()).some((b) => b.id === id)) return 0;
-  await store.addBonus({ id, stars: BIRTHDAY_STARS, at: Date.now(), reason: 'birthday' });
-  return BIRTHDAY_STARS;
+/** The town's gift on her birthday, in wood and stone, once a year. Null when it isn't today, or was given. */
+export async function grantBirthday(d = new Date()): Promise<CityGift | null> {
+  return isBirthday(undefined, d) ? giftCity('birthday') : null;
 }
 
 /** What the residents shout on the day. {name} is her name, or nothing. */

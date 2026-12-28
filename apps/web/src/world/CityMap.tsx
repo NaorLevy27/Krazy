@@ -4,7 +4,7 @@ import type { ChatterContext } from './chatter';
 import type { Avatar } from '@krazy/economy';
 import { lookOf } from './AvatarArt';
 import { useResidents, type Asking } from './Residents';
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 
 export interface CityMapHandle {
   zoomBy(factor: number): void;
@@ -28,8 +28,6 @@ export interface Lock {
 export interface DistrictLabel {
   district: number;
   name: string;
-  /** Buildings still needed here before the next district opens. */
-  short?: { have: number; need: number };
 }
 
 interface Props {
@@ -60,8 +58,10 @@ interface Props {
   /** While building or laying paths, a tap is for the tile, never a chat with a resident. */
   editing?: boolean;
   onDrag(id: string, tile: { c: number; r: number }, phase: 'start' | 'move' | 'end'): void;
-  /** The town project's building site: where its gift will stand, and how far along it is. */
-  site?: { c: number; r: number; stage: 0 | 1 | 2 | 3; itemId: string } | null;
+  /** Buildings still going up, by placement id: how far along each is, 0–2. */
+  sites?: ReadonlyMap<string, number>;
+  /** Drawn over the buildings, in the map's own space (counters, timers). */
+  overlay?: ReactNode;
 }
 
 const MIN_K = 0.35;
@@ -89,7 +89,7 @@ interface View {
 }
 
 export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
-  { layout, open, visible, locks, names = [], selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels, me, npcs, site },
+  { layout, open, visible, locks, names = [], selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels, me, npcs, sites, overlay },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -344,21 +344,16 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                   depth: p.c + p.r + (size - 1),
                   node: (
                     <g key={p.id} data-item={p.itemId} className={`city__item ${p.id === selectedId ? 'is-selected' : ''} ${p.id === freshId ? 'is-fresh' : ''}`}>
-                      <IsoItem id={p.itemId} x={x} y={y} flip={p.flip} lit={lit} level={levels?.get(p.id) ?? 1} size={size} />
+                      {sites?.has(p.id) ? (
+                        <PixelSite x={x} y={y} stage={sites.get(p.id)!} itemId={p.itemId} lit={lit} />
+                      ) : (
+                        <IsoItem id={p.itemId} x={x} y={y} flip={p.flip} lit={lit} level={levels?.get(p.id) ?? 1} size={size} />
+                      )}
                     </g>
                   ),
                 };
               }),
             ...people.sprites,
-            ...(site
-              ? [
-                  {
-                    key: 'site',
-                    depth: site.c + site.r + 0.5,
-                    node: <BuildingSite key="site" site={site} lit={lit} />,
-                  },
-                ]
-              : []),
             // Someone sits on every bench and picnic table once the town has people.
             ...(population(layout) > 0 ? sorted.filter((p) => (p.itemId === 'bench' || p.itemId === 'picnic') && p.id !== draggingId) : []).map((p) => {
               const { x, y } = centerOf(p.itemId, p.c, p.r);
@@ -474,6 +469,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
           })}
 
           {people.bubbles}
+          {overlay}
 
           {/* Zoomed out, each district shows its name (and what it still needs), at a size that
               stays readable however far out the map is. */}
@@ -481,20 +477,14 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
             names.map((n) => {
               const [c0, c1, r0, r1] = bounds(n.district);
               const p = isoTile((c0 + c1) / 2, (r0 + r1) / 2);
-              const sub = n.short ? `עוד ${n.short.need - n.short.have} לבנות כאן` : '';
-              const w = Math.max(n.name.length * 9.5, sub.length * 6.6) + 28;
-              const h = sub ? 42 : 28;
+              const w = n.name.length * 9.5 + 28;
+              const h = 28;
               return (
                 <g key={`name-${n.district}`} transform={`translate(${p.x} ${p.y}) scale(${0.85 / view.k})`} className="city__name" pointerEvents="none">
-                  <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill="#FFFFFF" fillOpacity={0.92} stroke={n.short ? '#D9A3AC' : '#EADBD4'} />
-                  <text y={sub ? -3 : 5} textAnchor="middle" direction="rtl" fontSize={15} fontWeight={600} fill="#5E443E" fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
+                  <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill="#FFFFFF" fillOpacity={0.92} stroke="#EADBD4" />
+                  <text y={5} textAnchor="middle" direction="rtl" fontSize={15} fontWeight={600} fill="#5E443E" fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
                     {n.name}
                   </text>
-                  {sub && (
-                    <text y={13} textAnchor="middle" direction="rtl" fontSize={11} fontWeight={500} fill="#B0707B" fontFamily="Rubik Variable, sans-serif">
-                      {sub}
-                    </text>
-                  )}
                 </g>
               );
             })}
@@ -536,13 +526,3 @@ const SITTERS: readonly Avatar[] = [
 ];
 const BUTTERFLY = ['#E9A3AE', '#F0CF8E', '#B9A3D6', '#9CC3D3'];
 const hashOf = (id: string) => [...id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
-
-/** The main project's building site, in pixels: fenced, framed, walls up, ready. */
-function BuildingSite({ site, lit }: { site: { c: number; r: number; stage: 0 | 1 | 2 | 3; itemId: string }; lit: boolean }) {
-  const { x, y } = isoTile(site.c, site.r);
-  return (
-    <g className={`city__site is-stage-${site.stage}`} pointerEvents="none">
-      <PixelSite x={x} y={y} stage={site.stage} itemId={site.itemId} lit={lit} />
-    </g>
-  );
-}

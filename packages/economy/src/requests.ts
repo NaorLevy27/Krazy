@@ -1,10 +1,11 @@
-import { landPrice, type Layout } from './city';
-import { isJourneyItem } from './journey';
-import { CHAPTERS, isChapterOpen, ITEMS, itemById, type ArtId } from './world';
+import { type Layout } from './city';
+import { CITY, isCityKind } from './cityConfig';
+import { CHAPTERS, isChapterOpen, ITEMS, type ArtId } from './world';
 
 /*
  * What the residents ask for. A request names a building (or a new district); once the city
- * has one more of it than when they asked, it is done and she collects a few bonus stars.
+ * has one more of it than when they asked, it is done, and they say thanks with a little wood
+ * and stone (never stars: those come from the games alone).
  * A new request turns up every so often, up to three at a time.
  */
 
@@ -16,7 +17,6 @@ export interface CityRequest {
   /** Which resident asked: their walker index, which also fixes their name. */
   readonly resident: number;
   readonly text: string;
-  readonly reward: number;
   /** How many of the item stood in the city (or how many districts were open) when asked. */
   readonly baseline: number;
   readonly at: number;
@@ -32,11 +32,13 @@ export interface RequestBook {
 
 export const EMPTY_BOOK: RequestBook = { active: [], lastAt: 0, served: 0 };
 export const MAX_REQUESTS = 3;
+/** What a kept request is worth. The server gives it, a few times a day. */
+export const REQUEST_THANKS = CITY.gifts.request;
 /** A new request every forty minutes or so, while fewer than three are open. */
 export const REQUEST_EVERY_MS = 40 * 60_000;
 
 /** What residents say when they ask; addressed to her. */
-const ASKS: Record<Exclude<ArtId, 'path' | 'grass' | 'wildflowers' | 'statue' | 'balloon' | 'carousel' | 'gazebo' | 'bench' | 'bush' | 'mailbox' | 'signpost' | 'picnic' | 'arcade' | 'museum' | 'observatory' | 'gumball' | 'cabinet'>, readonly string[]> = {
+const ASKS: Record<Exclude<ArtId, 'path' | 'grass' | 'wildflowers' | 'statue' | 'balloon' | 'carousel' | 'gazebo' | 'bench' | 'bush' | 'mailbox' | 'signpost' | 'picnic' | 'arcade' | 'museum' | 'observatory' | 'gumball' | 'cabinet' | 'hall' | 'mill' | 'quarry' | 'warehouse' | 'builders' | 'workshop' | 'market'>, readonly string[]> = {
   'pink-house': ['החברים שלי רוצים לעבור לגור פה. אפשר עוד בית?', 'קשה למצוא פה דירה. עוד בית ורוד?'],
   tree: ['חם נורא ברחוב. אפשר עץ צל?', 'העיר צריכה עוד ירוק. עץ אחד?'],
   cafe: ['אין לי איפה לשתות קפה בבוקר. בית קפה?', 'נפגשים על קפה? רק צריך עוד בית קפה'],
@@ -74,22 +76,14 @@ export interface RequestContext {
 
 const placedCount = (layout: Layout, itemId: string) => layout.filter((p) => p.itemId === itemId).length;
 
-/**
- * Buildings she can buy right now: chapter open, landmarks only while not yet built, and
- * none of the journey's buildings until the journey has put them up (before that they are
- * not for sale, so a request for one could never be met).
- */
+/** Things she can buy right now: chapter open, and sold in the shop (the city's own buildings are not). */
 function askable(owned: ReadonlySet<string>): ArtId[] {
   return ITEMS.filter((i) => {
     const chapter = CHAPTERS.find((c) => c.id === i.chapter)!;
-    return !i.flat && isChapterOpen(chapter, owned) && !(i.landmark && owned.has(i.id)) && !(isJourneyItem(i.id) && !owned.has(i.id));
+    return !i.flat && isChapterOpen(chapter, owned) && !isCityKind(i.id);
   }).map((i) => i.id);
 }
 
-export function rewardFor(kind: CityRequest['kind'], itemId: string | undefined, nextLand: number | null): number {
-  if (kind === 'land') return Math.max(8, Math.round(landPrice(nextLand ?? 0) * 0.25));
-  return Math.max(3, Math.round((itemById(itemId ?? '')?.price ?? 6) * 0.6));
-}
 
 /** A new request, or null when nothing sensible can be asked (or nobody is out walking). */
 export function makeRequest(ctx: RequestContext, active: readonly CityRequest[], rand: () => number, now: number): CityRequest | null {
@@ -105,7 +99,6 @@ export function makeRequest(ctx: RequestContext, active: readonly CityRequest[],
       kind: 'land',
       resident,
       text: LAND_ASKS[Math.floor(rand() * LAND_ASKS.length)]!,
-      reward: rewardFor('land', undefined, ctx.nextLand),
       baseline: ctx.open.size,
       at: now,
     };
@@ -125,7 +118,6 @@ export function makeRequest(ctx: RequestContext, active: readonly CityRequest[],
     itemId: pick.id,
     resident,
     text: lines[Math.floor(rand() * lines.length)]!,
-    reward: rewardFor('build', pick.id, ctx.nextLand),
     baseline: placedCount(ctx.layout, pick.id),
     at: now,
   };
@@ -168,7 +160,7 @@ export function serve(book: RequestBook, id: string, now: number): RequestBook {
 /* ---------------- town size ---------------- */
 
 export const TOWN_SIZES: readonly { readonly at: number; readonly name: string }[] = [
-  { at: 0, name: 'שכונה' },
+  { at: 0, name: 'מושבה' },
   { at: 8, name: 'כפר' },
   { at: 20, name: 'עיירה' },
   { at: 40, name: 'עיר' },

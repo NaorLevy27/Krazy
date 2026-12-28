@@ -1,6 +1,5 @@
-import { CHAPTERS, JOURNEY, STORY_COUNT, type JourneyState, FRIEND_STAGES, friendBonusId, friendship, district, districtAt, FINALE, itemById, landPrice, occupancy, population, townSize, visibleDistricts, byKind, type CityRequest, type DistrictNeed, type Layout, type Theme } from '@krazy/economy';
-import { WalletStars } from '../components/WalletStars';
-import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle, IconPencil, IconExpand } from '@krazy/ui';
+import { city as rules, CITY, FRIEND_STAGES, friendBonusId, friendship, district, districtAt, FINALE, isCityKind, itemById, occupancy, population, REQUEST_THANKS, townSize, visibleDistricts, byKind, workSpot, type CityKind, type CityRequest, type CityTarget, type Layout } from '@krazy/economy';
+import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle, IconPencil, IconExpand, PixelSign } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
@@ -29,56 +28,31 @@ import { cityPolaroid } from '../world/polaroid';
 import { deleteDesign, loadDesigns, saveDesign, usable, type Design } from '../app/designs';
 import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
 import { countOf } from '../app/labels';
-import { ProjectSheet } from '../components/ProjectSheet';
+import { cityNow, loadCity, startWork, useCity } from '../online/city';
+import { CityCard, collectFrom } from '../world/CityCard';
+import { CityMarks, type Float } from '../world/CityMarks';
+import { GoalStrip, ResourceBar } from '../world/CityHud';
+import { WorksSheet } from '../world/WorksSheet';
+import { districtName, plus, RESOURCE, targetName } from '../world/cityText';
+import { sfx } from '../app/sound';
 import { dockBadge, MENU_HINT, MENU_TITLE, menuActions, menuItems, type MenuContext, type MenuItem, type MenuKind } from '../world/cityMenus';
 
-const THEME_LABEL: Record<Theme, string> = {
-  street: 'רחוב',
-  square: 'כיכר',
-  garden: 'גן',
-  beach: 'חוף',
-  meadow: 'אחו',
-  forest: 'יער',
-  lake: 'אגם',
-  market: 'שוק',
-};
-
-/** "the street" → "ברחוב": the definite article folds into the preposition. */
-const inDistrict = (k: number) => `ב${districtName(k).replace(/^ה/, '')}`;
-function districtName(k: number): string {
-  const d = district(k);
-  return d.chapter ? CHAPTERS.find((c) => c.id === d.chapter)!.name : `ה${THEME_LABEL[d.theme]}`;
-}
-
-/** What still needs building before the next district opens, in a few words. */
-function shortText(short: readonly DistrictNeed[]): string {
-  return short.map((n) => `עוד ${n.need - n.have} ${inDistrict(n.index)}`).join(', ');
-}
-
-function lockLabel(index: number, journey: JourneyState, short: readonly DistrictNeed[]): string {
-  const d = district(index);
-  // Before the next district opens, the open ones need a few buildings each: say where.
-  if (short.length === 1) return `כדי לפתוח: לבנות ${shortText(short)}`;
-  // Several districts short: the total here, and each district's own count floats over it
-  // when the map is zoomed out.
-  if (short.length) return `כדי לפתוח: עוד ${short.reduce((n, x) => n + x.need - x.have, 0)} בניינים ב־${short.length} רובעים`;
-  if (!d.chapter) return `להרחיב את העיר · ${landPrice(index)} ★`;
-  const chapter = CHAPTERS.find((c) => c.id === d.chapter)!;
-  // The story districts open through the journey: the project that opens this one.
-  const p = JOURNEY.find((x) => x.build.kind === 'land' && x.build.index === index);
-  if (p && journey.active?.id === p.id) return `🏗️ ${chapter.name}: ${journey.invested}/${p.cost} ★`;
-  return `${chapter.name}: נפתח בהמשך המסע`;
+/** What the sign over the next district says. */
+function lockLabel(index: number, hall: number, opening: boolean): string {
+  const p = rules.priceOf('land', index)!;
+  if (opening) return `👷 מפנים את ${districtName(index)}`;
+  return hall < p.hall ? `${districtName(index)} · עירייה ברמה ${p.hall}` : `לפתוח את ${districtName(index)}`;
 }
 
 const NAME_KEY = 'krazy.world.name';
 const DEFAULT_NAME = 'העולם שלי';
 
-type Mode = { kind: 'view' } | { kind: 'move'; id: string } | { kind: 'place'; purchaseId: string; itemId: string } | { kind: 'paint'; itemId: string };
+type Mode = { kind: 'view' } | { kind: 'move'; id: string } | { kind: 'place'; purchaseId: string; itemId: string } | { kind: 'paint'; itemId: string } | { kind: 'raise'; target: CityKind; c: number; r: number };
 
 export function World() {
   const wallet = useWallet();
   const navigate = useNavigate();
-  const tour = useTour('world', true);
+  const tour = useTour('city', true);
   const settings = useSettings();
   const bday = isBirthday(settings.birthday);
   const [params, setParams] = useSearchParams();
@@ -136,15 +110,10 @@ export function World() {
 
   const collect = async (r: CityRequest) => {
     const got = await wallet.collect(r.id);
-    if (got) say(`תודה מ${nameOf(r.resident)}: +${got} ★`);
+    say(got ? `תודה מ${nameOf(r.resident)}: ${plus(got.wood)} עץ, ${plus(got.stone)} אבן` : `תודה מ${nameOf(r.resident)}! 💛`);
   };
 
   const fulfil = async (r: CityRequest) => {
-    if (r.kind === 'land') {
-      setRequestsOpen(false);
-      setLandOpen(true);
-      return;
-    }
     const res = await wallet.buy(r.itemId!);
     if (!res.ok) {
       say(res.reason === 'stars' ? `חסרים ${res.missing} ★ בשביל ${itemById(r.itemId!)?.name}` : `${itemById(r.itemId!)?.name} עוד לא זמין לבנייה`);
@@ -170,15 +139,94 @@ export function World() {
     };
   }, []);
   const visible = useMemo(() => visibleDistricts(wallet.open), [wallet.open]);
-  const [landOpen, setLandOpen] = useState(false);
+  const { city } = useCity();
+  const hall = city ? rules.levelOf(city, 'hall') : 1;
+  /** The city building (or the next district) whose card is open. */
+  const [card, setCard] = useState<CityTarget | null>(null);
+  const [worksOpen, setWorksOpen] = useState(false);
+  const [floats, setFloats] = useState<readonly Float[]>([]);
+  useEffect(() => {
+    void loadCity();
+    const back = () => document.visibilityState === 'visible' && void loadCity();
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, []);
+  const spotOf = (kind: CityKind) => wallet.layout.find((p) => p.itemId === kind);
+
+  const gather = async (kind: CityKind) => {
+    const before = city;
+    const hauls = await collectFrom(kind);
+    if (!hauls) return say('אין חיבור כרגע. שום דבר לא הולך לאיבוד');
+    const h = hauls[0];
+    // Nothing came: no room, or another phone was here a moment ago.
+    if (!h) return say(before && before[CITY.buildings[kind].makes!] >= rules.storageOf(before) ? 'המחסן מלא. אפשר לבנות משהו, או להגדיל אותו' : 'כבר נאסף');
+    const id = Date.now();
+    setFloats((f) => [...f, { id, kind, text: plus(h.amount) }]);
+    window.setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 1300);
+    if (h.percent) say(`${plus(h.amount)} ${RESOURCE[h.resource]}, כולל בונוס של ${h.percent}%`);
+  };
+
+  /** A new building: first where, then it starts. */
+  const choosePlace = (kind: CityKind) => {
+    const spot = workSpot(wallet.layout, kind, wallet.open);
+    setCard(null);
+    setWorksOpen(false);
+    setSelectedId(null);
+    if (!spot) return say('אין מקום פנוי. אפשר להזיז משהו, או לפתוח שכונה');
+    setMode({ kind: 'raise', target: kind, ...spot });
+    setGhost({ itemId: kind, ...spot, ok: true });
+    map.current?.focusTile(spot.c, spot.r, 1.1);
+  };
+  const [raising, setRaising] = useState(false);
+  const raise = async () => {
+    if (mode.kind !== 'raise' || raising) return;
+    setRaising(true);
+    const r = await startWork(mode.target, 1, { c: mode.c, r: mode.r });
+    setRaising(false);
+    if (!r.ok) return say(r.reason === 'offline' ? 'אין חיבור. שום דבר לא ירד, אפשר לנסות שוב' : r.reason === 'worker' ? 'כל הפועלים עסוקים כרגע' : 'אי אפשר להתחיל כרגע. אולי משהו השתנה במכשיר אחר');
+    sfx.hit();
+    cancelMode();
+    say(`${CITY.buildings[mode.target].name}: הבנייה התחילה`);
+  };
+
+  // Work that finished while she was looking: a pop, a sound, and a word.
+  const before = useRef(city);
+  useEffect(() => {
+    const was = before.current;
+    before.current = city;
+    if (!was || !city) return;
+    const done = was.jobs.filter((j) => (j.target === 'land' ? city.land >= j.level : rules.levelOf(city, j.target) >= j.level) && !city.jobs.some((x) => x.target === j.target && x.level === j.level));
+    if (!done.length) return;
+    const last = done[done.length - 1]!;
+    sfx.win();
+    setParty(true);
+    window.setTimeout(() => setParty(false), 2600);
+    say(last.target === 'land' ? `🎉 ${targetName('land', last.level)}: שכונה חדשה נפתחה!` : last.level === 1 ? `🎉 ${CITY.buildings[last.target].name}: הבנייה הסתיימה!` : `🎉 ${CITY.buildings[last.target].name}: רמה ${last.level}!`);
+    if (last.target === 'land') {
+      const d = district(last.level);
+      map.current?.focusTile(d.cx * 7 + 2.5, d.cy * 7 + 2.5, 0.9);
+    } else {
+      const at = spotOf(last.target);
+      if (at) setFreshId(at.id);
+      if (last.target === FINALE && last.level === 1) window.setTimeout(() => setCelebrate(true), 1200);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [city]);
+  const sites = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const p of wallet.layout) {
+      const j = isCityKind(p.itemId) && city?.jobs.find((x) => x.target === p.itemId && x.level === 1);
+      if (j) out.set(p.id, Math.min(2, Math.floor(((city!.now - j.start) / Math.max(1, j.end - j.start)) * 3)));
+    }
+    return out;
+  }, [wallet.layout, city]);
+  const canBuild = !!city && rules.obstacles(city, rules.nextGoal(city), wallet.stars).length === 0;
   const selected = wallet.layout.find((p) => p.id === selectedId);
   const selectedItem = selected ? itemById(selected.itemId) : undefined;
 
-  const names = useMemo(() => {
-    const short = new Map(wallet.landShort.map((n) => [n.index, n]));
-    return [...wallet.open].map((d) => ({ district: d, name: districtName(d), short: short.get(d) }));
-  }, [wallet.open, wallet.landShort]);
-  const locks = useMemo(() => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d, wallet.journey, d === wallet.nextLand ? wallet.landShort : []) })), [visible, wallet.open, wallet.journey, wallet.nextLand, wallet.landShort]);
+  const names = useMemo(() => [...wallet.open].map((d) => ({ district: d, name: districtName(d) })), [wallet.open]);
+  const opening = city?.jobs.some((j) => j.target === 'land') ?? false;
+  const locks = useMemo(() => visible.filter((d) => !wallet.open.has(d)).map((d) => ({ district: d, label: lockLabel(d, hall, opening) })), [visible, wallet.open, hall, opening]);
 
   /** The city as it was before the last change, while the note about it is up. */
   const [back, setBack] = useState<Layout | null>(null);
@@ -197,8 +245,7 @@ export function World() {
     const p = wallet.layout.find((x) => x.id === freshId);
     if (p && !designing) {
       map.current?.focusTile(p.c, p.r, 1.2);
-      setSelectedId(p.id);
-      if (p.itemId === FINALE) window.setTimeout(() => setCelebrate(true), 900);
+      if (!isCityKind(p.itemId)) setSelectedId(p.id);
     }
     if (params.has('fresh')) setParams({}, { replace: true });
     const t = window.setTimeout(() => setFreshId(null), 900);
@@ -301,9 +348,8 @@ export function World() {
   const quests = useQuests();
   const menuCtx: MenuContext = {
     owned: wallet.owned,
-    project: wallet.journey.active ? { title: wallet.journey.active.title, invested: wallet.journey.invested, cost: wallet.journey.active.cost, ready: wallet.journey.ready } : null,
-    chapterNo: wallet.journey.chapterNo,
-    chapters: wallet.journey.chapters,
+    hall,
+    canBuild,
     requests: wallet.requests.length,
     requestsReady: ready,
     questsReady: quests.ready,
@@ -314,7 +360,7 @@ export function World() {
   const openEntry = (item: MenuItem) => {
     setMenu(null);
     if (item.to) return navigate(item.to);
-    if (item.id === 'project') setProjectOpen(true);
+    if (item.id === 'works') setWorksOpen(true);
     else if (item.id === 'requests') setRequestsOpen(true);
     else if (item.id === 'storage') setStoreOpen(true);
     else if (item.id === 'design') setDesignOpen(true);
@@ -322,11 +368,14 @@ export function World() {
     else if (item.id === 'lights') setLit((v) => !v);
   };
   const [npcOpen, setNpcOpen] = useState<NpcId | null>(null);
-  const [projectOpen, setProjectOpen] = useState(() => params.get('project') === '1');
+  // From the home screen: straight to the building it spoke of.
   useEffect(() => {
-    if (params.get('project') === '1') setParams({}, { replace: true });
+    const go = params.get('build');
+    if (!go) return;
+    if (go === 'land' || isCityKind(go)) setCard(go);
+    setParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [params]);
   /** Which round-button menu is open: building and design, or the city's places. */
   const [menu, setMenu] = useState<MenuKind | null>(null);
   const npcs = useMemo(() => {
@@ -360,6 +409,13 @@ export function World() {
       void layGround(mode.itemId, tile);
       return;
     }
+    if (mode.kind === 'raise') {
+      const ok = wallet.canPlaceAt(mode.target, tile.c, tile.r);
+      if (!ok) return say('אי אפשר לבנות כאן');
+      setMode({ ...mode, c: tile.c, r: tile.r });
+      setGhost({ itemId: mode.target, c: tile.c, r: tile.r, ok });
+      return;
+    }
     if (mode.kind === 'place') {
       if (wallet.place(mode.purchaseId, tile.c, tile.r)) {
         setFreshId(mode.purchaseId);
@@ -390,19 +446,22 @@ export function World() {
       setMeOpen(true);
       return;
     }
-    // The main project's building site: how far along it is, and where the stars go.
-    if (!hitId && wallet.site && tile.c === wallet.site.c && tile.r === wallet.site.r) {
-      setProjectOpen(true);
-      return;
-    }
     const k = districtAt(tile.c, tile.r);
     if (!hitId && k !== null && k === wallet.nextLand && !wallet.open.has(k)) {
-      // A story district opens through its project; plain land is bought.
-      if (k < STORY_COUNT) setProjectOpen(true);
-      else setLandOpen(true);
+      setCard('land');
       return;
     }
     if (hitId) setMenu(null);
+    const hit = hitId ? wallet.layout.find((p) => p.id === hitId) : undefined;
+    if (hit && isCityKind(hit.itemId)) {
+      // What waits there is collected first; an empty hand opens the building.
+      const kind = hit.itemId;
+      const haul = city && rules.haulOf(city, kind, cityNow());
+      setSelectedId(null);
+      if (haul && haul.amount >= 1 && rules.waiting(city, kind, cityNow()) >= rules.capacityOf(city, kind) * 0.08) void gather(kind);
+      else setCard(kind);
+      return;
+    }
     setSelectedId(hitId);
   };
 
@@ -460,7 +519,7 @@ export function World() {
     cancelMode();
     setDesigning(true);
     map.current?.overview();
-    say(placed ? `${placed} דברים הוצבו לפי אזורים ✨` : 'אין מקום פנוי. אפשר לפתוח רובע חדש');
+    say(placed ? `${placed} דברים הוצבו לפי אזורים ✨` : 'אין מקום פנוי. אפשר לפתוח שכונה חדשה');
   };
 
   const pickStored = (first: string, itemId: string) => {
@@ -496,7 +555,7 @@ export function World() {
             owned: wallet.owned,
             districts: wallet.open.size,
             stars: wallet.stars,
-            nextLandPrice: wallet.nextLand !== null ? landPrice(wallet.nextLand) : null,
+            nextLandPrice: rules.priceOf('land', wallet.nextLand)?.stars ?? null,
             streak: day.streak,
             dailyLeft: day.dailyLeft,
             birthday: bday,
@@ -507,7 +566,8 @@ export function World() {
         levels={wallet.levels}
         me={mode.kind === 'view' ? { ...meTile, avatar, cheer, name: settings.name.trim() || 'אני' } : null}
         npcs={mode.kind === 'view' ? npcs : []}
-        site={wallet.site ? { c: wallet.site.c, r: wallet.site.r, stage: wallet.journey.stage, itemId: wallet.site.itemId } : null}
+        sites={sites}
+        overlay={mode.kind === 'view' ? <CityMarks layout={wallet.layout} floats={floats} hide={draggingId} onCollect={(k) => void gather(k)} /> : null}
         asking={asking}
         editing={mode.kind !== 'view'}
         open={wallet.open}
@@ -534,15 +594,18 @@ export function World() {
                 </button>
               </h1>
               <p>
-                {countOf(wallet.open.size, 'רובע אחד', 'רובעים')} · {pop === 0 ? 'עוד אין תושבים' : countOf(pop, 'תושב אחד', 'תושבים')} · {size.name}
+                {countOf(wallet.open.size, 'שכונה אחת', 'שכונות')} · {pop === 0 ? 'עוד אין תושבים' : countOf(pop, 'תושב אחד', 'תושבים')}
               </p>
             </div>
             <span className="head-end">
+              <button className="hallchip" onClick={() => setCard('hall')} aria-label={`בית העירייה, רמה ${hall}`}>
+                <PixelSign id="hall" size={20} /> {hall}
+              </button>
               <HelpButton onClick={tour.start} />
-              <WalletStars />
             </span>
           </div>
-          <JourneyStrip journey={wallet.journey} blocked={wallet.projectBlocked} onOpen={() => setProjectOpen(true)} />
+          <ResourceBar onStore={() => setCard('warehouse')} />
+          <GoalStrip onOpen={setCard} />
           {bday && (
             <div className="bday-banner" role="status">
               🎂 יום הולדת שמח{settings.name.trim() ? `, ${settings.name.trim()}` : ''}! כל העיירה חוגגת
@@ -631,10 +694,12 @@ export function World() {
               ? (() => {
                   const left = wallet.stored.filter((p) => p.itemId === mode.itemId).length;
                   const name = itemById(mode.itemId)?.name;
-                  return left ? `נגיעה במשבצת מניחה ${name} מהמחסן (נשארו ${left}), נגיעה נוספת מרימה` : `נגיעה במשבצת מניחה ${name} (${itemById(mode.itemId)?.price} ★), נגיעה נוספת מרימה`;
+                  return left ? `נגיעה במשבצת מניחה ${name} מהארגז (נשארו ${left}), נגיעה נוספת מרימה` : `נגיעה במשבצת מניחה ${name} (${itemById(mode.itemId)?.price} ★), נגיעה נוספת מרימה`;
                 })()
               : mode.kind === 'place'
                 ? `לגעת במשבצת כדי להציב: ${itemById(mode.itemId)?.name}`
+                : mode.kind === 'raise'
+                  ? `${CITY.buildings[mode.target].name}: נגיעה במשבצת מזיזה`
                 : 'לגעת במשבצת או לגרור את הבניין'}
           </span>
           {mode.kind === 'paint' && (
@@ -645,6 +710,11 @@ export function World() {
                 </button>
               ))}
             </span>
+          )}
+          {mode.kind === 'raise' && (
+            <button className="city-banner__go" onClick={() => void raise()} disabled={raising}>
+              {raising ? 'רגע…' : 'לבנות כאן'}
+            </button>
           )}
           <button onClick={cancelMode}>{mode.kind === 'paint' ? 'סיום' : 'ביטול'}</button>
         </div>
@@ -668,10 +738,10 @@ export function World() {
                 const before = wallet.layout;
                 wallet.store(selected.id);
                 setSelectedId(null);
-                say(`${selectedItem.name} במחסן`, before);
+                say(`${selectedItem.name} בארגז`, before);
               }}
             >
-              למחסן
+              לארגז
             </button>
           </div>
         </div>
@@ -687,20 +757,41 @@ export function World() {
         </div>
       </Sheet>
 
-      <Sheet open={projectOpen} onClose={() => setProjectOpen(false)} label="הפרויקט הראשי">
-        {projectOpen && (
-          <ProjectSheet
-            onClose={() => setProjectOpen(false)}
-            onInvested={(n) => say(`+${n} ★ לפרויקט`)}
-            onOpened={(title, land) => {
-              const at = wallet.site;
-              setProjectOpen(false);
-              setParty(true);
-              window.setTimeout(() => setParty(false), 2600);
-              if (at) map.current?.focusTile(at.c, at.r, 1.2);
-              say(land ? `🎉 ${title}: רובע חדש נפתח!` : `🎉 ${title} נחנך!`);
-              // The last project finishes the world.
-              if (title === JOURNEY[JOURNEY.length - 1]!.title) window.setTimeout(() => setCelebrate(true), 1200);
+      <Sheet open={card !== null} onClose={() => setCard(null)} label={card ? targetName(card, wallet.nextLand) : 'מבנה'}>
+        {card && (
+          <CityCard
+            key={card}
+            target={card}
+            onClose={() => setCard(null)}
+            onOpen={setCard}
+            onPlace={choosePlace}
+            onSay={say}
+            onCollect={(k) => {
+              setCard(null);
+              const at = spotOf(k);
+              if (at) map.current?.focusTile(at.c, at.r, 1);
+              void gather(k);
+            }}
+            onMove={
+              card !== 'land' && spotOf(card)
+                ? () => {
+                    const at = spotOf(card)!;
+                    setCard(null);
+                    map.current?.focusTile(at.c, at.r, 1);
+                    setMode({ kind: 'move', id: at.id });
+                  }
+                : undefined
+            }
+          />
+        )}
+      </Sheet>
+
+      <Sheet open={worksOpen} onClose={() => setWorksOpen(false)} label="מבני העיר">
+        {worksOpen && (
+          <WorksSheet
+            onPick={(t) => {
+              setWorksOpen(false);
+              setCard(t);
             }}
           />
         )}
@@ -766,7 +857,7 @@ export function World() {
           </svg>
           <div>
             <h2 className="build__name">👑 ראש העיר{settings.name.trim() ? ` ${settings.name.trim()}` : ''}</h2>
-            <p className="build__blurb">{gx(`ראש העיר של ${cityName}, בפרק ${wallet.journey.chapterNo} של המסע. [גרה|גר] כאן, ליד הבית. אפשר לשנות [לה|לו] בגדים, שיער וכובע, או להיכנס הביתה.`)}</p>
+            <p className="build__blurb">{gx(`ראש העיר של ${cityName}. [גרה|גר] כאן, ליד הבית. אפשר לשנות [לה|לו] בגדים, שיער וכובע, או להיכנס הביתה.`)}</p>
           </div>
           <PrimaryButton block onClick={() => navigate('/me')}>
             לעצב את הדמות
@@ -799,14 +890,14 @@ export function World() {
                 לסדר את כל העיר
               </PrimaryButton>
               <SecondaryButton onClick={() => autoArrange(false)} disabled={wallet.stored.length === 0}>
-                רק מהמחסן ({wallet.stored.length})
+                רק מהארגז ({wallet.stored.length})
               </SecondaryButton>
             </div>
           </section>
 
           <section className="design__card">
             <h3>לבנות מההתחלה</h3>
-            <p>כל הבניינים, השבילים והפרחים חוזרים למחסן, ומציבים אותם מחדש אחד אחרי השני, איפה שרוצים. שום דבר לא נמחק והכוכבים נשארים.</p>
+            <p>כל הבניינים, השבילים והפרחים חוזרים לארגז, ומציבים אותם מחדש אחד אחרי השני, איפה שרוצים. שום דבר לא נמחק והכוכבים נשארים.</p>
             {confirmReset ? (
               <div className="design__row">
                 <PrimaryButton onClick={startOver}>כן, לפנות את העיר</PrimaryButton>
@@ -873,11 +964,11 @@ export function World() {
         </div>
       </Sheet>
 
-      <Sheet open={storeOpen} onClose={() => setStoreOpen(false)} label="מחסן">
+      <Sheet open={storeOpen} onClose={() => setStoreOpen(false)} label="ארגז הקישוטים">
         <div className="store-sheet">
-          <h2 className="store-sheet__title">מחסן</h2>
+          <h2 className="store-sheet__title">ארגז הקישוטים</h2>
           {storedGroups.length === 0 ? (
-            <p className="store-sheet__empty">המחסן ריק. כל מה שקונים מוצב ישר בעיר.</p>
+            <p className="store-sheet__empty">הארגז ריק. כל מה שקונים מוצב ישר בעיר.</p>
           ) : (
             <>
               <SecondaryButton block small onClick={() => autoArrange(false)}>
@@ -935,7 +1026,7 @@ export function World() {
               {wallet.requests.map((r) => {
                 const done = wallet.isDone(r);
                 const item = r.itemId ? itemById(r.itemId) : undefined;
-                const price = r.kind === 'land' ? (wallet.nextLand !== null ? landPrice(wallet.nextLand) : 0) : (item?.price ?? 0);
+                const price = item?.price ?? 0;
                 const check = r.kind === 'build' ? wallet.check(r.itemId!) : null;
                 return (
                   <li key={r.id} className={`asks__item ${done ? 'is-done' : ''}`}>
@@ -946,17 +1037,13 @@ export function World() {
                       <b>{nameOf(r.resident)}</b>
                       <span>״{r.text}״</span>
                       <small>
-                        {item ? item.name : 'רובע חדש'} · תודה של {r.reward} ★
+                        {item ? item.name : 'רובע חדש'} · תודה: {REQUEST_THANKS.wood} עץ, {REQUEST_THANKS.stone} אבן
                       </small>
                     </span>
                     {done ? (
                       <PrimaryButton small onClick={() => void collect(r)}>
-                        לאסוף {r.reward} ★
+                        לקבל תודה
                       </PrimaryButton>
-                    ) : r.kind === 'land' ? (
-                      <SecondaryButton small onClick={() => void fulfil(r)}>
-                        להרחיב
-                      </SecondaryButton>
                     ) : check?.ok ? (
                       <SecondaryButton small onClick={() => void fulfil(r)}>
                         לבנות ב-{price} ★
@@ -971,76 +1058,6 @@ export function World() {
           )}
           <p className="asks__hint">תושבים עם סימן ! מעל הראש מחכים למשהו. נגיעה בהם והם יספרו מה.</p>
         </div>
-      </Sheet>
-
-      <Sheet open={landOpen} onClose={() => setLandOpen(false)} label="הרחבת העיר">
-        {wallet.nextLand !== null &&
-          (() => {
-            const k = wallet.nextLand;
-            const price = landPrice(k);
-            const theme = THEME_LABEL[district(k).theme];
-            const missing = price - wallet.stars;
-            return (
-              <div className="build">
-                <p className="build__chapter">רובע מספר {k + 1}</p>
-                <h2 className="build__name">{district(k).chapter ? CHAPTERS.find((c) => c.id === district(k).chapter)!.name : theme}</h2>
-                <p className="build__blurb">
-                  {district(k).chapter
-                    ? `${CHAPTERS.find((c) => c.id === district(k).chapter)!.tagline}. רובע חדש, ואיתו בניינים חדשים בחנות.`
-                    : 'עוד 36 משבצות לבנות עליהן. ואחריו מחכה עוד אחד.'}
-                </p>
-                {wallet.landShort.length > 0 ? (
-                  <>
-                    <p className="build__blurb">{gx('קודם [בני|בנה] עוד קצת ברובעים שכבר פתוחים, ואז העיר תוכל לגדול:')}</p>
-                    <ul className="land__need">
-                      {wallet.landShort.map((n) => (
-                        <li key={n.index}>
-                          <span>{districtName(n.index)}</span>
-                          <span className="land__bar">
-                            <span style={{ width: `${Math.round((n.have / n.need) * 100)}%` }} />
-                          </span>
-                          <b>
-                            {n.have}/{n.need}
-                          </b>
-                        </li>
-                      ))}
-                    </ul>
-                    <PrimaryButton block onClick={() => (setLandOpen(false), wallet.stored.length ? setStoreOpen(true) : navigate('/shop'))}>
-                      {wallet.stored.length ? 'להציב מהמחסן' : 'לחנות'}
-                    </PrimaryButton>
-                  </>
-                ) : missing <= 0 ? (
-                  <PrimaryButton
-                    block
-                    onClick={async () => {
-                      const r = await wallet.buyLand(k);
-                      if (r.ok) {
-                        setLandOpen(false);
-                        const d = district(k);
-                        map.current?.focusTile(d.cx * 7 + 2.5, d.cy * 7 + 2.5, 0.9);
-                        say(`נפתח רובע חדש: ${theme}`);
-                      }
-                    }}
-                  >
-                    להרחיב ב-{price} ★
-                  </PrimaryButton>
-                ) : (
-                  <>
-                    <div className="build__need">
-                      <span>יש לך {wallet.stars} ★</span>
-                      <span>חסרים עוד {missing}</span>
-                    </div>
-                    <PrimaryButton block onClick={() => navigate('/')}>
-                      לשחק ולהרוויח כוכבים
-                    </PrimaryButton>
-                  </>
-                )}
-                <SecondaryButton block onClick={() => setLandOpen(false)} className="build__close">
-                  אחר כך
-                </SecondaryButton>
-              </div>
-            );
-          })()}
       </Sheet>
 
       <Sheet open={celebrate} onClose={() => setCelebrate(false)} label="העולם הושלם">
@@ -1067,7 +1084,7 @@ export function World() {
       {designing && mode.kind === 'view' && !selected && (
         <div className="design-tray" role="region" aria-label="מציבים מחדש">
           <div className="design-tray__head">
-            <b>{wallet.stored.length ? `נשארו במחסן ${wallet.stored.length}` : 'הכול מוצב ✨'}</b>
+            <b>{wallet.stored.length ? `נשארו בארגז ${wallet.stored.length}` : 'הכול מוצב ✨'}</b>
             <span>
               {undo && (
                 <button
@@ -1117,26 +1134,3 @@ const DOCK: readonly { kind: MenuKind; emoji: string }[] = [
   { kind: 'build', emoji: '🛠️' },
   { kind: 'places', emoji: '🏡' },
 ];
-
-/** The main project, in the city's header: what is going up, and how far along it is. */
-function JourneyStrip({ journey, blocked, onOpen }: { journey: JourneyState; blocked: boolean; onOpen(): void }) {
-  const p = journey.active;
-  return (
-    <button className={`jstrip ${journey.ready ? 'is-ready' : ''}`} onClick={onOpen} aria-label={p ? `הפרויקט הראשי: ${p.title}, ${journey.invested} מתוך ${p.cost} כוכבים` : 'המסע הושלם'}>
-      <span className="jstrip__top">
-        <small>
-          פרק {journey.chapterNo} · פרויקט {journey.step}/{journey.steps}
-        </small>
-        <b>{p ? p.title : 'העיר שלמה 🎉'}</b>
-      </span>
-      {p && (
-        <>
-          <span className="jstrip__bar">
-            <span style={{ width: `${Math.round(journey.share * 100)}%` }} />
-          </span>
-          <span className="jstrip__go">{journey.ready ? 'לחנוך ✂️' : blocked ? '🔒 קודם לבנות עוד קצת' : `${journey.invested}/${p.cost} ★ · להשקיע`}</span>
-        </>
-      )}
-    </button>
-  );
-}

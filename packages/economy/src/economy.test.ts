@@ -67,7 +67,9 @@ describe('wallet', () => {
 describe('world', () => {
   it('has four chapters of five buildings plus the finale', () => {
     for (const c of ['street', 'square', 'garden', 'beach'] as const) expect(ITEMS.filter((i) => i.chapter === c && !i.flat)).toHaveLength(5);
-    expect(itemsIn('home')).toHaveLength(1);
+    // Landmarks are the city workers' to build, not the shop's to sell.
+    expect(itemsIn('home')).toHaveLength(0);
+    expect(itemsIn('square').map((i) => i.id)).not.toContain('library');
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
   });
 
@@ -81,10 +83,10 @@ describe('world', () => {
     expect(isChapterOpen(square, new Set(['pink-house', 'tree', 'lamp', 'land:1']))).toBe(true);
     // Cities from before districts had a price keep what they built in.
     expect(isChapterOpen(square, new Set(['pink-house', 'tree', 'lamp', 'bakery']))).toBe(true);
-    const allButHome = new Set(ITEMS.filter((i) => i.chapter !== 'home').map((i) => i.id));
-    expect(isChapterOpen(home, allButHome)).toBe(true);
-    allButHome.delete('pier');
-    expect(isChapterOpen(home, allButHome)).toBe(false);
+    // A landmark built before its district is no way in.
+    expect(isChapterOpen(square, new Set(['pink-house', 'tree', 'lamp', 'library']))).toBe(false);
+    expect(isChapterOpen(home, new Set(['hill-house']))).toBe(true);
+    expect(isChapterOpen(home, new Set(ITEMS.filter((i) => i.chapter !== 'home').map((i) => i.id)))).toBe(false);
   });
 
   it('checks stars, ownership and locks before buying', () => {
@@ -92,6 +94,7 @@ describe('world', () => {
     expect(canBuy('cafe', new Set(), 10)).toEqual({ ok: false, reason: 'stars', missing: 4 });
     expect(canBuy('cafe', new Set(['cafe']), 99)).toEqual({ ok: true }); // buildings repeat
     expect(canBuy('lighthouse', new Set(['lighthouse', 'pink-house', 'tree', 'lamp', 'bakery', 'fountain', 'library', 'greenhouse', 'pond', 'swing']), 99)).toEqual({ ok: false, reason: 'owned' }); // landmarks don't
+    expect(canBuy('mill', new Set(), 99)).toEqual({ ok: false, reason: 'locked' }); // the city's own economy builds it
     expect(canBuy('bakery', new Set(), 99)).toEqual({ ok: false, reason: 'locked' });
   });
 

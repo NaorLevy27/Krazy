@@ -4,6 +4,8 @@ import { tile, TILE_SIZE, type Terrain, type Tint } from './terrain';
 import { person, PERSON, type Look } from './person';
 import { portrait, PORTRAIT, type PortraitPose } from './portrait';
 import { room, ROOM } from './room';
+import { sign, SIGN, type SignId } from './works';
+export type { SignId } from './works';
 export type { Look as PixelLook } from './person';
 
 export { C as PIXEL_PALETTE } from './paint';
@@ -171,6 +173,19 @@ export function PixelWheel({ r, fills }: { r: number; fills: readonly string[] }
   });
   const u = r / R;
   return <image href={href} x={-c * u} y={-c * u} width={size * u} height={size * u} style={crisp} preserveAspectRatio="none" />;
+}
+
+/** A small pixel sign: wood, stone, a worker, a clock. Inside an <svg>, or alone with `PixelSign`. */
+export function PixelSignAt({ id, x, y, size = 16 }: { id: SignId; x: number; y: number; size?: number }) {
+  const href = painted(`sign:${id}`, SIGN, SIGN, (p) => sign(p, id));
+  return href ? <image href={href} x={x} y={y} width={size} height={size} style={crisp} preserveAspectRatio="none" /> : null;
+}
+export function PixelSign({ id, size = 18 }: { id: SignId; size?: number }) {
+  return (
+    <svg className="px-sign" width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
+      <PixelSignAt id={id} x={0} y={0} />
+    </svg>
+  );
 }
 
 export const PIXEL_SCALE = SCALE;
