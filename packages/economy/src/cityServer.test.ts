@@ -173,13 +173,18 @@ describe('the city on the server', () => {
     await expect(p.ask('kz_push_city_job', { p_secret: 'x' })).rejects.toThrow(/permission denied/);
   });
 
-  it('keeps what an older city already had, and gives back stars left in an unopened project', async () => {
+  it('starts everyone from an empty street, gives the stars back and puts the old city aside', async () => {
     const p = await player();
     await p.win(10);
-    // Written by an older app, before the city moved to the server.
-    for (const [id, itemId, price] of [['land:1', 'land:1', 0], ['library:abc', 'library', 0], ['invest:j-house:a', 'invest:j-house:a', 20], ['built:j-house', 'built:j-house', 0], ['invest:j-pond:b', 'invest:j-pond:b', 33]] as const)
-      await db.query("insert into krazy.saves (user_id, kind, key, value, at) values ($1, 'purchase', $2, $3, 1)", [p.id, id, JSON.stringify({ id, itemId, price, at: 1 })]);
-    expect(await p.ask('kz_city')).toMatchObject({ stars: 130, land: 1, buildings: { library: { level: 1 } } });
+    const old = [['land:1', 0], ['cafe:abc', 0], ['invest:j-house:a', 20], ['built:j-house', 0], ['up:cafe:abc:2', 7], ['wear:crown', 30], ['furn:sofa', 12]] as const;
+    for (const [id, price] of old) await db.query("insert into krazy.saves (user_id, kind, key, value, at) values ($1, 'purchase', $2, $3, 1)", [p.id, id, JSON.stringify({ id, itemId: id, price, at: 1 })]);
+    await p.ask('kz_push', { p_items: [{ kind: 'doc', key: 'layout', value: [{ id: 'cafe:abc' }], at: 1 }] });
+    expect(await p.ask('kz_city')).toMatchObject({ stars: 150 - 42, land: 0, buildings: { hall: { level: 1 } } });
+    const kept = await db.query<{ key: string }>('select key from krazy.city_before where user_id = $1 order by key', [p.id]);
+    expect(kept.rows.map((r) => r.key)).toEqual(['built:j-house', 'cafe:abc', 'invest:j-house:a', 'land:1', 'layout', 'up:cafe:abc:2']);
+    // Once: what is bought afterwards stays.
+    await p.ask('kz_push', { p_items: [{ kind: 'purchase', key: 'tree:x', value: { id: 'tree:x', itemId: 'tree', price: 6, at: 2 }, at: 2 }] });
+    expect((await p.ask('kz_city')).stars).toBe(102);
   });
 
   it('counts the bonus for a full day of puzzles', async () => {

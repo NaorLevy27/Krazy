@@ -57,6 +57,17 @@ create table krazy.city_gifts (
   primary key (user_id, id)
 );
 
+-- What the city was before this one, as it stood when each player's new city was founded.
+create table krazy.city_before (
+  user_id uuid not null references krazy.profiles (id) on delete cascade,
+  kind text not null,
+  key text not null,
+  value jsonb,
+  at bigint not null,
+  primary key (user_id, kind, key)
+);
+
+alter table krazy.city_before enable row level security;
 alter table krazy.city_config enable row level security;
 alter table krazy.cities enable row level security;
 alter table krazy.city_buildings enable row level security;
@@ -183,8 +194,10 @@ begin
 end $$;
 
 /**
- * Takes the player's lock, makes the city on the first visit, and brings it up to now.
- * A city from before keeps the districts and the landmarks it already has.
+ * Takes the player's lock, founds the city on the first visit, and brings it up to now.
+ * Everyone starts the new city from an empty street: what stood before is put aside in
+ * krazy.city_before, and the stars it took are the player's again. Clothes, furniture and
+ * colours are not the city's and stay.
  */
 create function krazy.city_open(cfg jsonb, u uuid, out t timestamptz) language plpgsql set search_path = '' as $$
 begin
@@ -192,21 +205,21 @@ begin
   -- After the lock: a request that waited must not act in the past.
   t := clock_timestamp();
   if not exists (select 1 from krazy.cities where user_id = u) then
-    insert into krazy.cities (user_id, wood, stone, land) values (u, (cfg #>> '{start,wood}')::int, (cfg #>> '{start,stone}')::int,
-      (select count(*) from generate_series(1, 400) k where not exists (
-        select 1 from generate_series(1, k) i where not exists (select 1 from krazy.saves s where s.user_id = u and s.kind = 'purchase' and s.key = 'land:' || i))));
+    with old as (
+      delete from krazy.saves where user_id = u
+        and ((kind = 'purchase' and key !~ '^(wear|furn|palette|plush):') or (kind = 'doc' and key in ('layout', 'requests')))
+      returning user_id, kind, key, value, at)
+    insert into krazy.city_before select * from old;
+    insert into krazy.cities (user_id, wood, stone) values (u, (cfg #>> '{start,wood}')::int, (cfg #>> '{start,stone}')::int);
     insert into krazy.city_buildings (user_id, kind, level, since) values (u, 'hall', 1, t);
     perform krazy.city_spend(u, 'city:hall', 'hall', 0);
-    insert into krazy.city_buildings (user_id, kind, level, since)
-      select distinct u, s.value ->> 'itemId', 1, t from krazy.saves s
-      where s.user_id = u and s.kind = 'purchase' and cfg #>> array['buildings', s.value ->> 'itemId', 'type'] = 'special';
   end if;
   update krazy.cities set traded = 0, traded_on = krazy.city_day() where user_id = u and traded_on is distinct from krazy.city_day();
   perform krazy.city_settle(cfg, u, t);
 end $$;
 
 create function krazy.city_state(cfg jsonb, u uuid, t timestamptz) returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('now', krazy.city_ms(t), 'version', cfg -> 'version', 'stars', krazy.city_stars(u),
+  select jsonb_build_object('now', krazy.city_ms(t), 'founded', krazy.city_ms(c.created_at), 'version', cfg -> 'version', 'stars', krazy.city_stars(u),
     'wood', c.wood, 'stone', c.stone, 'land', c.land, 'traded', c.traded,
     'buildings', (select jsonb_object_agg(b.kind, jsonb_build_object('level', b.level, 'stored', b.stored, 'since', krazy.city_ms(b.since))) from krazy.city_buildings b where b.user_id = u),
     'jobs', coalesce((select jsonb_agg(jsonb_build_object('target', j.target, 'level', j.level, 'start', krazy.city_ms(j.start_at), 'end', krazy.city_ms(j.end_at)) order by j.end_at)

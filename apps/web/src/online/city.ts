@@ -14,6 +14,8 @@ export interface CityReply extends CityState {
   /** The server's time when it answered. */
   readonly now: number;
   readonly version: number;
+  /** When this city began. Whatever stood before it belongs to the old one. */
+  readonly founded: number;
   readonly stars: number;
   /** Today's wheel has been turned; and how many thank-yous were given today. */
   readonly wheel: boolean;
@@ -65,7 +67,10 @@ let base = view.city?.now ?? 0;
 let mark = performance.now();
 export const cityNow = () => base + (performance.now() - mark);
 
-let onBought: (fresh: readonly Purchase[]) => void = () => undefined;
+/** What is not the city's, and stays through a new start: clothes, furniture, colours. */
+const OWN = /^(wear|furn|palette|plush):/;
+
+let onBought: (fresh: readonly Purchase[], startedOver: boolean) => void = () => undefined;
 /** What to do when the server has written purchases of the city's (buildings, districts, upgrades). */
 export const onCityBought = (f: typeof onBought) => {
   onBought = f;
@@ -88,11 +93,13 @@ async function take(a: Answer): Promise<Answer> {
   base = a.now;
   mark = performance.now();
   const { refused: _r, hauls: _h, gift: _g, got: _o, ...city } = a;
+  const startedOver = await store.dropPurchases((p) => OWN.test(p.id) || p.at >= city.founded || city.purchases.some((x) => x.id === p.id));
+  if (startedOver) localStorage.removeItem('krazy.designs');
   const have = new Set((await store.purchases()).map((p) => p.id));
   const fresh = city.purchases.filter((p) => !have.has(p.id));
   for (const p of fresh) await store.addPurchase(p);
   set({ city, link: 'ready' });
-  if (fresh.length) onBought(fresh);
+  if (fresh.length || startedOver) onBought(fresh, startedOver);
   try {
     localStorage.setItem(KEPT, JSON.stringify({ id: online().session?.id, city }));
   } catch {

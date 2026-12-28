@@ -127,7 +127,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const live = useRef(0);
 
   const refresh = useCallback(async () => {
-    const [r, p, l, b, rb] = await Promise.all([store.results(), store.purchases(), store.layout(), store.bonuses(), store.requestBook()]);
+    const [r, p, all, b, rb] = await Promise.all([store.results(), store.purchases(), store.layout(), store.bonuses(), store.requestBook()]);
+    // Only what is owned stands in the city.
+    const mine = new Set(p.map((x) => x.id));
+    const l = all.filter((x) => mine.has(x.id));
     setResults(r);
     setPurchases(p);
     setLayout(l);
@@ -249,12 +252,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   // What the server wrote (a building, an upgrade, a district): into the wallet, and off the counter.
   useEffect(() => {
-    onCityBought((fresh) => {
+    onCityBought((fresh, startedOver) => {
+      if (startedOver) return void refresh();
       const cost = fresh.reduce((n, p) => n + p.price, 0);
       if (cost) setSpent({ amount: cost, at: Date.now() });
       setPurchases((ps) => [...ps, ...fresh.filter((p) => !ps.some((x) => x.id === p.id))]);
     });
-  }, []);
+  }, [refresh]);
   // Every building of the city stands on the map: where it was put, or the nearest free spot.
   useEffect(() => {
     if (!ready) return;
