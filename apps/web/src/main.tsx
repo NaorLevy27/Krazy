@@ -11,6 +11,7 @@ import './styles/arcade.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { enterEra } from './app/era';
 import { applyTheme } from './app/settings';
 import { startUpdates } from './app/update';
 
@@ -22,8 +23,12 @@ startUpdates();
 // Ask the browser to keep Krazy's data even when the phone is low on space.
 void navigator.storage?.persist?.().catch(() => undefined);
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The old progress goes before anything reads it.
+void enterEra().then(() => {
+  applyTheme();
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});
