@@ -13,7 +13,7 @@ import { AccountPerks } from '../components/AccountForm';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { isMyTurn, refreshSocial, rpc, sayError, syncNow, useOnline, type Duel, type Friend, type Person } from '../online/account';
-import { answerDuel, challenge, duelPath, surprise } from '../online/duel';
+import { answerDuel, challenge, duelPath, outcomeOf, surprise } from '../online/duel';
 import { Face } from '../online/faces';
 import { invitedBy, shareInvite } from '../online/invite';
 
@@ -85,7 +85,7 @@ function Circle() {
   const mineNow = open.filter((d) => isMyTurn(d, social.me.id) || (d.status === 'invited' && !d.mine) || (d.status === 'playing' && d.mode !== 'turns'));
   const theirs = open.filter((d) => !mineNow.includes(d));
   const invite = () => void shareInvite(social.me.name).then((r) => setNote(r === 'copied' ? 'הקישור הועתק. שולחים אותו בוואטסאפ, ומשחקים.' : r === 'failed' ? `לא הצלחנו לשתף. אפשר להגיד לחברים לחפש את השם ${social.me.name}.` : null));
-  const past = social.duels.filter((d) => d.status === 'done' && registry.has(d.gameId)).slice(0, 5);
+  const past = social.duels.filter((d) => d.status === 'done' && registry.has(d.gameId) && Object.values(d.players).some((p) => p.rounds)).slice(0, 5);
 
   return (
     <>
@@ -151,7 +151,7 @@ function Circle() {
             </div>
           ))}
           {mineNow.map((d) => (
-            <MatchRow key={d.id} d={d} note={d.mode === 'turns' ? (d.players[d.rival.id]?.finishedAt ? 'כבר אחרי הסיבוב, נשאר רק התור שלך' : 'עוד אף אחד לא שיחק') : d.status === 'playing' ? 'המירוץ התחיל' : 'הזמנה למירוץ, עכשיו'}>
+            <MatchRow key={d.id} d={d} note={d.mode === 'turns' ? (d.players[d.rival.id]?.finishedAt ? `${d.players[d.rival.id]!.score ?? 0} נקודות. צריך לעקוף!` : 'עוד אף אחד לא שיחק') : d.status === 'playing' ? 'המירוץ התחיל' : 'הזמנה למירוץ, עכשיו'}>
               <button className="k-btn k-btn--primary" onClick={() => void act(async () => (d.status === 'invited' && (await answerDuel(d.id, true)), navigate(duelPath(d))))}>
                 לשחק
               </button>
@@ -169,7 +169,7 @@ function Circle() {
         <section className="section" aria-label="מחכים להם">
           <h2 className="section__title">מחכים להם</h2>
           {theirs.map((d) => (
-            <MatchRow key={d.id} d={d} note={d.status === 'invited' ? 'ההזמנה נשלחה' : 'התור השני עוד לא שוחק'}>
+            <MatchRow key={d.id} d={d} note={d.status === 'invited' ? 'ההזמנה נשלחה' : `${d.players[social.me.id]?.score ?? 0} נקודות שלך. מחכים לתור של ${d.rival.name}`}>
               {d.status === 'invited' && (
                 <>
                   <button className="k-btn k-btn--secondary" onClick={() => navigate(duelPath(d))}>
@@ -191,7 +191,7 @@ function Circle() {
             [
               ['week', 'השבוע'],
               ['all', 'כל הזמנים'],
-              ['duels', 'דו־קרב'],
+              ['duels', 'ניצחונות'],
             ] as const
           ).map(([id, label]) => (
             <button key={id} role="tab" aria-selected={board === id} className={board === id ? 'is-on' : ''} onClick={() => setBoard(id)}>
@@ -231,7 +231,9 @@ function Circle() {
               <GameIcon id={d.gameId} size={32} />
               <span className="fr-row__main">
                 <b>{registry.get(d.gameId).meta.name}</b>
-                <small>נגד {d.rival.name}</small>
+                <small>
+                  מול {d.rival.name} · אני {d.players[social.me.id]?.score ?? 0}, {d.rival.name} {d.players[d.rival.id]?.score ?? 0} · <bdi dir="ltr">+{outcomeOf(d, social.me.id).stars} ★</bdi>
+                </small>
               </span>
               <button className="fr-fight" aria-label={`עוד סיבוב מול ${d.rival.name}`} onClick={() => setRival(social.friends.find((f) => f.id === d.rival.id) ?? null)}>
                 ↻
@@ -396,6 +398,7 @@ function ChallengeSheet({ friend, onClose }: { friend: Friend | null; onClose():
               <p className="levels__sub">
                 {mode === 'turns' ? 'משחקים עכשיו, והתור השני מתי שנוח, עד 3 ימים.' : friend.online ? `${friend.name} באפליקציה עכשיו. מתחילים באותו רגע.` : `${friend.name} לא באפליקציה כרגע, ההזמנה תחכה שעה.`}
               </p>
+              <p className="fr-prize">🏆 מי שצובר יותר נקודות מנצח ולוקח כוכבים כפולים</p>
               <button className="k-btn k-btn--primary fr-go" disabled={busy} onClick={() => void start(surprise(), 2)}>
                 {busy ? 'מכינים לוח…' : '🎲 הפתיעו אותנו'}
               </button>

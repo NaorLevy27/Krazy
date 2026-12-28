@@ -167,7 +167,8 @@ export function useGameSession<P, S, M>(game: AnyGameModule, seed: Seed, difficu
       void (async () => {
         await persist(puzzle, state, elapsed, final);
         const best = await bestOnStage(game.meta.id, seed, difficulty).catch(() => 0);
-        const stars = variantOf(seed) > 0 || best > 0 ? Math.max(0, reward.rating - best) * reward.multiplier : reward.stars;
+        // A match pays once, by its outcome (see online/score.ts), not board by board.
+        const stars = seed.startsWith('duel:') ? 0 : variantOf(seed) > 0 || best > 0 ? Math.max(0, reward.rating - best) * reward.multiplier : reward.stars;
         setPaid(stars);
         await store.addResult({ gameId: game.meta.id, seed, difficulty, result: final, stars, rating: reward.rating, finishedAt: Date.now() });
         onRecorded?.();

@@ -8,7 +8,7 @@ import { TabBar } from '../components/TabBar';
 import { BirthdayPicker, GenderPicker } from './Welcome';
 import { exportAll, importAll, isBackup, resetAll } from '@krazy/storage';
 import { PALETTES } from '@krazy/economy';
-import { useOnline } from '../online/account';
+import { sayError, startFresh, useOnline } from '../online/account';
 import { useWallet } from '../app/wallet';
 import { useRef } from 'react';
 
@@ -80,6 +80,22 @@ export function Settings() {
     await resetAll(['krazy.settings']);
     window.location.hash = '#/';
     window.location.reload();
+  };
+
+  const [wiping, setWiping] = useState(false);
+  const [wipeNote, setWipeNote] = useState<string | null>(null);
+  const wipe = async () => {
+    if (!window.confirm('למחוק הכול לתמיד ולהתחיל מההרשמה? אי אפשר לשחזר.')) return;
+    setWiping(true);
+    setWipeNote(null);
+    try {
+      await startFresh();
+      window.location.hash = '';
+      window.location.reload();
+    } catch (e) {
+      setWipeNote(`${sayError(e)} שום דבר לא נמחק.`);
+      setWiping(false);
+    }
   };
 
   const saveName = () => {
@@ -274,8 +290,9 @@ export function Settings() {
               </div>
               {backupNote && <p className="settings__note">{backupNote}</p>}
             </section>
+            {!account && (
             <section className="settings__card">
-              <h2>להתחיל מחדש</h2>
+              <h2>לאפס את העיר והכוכבים</h2>
               <p>מאפס את העיר, הכוכבים, המשחקים, ההישגים והמסע, ומתחילים מפרק 1. השם וההגדרות נשארים. לפני האיפוס נשמר קובץ גיבוי, ליתר ביטחון.</p>
               {resetAsk ? (
                 <div className="settings__row">
@@ -291,6 +308,17 @@ export function Settings() {
                   לאפס ולהתחיל מחדש
                 </button>
               )}
+            </section>
+            )}
+            <section className="settings__card">
+              <h2>להתחיל הכול מההתחלה</h2>
+              <p>
+                {account ? `מוחק לתמיד את החשבון ${session!.name}, מה ששמור בענן, החברים והתחרויות, ואת כל מה שעל המכשיר הזה.` : 'מוחק לתמיד את כל מה שעל המכשיר הזה, כולל השם וההגדרות.'} אחר כך חוזרים למסך הראשון, להרשמה. קובץ גיבוי לא נשמר.
+              </p>
+              <button className="settings__save is-danger" disabled={wiping} onClick={() => void wipe()}>
+                {wiping ? 'מוחקים…' : 'למחוק הכול ולהתחיל מההרשמה'}
+              </button>
+              {wipeNote && <p className="settings__note">{wipeNote}</p>}
             </section>
           </>
         )}
