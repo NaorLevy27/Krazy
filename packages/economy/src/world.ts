@@ -1,3 +1,5 @@
+import { CITY, isCityKind } from './cityConfig';
+
 export type ChapterId = 'street' | 'square' | 'garden' | 'beach' | 'home';
 
 export type ArtId =
@@ -11,6 +13,7 @@ export type ArtId =
   | 'arcade' | 'museum' | 'observatory'
   | 'gumball' | 'cabinet'
   | 'path'
+  | 'hall' | 'mill' | 'quarry' | 'warehouse' | 'builders' | 'workshop' | 'market'
   | 'grass'
   | 'wildflowers';
 
@@ -113,8 +116,7 @@ export const EXTRA_ITEMS: readonly WorldItem[] = [
 ];
 
 /**
- * City buildings with a place to visit inside. The museum and the observatory go up through
- * the journey; the arcade building stays for cities that built it, as a plain building.
+ * City buildings with a place to visit inside, built like every special building.
  */
 export const CIVIC_ITEMS: readonly WorldItem[] = [
   { id: 'arcade', landmark: true, name: 'מכון המשחקים', blurb: 'בניין משחקים ישן ואהוב', chapter: 'street', price: 60, size: 1 },
@@ -128,20 +130,26 @@ export const ARCADE_ITEMS: readonly WorldItem[] = [
   { id: 'cabinet', name: 'מכונת ארקייד', blurb: 'פרס נדיר מהארקייד', chapter: 'street', price: 0, size: 1, repeatable: true },
 ];
 
-const CATALOG: readonly WorldItem[] = [...ITEMS, ...EXTRA_ITEMS, ...PRIZE_ITEMS, ...CIVIC_ITEMS, ...ARCADE_ITEMS];
+/**
+ * The working buildings: they go up through the city's own economy (cityConfig.ts), never the
+ * shop. Here only for the map: a name, a size and a place to stand.
+ */
+export const CITY_ITEMS: readonly WorldItem[] = (['hall', 'mill', 'quarry', 'warehouse', 'builders', 'workshop', 'market'] as const).map((id) => ({
+  id, name: CITY.buildings[id].name, blurb: CITY.buildings[id].blurb, chapter: 'street', price: 0, size: id === 'hall' ? 2 : 1, landmark: true,
+}));
+
+const CATALOG: readonly WorldItem[] = [...CITY_ITEMS, ...ITEMS, ...EXTRA_ITEMS, ...PRIZE_ITEMS, ...CIVIC_ITEMS, ...ARCADE_ITEMS];
 
 export const itemById = (id: string): WorldItem | undefined => CATALOG.find((i) => i.id === id);
 /** What a stage's shelf sells: its story items and its small extras. */
-export const itemsIn = (chapter: ChapterId): WorldItem[] => [...ITEMS, ...EXTRA_ITEMS].filter((i) => i.chapter === chapter);
+export const itemsIn = (chapter: ChapterId): WorldItem[] => [...ITEMS, ...EXTRA_ITEMS].filter((i) => i.chapter === chapter && !isCityKind(i.id));
 
 /** The district each later chapter lives in: earned by building, then bought with stars. */
 export const CHAPTER_LAND: Partial<Record<ChapterId, string>> = { square: 'land:1', garden: 'land:2', beach: 'land:3' };
 
 /** Whether she has built enough to be allowed to open a chapter. */
 export function isChapterEarned(chapter: Chapter, owned: ReadonlySet<string>): boolean {
-  if (chapter.id === 'home') {
-    return ITEMS.filter((i) => i.chapter !== 'home' && !i.flat).every((i) => owned.has(i.id));
-  }
+  if (chapter.id === 'home') return owned.has(FINALE);
   if (!chapter.unlockAfter) return true;
   const built = ITEMS.filter((i) => i.chapter === chapter.unlockAfter!.chapter && !i.flat && owned.has(i.id)).length;
   return built >= chapter.unlockAfter.built;
@@ -150,11 +158,11 @@ export function isChapterEarned(chapter: Chapter, owned: ReadonlySet<string>): b
 /** Open: earned, and its district paid for (or already built in, from before districts had a price). */
 export function isChapterOpen(chapter: Chapter, owned: ReadonlySet<string>): boolean {
   const land = CHAPTER_LAND[chapter.id];
-  // A district opened by the journey is open, whatever else is built.
+  // A district opened by the city's workers is open, whatever else is built.
   if (land && owned.has(land)) return true;
   if (!isChapterEarned(chapter, owned)) return false;
   // Built in from before districts had a price. A present alone (the fountain) doesn't open a district.
-  return !land || ITEMS.some((i) => i.chapter === chapter.id && i.id !== 'fountain' && owned.has(i.id));
+  return !land || ITEMS.some((i) => i.chapter === chapter.id && i.id !== 'fountain' && !isCityKind(i.id) && owned.has(i.id));
 }
 
 export type BuyCheck =
@@ -165,6 +173,7 @@ export type BuyCheck =
 export function canBuy(id: string, owned: ReadonlySet<string>, balance: number): BuyCheck {
   const item = itemById(id);
   if (!item) return { ok: false, reason: 'unknown' };
+  if (isCityKind(id)) return { ok: false, reason: owned.has(id) ? 'owned' : 'locked' };
   if (owned.has(id) && item.landmark) return { ok: false, reason: 'owned' };
   const chapter = CHAPTERS.find((c) => c.id === item.chapter)!;
   if (!isChapterOpen(chapter, owned)) return { ok: false, reason: 'locked' };

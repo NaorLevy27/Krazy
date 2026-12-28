@@ -17,23 +17,20 @@ describe('resident requests', () => {
       expect(r.kind).toBe('build');
       expect(['pink-house', 'tree', 'cafe', 'lamp', 'flower-shop']).toContain(r.itemId);
       expect(r.resident).toBeLessThan(4);
-      expect(r.reward).toBeGreaterThan(0);
       expect(r.text.length).toBeGreaterThan(5);
     }
   });
 
-  it('never asks for a journey building before the journey has put it up', () => {
-    // The beach is open (its land is owned), but the beach house comes through the journey.
+  it('never asks for what the shop does not sell', () => {
     const beach: RequestContext = { ...ctx, owned: new Set(['pink-house', 'land:3']), open: new Set([0, 3]) };
-    for (let s = 1; s < 200; s++) expect(makeRequest(beach, [], rng(s), 1000)?.itemId).not.toBe('beach-house');
-    // Once the journey has built it, it is for sale and may be asked for.
-    const built: RequestContext = { ...beach, owned: new Set([...beach.owned, 'beach-house']) };
-    expect(Array.from({ length: 200 }, (_, s) => makeRequest(built, [], rng(s + 1), 1000)?.itemId)).toContain('beach-house');
+    const asked = new Set(Array.from({ length: 300 }, (_, s) => makeRequest(beach, [], rng(s + 1), 1000)?.itemId));
+    expect(asked).toContain('beach-house');
+    expect(asked).not.toContain('lighthouse');
   });
 
   it('replaces at once a request that can no longer be met', () => {
     const beach: RequestContext = { ...ctx, owned: new Set(['pink-house', 'land:3']), open: new Set([0, 3]) };
-    const stale = { id: 'old', kind: 'build' as const, itemId: 'beach-house', resident: 1, text: '', reward: 16, baseline: 0, at: 0 };
+    const stale = { id: 'old', kind: 'build' as const, itemId: 'lighthouse', resident: 1, text: '', baseline: 0, at: 0 };
     const book = tickRequests({ ...EMPTY_BOOK, active: [stale], lastAt: 5_000 }, beach, 6_000, rng());
     expect(book.active.map((r) => r.id)).not.toContain('old');
     expect(book.active).toHaveLength(1);
@@ -46,7 +43,7 @@ describe('resident requests', () => {
   });
 
   it('a land request is done when a district opens', () => {
-    const r = { id: 'x', kind: 'land' as const, resident: 0, text: '', reward: 10, baseline: 4, at: 0 };
+    const r = { id: 'x', kind: 'land' as const, resident: 0, text: '', baseline: 4, at: 0 };
     expect(isFulfilled(r, layout, new Set([0, 1, 2, 3]))).toBe(false);
     expect(isFulfilled(r, layout, new Set([0, 1, 2, 3, 4]))).toBe(true);
   });

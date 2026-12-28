@@ -3,8 +3,8 @@ import { CHAPTERS, isChapterOpen, itemById, kindOf, type ChapterId, type WorldIt
 /*
  * The city grows without end. It is made of 6×6 districts with a road between neighbours,
  * laid out in a spiral around the first four story districts. The first four open by building
- * (street, square, garden, beach); every district after that is land bought with stars, at a
- * price that rises gently, with a rotating set of themes.
+ * (street, square, garden, beach); every district after that is plain land, with a rotating
+ * set of themes. What opening one takes is in cityConfig.ts.
  */
 
 export const CHUNK = 6;
@@ -132,14 +132,9 @@ export function districtCenter(index: number): { c: number; r: number } {
 
 /* ---------------- land ---------------- */
 
+/** A district is open once "land:<k>" is owned. The city's workers open them (see cityConfig.ts). */
 export const LAND_PREFIX = 'land:';
 export const landId = (index: number) => `${LAND_PREFIX}${index}`;
-
-/** 40, 50, 62, 78, 98… stars: each new district a little dearer. */
-/** Each new district costs a little more than the last, gently, so the city can keep growing. */
-export const landPrice = (index: number) => (index < STORY.length ? STORY_PRICES[index]! : 40 + 12 * (index - STORY.length));
-/** The story districts after the first: the square, the garden and the beach. */
-const STORY_PRICES = [0, 20, 30, 40];
 
 export function openDistricts(owned: ReadonlySet<string>): Set<number> {
   const open = new Set<number>();
@@ -151,56 +146,16 @@ export function openDistricts(owned: ReadonlySet<string>): Set<number> {
   return open;
 }
 
-/**
- * The next district to open: the first story district still closed (the journey opens those),
- * then plain land, bought with stars, once all four story districts are open.
- */
-export function nextLand(open: ReadonlySet<number>, _owned?: ReadonlySet<string>): number | null {
-  for (let i = 0; i < STORY.length; i++) {
-    if (open.has(i)) continue;
-    // The story districts open through the journey, one after another.
-    return i;
-  }
-  let k = STORY.length;
+/** The next district to open: they open in order. */
+export function nextLand(open: ReadonlySet<number>): number {
+  let k = 0;
   while (open.has(k)) k++;
   return k;
 }
 
-/** How built-up every open district must be before the next one can open. */
-export const DISTRICT_FILL = { story: 4, land: 6 } as const;
-
-export interface DistrictNeed {
-  readonly index: number;
-  readonly have: number;
-  readonly need: number;
-}
-
-/**
- * Whether the city is built-up enough to open district `index`: every district already open
- * must hold a few things on the map (paths don't count; a building counts once). Returns the
- * districts still short, empty when ready.
- */
-export function districtsShort(index: number, open: ReadonlySet<number>, layout: Layout): DistrictNeed[] {
-  const need = index < STORY.length ? DISTRICT_FILL.story : DISTRICT_FILL.land;
-  const count = new Map<number, number>();
-  for (const p of layout) {
-    if (p.itemId === 'path' || !itemById(p.itemId)) continue;
-    const d = districtAt(p.c, p.r);
-    if (d !== null) count.set(d, (count.get(d) ?? 0) + 1);
-  }
-  return [...open]
-    .sort((a, b) => a - b)
-    .map((d) => ({ index: d, have: count.get(d) ?? 0, need }))
-    .filter((d) => d.have < d.need);
-}
-
 /** Districts drawn on the map: every open one, plus the next one waiting behind fog. */
 export function visibleDistricts(open: ReadonlySet<number>): number[] {
-  const out = [...open].sort((a, b) => a - b);
-  const story = [...Array(STORY.length).keys()].find((i) => !open.has(i));
-  const next = story ?? nextLand(open);
-  if (next !== null && next !== undefined && !open.has(next)) out.push(next);
-  return out;
+  return [...[...open].sort((a, b) => a - b), nextLand(open)];
 }
 
 /* ---------------- placement ---------------- */

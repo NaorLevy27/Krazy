@@ -3,7 +3,7 @@ import { itemById, kindOf } from './world';
 
 /*
  * Quests that send her back to the puzzles. Three kinds:
- *  - city projects (the mayor's), one after another, each mixing puzzles and a little city work;
+ *  - city projects (the mayor's), one after another: puzzles that earn a gift for the city;
  *  - milestones, one chain per resident, puzzles only: never a purchase;
  *  - weekly projects, fresh each week, puzzles only.
  * Progress counts from when a quest opened (weekly: from the week's start), from what is
@@ -50,10 +50,10 @@ const QUICK = ['glance', 'sequence', 'pairs', 'trivia', 'dartle', 'magnitudle'];
 
 export const QUESTS: readonly Quest[] = [
   // The mayor's city projects, in order.
-  { id: 'p1', kind: 'project', npc: 'maya', title: 'כיכר יפה במרכז', goals: [{ type: 'solve', count: 5 }, { type: 'decorate', count: 2 }], reward: 15, gift: 'fountain' },
-  { id: 'p2', kind: 'project', npc: 'maya', title: 'רחוב מואר', goals: [{ type: 'earn', stars: 60 }, { type: 'upgrade', count: 1 }], reward: 25, gift: 'lamp', after: 'p1' },
+  { id: 'p1', kind: 'project', npc: 'maya', title: 'כיכר יפה במרכז', goals: [{ type: 'solve', count: 6 }], reward: 15, gift: 'fountain' },
+  { id: 'p2', kind: 'project', npc: 'maya', title: 'רחוב מואר', goals: [{ type: 'earn', stars: 60 }], reward: 25, gift: 'lamp', after: 'p1' },
   { id: 'p3', kind: 'project', npc: 'maya', title: 'עיר של תרבות', goals: [{ type: 'categories', count: 4 }, { type: 'solve', count: 12 }], reward: 40, gift: 'statue', after: 'p2' },
-  { id: 'p4', kind: 'project', npc: 'maya', title: 'פארק שעשועים', goals: [{ type: 'earn', stars: 150 }, { type: 'upgrade', count: 3 }, { type: 'decorate', count: 4 }], reward: 60, gift: 'carousel', after: 'p3' },
+  { id: 'p4', kind: 'project', npc: 'maya', title: 'פארק שעשועים', goals: [{ type: 'earn', stars: 150 }, { type: 'categories', count: 4 }], reward: 60, gift: 'carousel', after: 'p3' },
   { id: 'p5', kind: 'project', npc: 'maya', title: 'ערב מוזיקה', goals: [{ type: 'solve', count: 20, minDifficulty: 3 }, { type: 'categories', count: 5 }], reward: 80, gift: 'gazebo', after: 'p4' },
   // Milestones: puzzles only, three steps each.
   ...[3, 8, 15].flatMap((n, i): Quest[] => [

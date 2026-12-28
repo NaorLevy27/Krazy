@@ -15,3 +15,6 @@ export * from './quests';
 export * from './arcade';
 export * from './friends';
 export * from './journey';
+export * from './cityConfig';
+export * as city from './cityEngine';
+export type { CityState, CityJob, CityBuildingState, CityStatus, Haul, StartRefusal } from './cityEngine';
