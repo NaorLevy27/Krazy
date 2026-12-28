@@ -11,6 +11,14 @@ import { registerSW } from 'virtual:pwa-register';
 
 
 
+/** What a version is called and what changed in it, in words for the player. */
+export interface News {
+  readonly version: string | null;
+  readonly notes: readonly string[];
+}
+let news: News = { version: null, notes: [] };
+export const latest = () => news;
+
 type Listener = () => void;
 const listeners = new Set<Listener>();
 /** The newest build known of, when it is newer than this one. */
@@ -27,18 +35,29 @@ function announce(build: string) {
 }
 
 /** Asks the site which build is live. Quiet when offline. */
-async function askSite(): Promise<void> {
+async function askSite(): Promise<'new' | 'current' | 'offline'> {
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}build.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) return;
-    const { builtAt } = (await res.json()) as { builtAt?: unknown };
+    if (!res.ok) return 'offline';
+    const { builtAt, version, notes } = (await res.json()) as { builtAt?: unknown; version?: unknown; notes?: unknown };
     if (typeof builtAt === 'string' && Date.parse(builtAt) > Date.parse(__BUILT_AT__)) {
+      news = { version: typeof version === 'string' ? version : null, notes: Array.isArray(notes) ? notes.filter((n): n is string => typeof n === 'string').slice(0, 8) : [] };
       announce(builtAt);
       void worker?.update().catch(() => undefined);
+      return 'new';
     }
+    return 'current';
   } catch {
     // No connection: asked again later.
+    return 'offline';
   }
+}
+
+/** Asked for by hand, from the settings. Opens the window again when there is something. */
+export async function checkNow(): Promise<'new' | 'current' | 'offline'> {
+  const r = await askSite();
+  if (r === 'new') listeners.forEach((l) => l());
+  return r;
 }
 
 export function startUpdates(): void {
@@ -58,7 +77,8 @@ export function startUpdates(): void {
           // The countdown site takes a new night's build at once: there is no city or long game
           // to interrupt, and a door must not stay hidden behind an old version.
           if (COUNTDOWN) void apply?.(true);
-          else announce(found ?? 'ready');
+          // The site says what is in it; without an answer the window opens all the same.
+          else void askSite().then((r) => r !== 'new' && announce(found ?? 'ready'));
         },
         onRegisteredSW(_url, registration) {
           worker = registration;

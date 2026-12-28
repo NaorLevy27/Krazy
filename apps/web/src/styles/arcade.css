@@ -128,7 +128,7 @@
 
 /* ---------- lettering ---------- */
 :root[data-skin='pixel'][data-theme]
-  :is(.page__title, .shop__title, .daily__title, .guide__title, .welcome__title, .build__name, .finale__title, .hm__title, .playbar__name, .levels__title, .store-sheet__title, .done__title, .duel-lobby h2, .duel-end__card h2, .prof__name, .tour__title, .welcome h1) {
+  :is(.page__title, .shop__title, .daily__title, .guide__title, .welcome__title, .build__name, .finale__title, .hm__title, .playbar__name, .levels__title, .store-sheet__title, .done__title, .duel-lobby h2, .duel-end__card h2, .update__card h2, .prof__name, .tour__title, .welcome h1) {
   font-family: var(--font-arcade);
   font-weight: 400;
   -webkit-text-stroke: 0.6px currentColor;
@@ -427,22 +427,13 @@
 
 /* Panels drawn with a fixed rounding of their own become arcade frames like the rest. */
 :root[data-skin='pixel'][data-theme]
-  :is(.k-nav__bar, .city-menu, .prog__level, .prog__goal, .prog__stat, .prog__road li, .prof__card, .prof__tile, .prof__stats > div, .quest, .museum__card, .col-card, .house__item, .howto__item, .asks__item, .today__item, .npc-line, .rec-row, .records li, .toast, .nudge, .update, .k-nav__item, .venue__row, .cols > *, .cols__pieces > *, .trophy, .museum__wall > *, .shot, .city-menu button, .wheel__prize, .city-dock__bar, .city-dock__bar button, .city-dock__view, .tour__bubble, .tour__spot, .hm__proj-art) {
+  :is(.k-nav__bar, .city-menu, .prog__level, .prog__goal, .prog__stat, .prog__road li, .prof__card, .prof__tile, .prof__stats > div, .quest, .museum__card, .col-card, .house__item, .howto__item, .asks__item, .today__item, .npc-line, .rec-row, .records li, .toast, .nudge, .k-nav__item, .venue__row, .cols > *, .cols__pieces > *, .trophy, .museum__wall > *, .shot, .city-menu button, .wheel__prize, .city-dock__bar, .city-dock__bar button, .city-dock__view, .tour__bubble, .tour__spot, .hm__proj-art) {
   border-radius: 0;
 }
 
-:root[data-skin='pixel'][data-theme] :is(.update, .npc-line, .level) {
+:root[data-skin='pixel'][data-theme] :is(.update__card, .npc-line, .level) {
   box-shadow: var(--px-panel);
   clip-path: var(--px-notch);
-}
-
-:root[data-skin='pixel'][data-theme] .update {
-  background: var(--night);
-}
-
-:root[data-skin='pixel'][data-theme] .update__go {
-  background: var(--primary);
-  color: #fff;
 }
 
 /* The next stage glows gold; the locked ones wait in the dark. */

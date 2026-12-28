@@ -29,10 +29,12 @@ export function PasswordInput({ label, name, value, onChange, autoComplete }: { 
 }
 
 /** Opening an account or signing in. `onDone` runs once the player is in and the first sync is over. */
-export function AccountForm({ start = 'up', onDone, onError }: { start?: 'in' | 'up'; onDone?(mode: 'in' | 'up'): void; onError?(e: unknown): void }) {
+export function AccountForm({ start = 'up', askName = false, onDone, onError }: { start?: 'in' | 'up'; /** Signing up also asks what to call the player. */ askName?: boolean; onDone?(mode: 'in' | 'up', shownName: string): void; onError?(e: unknown): void }) {
   const [mode, setMode] = useState<'in' | 'up'>(start);
   const [name, setName] = useState('');
+  const [shown, setShown] = useState('');
   const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
@@ -40,11 +42,12 @@ export function AccountForm({ start = 'up', onDone, onError }: { start?: 'in' | 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    if (mode === 'up' && again !== password) return setError('שתי הסיסמאות לא זהות.');
     setBusy(true);
     setError(null);
     try {
       if ((await enter(mode, name, password)) === 'conflict') setConflict(true);
-      else onDone?.(mode);
+      else onDone?.(mode, shown.trim());
     } catch (err) {
       setError(sayError(err));
       onError?.(err);
@@ -76,18 +79,31 @@ export function AccountForm({ start = 'up', onDone, onError }: { start?: 'in' | 
             התחברות
           </button>
         </div>
+        {mode === 'up' && askName && (
+          <label>
+            איך לקרוא לך?
+            <input value={shown} onChange={(e) => setShown(e.target.value)} name="given-name" autoComplete="given-name" maxLength={20} placeholder="השם שיופיע במשחק" required />
+          </label>
+        )}
         <label>
           שם משתמש
-          <input value={name} onChange={(e) => setName(e.target.value)} name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} required />
+          <input value={name} onChange={(e) => setName(e.target.value)} name="username" placeholder={mode === 'up' ? 'חברים ימצאו אותך לפיו' : undefined} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} required />
         </label>
         <PasswordInput label="סיסמה" name="password" value={password} onChange={setPassword} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} />
-        {mode === 'up' && <small>8 תווים לפחות. אין שחזור סיסמה במייל, אז כדאי לשמור אותה בטלפון.</small>}
+        {mode === 'up' && (
+          <>
+            <PasswordInput label="הסיסמה שוב" name="password2" value={again} onChange={setAgain} autoComplete="new-password" />
+            <small>
+              {password && password.length < 8 ? `עוד ${8 - password.length} תווים. ` : again && again !== password ? 'הסיסמאות עוד לא זהות. ' : ''}8 תווים לפחות. אין שחזור סיסמה, אז כדאי לשמור אותה בטלפון.
+            </small>
+          </>
+        )}
         {error && (
           <p className="fr-error" role="alert">
             {error}
           </p>
         )}
-        <button className="k-btn k-btn--primary" disabled={busy || name.trim().length < 2 || password.length < 8}>
+        <button className="k-btn k-btn--primary" disabled={busy || name.trim().length < 2 || password.length < 8 || (mode === 'up' && (again.length < 8 || (askName && !shown.trim())))}>
           {busy ? 'רגע…' : mode === 'up' ? 'להירשם' : 'להתחבר'}
         </button>
         {mode === 'up' && <small>מה שכבר צברת במכשיר הזה יעבור לחשבון.</small>}

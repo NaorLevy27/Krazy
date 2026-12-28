@@ -3,7 +3,8 @@ import { IsoThumb, PrimaryButton } from '@krazy/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { registry } from '../app/games';
 import { fullBirthday, updateSettings, useSettings, type Gender } from '../app/settings';
-import { DEFAULT_AVATAR } from '@krazy/economy';
+import { DEFAULT_AVATAR, HAIR_COLORS, HAIR_STYLES, SKIN_TONES, WEAR, type Avatar } from '@krazy/economy';
+import { HAIR_NAMES, saveAvatar, SKIN_NAMES } from '../app/avatar';
 import { AccountForm } from '../components/AccountForm';
 import { GameIcon } from '../components/GameIcon';
 import { online, signedOut } from '../online/account';
@@ -47,8 +48,9 @@ export function Onboarding({ playing, onDone }: { playing: boolean; onDone(): vo
     markAsked();
     onDone();
   };
-  const entered = (mode: 'in' | 'up') => {
+  const entered = (mode: 'in' | 'up', shownName: string) => {
     markAsked();
+    if (mode === 'up' && shownName) updateSettings({ name: shownName });
     // An existing account brings its own name, city and settings: the app starts again with them.
     if (mode === 'in') return window.location.reload();
     if (welcomed) finish();
@@ -153,7 +155,7 @@ function Story({ onPick }: { onPick(mode: 'in' | 'up'): void }) {
 
 /* ---------- the account ---------- */
 
-function Account({ playing, out, mode, onBack, onEntered, onSkip }: { playing: boolean; out: boolean; mode: 'in' | 'up'; onBack(): void; onEntered(mode: 'in' | 'up'): void; onSkip(): void }) {
+function Account({ playing, out, mode, onBack, onEntered, onSkip }: { playing: boolean; out: boolean; mode: 'in' | 'up'; onBack(): void; onEntered(mode: 'in' | 'up', shownName: string): void; onSkip(): void }) {
   // With no connection there is no way to sign up: the game is still there to play.
   const [offline, setOffline] = useState(() => navigator.onLine === false);
   const [note, setNote] = useState<string | null>(null);
@@ -177,7 +179,7 @@ function Account({ playing, out, mode, onBack, onEntered, onSkip }: { playing: b
       <h1 className="welcome__title">{playing ? 'לשמור את ההתקדמות' : out ? 'להתראות בקרוב' : mode === 'in' ? 'טוב לראות אותך' : 'נרשמים ומשחקים'}</h1>
       <p className="welcome__sub">{playing ? 'עם חשבון, הכוכבים והעיר נשמרים גם אם הטלפון מתחלף, ואפשר להתחרות בחברים.' : out ? 'התנתקת. כדי לחזור לשחק, מתחברים שוב.' : 'שם משתמש וסיסמה, וזהו. ההתקדמות נשמרת, וחברים יכולים למצוא אותך.'}</p>
       <div className="welcome__account">
-        <AccountForm start={mode} onDone={onEntered} onError={(e) => setOffline(e instanceof ServerError && (e.code === 'offline' || e.status >= 500))} />
+        <AccountForm start={mode} askName={!playing} onDone={onEntered} onError={(e) => setOffline(e instanceof ServerError && (e.code === 'offline' || e.status >= 500))} />
       </div>
       {note && (
         <p className="welcome__sub" role="alert">
@@ -204,27 +206,66 @@ function Account({ playing, out, mode, onBack, onEntered, onSkip }: { playing: b
 
 /* ---------- about the player ---------- */
 
+const TOPS = WEAR.filter((w) => w.slot === 'top' && w.price === 0);
+const pick = <T,>(list: readonly T[], now: T, by: number) => list[(list.indexOf(now) + by + list.length) % list.length]!;
+
+/** The character: a look put together with arrows, and how the town speaks to it. */
 function About({ onDone }: { onDone(): void }) {
   const settings = useSettings();
-  const [name, setName] = useState(settings.name || online().session?.name || '');
+  const named = settings.name.trim() || online().session?.name || '';
+  const [name, setName] = useState(named);
   const [birthday, setBirthday] = useState(settings.birthday);
   const [gender, setGender] = useState<Gender>(settings.gender);
+  const [look, setLook] = useState<Avatar>(DEFAULT_AVATAR);
+  const rows: { label: string; value: string; step(by: number): void }[] = [
+    { label: 'תסרוקת', value: HAIR_STYLES.find((h) => h.id === look.hair)!.name, step: (by) => setLook({ ...look, hair: pick(HAIR_STYLES.map((h) => h.id), look.hair, by) }) },
+    { label: 'צבע שיער', value: HAIR_NAMES[HAIR_COLORS.indexOf(look.hairColor as never)] ?? '', step: (by) => setLook({ ...look, hairColor: pick<string>(HAIR_COLORS, look.hairColor, by) }) },
+    { label: 'גוון עור', value: SKIN_NAMES[SKIN_TONES.indexOf(look.skin as never)] ?? '', step: (by) => setLook({ ...look, skin: pick<string>(SKIN_TONES, look.skin, by) }) },
+    { label: 'חולצה', value: TOPS.find((t) => t.id === look.top)?.name.replace('חולצה ', '') ?? '', step: (by) => setLook({ ...look, top: pick(TOPS.map((t) => t.id), look.top, by) }) },
+  ];
+  const go = () => {
+    saveAvatar(look);
+    updateSettings({ name: name.trim().slice(0, 20), birthday: fullBirthday(birthday), gender, welcomed: true });
+    // Straight into a first short game, unless a friend's link is waiting to be opened.
+    if (!invitedBy()) window.location.hash = '#/play/zip?seed=stage%3Azip%3A1&d=1';
+    onDone();
+  };
   return (
     <div className="welcome">
-      <Logo />
-      <h1 className="welcome__title">עוד רגע משחקים</h1>
+      <h1 className="welcome__title">{name.trim() ? `נעים להכיר, ${name.trim()}` : 'הדמות שלך'}</h1>
+      <p className="welcome__sub">כך תופיע הדמות שלך בעיר ובתחרויות. אפשר לשנות בכל רגע.</p>
       <form
         className="welcome__form"
         onSubmit={(e) => {
           e.preventDefault();
-          updateSettings({ name: name.trim().slice(0, 20), birthday: fullBirthday(birthday), gender, welcomed: true });
-          onDone();
+          go();
         }}
       >
-        <label className="welcome__field">
-          <span>איך לקרוא לך?</span>
-          <input className="city-name__input" value={name} onChange={(e) => setName(e.target.value)} placeholder="השם שלך" maxLength={20} dir="rtl" autoComplete="given-name" />
-        </label>
+        <div className="look">
+          <Face avatar={look} full />
+          <div className="look__rows">
+            {rows.map((r) => (
+              <div key={r.label} role="group" aria-label={r.label}>
+                <button type="button" onClick={() => r.step(-1)} aria-label={`${r.label}: הקודם`}>
+                  ›
+                </button>
+                <span aria-live="polite">
+                  <small>{r.label}</small>
+                  {r.value}
+                </span>
+                <button type="button" onClick={() => r.step(1)} aria-label={`${r.label}: הבא`}>
+                  ‹
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+        {!named && (
+          <label className="welcome__field">
+            <span>איך לקרוא לך?</span>
+            <input className="city-name__input" value={name} onChange={(e) => setName(e.target.value)} placeholder="השם שלך" maxLength={20} dir="rtl" autoComplete="given-name" />
+          </label>
+        )}
         <div className="welcome__field">
           <span>איך לפנות?</span>
           <GenderPicker value={gender} onChange={setGender} />
@@ -235,7 +276,7 @@ function About({ onDone }: { onDone(): void }) {
           <small>ביום הזה כל העיירה תחגוג איתך, ותחכה לך מתנה.</small>
         </div>
         <PrimaryButton block type="submit">
-          יאללה, לשחק
+          {invitedBy() ? 'יאללה, מתחילים' : 'למשחק הראשון'}
         </PrimaryButton>
       </form>
     </div>

@@ -1,3 +1,4 @@
+import { checkNow } from '../app/update';
 import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -350,12 +351,6 @@ export function Settings() {
               </a>
             </section>
             <section className="settings__card settings__credits">
-              <h2>אודות</h2>
-              <p>
-                Krazy · גרסה {__APP_VERSION__} · {__BUILD_DATE__}
-              </p>
-            </section>
-            <section className="settings__card settings__credits">
               <h2>תודות</h2>
               <p>
                 רשימות המילים מבוססות על wordfreq של Robyn Speer (רישיון CC BY-SA 4.0). המפות מבוססות על Natural Earth (נחלת הכלל).
@@ -363,6 +358,7 @@ export function Settings() {
             </section>
           </>
         )}
+        <VersionCard />
       </div>
       <TabBar />
     </div>
@@ -387,6 +383,34 @@ function Choice<T extends string>({ value, onChange, options, label }: { value: 
         </button>
       ))}
     </div>
+  );
+}
+
+/** Which version this is, and a way to ask for a newer one. */
+function VersionCard() {
+  const [said, setSaid] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const check = async () => {
+    setBusy(true);
+    setSaid(null);
+    const r = await checkNow();
+    setBusy(false);
+    setSaid(r === 'current' ? 'זו הגרסה הכי חדשה ✓' : r === 'offline' ? 'אין חיבור לאינטרנט כרגע.' : null);
+  };
+  return (
+    <section className="settings__card settings__version">
+      <p>
+        <b>גרסה {__APP_VERSION__}</b> · {__BUILD_DATE__}
+      </p>
+      <button className="settings__save is-quiet" disabled={busy} onClick={() => void check()}>
+        {busy ? 'בודקים…' : 'לבדוק עדכון'}
+      </button>
+      {said && (
+        <p className="settings__note" role="status">
+          {said}
+        </p>
+      )}
+    </section>
   );
 }
 
