@@ -10,3 +10,11 @@
 - **Access:** larger touch areas, named colours, visible focus everywhere, stronger contrast on main buttons, no sideways scrolling at 320 px or with large text.
 
 Game rules, scoring, seeds, puzzle generation, match results and the economy were not changed.
+
+# Matches, 28 Dec 2026
+
+- Won by points: 100 for a solved round, up to 50 for speed, up to 50 for how far an unsolved one got (`apps/web/src/online/score.ts`). Both totals show as they grow.
+- Always an end: once one side of a live match is through, the other has a minute.
+- Stars follow the points and the level, doubled for the winner, paid once per match. Rounds no longer pay on their own.
+- The result says who won, by how much and why, round by round, and finds the player on any screen.
+- Settings, data: delete everything (account, cloud, device) and start from sign-up.

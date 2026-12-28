@@ -1,18 +1,18 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { useWallet } from '../app/wallet';
-import { onProgressTaken, refreshSocial, setTotals, syncNow, useOnline } from './account';
-import { answerDuel, duelPath } from './duel';
+import { onProgressTaken, refreshSocial, setTotals, syncNow, useOnline, type Duel } from './account';
+import { answerDuel, duelPath, duelSeed, outcomeOf } from './duel';
 
 /** Keeps the save in the cloud and the friends list fresh, and shows a duel invitation on any screen. */
 export function OnlineRuntime() {
   const wallet = useWallet();
   const avatar = useAvatar();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { session, social } = useOnline();
   const signedIn = session !== null;
   setTotals({ stars: wallet.lifetime, avatar });
@@ -51,6 +51,47 @@ export function OnlineRuntime() {
     return () => window.clearInterval(timer);
   }, [signedIn, near]);
 
+  // A decided match pays each player once, wherever they are, and says who won if they weren't there to see.
+  const paid = useRef(new Set<string>());
+  const [news, setNews] = useState<readonly Duel[]>([]);
+  const { claim, bonusIds, ready } = wallet;
+  const watching = decodeURIComponent(search);
+  useEffect(() => {
+    if (!ready || !social) return;
+    for (const d of social.duels) {
+      // Matches from before points have no rounds, and paid their boards one by one.
+      if (d.status !== 'done' || !registry.has(d.gameId) || !Object.values(d.players).some((p) => p.rounds)) continue;
+      const id = `duel:${d.id}`;
+      if (bonusIds.has(id) || paid.current.has(id)) continue;
+      paid.current.add(id);
+      void claim(id, outcomeOf(d, social.me.id).stars, 'duel').then(() => void syncNow());
+      if (!watching.includes(duelSeed(d.id))) setNews((n) => [...n, d]);
+    }
+  }, [ready, social, claim, bonusIds, watching]);
+
+  const told = news[0];
+  if (told && social && !busy) {
+    const o = outcomeOf(told, social.me.id);
+    const close = () => setNews((n) => n.slice(1));
+    return (
+      <div className="invite" role="alertdialog" aria-label="תוצאת תחרות">
+        <p>
+          <b>{o.mine === 'won' ? `ניצחת את ${told.rival.name}! 🏆` : o.mine === 'lost' ? `הפעם הניצחון של ${told.rival.name}` : `תיקו מול ${told.rival.name}`}</b>
+          <br />
+          {registry.get(told.gameId).meta.name} · אני {told.players[social.me.id]?.score ?? 0}, {told.rival.name} {told.players[told.rival.id]?.score ?? 0} · <bdi dir="ltr">+{o.stars} ★</bdi> לך
+        </p>
+        <div>
+          <button className="k-btn k-btn--primary" onClick={() => (close(), navigate(duelPath(told)))}>
+            לתוצאה המלאה
+          </button>
+          <button className="k-btn k-btn--secondary" onClick={close}>
+            סגירה
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const invite = social?.duels.find((d) => d.status === 'invited' && !d.mine);
   if (!invite || near || !registry.has(invite.gameId)) return null;
   const answer = async (yes: boolean) => {
@@ -61,7 +102,7 @@ export function OnlineRuntime() {
   return (
     <div className={`invite ${busy ? 'is-small' : ''}`} role="alertdialog" aria-label="הזמנה לדו־קרב">
       <p>
-        הזמנה לדו־קרב מ<b>{invite.rival.name}</b>: {registry.get(invite.gameId).meta.name}, {DIFFICULTY_LABEL[invite.difficulty]}
+        הזמנה לתחרות מ<b>{invite.rival.name}</b>: {registry.get(invite.gameId).meta.name}, {DIFFICULTY_LABEL[invite.difficulty]}
       </p>
       <div>
         <button className="k-btn k-btn--primary" onClick={() => void answer(true)}>

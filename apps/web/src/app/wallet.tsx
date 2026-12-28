@@ -111,7 +111,7 @@ interface Wallet {
   /** Ids of every bonus already paid (achievements, collections, quests). */
   bonusIds: ReadonlySet<string>;
   /** Pays a one-time bonus (a finished collection or quest). */
-  claim(id: string, stars: number, reason: 'quest' | 'collection' | 'arcade'): Promise<boolean>;
+  claim(id: string, stars: number, reason: 'quest' | 'collection' | 'arcade' | 'duel'): Promise<boolean>;
   /** Gives a city item for free (a quest's gift); it waits in storage. */
   /** Gives an item; with `at`, it is placed straight there when the spot is free. */
   grant(itemId: string, at?: { c: number; r: number }): Promise<void>;
@@ -396,7 +396,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const levels = useMemo(() => levelsFrom(purchases), [purchases]);
   const bonusIds = useMemo(() => new Set(bonuses.map((b) => b.id)), [bonuses]);
   const claim = useCallback(
-    async (id: string, stars: number, reason: 'quest' | 'collection' | 'arcade') => {
+    async (id: string, stars: number, reason: 'quest' | 'collection' | 'arcade' | 'duel') => {
       if (bonusIds.has(id)) return false;
       const bonus: Bonus = { id, stars, at: Date.now(), reason };
       setBonuses((bs) => [...bs, bonus]);

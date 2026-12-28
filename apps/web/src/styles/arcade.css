@@ -540,3 +540,8 @@
   outline: 3px solid var(--cyan);
   outline-offset: -3px;
 }
+
+:root[data-skin='pixel'][data-theme] .round-card {
+  box-shadow: var(--px-panel);
+  clip-path: var(--px-notch);
+}

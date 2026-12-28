@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import type { GameMeta } from '@krazy/game-sdk';
+import { pointsOf, prize, roundOf } from './score';
+
+const zip = { id: 'zip', minutes: 2, parMs: { 1: 20_000, 2: 40_000, 3: 60_000, 4: 90_000, 5: 120_000 } } as unknown as GameMeta;
+const trivia = { id: 'trivia', minutes: 3 } as unknown as GameMeta;
+const total = (r: ReturnType<typeof roundOf>) => pointsOf([r]);
+
+describe('match points', () => {
+  it('a solved round always beats an unsolved one, however slow or close', () => {
+    expect(total(roundOf(zip, 3, { solved: true, timeMs: 3_600_000 }, 1))).toBe(100);
+    expect(total(roundOf(zip, 3, { solved: false, timeMs: 1 }, 1))).toBe(50);
+  });
+  it('faster is worth more, up to 50', () => {
+    expect(total(roundOf(zip, 3, { solved: true, timeMs: 0 }, 1))).toBe(150);
+    expect(total(roundOf(zip, 3, { solved: true, timeMs: 60_000 }, 1))).toBe(125);
+    expect(total(roundOf(zip, 3, { solved: true, timeMs: 200_000 }, 1))).toBe(100);
+  });
+  it('answers count in proportion, and rushing through wrong ones gives nothing', () => {
+    expect(roundOf(trivia, 1, { solved: true, score: 7, timeMs: 9e9 }, 1).base).toBe(70);
+    expect(total(roundOf(trivia, 1, { solved: false, score: 0, timeMs: 1 }, 1))).toBe(0);
+  });
+  it('stars follow the points and double for the winner', () => {
+    expect(prize(450, 3, 'won')).toBe(36);
+    expect(prize(450, 3, 'lost')).toBe(18);
+    expect(prize(10, 1, 'lost')).toBe(1);
+    expect(prize(0, 5, 'draw')).toBe(0);
+    expect(prize(300, 3, 'lost', 'me')).toBe(0);
+    expect(prize(0, 3, 'won', 'rival')).toBe(8);
+  });
+});

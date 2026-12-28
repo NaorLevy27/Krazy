@@ -8279,3 +8279,121 @@ svg image {
 :root[data-text='xlarge'] .prof__card {
   flex-wrap: wrap;
 }
+
+/* ================= a match, by points ================= */
+
+.duel-lobby__target {
+  font-size: 18px;
+}
+
+.duel-lobby__target b {
+  font: 700 26px/1 var(--font-digits);
+  color: var(--gold);
+}
+
+.duel-bar__note {
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.duel-bar__last {
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  background: var(--gold);
+  font-weight: 700;
+  text-align: center;
+  color: #1a1046;
+}
+
+.round-card {
+  position: fixed;
+  z-index: 40;
+  inset-inline: 24px;
+  top: 34%;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  max-width: 320px;
+  margin: 0 auto;
+  padding: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  text-align: center;
+  animation: duel-count 300ms var(--ease-spring);
+}
+
+.round-card strong {
+  font-size: 30px;
+  color: var(--gold);
+}
+
+.duel-end {
+  overflow-y: auto;
+}
+
+.duel-end__card {
+  gap: 10px;
+}
+
+.duel-end__card p {
+  margin: 0;
+}
+
+.duel-end__stars {
+  font-size: 17px;
+}
+
+.duel-end__stars b {
+  font-size: 24px;
+  color: var(--gold);
+}
+
+.duel-end__stars span {
+  display: block;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.duel-end__rounds {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface-2);
+}
+
+.duel-end__rounds caption {
+  padding-bottom: 6px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.duel-end__rounds :is(th, td) {
+  padding: 5px 10px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.duel-end__rounds td {
+  font-family: var(--font-digits);
+}
+
+.duel-end__rounds th[scope='row'] {
+  text-align: start;
+}
+
+.duel-end__rounds .is-total :is(th, td) {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.fr-prize {
+  margin: 0;
+  text-align: center;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.duel-bar__emote {
+  top: 0;
+  margin-top: 0;
+}

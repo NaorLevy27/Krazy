@@ -1,6 +1,7 @@
 import { weekOf } from '@krazy/economy';
 import { changes, forgetSync, resetAll, streak, syncRev, take, type CloudItem } from '@krazy/storage';
 import { useSyncExternalStore } from 'react';
+import type { Round } from './score';
 import { store } from '../app/store';
 import { callServer, endSession, renew, ServerError, setPassword, signIn, signUp, type Session } from './api';
 
@@ -31,6 +32,7 @@ export interface DuelPlayer {
   readonly score: number | null;
   readonly timeMs: number | null;
   readonly gaveUp: boolean;
+  readonly rounds?: readonly Round[] | null;
   readonly emote?: string | null;
   readonly emoteAt?: string | null;
 }
@@ -215,6 +217,16 @@ export async function deleteAccount(): Promise<void> {
   keep(null);
 }
 
+/**
+ * Everything from the beginning: the account with its cloud save, and all there is on this device.
+ * The server goes first, so with no connection nothing is half erased.
+ */
+export async function startFresh(): Promise<void> {
+  if (readSession()) await rpc('kz_delete_me');
+  keep(null);
+  await resetAll();
+}
+
 /* ---------- keeping the save in the cloud ---------- */
 
 let totals: { stars: number; avatar: unknown } = { stars: 0, avatar: null };
@@ -244,14 +256,14 @@ async function sync(): Promise<void> {
       more = page.more;
     }
     const { items, sent } = await changes();
-    const results = await store.results();
+    const [results, bonuses] = await Promise.all([store.results(), store.bonuses()]);
     const week = weekOf(Date.now());
     const stats = {
       stars: totals.stars,
       solved: results.filter((r) => r.result.solved).length,
       streak: streak(results),
       weekKey: week.key,
-      weekStars: results.filter((r) => r.finishedAt >= week.start).reduce((n, r) => n + (r.stars ?? 0), 0),
+      weekStars: results.filter((r) => r.finishedAt >= week.start).reduce((n, r) => n + (r.stars ?? 0), 0) + bonuses.filter((b) => b.reason === 'duel' && b.at >= week.start).reduce((n, b) => n + b.stars, 0),
       avatar: totals.avatar ?? null,
     };
     for (const batch of batches(items)) await rpc('kz_push', { p_items: batch });
