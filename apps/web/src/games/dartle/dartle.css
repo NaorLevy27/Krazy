@@ -209,3 +209,10 @@
     padding-block: 6px;
   }
 }
+
+/* The shortest phones: darts not thrown yet leave their room to the keys. */
+@media (max-height: 600px) {
+  .dt__darts li:not(.is-hit):not(.is-bounce) {
+    display: none;
+  }
+}

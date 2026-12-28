@@ -1,0 +1,424 @@
+/*
+ * Pixel Arcade: Krazy's colours, frames, buttons and lettering, as one layer over the app.
+ * Only paint lives here. Nothing in this file may set a size, margin, padding, gap, position or
+ * display on an element of the app: every box stays where the layout put it.
+ *
+ *   navy    the room            cyan    lines, links, what is selected in a board
+ *   purple  panels and depth    magenta the main button, "me"
+ *   gold    stars, numbers, wins   orange  the bottom edge of gold things
+ */
+
+@font-face {
+  font-family: 'Krazy Pixel';
+  src: url('../assets/fonts/krazy-pixel.woff2') format('woff2');
+  font-display: swap;
+  /* As wide as the text face it stands in for, so a title keeps its line. */
+  size-adjust: 88%;
+}
+
+/* ---------- tokens ---------- */
+:root[data-skin='pixel'][data-theme='dark'] {
+  --navy: #0b0726;
+  --night: #120b38;
+  --panel: #1d1354;
+  --panel-2: #2a1c70;
+  --purple: #7b3cff;
+  --cyan: #2fd9ff;
+  --magenta: #e8319f;
+  --gold: #ffc928;
+  --orange: #ff8a1f;
+  --font-sans: 'Rubik Variable', system-ui, -apple-system, sans-serif;
+  --font-digits: 'Nunito Variable', 'Rubik Variable', ui-rounded, system-ui, sans-serif;
+  --font-arcade: 'Krazy Pixel', 'Rubik Variable', sans-serif;
+
+  --off-white: var(--navy);
+  --beige: var(--panel-2);
+  --white: var(--panel);
+  --blush: #a3227a;
+  --dusty-rose: var(--magenta);
+  --chocolate: #e6e0ff;
+  --chocolate-strong: #ffffff;
+  --chocolate-soft: #b9aeea;
+  --chocolate-mute: #8f83c9;
+  --rose-ink: #6fe3ff;
+  --blush-50: #1b1250;
+  --blush-100: #33207f;
+
+  --bg: var(--navy);
+  --surface: var(--panel);
+  --surface-2: var(--panel-2);
+  --line: #3d2c91;
+  --line-strong: #7f6fe0;
+  --on-primary: #ffffff;
+  --primary: #c2268a;
+  --accent: #6fe3ff;
+  --accent-soft: rgba(47, 217, 255, 0.2);
+  --accent-softer: rgba(47, 217, 255, 0.12);
+  --success: #35e08a;
+  --success-soft: rgba(53, 224, 138, 0.2);
+  --warning: var(--gold);
+  --danger: #ff6b7d;
+  --danger-soft: rgba(255, 107, 125, 0.2);
+  --icon-tile: #2f1f80;
+  --icon-paper: #f1ecff;
+
+  --px-edge: #4b36ad;
+  --px-depth: #110a35;
+  --px-strong: #6a50d8;
+  --px-hi: rgba(255, 255, 255, 0.12);
+  --px-drop: rgba(3, 1, 18, 0.65);
+  --px-btn-edge: #ff7cc9;
+  --px-btn-depth: #7a1258;
+  --shadow-1: inset 0 2px 0 0 rgba(255, 255, 255, 0.09), inset 0 -3px 0 0 rgba(4, 1, 24, 0.45), 0 2px 0 0 var(--px-drop);
+  --shadow-2: 0 4px 0 var(--px-drop), 0 0 24px rgba(123, 60, 255, 0.35);
+  --glow: 0 0 14px rgba(47, 217, 255, 0.45);
+}
+
+/* The lighter choice: the same room with the lights up. */
+:root[data-skin='pixel'][data-theme='dark'][data-tone='light'] {
+  --navy: #1b1250;
+  --panel: #2f2180;
+  --panel-2: #3e2d9c;
+  --blush-50: #2a1d74;
+  --blush-100: #4a34ab;
+  --line: #5a45be;
+  --px-edge: #6b55d6;
+  --px-depth: #1a1150;
+  --chocolate-soft: #cdc4f7;
+  --chocolate-mute: #a99ee0;
+}
+
+/* Colour sets bought in the shop keep their own main colour, in neon. */
+:root[data-skin='pixel'][data-theme='dark'][data-palette='mint'] {
+  --blush: #0d7a55; --dusty-rose: #12b87c; --primary: #0c8259; --magenta: #12b87c; --px-btn-edge: #6ff0bd; --px-btn-depth: #064a32;
+}
+:root[data-skin='pixel'][data-theme='dark'][data-palette='lavender'] {
+  --blush: #6a35d6; --dusty-rose: #9a63ff; --primary: #7038e0; --magenta: #9a63ff; --px-btn-edge: #cbb0ff; --px-btn-depth: #3a1691;
+}
+:root[data-skin='pixel'][data-theme='dark'][data-palette='sea'] {
+  --blush: #0b6b9e; --dusty-rose: #1696d6; --primary: #0b6fa5; --magenta: #1696d6; --px-btn-edge: #7fd8ff; --px-btn-depth: #063d5c;
+}
+:root[data-skin='pixel'][data-theme='dark'][data-palette='sunset'] {
+  --blush: #b3480b; --dusty-rose: #e8691a; --primary: #b84b0c; --magenta: #e8691a; --px-btn-edge: #ffb27a; --px-btn-depth: #6b2703;
+}
+:root[data-skin='pixel'][data-theme='dark'][data-palette='gold'] {
+  --blush: #8a6100; --dusty-rose: #c48a00; --primary: #8f6500; --magenta: #c48a00; --px-btn-edge: #ffdf7a; --px-btn-depth: #523900;
+}
+
+:root[data-skin='pixel'][data-contrast='high'] {
+  --chocolate-soft: #ddd6ff;
+  --chocolate-mute: #c4baf5;
+  --rose-ink: #a5eeff;
+  --line: #8a78e6;
+}
+
+/* ---------- the room: pixel stars over a faint grid ---------- */
+:root[data-skin='pixel'][data-theme] body {
+  background-color: var(--navy);
+  background-image:
+    radial-gradient(120% 60% at 50% -10%, rgba(123, 60, 255, 0.38), transparent 70%),
+    radial-gradient(circle at 1px 1px, rgba(47, 217, 255, 0.6) 1px, transparent 1.6px),
+    radial-gradient(circle at 1px 1px, rgba(255, 124, 201, 0.55) 1px, transparent 1.6px),
+    linear-gradient(rgba(123, 60, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(123, 60, 255, 0.07) 1px, transparent 1px);
+  background-size: 100% 100vh, 173px 211px, 229px 157px, 24px 24px, 24px 24px;
+  background-position: 0 0, 31px 47px, 97px 121px, 0 0, 0 0;
+  background-repeat: no-repeat, repeat, repeat, repeat, repeat;
+}
+
+/* ---------- lettering ---------- */
+:root[data-skin='pixel'][data-theme]
+  :is(.page__title, .shop__title, .hm__title, .playbar__name, .levels__title, .store-sheet__title, .done__title, .duel-lobby h2, .duel-end__card h2, .prof__name, .tour__title, .welcome h1) {
+  font-family: var(--font-arcade);
+  font-weight: 400;
+  -webkit-text-stroke: 0.6px currentColor;
+  text-shadow: 0 2px 0 rgba(3, 1, 18, 0.8);
+}
+
+:root[data-skin='pixel'][data-theme] :is(.page__title, .hm__title, .duel-lobby h2, .duel-end__card h2, .done__title) {
+  color: var(--gold);
+  text-shadow: 0 2px 0 #a8380a, 0 4px 0 rgba(3, 1, 18, 0.7);
+}
+
+/* Scores, clocks and star counts. */
+:root[data-skin='pixel'][data-theme] :is(.playbar__clock, .k-currency, .fr-table__stars, .fr-table__place, .duel-lobby__count, .dt__left, .mg__score b, .hm__proj-go) {
+  color: var(--gold);
+}
+
+:root[data-skin='pixel'][data-theme] :is(.duel-lobby__count) {
+  font-family: var(--font-arcade);
+  font-weight: 400;
+}
+
+/* ---------- buttons ---------- */
+:root[data-skin='pixel'][data-theme] :is(.k-btn--primary, .k-btn--accent) {
+  background: linear-gradient(var(--magenta), var(--primary));
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(3, 1, 18, 0.6);
+}
+
+:root[data-skin='pixel'][data-theme] :is(.k-btn--secondary, .k-btn--ghost, .icon-btn, .settings__save) {
+  background: var(--panel-2);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  :root[data-skin='pixel'][data-theme] :is(.k-btn, .icon-btn, .hm__doors > button, .cn__tile, .tv__opt, .cw__key, .wdl-key, .sdk-key, .ms__key, .mg__key, .fr-fight, .game-row__main):hover:not(:disabled) {
+    filter: brightness(1.14);
+  }
+}
+
+:root[data-skin='pixel'][data-theme] :is(.k-btn, .icon-btn):focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* ---------- panels ---------- */
+:root[data-skin='pixel'][data-theme] :is(.fr-card, .fr-table li, .fr-row, .duel-end__card, .duel-lobby__rules, .invite, .fr-fight, .fr-tabs) {
+  box-shadow: var(--px-panel);
+  clip-path: var(--px-notch);
+}
+
+:root[data-skin='pixel'][data-theme] :is(.hm__card) {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.035) 2px, transparent 2px) 0 0 / 100% 6px,
+    linear-gradient(135deg, #4a1d9e, #2a1470 60%, #1a0e50);
+}
+
+:root[data-skin='pixel'][data-theme] .hm__card--done {
+  background: linear-gradient(135deg, #0c6b56, #123f5c);
+}
+
+:root[data-skin='pixel'][data-theme] :is(.hm__daily-item.is-done, .asks__item.is-done, .fr-tag.is-won) {
+  background: #12503f;
+}
+
+:root[data-skin='pixel'][data-theme] .fr-table li.is-me {
+  background: #4a1d8a;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.sheet__panel) {
+  background: var(--night);
+}
+
+:root[data-skin='pixel'][data-theme] .k-nav__bar {
+  background: #160d45;
+}
+
+:root[data-skin='pixel'][data-theme] .k-nav__item.is-active {
+  background: var(--primary);
+  color: #fff;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.cw__clue) {
+  background: linear-gradient(#3a2596, #2a1a78);
+  box-shadow: var(--px-panel);
+}
+
+:root[data-skin='pixel'][data-theme] :is(.cw__clue .cw__num, .cw__clue .cw__len) {
+  color: var(--cyan);
+}
+
+/* ---------- boards ---------- */
+:root[data-skin='pixel'][data-theme] .cw__grid {
+  background: #0a0524;
+  border-color: var(--cyan);
+}
+
+:root[data-skin='pixel'][data-theme] .cw__cell {
+  background: #f4f0ff;
+  color: #1a1046;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__cell.is-word {
+  background: #c5f1ff;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__cell.is-cursor {
+  background: var(--gold);
+  color: #1a1046;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__cell.is-pinned {
+  background: #ffe9a8;
+  color: #1a1046;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.cw__cell.is-done, .cw__cell.is-confirmed) {
+  color: #0a7a4b;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__cell.is-done.is-word {
+  background: #c9f7de;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__cell.is-revealed {
+  color: #a01b72;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__cell.is-wrong {
+  color: #c01838;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__grid.is-solved .cw__cell {
+  background: var(--gold);
+  color: #1a1046;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__clues {
+  background: #2a1b74;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__clues .cw__def.is-on {
+  background: #a3227a;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__clues.is-two .cw__def + .cw__def {
+  border-top-color: #7f6fe0;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__arrows .cw__arrow-line {
+  stroke: #5b2be0;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__arrows .cw__arrow-head {
+  fill: #5b2be0;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__arrows .is-on .cw__arrow-line {
+  stroke: #d01787;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__arrows .is-on .cw__arrow-head {
+  fill: #d01787;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.wq__cell.is-line, .ws__cell.is-word, .loops__cell.is-on) {
+  background: #3a2a94;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.wq__cell.is-sel) {
+  background: var(--gold);
+  color: #1a1046;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.pz__board, .nono__board, .sdk-board, .ws__board) {
+  box-shadow: 0 0 0 2px var(--px-strong), 0 0 22px rgba(123, 60, 255, 0.35);
+}
+
+:root[data-skin='pixel'][data-theme] .hm__logo {
+  image-rendering: auto;
+}
+
+/* A game's picture: light pieces on a dark tile, whatever the text colour is. */
+:root[data-skin='pixel'][data-theme] .game-icon {
+  --chocolate: #24125f;
+  --blush: #ff9ad4;
+  --dusty-rose: #e8319f;
+}
+
+/* Guesses: green is right, gold is close, dark is out. */
+:root[data-skin='pixel'][data-theme] :is(.wdl-tile, .wdl-key).is-correct {
+  background: #14a566;
+  border-color: #14a566;
+  color: #fff;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.wdl-tile, .wdl-key).is-present {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1a1046;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.wdl-tile, .wdl-key).is-absent {
+  background: #150d42;
+  border-color: #150d42;
+  color: #9a8fd6;
+}
+
+:root[data-skin='pixel'][data-theme] .cn__group {
+  color: #1a1046;
+}
+:root[data-skin='pixel'][data-theme] .cn__group.tier-1 { background: #ffd84d; }
+:root[data-skin='pixel'][data-theme] .cn__group.tier-2 { background: #5fe3a1; }
+:root[data-skin='pixel'][data-theme] .cn__group.tier-3 { background: #62d3ff; }
+:root[data-skin='pixel'][data-theme] .cn__group.tier-4 { background: #d59bff; }
+
+/* Maps: a night sea, violet land, neon for what the game marks. */
+:root[data-skin='pixel'][data-theme] :is(.tr__sea, .bd__sea, .gl__sea) {
+  fill: #0d1d5c;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.tr__land, .bd__land, .gl__land) {
+  stroke: #0b0726;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.tr__land:not([class*='is-']), .bd__land:not([class*='is-'])) {
+  fill: #4b3bb0;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.tr__land.is-end, .bd__land.is-target) {
+  fill: var(--gold);
+}
+
+:root[data-skin='pixel'][data-theme] :is(.tr__land.is-path, .tr__land.is-given, .bd__land.is-found) {
+  fill: #18b574;
+}
+
+:root[data-skin='pixel'][data-theme] .tr__land.is-near {
+  fill: #e09a1a;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.tr__land.is-far, .bd__land.is-missed) {
+  fill: #b83a78;
+}
+
+:root[data-skin='pixel'][data-theme] .bd__land.is-slot {
+  fill: #6a2a86;
+  stroke: #ff7cc9;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.tr__label, .bd__label) {
+  fill: #fff;
+  stroke: rgba(8, 4, 34, 0.9);
+}
+
+/* Nonogram: every fifth line strong, the rest just visible. */
+:root[data-skin='pixel'][data-theme] .nono__cell {
+  border-right-color: rgba(127, 111, 224, 0.45);
+  border-bottom-color: rgba(127, 111, 224, 0.45);
+}
+
+:root[data-skin='pixel'][data-theme] .nono__cell.edge-r {
+  border-right-color: var(--cyan);
+}
+
+:root[data-skin='pixel'][data-theme] .nono__cell.edge-b {
+  border-bottom-color: var(--cyan);
+}
+
+:root[data-skin='pixel'][data-theme] .nono__cell.is-on {
+  background: var(--gold);
+}
+
+:root[data-skin='pixel'][data-theme] .lp__cell.is-linked .lp__bg {
+  background: #17695a;
+}
+
+:root[data-skin='pixel'][data-theme] .world-city {
+  background: radial-gradient(120% 80% at 50% 40%, #35218f 0%, #1a1050 70%, var(--navy) 100%);
+}
+
+/* The hint and message bubbles stand off the boards. */
+:root[data-skin='pixel'][data-theme] :is(.nudge, .ach-toast, .wdl-toast, .cn__toast, .wl__toast) {
+  background: #fff3c4;
+  color: #2a1470;
+}
+
+:root[data-skin='pixel'][data-theme] .nudge :is(.nudge__text, .nudge__more) {
+  color: #2a1470;
+}
+
+:root[data-skin='pixel'][data-theme] .done__star.is-on {
+  color: var(--gold);
+}

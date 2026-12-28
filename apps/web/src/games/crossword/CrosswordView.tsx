@@ -19,6 +19,8 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
   // The grid takes exactly the room left between the clue bar and the keyboard.
   const fit = useFit<HTMLDivElement>(cols, rows, 64, 1);
   // Start (or come back) on the unfinished word with the most letters in it.
+  /** Squares too small for words: numbers in the grid, the definitions in the bar above. */
+  const tiny = fit.u > 0 && fit.u < 36;
   const [cursor, setCursor] = useState(() => {
     const finished = new Set(state.done ?? []);
     const have = (e: Entry) => e.cells.filter((c) => state.letters[c]).length;
@@ -90,6 +92,8 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
 
   /** When the last word closed itself. */
   const closedAt = useRef(0);
+  /** How many of the known opening letters were just written again, before this square. */
+  const retyped = useRef({ cell: -1, n: 0 });
   const press = useCallback(
     (key: string) => {
       if (disabled) return;
@@ -123,6 +127,16 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
       }
       // Letters typed right after a word closed itself belong to that word, not to the next one.
       if (Date.now() - closedAt.current < 350) return;
+      // The cursor opens past the letters already known. Someone writing the whole word from its
+      // first letter gets those letters taken as read, one by one.
+      const known = cells.slice(0, k);
+      if (k > 0 && !state.letters[cursor.cell] && known.every((c) => locked.has(c)) && normalizeKey(key) !== puzzle.solution[cursor.cell]) {
+        const said = retyped.current.cell === cursor.cell ? retyped.current.n : 0;
+        if (said < k && normalizeKey(key) === puzzle.solution[known[said]!]) {
+          retyped.current = { cell: cursor.cell, n: said + 1 };
+          return;
+        }
+      }
       if (locked.has(cursor.cell) && normalizeKey(key) === puzzle.solution[cursor.cell] && k + 1 < cells.length) {
         // Typing the whole word: a letter that is already there just moves on.
         setCursor({ cell: cells[k + 1]!, dir: active.dir });
@@ -177,7 +191,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
           ‹
         </button>
         <p className="cw__text">
-          <span className="cw__num">{DIR_LABEL[active.dir]}</span>
+          <span className="cw__num">{tiny ? `${active.number} · ` : ''}{DIR_LABEL[active.dir]}</span>
           {active.short}{' '}
           {active.parts ? (
             // Laid out left to right with the first word's count on the right, like the slots below.
@@ -226,12 +240,13 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
                   {here.map((i, slot) => {
                     const e = entries[i]!;
                     return (
-                      <button key={i} className={`cw__def ${e === active ? 'is-on' : ''} ${done.has(i) ? 'is-done' : ''}`} onClick={() => {
+                      <button key={i} aria-label={`${e.short}, ${DIR_LABEL[e.dir]}, ${e.cells.length} אותיות`}
+                        className={`cw__def ${e === active ? 'is-on' : ''} ${done.has(i) ? 'is-done' : ''}`} onClick={() => {
                           if (disabled) return;
                           setPin(null);
                           setCursor({ cell: startOf(e), dir: e.dir });
                         }}>
-                        <span className={`cw__def-text ${e.short.length > (here.length > 1 ? 11 : 16) || Math.max(...e.short.split(' ').map((w) => w.length)) > 7 ? 'is-long' : ''}`}>{e.short}</span>
+                        <span className={`cw__def-text ${tiny ? 'is-number' : e.short.length > (here.length > 1 ? 11 : 16) || Math.max(...e.short.split(' ').map((w) => w.length)) > 7 ? 'is-long' : ''}`}>{tiny ? e.number : e.short}</span>
                         {done.has(i) && (
                           <span className={`cw__tick ${here.length > 1 ? (slot === 0 ? 'is-top' : 'is-bottom') : ''}`} aria-label="נפתרה">
                             ✓

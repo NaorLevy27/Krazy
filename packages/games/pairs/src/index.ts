@@ -103,7 +103,11 @@ export function pairsNudge(p: PairsPuzzle, s: PairsState, level = 0): string | n
   const row = (c: number) => Math.floor(c / p.cols) + 1;
   if (!known) {
     const half = [...pairs.values()].find((cells) => cells.some((c) => seen.has(c)));
-    return half && level > 0 ? `כבר [ראית|ראית] קלף אחד מזוג בשורה ${row(half.find((c) => seen.has(c))!)}. בן הזוג שלו עוד מוסתר.` : 'עוד לא [ראית|ראית] את שני החצאים של אף זוג. [הפכי|הפוך] קלפים שעוד לא נפתחו.';
+    if (level === 0) return 'עוד לא נפתחו שני החצאים של אף זוג. כדאי להפוך קלף חדש קודם.';
+    if (!half) return level === 1 ? 'כדאי לעבור שורה אחרי שורה, ולתת שם לכל ציור שנפתח.' : `יש כאן ${pairs.size} זוגות. אפשר לזכור אותם בקבוצות של שלושה.`;
+    const at = half.find((c) => seen.has(c))!;
+    const twin = half.find((c) => c !== at)!;
+    return level === 1 ? `קלף אחד מזוג כבר נפתח בשורה ${row(at)}. בן הזוג שלו עוד מוסתר.` : `בן הזוג של ${p.cards[at]} מסתתר בשורה ${row(twin)}.`;
   }
   if (level === 0) return 'את שני הקלפים של זוג אחד כבר [ראית|ראית]! [נסי|נסה] להיזכר איפה.';
   const [a, b] = known as [number, number];

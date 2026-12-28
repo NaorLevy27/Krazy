@@ -7673,3 +7673,8 @@ svg image {
   font-family: var(--font-digits);
   font-weight: 700;
 }
+
+/* The star counter keeps clear of the close button. */
+.done__meter {
+  padding-inline-end: 44px;
+}

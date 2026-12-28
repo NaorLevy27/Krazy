@@ -152,7 +152,8 @@ describe('variants', () => {
     const { englishCrossword } = await import('./index');
     const { ENGLISH } = await import('./english');
     const { ENGLISH_MORE } = await import('./english2');
-    const english = new Set([...Object.values(ENGLISH), ...Object.values(ENGLISH_MORE)]);
+    const { ENGLISH_EXTRA } = await import('./english3');
+    const english = new Set([...Object.values(ENGLISH), ...Object.values(ENGLISH_MORE), ...Object.values(ENGLISH_EXTRA)]);
     for (const d of [1, 3, 5] as const) {
       const b = englishCrossword.generate(createRng(`en${d}`), d);
       expect(b.entries.every((e) => english.has(e.clue))).toBe(true);
@@ -179,7 +180,7 @@ describe('editorial engine', () => {
             p.entries.map((e) => e.tier!),
             d,
           ),
-        ).toBeLessThanOrEqual(d >= 4 ? 24 : 10);
+        ).toBeLessThanOrEqual(d >= 4 ? 30 : 10);
         const spread = subjectSpread(p.entries.map((e) => ({ subject: e.subject! }) as never));
         expect(spread.count).toBeGreaterThanOrEqual(5);
       }

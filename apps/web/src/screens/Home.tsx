@@ -100,7 +100,7 @@ export function Home() {
           </button>
           <HelpButton onClick={tour.start} />
         </span>
-        <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=3`} alt="Krazy" width={900} height={417} decoding="async" />
+        <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=4`} alt="Krazy" width={900} height={417} decoding="async" />
         <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
           <CurrencyIndicator amount={wallet.stars} />
         </button>

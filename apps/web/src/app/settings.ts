@@ -56,12 +56,15 @@ const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-
 /** Sets data-theme on the page from the choice (and the device, for "system"). */
 export function applyTheme(choice: ThemeChoice = current.theme): void {
   const dark = choice === 'dark' || (choice === 'system' && !!media?.matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  // Pixel Arcade is a night-time look: its light choice is a brighter evening, not a white page.
+  document.documentElement.dataset.skin = 'pixel';
+  document.documentElement.dataset.theme = 'dark';
+  document.documentElement.dataset.tone = dark ? 'dark' : 'light';
   document.documentElement.dataset.palette = current.palette || 'rose';
   document.documentElement.dataset.text = current.textSize ?? 'normal';
   document.documentElement.dataset.contrast = current.contrast ?? 'normal';
   document.documentElement.dataset.motion = current.motion ?? 'system';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1f1a1b' : '#f8f3ef');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b0726' : '#1b1250');
 }
 
 media?.addEventListener('change', () => current.theme === 'system' && applyTheme());
