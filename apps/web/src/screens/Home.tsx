@@ -1,14 +1,15 @@
 import { DAILY_BONUS } from '@krazy/economy';
-import { dailySeed, type AnyGameModule, type GameCategory } from '@krazy/game-sdk';
+import { dailySeed, type AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
-import { CategoryIllustration, CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, IconGear } from '@krazy/ui';
+import { CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, IconGear } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dailyGames } from '../app/daily';
 import { registry } from '../app/games';
-import { CATEGORY_LABEL, DAILY_DIFFICULTY, DIFFICULTY_LABEL, hebrewDate } from '../app/labels';
+import { DAILY_DIFFICULTY, DIFFICULTY_LABEL, hebrewDate } from '../app/labels';
 import { greeting } from '../app/personal';
 import { gx, isBirthday, useSettings } from '../app/settings';
+import { useOnline } from '../online/account';
 import { useAvatar } from '../app/avatar';
 import { AvatarArt } from '../world/AvatarArt';
 import { BIRTHDAY_STARS, grantBirthday } from '../app/birthday';
@@ -28,8 +29,6 @@ import { GameIcon } from '../components/GameIcon';
 
 type DailyStatus = { kind: 'new' } | { kind: 'lost' } | { kind: 'playing'; ms: number } | { kind: 'solved'; ms: number };
 
-const CATEGORIES: GameCategory[] = ['challenges', 'logic', 'spatial', 'words', 'numbers', 'geography', 'memory'];
-
 function statusOf(saved: SavedGame | undefined): DailyStatus {
   if (!saved) return { kind: 'new' };
   if (saved.solved && !wasWon(saved)) return { kind: 'lost' };
@@ -38,8 +37,8 @@ function statusOf(saved: SavedGame | undefined): DailyStatus {
 
 
 /**
- * One screen, never scrolled: the main game (or the one she left half way), the day's
- * dailies, and three doors: more games, achievements, categories.
+ * One screen, never scrolled, with two clear doors: play (the game left half way, or the day's
+ * next one) and compete. Below them, the dailies and what the city is building.
  */
 export function Home() {
   const navigate = useNavigate();
@@ -50,7 +49,7 @@ export function Home() {
   const dailyPath = (g: AnyGameModule) => playPath(g.meta.id, seedOf(g), DAILY_DIFFICULTY);
   const [statuses, setStatuses] = useState<Record<string, DailyStatus>>({});
   const [unfinished, setUnfinished] = useState<SavedGame | null>(null);
-  const [catsOpen, setCatsOpen] = useState(false);
+  const here = useOnline().social?.friends.find((f) => f.online);
   const settings = useSettings();
   const name = settings.name.trim();
   const bday = isBirthday(settings.birthday);
@@ -101,9 +100,16 @@ export function Home() {
           <HelpButton onClick={tour.start} />
         </span>
         <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=4`} alt="Krazy" width={900} height={417} decoding="async" />
+        <span className="hm__corner">
+        {wallet.freeSpin && (
+          <button className="icon-btn hm__gift" onClick={() => navigate('/wheel')} aria-label="סיבוב יומי במתנה">
+            🎁
+          </button>
+        )}
         <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
           <CurrencyIndicator amount={wallet.stars} />
         </button>
+        </span>
       </header>
 
       {/* The main game: what she left half way, else the next daily. */}
@@ -148,6 +154,15 @@ export function Home() {
         </div>
       </section>
 
+      <button className="hm__versus" onClick={() => navigate('/friends')}>
+        <span aria-hidden="true">⚔️</span>
+        <span>
+          <b>תחרות בלייב</b>
+          <small>{here ? `🟢 ${here.name} באפליקציה עכשיו` : 'מול חבר או חברה, באותו רגע'}</small>
+        </span>
+        <i aria-hidden="true">‹</i>
+      </button>
+
       <section className="hm__daily" aria-label="משחקים יומיים">
         <div className="hm__daily-head">
           <h2>
@@ -190,43 +205,6 @@ export function Home() {
           </button>
         );
       })()}
-
-      <nav className="hm__doors" aria-label="עוד">
-        <button onClick={() => navigate('/games')}>
-          <span aria-hidden="true">🎲</span>
-          עוד משחקים
-        </button>
-        <button onClick={() => navigate('/achievements')}>
-          <span aria-hidden="true">🏆</span>
-          הישגים
-        </button>
-        <button onClick={() => setCatsOpen(true)}>
-          <span aria-hidden="true">🗂️</span>
-          קטגוריות
-        </button>
-        <button onClick={() => navigate('/wheel')} className={wallet.freeSpin ? 'is-fresh' : ''}>
-          <span aria-hidden="true">🎁</span>
-          סיבוב יומי
-        </button>
-      </nav>
-
-      <Sheet open={catsOpen} onClose={() => setCatsOpen(false)} label="קטגוריות">
-        <div className="hm__cats">
-          <h2 className="store-sheet__title">קטגוריות</h2>
-          <div className="hm__cats-grid">
-            {CATEGORIES.map((c) => {
-              const count = registry.byCategory(c).length;
-              return (
-                <button key={c} className="hm__cat" disabled={count === 0} onClick={() => navigate(`/games?cat=${c}`)}>
-                  <CategoryIllustration category={c} size={34} />
-                  <span className="hm__cat-name">{CATEGORY_LABEL[c]}</span>
-                  <span className="hm__cat-count">{count === 0 ? 'בקרוב' : count}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </Sheet>
 
       {bday && <Confetti pieces={28} balloons={3} />}
       <Sheet open={gift} onClose={() => setGift(false)} label="מתנת יום הולדת">

@@ -44,13 +44,13 @@ declare
   y krazy.duel_players;
   win uuid;
   w int[];
-  both boolean;
+  ended boolean;
 begin
   select * into d from krazy.duels where id = p_duel for update;
   if d.status <> 'playing' then return; end if;
   select * into x from krazy.duel_players where duel_id = p_duel and user_id = d.host;
   select * into y from krazy.duel_players where duel_id = p_duel and user_id = d.guest;
-  both := x.finished_at is not null and y.finished_at is not null;
+  ended := x.finished_at is not null and y.finished_at is not null;
   if x.gave_up and not y.gave_up then win := d.guest;
   elsif y.gave_up and not x.gave_up then win := d.host;
   elsif d.format = 'best' then
@@ -58,12 +58,12 @@ begin
     -- Won by most of the rounds, as soon as that is certain; else by more of them, else by the shorter time.
     if w[1] > d.total / 2 then win := d.host;
     elsif w[2] > d.total / 2 then win := d.guest;
-    elsif not both then return;
+    elsif not ended then return;
     elsif w[1] <> w[2] then win := case when w[1] > w[2] then d.host else d.guest end;
     elsif w[1] > 0 and coalesce(x.time_ms, 0) <> coalesce(y.time_ms, 0) then
       win := case when coalesce(x.time_ms, 2147483647) < coalesce(y.time_ms, 2147483647) then d.host else d.guest end;
     end if;
-  elsif not both then return;
+  elsif not ended then return;
   elsif coalesce(x.score, 0) <> coalesce(y.score, 0) then
     win := case when coalesce(x.score, 0) > coalesce(y.score, 0) then d.host else d.guest end;
   elsif coalesce(x.score, 0) > 0 and coalesce(x.time_ms, 0) <> coalesce(y.time_ms, 0) then

@@ -1,3 +1,5 @@
+import { PushCard } from '../online/PushCard';
+import { dailyOn, setDaily, usePush } from '../online/push';
 import { checkNow } from '../app/update';
 import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
@@ -199,6 +201,7 @@ export function Settings() {
         )}
         {section === 'play' && (
           <>
+            <Notifications />
             <section className="settings__card">
               <h2>צלילים</h2>
               <p>צלילים רכים בארקייד ובמשחקים.</p>
@@ -362,6 +365,25 @@ export function Settings() {
       </div>
       <TabBar />
     </div>
+  );
+}
+
+/** Notifications on this phone: the question while they are off, then what to get. */
+function Notifications() {
+  const state = usePush();
+  const [daily, setDailyShown] = useState(dailyOn);
+  if (!useOnline().session || state === 'none') return null;
+  if (state !== 'on') return <PushCard />;
+  const flip = (on: boolean) => {
+    setDailyShown(on);
+    setDaily(on).catch(() => setDailyShown(!on));
+  };
+  return (
+    <section className="settings__card">
+      <h2>התראה יומית</h2>
+      <p>המשחקונים היומיים, כל יום ב־10:00. הזמנות מחברים מגיעות תמיד.</p>
+      <Toggle on={daily} onChange={flip} label="התראה על המשחקונים היומיים" />
+    </section>
   );
 }
 

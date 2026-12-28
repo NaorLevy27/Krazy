@@ -20,7 +20,7 @@ import { freshSeed } from '../worker/client';
 import { useGameSession } from '../session/useGameSession';
 import { useWallet } from '../app/wallet';
 import { useOnline } from '../online/account';
-import { boardSeed, duelId, useDuel, type DuelView } from '../online/duel';
+import { duelId, useDuel, type DuelView } from '../online/duel';
 import { DuelBar, DuelLobby, DuelResult, RoundCard } from '../online/DuelStage';
 
 export function Play() {
@@ -63,16 +63,14 @@ function DuelSession({ seed, difficulty }: { seed: string; difficulty: Difficult
   const { session } = useOnline();
   if (!session) return <Navigate to="/friends" replace />;
   const off = view.duel?.status === 'declined' || view.duel?.status === 'cancelled';
-  const turnWaits = view.duel?.mode === 'turns' && !view.begun;
-  if (view.startsIn !== 0 || !view.boardReady || off || turnWaits || !view.game) {
+  if (view.startsIn !== 0 || !view.boardReady || off || !view.game) {
     return (
       <div className="page page--play">
         <DuelLobby view={view} />
       </div>
     );
   }
-  const board = boardSeed(duelId(seed)!, view.at);
-  return <PlaySession key={board} game={view.game} seed={board} difficulty={difficulty} vs={null} duel={view} />;
+  return <PlaySession key={view.board} game={view.game} seed={view.board} difficulty={difficulty} vs={null} duel={view} />;
 }
 
 /** How long the finite animations on the page still have to run, in ms. */
@@ -170,7 +168,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   }, [reportEnd, session.phase, session.result, session.progress]);
   const leaving = async () => {
     // A turn waits: the board is kept as it is and can be finished later.
-    if (duel && duel.duel?.mode !== 'turns' && duel.duel?.status !== 'done' && !duel.through) {
+    if (duel && duel.duel?.status !== 'done' && !duel.through) {
       if (!window.confirm('לצאת מהדו־קרב? זה ייחשב כפרישה.')) return;
       await duel.giveUp().catch(() => undefined);
     }

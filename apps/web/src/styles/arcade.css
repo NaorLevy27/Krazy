@@ -128,7 +128,7 @@
 
 /* ---------- lettering ---------- */
 :root[data-skin='pixel'][data-theme]
-  :is(.page__title, .shop__title, .daily__title, .guide__title, .welcome__title, .build__name, .finale__title, .hm__title, .playbar__name, .levels__title, .store-sheet__title, .done__title, .duel-lobby h2, .duel-end__card h2, .update__card h2, .prof__name, .tour__title, .welcome h1) {
+  :is(.page__title, .shop__title, .daily__title, .guide__title, .welcome__title, .build__name, .finale__title, .hm__title, .playbar__name, .levels__title, .store-sheet__title, .done__title, .duel-lobby h2, .duel-end__card h2, .ring__card h2, .update__card h2, .prof__name, .tour__title, .welcome h1) {
   font-family: var(--font-arcade);
   font-weight: 400;
   -webkit-text-stroke: 0.6px currentColor;
@@ -174,7 +174,7 @@
 }
 
 /* ---------- panels ---------- */
-:root[data-skin='pixel'][data-theme] :is(.fr-card, .fr-table li, .fr-row, .duel-end__card, .duel-lobby__rules, .invite, .fr-fight, .fr-tabs) {
+:root[data-skin='pixel'][data-theme] :is(.fr-card, .fr-table li, .fr-row, .duel-end__card, .ring__card, .update__card, .hm__versus, .strike button, .duel-lobby__rules, .invite, .fr-fight, .fr-tabs) {
   box-shadow: var(--px-panel);
   clip-path: var(--px-notch);
 }

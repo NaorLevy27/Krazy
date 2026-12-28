@@ -1,9 +1,8 @@
 import { weekOf } from '@krazy/economy';
 import { DIFFICULTIES, type Difficulty } from '@krazy/game-sdk';
 import { IconStar } from '@krazy/ui';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { countOf, DIFFICULTY_LABEL } from '../app/labels';
 import { GameIcon } from '../components/GameIcon';
@@ -11,9 +10,9 @@ import { AccountBox } from '../components/AccountBox';
 import { AccountPerks } from '../components/AccountForm';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
-import { isMyTurn, refreshSocial, rpc, sayError, syncNow, useOnline, type Duel, type Friend, type Person } from '../online/account';
-import { answerDuel, canPlay, challenge, duelPath, FORMATS, formatOf, gamesLine, gamesOf, outcomeOf, resultPair, spread, type FormatId } from '../online/duel';
-import { formatRule } from '../online/DuelStage';
+import { callPush, online, refreshSocial, rpc, sayError, syncNow, useOnline, type Friend, type Person } from '../online/account';
+import { canPlay, challenge, duelPath, FORMATS, formatOf, gamesLine, outcomeOf, resultPair, spread, type FormatId } from '../online/duel';
+import { PushCard } from '../online/PushCard';
 import { Face } from '../online/faces';
 import { invitedBy, shareInvite } from '../online/invite';
 
@@ -69,6 +68,11 @@ function Circle() {
       const r = await rpc<string>('kz_friend_ask', { p_username: who });
       setNote({ asked: `הבקשה נשלחה ל${who}`, friends: `עכשיו אתם חברים: ${who}`, unknown: 'אין שחקן בשם הזה. כדאי לבדוק את האיות.', self: 'זה השם שלך 🙂', too_many: 'יש כבר הרבה בקשות פתוחות.' }[r] ?? null);
       if (r === 'asked' || r === 'friends') setAdding('');
+      if (r === 'asked')
+        void refreshSocial()
+          .then(() => online().social?.asking.find((a) => a.mine && a.name.toLowerCase() === who.toLowerCase()))
+          .then((a) => a && callPush('friend', a.id))
+          .catch(() => undefined);
       setParams({}, { replace: true });
     });
   };
@@ -81,9 +85,7 @@ function Circle() {
     );
 
   const incoming = social.asking.filter((a) => !a.mine), sent = social.asking.filter((a) => a.mine);
-  const open = social.duels.filter((d) => d.status === 'invited' || d.status === 'playing').filter(canPlay);
-  const mineNow = open.filter((d) => isMyTurn(d, social.me.id) || (d.status === 'invited' && !d.mine) || (d.status === 'playing' && d.mode !== 'turns'));
-  const theirs = open.filter((d) => !mineNow.includes(d));
+  const running = social.duels.find((d) => canPlay(d) && (d.status === 'playing' || (d.status === 'invited' && (d.mine || !!d.acceptedAt))));
   const invite = () => void shareInvite(social.me.name).then((r) => setNote(r === 'copied' ? 'הקישור הועתק. שולחים אותו בוואטסאפ, ומשחקים.' : r === 'failed' ? `לא הצלחנו לשתף. אפשר להגיד לחברים לחפש את השם ${social.me.name}.` : null));
   const past = social.duels.filter((d) => d.status === 'done' && canPlay(d) && Object.values(d.players).some((p) => p.rounds)).slice(0, 5);
 
@@ -133,9 +135,22 @@ function Circle() {
         )}
       </section>
 
-      {(mineNow.length > 0 || incoming.length > 0) && (
-        <section className="section" aria-label="תורך">
-          <h2 className="section__title">תורך</h2>
+      {running && (
+        <section className="section">
+          <button className="k-btn k-btn--primary fr-go" onClick={() => navigate(duelPath(running))}>
+            לחזור לחדר מול {running.rival.name}
+          </button>
+        </section>
+      )}
+
+      {social.friends.length > 0 && (
+        <section className="section fr-push">
+          <PushCard />
+        </section>
+      )}
+
+      {incoming.length > 0 && (
+        <section className="section" aria-label="בקשות חברות">
           {incoming.map((a) => (
             <div key={a.id} className="fr-row">
               <span className="fr-row__main">
@@ -149,38 +164,6 @@ function Circle() {
                 ✕
               </button>
             </div>
-          ))}
-          {mineNow.map((d) => (
-            <MatchRow key={d.id} d={d} note={d.mode === 'turns' ? (d.players[d.rival.id]?.finishedAt ? `התור שלך: ${d.rival.name} כבר אחרי הסבבים` : 'עוד אף אחד לא שיחק') : d.status === 'playing' ? 'המירוץ התחיל' : 'הזמנה למירוץ, עכשיו'}>
-              <button className="k-btn k-btn--primary" onClick={() => void act(async () => (d.status === 'invited' && (await answerDuel(d.id, true)), navigate(duelPath(d))))}>
-                לשחק
-              </button>
-              {(d.status === 'invited' || (d.mode === 'turns' && !d.players[d.rival.id]?.finishedAt && !d.players[social.me.id]?.rounds?.length)) && (
-                <button className="fr-x" aria-label="לוותר על המשחק" onClick={() => void act(() => answerDuel(d.id, false))}>
-                  ✕
-                </button>
-              )}
-            </MatchRow>
-          ))}
-        </section>
-      )}
-
-      {theirs.length > 0 && (
-        <section className="section" aria-label="מחכים להם">
-          <h2 className="section__title">מחכים להם</h2>
-          {theirs.map((d) => (
-            <MatchRow key={d.id} d={d} note={d.status === 'invited' ? 'ההזמנה נשלחה' : `סיימת. מחכים לתור של ${d.rival.name}`}>
-              {d.status === 'invited' && (
-                <>
-                  <button className="k-btn k-btn--secondary" onClick={() => navigate(duelPath(d))}>
-                    לחדר
-                  </button>
-                  <button className="fr-x" aria-label="לבטל" onClick={() => void act(() => answerDuel(d.id, false))}>
-                    ✕
-                  </button>
-                </>
-              )}
-            </MatchRow>
           ))}
         </section>
       )}
@@ -262,24 +245,6 @@ function Circle() {
   );
 }
 
-function MatchRow({ d, note, children }: { d: Duel; note: string; children?: ReactNode }) {
-  return (
-    <div className="fr-row is-duel">
-      <GameIcon id={gamesOf(d)[0]!} size={36} />
-      <span className="fr-row__main">
-        <b>
-          {formatOf(d).icon} {formatOf(d).name} מול {d.rival.name}
-        </b>
-        <small>
-          {gamesLine(d)} · {DIFFICULTY_LABEL[d.difficulty]}
-        </small>
-        <small>{note}</small>
-      </span>
-      {children}
-    </div>
-  );
-}
-
 function Table({ board, me, friends, onPick }: { board: Board; me: Person; friends: readonly Friend[]; onPick(f: Friend): void }) {
   const week = weekOf(Date.now()).key;
   const rows = useMemo(() => {
@@ -334,25 +299,22 @@ function lastChoice(): Choice {
   } catch {
     // The usual one below.
   }
-  return { format: 'five', games: [], level: 2 };
+  return { format: 'three', games: [], level: 2 };
 }
 
-/** A match against one friend: together or in turns, what kind, which games, how hard. One tap is enough: it opens on a full choice. */
+/** A match against one friend, now. The kind is the one question; the rest is settled, and opens for a change. */
 function ChallengeSheet({ friend, onClose }: { friend: Friend | null; onClose(): void }) {
   const navigate = useNavigate();
-  const me = useAvatar();
-  const [mode, setMode] = useState<'live' | 'turns'>('turns');
   const [choice, setChoice] = useState(lastChoice);
-  const [choosing, setChoosing] = useState(false);
+  const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [who, setWho] = useState<string | null>(null);
   if ((friend?.id ?? null) !== who) {
-    // Another friend (or a fresh opening): start over. Someone who is here now can play now.
+    // Another friend (or a fresh opening): start over.
     setWho(friend?.id ?? null);
-    setMode(friend?.online ? 'live' : 'turns');
     setChoice(lastChoice());
-    setChoosing(false);
+    setChanging(false);
     setError(null);
     setBusy(false);
   }
@@ -363,14 +325,13 @@ function ChallengeSheet({ friend, onClose }: { friend: Friend | null; onClose():
     // Full: the newest choice takes the last place.
     setChoice({ ...choice, games: has ? games.filter((g) => g !== id) : [...games.slice(0, format.rounds - 1), id] });
   };
-  const minutes = games.length ? spread(games, format.rounds).reduce((n, g) => n + registry.get(g).meta.minutes, 0) : 0;
   const start = async () => {
     if (!friend || busy) return;
     setBusy(true);
     setError(null);
     try {
       localStorage.setItem(LAST, JSON.stringify({ ...choice, games }));
-      navigate(duelPath(await challenge(friend.id, spread(games, format.rounds), choice.level, mode, format.by)));
+      navigate(duelPath(await challenge(friend.id, games, choice.level, format.rounds)));
     } catch (e) {
       setError(sayError(e));
       setBusy(false);
@@ -386,104 +347,75 @@ function ChallengeSheet({ friend, onClose }: { friend: Friend | null; onClose():
     <Sheet open={friend !== null} onClose={onClose} label="תחרות מול חבר">
       {friend && (
         <div className="fr-pick">
-          <h2 className="levels__title">מול {friend.name}</h2>
-          <div className="fr-score" aria-label={`ניצחונות: אני ${friend.wins}, ${friend.name} ${friend.losses}`}>
-            <Face avatar={me} />
-            <b>
-              {friend.wins} : {friend.losses}
-            </b>
+          <div className="fr-vs">
             <Face avatar={friend.avatar} />
+            <div>
+              <h2 className="levels__title">מול {friend.name}</h2>
+              <p className="levels__sub">
+                {friend.online ? '🟢 באפליקציה עכשיו' : 'נשלח התראה לטלפון'} · אני {friend.wins}, {friend.name} {friend.losses}
+              </p>
+            </div>
           </div>
-          <div className="fr-tabs" role="radiogroup" aria-label="מתי משחקים">
-            <button role="radio" aria-checked={mode === 'live'} className={mode === 'live' ? 'is-on' : ''} onClick={() => setMode('live')}>
-              ⚡ עכשיו ביחד
-            </button>
-            <button role="radio" aria-checked={mode === 'turns'} className={mode === 'turns' ? 'is-on' : ''} onClick={() => setMode('turns')}>
-              🕹️ בתורות
-            </button>
-          </div>
-          <p className="levels__sub">
-            {mode === 'turns' ? 'משחקים עכשיו את הסבבים שלך, והתור השני מתי שנוח, עד 3 ימים.' : friend.online ? `${friend.name} באפליקציה עכשיו. משחקים יחד, ומחכים זה לזה אחרי כל סבב.` : `${friend.name} לא באפליקציה כרגע, ההזמנה תחכה שעה.`}
-          </p>
 
-          <h3 className="shop-kind__name">סוג התחרות</h3>
           <div className="fr-formats" role="radiogroup" aria-label="סוג התחרות">
             {FORMATS.map((f) => (
-              <button key={f.id} role="radio" aria-checked={f.id === format.id} className={f.id === format.id ? 'is-on' : ''} onClick={() => setChoice({ ...choice, format: f.id })}>
-                <b>
-                  {f.icon} {f.name}
-                </b>
+              <button key={f.id} role="radio" aria-checked={f.id === format.id} className={f.id === format.id ? 'is-on' : ''} onClick={() => setChoice({ ...choice, format: f.id as FormatId })}>
+                <span aria-hidden="true">{f.icon}</span>
+                <b>{f.name}</b>
                 <small>{f.line}</small>
               </button>
             ))}
           </div>
 
-          <h3 className="shop-kind__name">משחקונים</h3>
-          <div className="fr-tabs" role="radiogroup" aria-label="איך בוחרים משחקים">
-            <button
-              role="radio"
-              aria-checked={!choosing && !games.length}
-              className={!choosing && !games.length ? 'is-on' : ''}
-              onClick={() => {
-                setChoosing(false);
-                setChoice({ ...choice, games: [] });
-              }}
-            >
-              🎲 הפתעה
-            </button>
-            <button role="radio" aria-checked={choosing || games.length > 0} className={choosing || games.length ? 'is-on' : ''} onClick={() => setChoosing(true)}>
-              👆 לבחור
-            </button>
-          </div>
-          <p className="levels__sub">
-            {games.length
-              ? `${spread(games, format.rounds).map((g) => registry.get(g).meta.name).join(' ← ')} · כ־${minutes} דק׳`
-              : choosing
-                ? format.rounds > 1
-                  ? `אפשר משחק אחד לכל הסבבים, או עד ${format.rounds} שונים לפי הסדר.`
-                  : 'בוחרים משחק אחד.'
-                : format.rounds > 1
-                  ? 'כל סבב משחק קצר אחר.'
-                  : 'משחק קצר אחד.'}
-          </p>
-          {(choosing || games.length > 0) && (
-            <div className="fr-games">
-              {registry.list().map((g) => {
-                const place = games.indexOf(g.meta.id);
-                return (
-                  <button key={g.meta.id} aria-pressed={place >= 0} className={place >= 0 ? 'is-on' : ''} onClick={() => toggle(g.meta.id)}>
-                    <GameIcon id={g.meta.id} size={40} />
-                    <span>{g.meta.name}</span>
-                    {place >= 0 && <i aria-hidden="true">{place + 1}</i>}
+          <button className="fr-more" aria-expanded={changing} onClick={() => setChanging(!changing)}>
+            <span>
+              {games.length ? [...new Set(spread(games, format.rounds))].map((g) => registry.get(g).meta.name).join(', ') : '🎲 משחקונים בהגרלה'} · {DIFFICULTY_LABEL[choice.level]}
+            </span>
+            <b>{changing ? 'סגירה' : 'לשנות'}</b>
+          </button>
+
+          {changing && (
+            <>
+              <h3 className="shop-kind__name">רמה</h3>
+              <div className="fr-levels" role="radiogroup" aria-label="רמה">
+                {DIFFICULTIES.map((d) => (
+                  <button key={d} role="radio" aria-checked={choice.level === d} className={choice.level === d ? 'is-on' : ''} onClick={() => setChoice({ ...choice, level: d })}>
+                    {DIFFICULTY_LABEL[d]}
                   </button>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+              <h3 className="shop-kind__name">משחקונים</h3>
+              <button className={`k-btn k-btn--${games.length ? 'secondary' : 'primary'}`} onClick={() => setChoice({ ...choice, games: [] })}>
+                🎲 הגרלה
+              </button>
+              <div className="fr-games">
+                {registry.list().map((g) => {
+                  const place = games.indexOf(g.meta.id);
+                  return (
+                    <button key={g.meta.id} aria-pressed={place >= 0} className={place >= 0 ? 'is-on' : ''} onClick={() => toggle(g.meta.id)}>
+                      <GameIcon id={g.meta.id} size={40} />
+                      <span>{g.meta.name}</span>
+                      {place >= 0 && <i aria-hidden="true">{place + 1}</i>}
+                    </button>
+                  );
+                })}
+              </div>
+              <button className="fr-remove" onClick={() => void remove()}>
+                להסיר את {friend.name} מהחברים
+              </button>
+            </>
           )}
 
-          <h3 className="shop-kind__name">רמה</h3>
-          <div className="fr-levels" role="radiogroup" aria-label="רמה">
-            {DIFFICULTIES.map((d) => (
-              <button key={d} role="radio" aria-checked={choice.level === d} className={choice.level === d ? 'is-on' : ''} onClick={() => setChoice({ ...choice, level: d })}>
-                {DIFFICULTY_LABEL[d]}
-              </button>
-            ))}
-          </div>
-
           <div className="fr-start">
-            <p className="fr-prize">{formatRule(format)} 🏆 למנצח כוכבים כפולים</p>
             {error && (
               <p className="fr-error" role="alert">
                 {error}
               </p>
             )}
-            <button className="k-btn k-btn--primary fr-go" disabled={busy || (choosing && !games.length)} onClick={() => void start()}>
-              {busy ? 'מכינים לוחות…' : choosing && !games.length ? 'לבחור משחק' : `יאללה, ${format.name}!`}
+            <button className="k-btn k-btn--primary fr-go" disabled={busy} onClick={() => void start()}>
+              {busy ? 'מכינים לוחות…' : 'להזמין עכשיו'}
             </button>
           </div>
-          <button className="fr-remove" onClick={() => void remove()}>
-            להסיר מהחברים
-          </button>
         </div>
       )}
     </Sheet>

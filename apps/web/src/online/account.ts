@@ -3,7 +3,7 @@ import { changes, forgetSync, resetAll, streak, syncRev, take, type CloudItem } 
 import { useSyncExternalStore } from 'react';
 import type { Round } from './score';
 import { store } from '../app/store';
-import { callServer, endSession, renew, ServerError, setPassword, signIn, signUp, type Session } from './api';
+import { callEdge, callServer, endSession, renew, ServerError, setPassword, signIn, signUp, type Session } from './api';
 
 /*
  * The signed-in player, and what the server last said about friends and duels. Optional: with
@@ -37,6 +37,10 @@ export interface DuelPlayer {
   readonly roundAt?: string | null;
   readonly emote?: string | null;
   readonly emoteAt?: string | null;
+  /** In a draw: the game struck out, by its place in the list; -1 for none; null while thinking. */
+  readonly veto?: number | null;
+  /** In the room right now. */
+  readonly here?: boolean;
 }
 export interface Duel {
   readonly id: string;
@@ -47,13 +51,14 @@ export interface Duel {
   /** 'best': most rounds won. 'points': most points. */
   readonly format?: 'best' | 'points';
   readonly total?: number;
-  /** The game of each round, in order. */
+  /** The games of the rounds, in order. In a draw there are two too many. */
   readonly games?: readonly string[] | null;
-  /** 'live': a race that starts together. 'turns': each plays the same board whenever it suits. */
-  readonly mode?: 'live' | 'turns';
+  readonly draw?: boolean;
   /** I sent the invitation. */
   readonly mine: boolean;
   readonly createdAt: string;
+  /** The guest said yes. The start waits for both to be in the room. */
+  readonly acceptedAt?: string | null;
   readonly startAt: string | null;
   readonly rival: { readonly id: string; readonly name: string; readonly avatar?: unknown };
   readonly players: Readonly<Record<string, DuelPlayer>>;
@@ -144,6 +149,9 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Pr
   }
 }
 
+/** The function that writes to phones. */
+export const callPush = async <T = unknown,>(kind: string, id?: string): Promise<T> => callEdge<T>('push', { kind, id }, await token());
+
 /* ---------- signing in and out ---------- */
 
 /** Someone else's progress is on this device: signing in would mix the two. */
@@ -187,11 +195,15 @@ async function settle(s: Session) {
  * in, when the last progress could not be saved first; `anyway` signs out regardless. What is on
  * the device stays for the same player; another one replaces it (see `enter`).
  */
+/** Set by the app: what to undo on the server before signing out (this phone's notifications). */
+export const beforeLeave: { current: (() => Promise<void>) | null } = { current: null };
+
 export async function leave(anyway = false): Promise<boolean> {
   if (!anyway) {
     await syncNow();
     if (state.sync !== 'idle' && readSession()) return false;
   }
+  await beforeLeave.current?.().catch(() => undefined);
   const s = readSession();
   if (s) await endSession(s.access).catch(() => undefined);
   localStorage.setItem(OUT, '1');
@@ -312,11 +324,11 @@ export async function refreshSocial(): Promise<void> {
   set({ social });
 }
 
-/** A match in turns that this player has not finished yet. */
-export const isMyTurn = (d: Duel, me: string) => d.status === 'playing' && d.mode === 'turns' && !d.players[me]?.finishedAt;
-/** How many things wait for this player: turns to play, invitations, friend requests. */
+/** An invitation that rings here now. */
+export const ringing = (d: Duel) => d.status === 'invited' && !d.mine && !d.acceptedAt;
+/** How many things wait for this player: invitations and friend requests. */
 export const waitingFor = (s: Social | null) =>
-  s ? s.asking.filter((a) => !a.mine).length + s.duels.filter((d) => isMyTurn(d, s.me.id) || (d.status === 'invited' && !d.mine)).length : 0;
+  s ? s.asking.filter((a) => !a.mine).length + s.duels.filter(ringing).length : 0;
 
 /** What went wrong, for a person. */
 export function sayError(e: unknown): string {
@@ -328,7 +340,7 @@ export function sayError(e: unknown): string {
   if (code === 'bad_password' || code === 'weak_password') return 'הסיסמה צריכה להיות באורך 8 תווים לפחות.';
   if (code === 'invalid_credentials' || code === 'invalid_grant') return 'השם או הסיסמה לא נכונים.';
   if (code === 'slow_down' || (e instanceof ServerError && e.status === 429)) return 'יותר מדי ניסיונות. כדאי לחכות קצת ולנסות שוב.';
-  if (code === 'too_many_open') return 'יש כבר הרבה משחקים פתוחים ביניכם. קודם מסיימים כמה מהם.';
+  if (code === 'update_app') return 'צריך קודם לעדכן את Krazy: הגדרות, ואז "לבדוק עדכון".';
   if (code === 'not_friends') return 'אפשר להזמין לדו־קרב רק חברים.';
   return 'משהו השתבש בשרת. אפשר לנסות שוב עוד רגע.';
 }

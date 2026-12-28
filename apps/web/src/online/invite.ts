@@ -1,5 +1,5 @@
 /** Bringing a friend in with a link: it opens Krazy on the friends screen, ready to add the sender. */
-export const inviteLink = (name: string) => `${window.location.origin}${import.meta.env.BASE_URL}#/friends?add=${encodeURIComponent(name)}`;
+export const inviteLink = (name: string) => `${window.location.origin}${window.location.pathname}#/friends?add=${encodeURIComponent(name)}`;
 
 /** Who sent the link this page was opened with, if it was one. */
 export function invitedBy(hash = window.location.hash): string | null {

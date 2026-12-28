@@ -3,8 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAvatar } from '../app/avatar';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { useWallet } from '../app/wallet';
-import { onProgressTaken, refreshSocial, setTotals, syncNow, useOnline, type Duel } from './account';
+import { beforeLeave, onProgressTaken, refreshSocial, rpc, ringing, setTotals, syncNow, useOnline, type Duel } from './account';
 import { answerDuel, canPlay, duelPath, duelSeed, formatOf, gamesLine, outcomeOf, resultPair } from './duel';
+import { RING_MS, useCountdown, Versus } from './DuelStage';
+import { keepOn, turnOff } from './push';
 
 /** Keeps the save in the cloud and the friends list fresh, and shows a duel invitation on any screen. */
 export function OnlineRuntime() {
@@ -46,9 +48,46 @@ export function OnlineRuntime() {
     if (!signedIn) return;
     const ask = () => document.visibilityState === 'visible' && void refreshSocial().catch(() => undefined);
     ask();
-    const timer = window.setInterval(ask, near ? 5_000 : 15_000);
+    const timer = window.setInterval(ask, near ? 4_000 : 8_000);
     return () => window.clearInterval(timer);
   }, [signedIn, near]);
+
+  // This phone's notifications: written down for whoever is signed in, and dropped on the way out.
+  useEffect(() => {
+    if (!signedIn) return;
+    void keepOn();
+    beforeLeave.current = turnOff;
+    const sw = navigator.serviceWorker;
+    const onMessage = (e: MessageEvent<{ krazy?: string; hash?: string }>) => {
+      if (e.data?.krazy === 'ring') void refreshSocial().catch(() => undefined);
+      if (e.data?.krazy === 'open' && e.data.hash?.startsWith('#/')) window.location.hash = e.data.hash;
+    };
+    sw?.addEventListener('message', onMessage);
+    return () => sw?.removeEventListener('message', onMessage);
+  }, [signedIn]);
+
+  // Opened from a notification: straight into the room.
+  const room = near ? new URLSearchParams(search).get('room') : null;
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    if (!room || !signedIn) return;
+    let alive = true;
+    void rpc<Duel>('kz_duel', { p_duel: room })
+      .then(async (d) => {
+        if (d.status === 'invited' && !d.mine) await answerDuel(room, true);
+        if (!alive) return;
+        if (d.status === 'invited' || d.status === 'playing') navigate(duelPath(d), { replace: true });
+        else throw new Error('closed');
+      })
+      .catch(() => {
+        if (!alive) return;
+        setClosed(true);
+        navigate('/friends', { replace: true });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [room, signedIn, navigate]);
 
   // A decided match pays each player once, wherever they are, and says who won if they weren't there to see.
   const paid = useRef(new Set<string>());
@@ -91,25 +130,49 @@ export function OnlineRuntime() {
     );
   }
 
-  const invite = social?.duels.find((d) => d.status === 'invited' && !d.mine);
-  if (!invite || near || !canPlay(invite)) return null;
-  const answer = async (yes: boolean) => {
-    await answerDuel(invite.id, yes).catch(() => undefined);
-    await refreshSocial().catch(() => undefined);
-    if (yes) navigate(duelPath(invite));
-  };
-  return (
-    <div className={`invite ${busy ? 'is-small' : ''}`} role="alertdialog" aria-label="הזמנה לדו־קרב">
-      <p>
-        הזמנה לתחרות מ<b>{invite.rival.name}</b>
-        <br />
-        {formatOf(invite).icon} {formatOf(invite).name} · {gamesLine(invite)} · {DIFFICULTY_LABEL[invite.difficulty]}
-      </p>
-      <div>
-        <button className="k-btn k-btn--primary" onClick={() => void answer(true)}>
-          יאללה
+  if (closed)
+    return (
+      <div className="invite" role="alertdialog" aria-label="ההזמנה נסגרה">
+        <p>ההזמנה הזו כבר נסגרה. אפשר להזמין בחזרה.</p>
+        <button className="k-btn k-btn--primary" onClick={() => setClosed(false)}>
+          בסדר
         </button>
-        <button className="k-btn k-btn--secondary" onClick={() => void answer(false)}>
+      </div>
+    );
+
+  const invite = social?.duels.find(ringing);
+  if (!invite || room || !canPlay(invite) || watching.includes(duelSeed(invite.id))) return null;
+  return <Ringing key={invite.id} d={invite} onYes={() => navigate(duelPath(invite))} />;
+}
+
+/** A friend invites, now: over any screen, until answered or until it stops ringing. */
+function Ringing({ d, onYes }: { d: Duel; onYes(): void }) {
+  const left = useCountdown(new Date(d.createdAt).getTime() + RING_MS);
+  const [busy, setBusy] = useState(false);
+  const answer = async (yes: boolean) => {
+    setBusy(true);
+    try {
+      await answerDuel(d.id, yes);
+      if (yes) onYes();
+    } catch {
+      // It stays on screen, to try again.
+    }
+    await refreshSocial().catch(() => undefined);
+    setBusy(false);
+  };
+  if (left === 0) return null;
+  return (
+    <div className="ring" role="alertdialog" aria-modal="true" aria-label={`הזמנה למשחק מ${d.rival.name}`}>
+      <div className="ring__card">
+        <Versus rival={d.rival} />
+        <h2>{d.rival.name} מחכה לך!</h2>
+        <p>
+          {formatOf(d).icon} {formatOf(d).name} · {gamesLine(d)} · {DIFFICULTY_LABEL[d.difficulty]}
+        </p>
+        <button className="k-btn k-btn--primary" disabled={busy} onClick={() => void answer(true)}>
+          לשחק עכשיו
+        </button>
+        <button className="k-btn k-btn--secondary" disabled={busy} onClick={() => void answer(false)}>
           לא עכשיו
         </button>
       </div>

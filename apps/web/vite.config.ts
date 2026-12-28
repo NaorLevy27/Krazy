@@ -83,7 +83,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,webp,svg,json}'],
         // Frees a phone whose old version has no update card on the screen it is showing.
-        importScripts: ['sw-rescue.js'],
+        importScripts: ['sw-rescue.js', 'push-sw.js'],
         // build.json says what is live; it must always come from the network.
         globIgnores: ['build.json'],
         // The app is one bundle of a little over 2 MiB (clue banks, songs, maps): precache it

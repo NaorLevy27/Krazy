@@ -8426,6 +8426,8 @@ svg image {
 .settings__version {
   justify-items: center;
   text-align: center;
+}
+
 /* ================= kinds of match and rounds ================= */
 
 .fr-formats {
@@ -8594,4 +8596,252 @@ svg image {
 
 .duel-bar__note {
   letter-spacing: 1px;
+}
+
+/* ================= one thing at a time: signing up, the live room, the two doors ================= */
+.ask {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 360px);
+  text-align: center;
+}
+
+.ask :is(h1, p) {
+  margin: 0;
+}
+
+.ask label {
+  display: grid;
+  gap: 6px;
+  text-align: start;
+  color: var(--ink-2);
+}
+
+.ask input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-strong);
+  font-size: 20px;
+}
+
+.ask .pass input {
+  padding-right: 56px;
+}
+
+.ask .pass button {
+  top: 6px;
+  right: 6px;
+}
+
+.ask__input {
+  text-align: center;
+}
+
+.ask__go {
+  min-height: 56px;
+  font-size: 18px;
+}
+
+.ask__steps {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 6px;
+}
+
+.ask__steps i {
+  height: 6px;
+  background: var(--surface-2);
+}
+
+.ask__steps i.is-on {
+  background: var(--gold);
+}
+
+.hm__versus {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 10px 16px;
+  background: var(--surface);
+  color: var(--ink-strong);
+  text-align: start;
+}
+
+.hm__versus > span:first-child {
+  font-size: 30px;
+}
+
+.hm__versus b {
+  display: block;
+  font-size: 18px;
+}
+
+.hm__versus small {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.hm__versus i {
+  font-size: 26px;
+  font-style: normal;
+}
+
+.ring {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(6, 3, 28, 0.88);
+}
+
+.ring__card {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 360px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 24px 20px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+  animation: update-in 0.3s var(--ease-spring);
+}
+
+.ring__card :is(h2, p) {
+  margin: 0;
+}
+
+.versus .is-away {
+  opacity: 0.45;
+  animation: ring-wait 1.4s ease-in-out infinite;
+}
+
+@keyframes ring-wait {
+  50% { opacity: 0.8; }
+}
+
+.duel-lobby__ring {
+  font: 700 34px/1 var(--font-digits);
+  color: var(--gold);
+}
+
+.duel-lobby b.duel-lobby__count {
+  font: 700 44px/1 var(--font-digits);
+  color: var(--gold);
+}
+
+.strike {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 360px;
+}
+
+.strike button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  width: 104px;
+  min-height: 104px;
+  padding: 8px 4px;
+  background: var(--surface);
+  color: var(--ink-strong);
+  font-size: 14px;
+}
+
+.strike .is-out {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.duel-lobby__games li {
+  animation: duel-count 400ms var(--ease-spring) backwards;
+}
+
+.fr-vs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fr-vs :is(h2, p) {
+  margin: 0;
+  text-align: start;
+}
+
+.fr-formats {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.fr-formats button {
+  justify-items: center;
+  align-content: center;
+  min-height: 112px;
+  padding: 10px 4px;
+  text-align: center;
+}
+
+.fr-formats button > span {
+  font-size: 30px;
+}
+
+.fr-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 4px;
+  color: var(--ink-2);
+  text-align: start;
+}
+
+.fr-more b {
+  color: var(--rose-ink);
+}
+
+.push-card h2 {
+  margin: 0;
+}
+
+.fr-push:empty {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .versus .is-away,
+  .ring__card {
+    animation: none;
+  }
+}
+
+/* Both corners keep their size; the logo is what gives way between them. */
+.hm__top .hm__corner {
+  flex: none;
+}
+
+.hm__top .hm__logo {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(46vw, calc(100vw - 262px));
+}
+
+/* A small phone: what doesn't fit is reached with a scroll, not cut off. */
+@media (max-height: 640px) {
+  .hm {
+    overflow-y: auto;
+  }
+
+  .hm > * {
+    flex-shrink: 0;
+  }
 }

@@ -4,14 +4,14 @@ import { registry } from '../app/games';
 import { store } from '../app/store';
 import { playPath } from '../session/challenge';
 import { generatePuzzle } from '../worker/client';
-import { noteTime, rpc, serverNow, useOnline, type Duel } from './account';
+import { callPush, noteTime, rpc, serverNow, useOnline, type Duel } from './account';
 import { pointsOf, prize, roundOf, roundsWon, timeOf, type Outcome, type Round } from './score';
 
 /* ---------- kinds of match ---------- */
 
-export type FormatId = 'five' | 'three' | 'one' | 'points';
+export type FormatId = 'five' | 'three' | 'one';
 export interface Format {
-  readonly id: FormatId;
+  readonly id: FormatId | 'points';
   readonly icon: string;
   readonly name: string;
   readonly line: string;
@@ -19,20 +19,37 @@ export interface Format {
   readonly by: 'best' | 'points';
 }
 export const FORMATS: readonly Format[] = [
-  { id: 'five', icon: '🏆', name: 'הטוב מחמש', line: 'הראשון שלוקח 3 סבבים', rounds: 5, by: 'best' },
-  { id: 'three', icon: '🥊', name: 'הטוב משלוש', line: 'הראשון שלוקח 2 סבבים', rounds: 3, by: 'best' },
-  { id: 'one', icon: '⚡', name: 'סבב אחד', line: 'הכי מהיר לוקח הכול', rounds: 1, by: 'best' },
-  { id: 'points', icon: '💯', name: 'מרוץ נקודות', line: '3 סבבים, סך הנקודות קובע', rounds: 3, by: 'points' },
+  { id: 'one', icon: '⚡', name: 'משחקון אחד', line: 'הכי מהיר מנצח', rounds: 1, by: 'best' },
+  { id: 'three', icon: '🥊', name: 'הטוב משלוש', line: 'הראשון עם 2', rounds: 3, by: 'best' },
+  { id: 'five', icon: '🏆', name: 'הטוב מחמש', line: 'הראשון עם 3', rounds: 5, by: 'best' },
 ];
-export const formatOf = (d: Pick<Duel, 'format' | 'total'>): Format => FORMATS.find((f) => f.by === (d.format ?? 'points') && f.rounds === d.total) ?? FORMATS[3]!;
+/** How matches went before: only in the list of past ones. */
+const BY_POINTS: Format = { id: 'points', icon: '💯', name: 'מרוץ נקודות', line: '', rounds: 3, by: 'points' };
+export const formatOf = (d: Pick<Duel, 'format' | 'total'>): Format => FORMATS.find((f) => f.by === (d.format ?? 'points') && f.rounds === d.total) ?? BY_POINTS;
 /** Rounds that take a best-of match. */
 export const roundsToWin = (total: number) => Math.floor(total / 2) + 1;
 
+/** Games a draw has too many of: each side may strike one out. */
+const SPARE = 2;
+/** The last part of the wait: the draw is settled and shown, and both get ready. Matches the server. */
+const REVEAL_MS = 8_000;
+type Kind = Pick<Duel, 'games' | 'gameId' | 'draw' | 'total' | 'players'>;
+
+/** Every game on offer: those of the rounds, and in a draw also the two that will fall. */
+const offered = (d: Pick<Duel, 'games' | 'gameId'>): readonly string[] => (d.games?.length ? d.games : [d.gameId]);
+/** The places, in that list, of the rounds' games: what is left after both strikes, in the drawn order. */
+export function picksOf(d: Kind): readonly number[] {
+  const all = offered(d).map((_, i) => i);
+  if (!d.draw) return all;
+  const out = new Set(Object.values(d.players).map((p) => p.veto ?? -1));
+  return all.filter((i) => !out.has(i)).slice(0, d.total ?? 1);
+}
 /** The game of every round. */
-export const gamesOf = (d: Pick<Duel, 'games' | 'gameId'>): readonly string[] => (d.games?.length ? d.games : [d.gameId]);
-export const canPlay = (d: Pick<Duel, 'games' | 'gameId'>) => gamesOf(d).every((g) => registry.has(g));
+export const gamesOf = (d: Kind): readonly string[] => picksOf(d).map((i) => offered(d)[i]!);
+export const canPlay = (d: Pick<Duel, 'games' | 'gameId'>) => offered(d).every((g) => registry.has(g));
 /** "זיפ", or "זיפ, וורדל ועוד 3" for a mix. */
-export function gamesLine(d: Pick<Duel, 'games' | 'gameId'>): string {
+export function gamesLine(d: Kind & Pick<Duel, 'status'>): string {
+  if (d.draw && d.status !== 'done') return 'משחקונים בהגרלה';
   const names = [...new Set(gamesOf(d))].map((g) => registry.get(g).meta.name);
   return names.length <= 2 ? names.join(' ו') : `${names.slice(0, 2).join(', ')} ועוד ${names.length - 2}`;
 }
@@ -53,11 +70,15 @@ export const spread = (chosen: readonly string[], n: number): string[] => (chose
 
 export const duelSeed = (id: string) => `duel:${id}`;
 export const duelId = (seed: string | null) => (seed?.startsWith('duel:') ? seed.slice(5) : null);
-export const duelPath = (d: Pick<Duel, 'id' | 'gameId' | 'games' | 'difficulty'>) => playPath(gamesOf(d)[0]!, duelSeed(d.id), d.difficulty);
+export const duelPath = (d: Pick<Duel, 'id' | 'gameId' | 'games' | 'difficulty'>) => playPath(offered(d)[0]!, duelSeed(d.id), d.difficulty);
 export const boardSeed = (id: string, i: number) => (i ? `${duelSeed(id)}~${i}` : duelSeed(id));
 
-/** Challenges a friend on boards made here; both players get those very boards, in the same order. */
-export async function challenge(friend: string, games: readonly string[], difficulty: Difficulty, mode: 'live' | 'turns', by: Format['by']): Promise<Duel> {
+/**
+ * Invites a friend to play now, on boards made here that both get. With no games chosen they are
+ * drawn: two more than needed, for the strikes. The friend's phone rings.
+ */
+export async function challenge(friend: string, chosen: readonly string[], difficulty: Difficulty, total: number): Promise<Duel> {
+  const games = chosen.length ? spread(chosen, total) : mix(total + SPARE);
   const boards: string[] = [];
   for (let i = 0, tries = 0; i < games.length; tries++) {
     const game = registry.get(games[i]!);
@@ -69,12 +90,19 @@ export async function challenge(friend: string, games: readonly string[], diffic
     i++;
   }
   // 'mix': a name the app's older versions don't know, so they leave these matches alone.
-  return rpc<Duel>('kz_duel_new', { p_friend: friend, p_game: 'mix', p_difficulty: difficulty, p_puzzle: JSON.stringify({ boards }), p_mode: mode, p_format: by, p_games: games });
+  const d = await rpc<Duel>('kz_duel_new', { p_friend: friend, p_game: 'mix', p_difficulty: difficulty, p_puzzle: JSON.stringify({ boards }), p_mode: 'live', p_format: 'best', p_games: games, p_total: total });
+  // The invitation is out; without a notification it still shows in the friend's open app.
+  void callPush('invite', d.id).catch(() => undefined);
+  return d;
 }
 
 export const EMOTES = ['😂', '😎', '🔥', '😱', '👏', '❤️', '😜', '🙈'] as const;
 
-export const answerDuel = (id: string, accept: boolean) => rpc<void>('kz_duel_answer', { p_duel: id, p_accept: accept });
+export async function answerDuel(id: string, accept: boolean): Promise<void> {
+  await rpc<void>('kz_duel_answer', { p_duel: id, p_accept: accept });
+  // Calls the one who invited back, if they have left the room.
+  if (accept) void callPush('ready', id).catch(() => undefined);
+}
 
 /** How a finished match came out for a player, and the stars it pays each side. */
 export function outcomeOf(d: Duel, me: string): { mine: Outcome; stars: number; rivalStars: number; won: readonly [number, number] } {
@@ -102,27 +130,27 @@ const boardsOf = (puzzle: string): readonly string[] => {
 };
 
 /** Puts the match's boards in the store, untouched, so the ordinary play screen opens them. Says what was already played. */
-async function layBoards(d: Duel): Promise<{ begun: boolean; rounds: Round[] }> {
+async function layBoards(d: Duel): Promise<Round[]> {
   const boards = d.puzzle ? boardsOf(d.puzzle) : [];
-  const games = gamesOf(d);
-  let begun = false;
+  const games = offered(d);
   const rounds: Round[] = [];
   for (const [i, raw] of boards.entries()) {
-    const game = registry.get(games[i % games.length]!);
+    const game = registry.get(games[i]!);
     const seed = boardSeed(d.id, i);
     const saved = await store.loadGame(seed);
     if (!saved) {
       const puzzle = game.deserializePuzzle(raw);
       await store.saveGame({ gameId: game.meta.id, seed, difficulty: d.difficulty, puzzle: raw, state: game.serializeState(game.createState(puzzle)), elapsedMs: 0, solved: false, updatedAt: Date.now() });
-      continue;
     }
-    if (saved.elapsedMs > 0 || saved.solved) begun = true;
-    if (saved.solved && rounds.length === i) {
+  }
+  for (const [n, i] of picksOf(d).entries()) {
+    const game = registry.get(games[i]!), saved = await store.loadGame(boardSeed(d.id, i));
+    if (saved?.solved && rounds.length === n) {
       const puzzle = game.deserializePuzzle(saved.puzzle), state = game.deserializeState(saved.state);
       rounds.push(roundOf(game.meta, d.difficulty, saved.result ?? game.competition.result(puzzle, state, saved.elapsedMs), game.competition.progress(puzzle, state)));
     }
   }
-  return { begun, rounds };
+  return rounds;
 }
 
 /** Once one side of a live match ends a round, the other has this long. */
@@ -137,9 +165,11 @@ export interface DuelView {
   /** Milliseconds to the start; 0 once the race is on, null while waiting for the other side. */
   readonly startsIn: number | null;
   readonly me: string;
-  /** In turns: my clock has started (now, or on an earlier visit). */
-  readonly begun: boolean;
-  begin(): void;
+  /** Games to strike out from, while there is time: their places in the list, and the time left. */
+  readonly strike: { readonly games: readonly string[]; readonly left: number; readonly mine: number | null } | null;
+  veto(place: number): void;
+  /** The store's name for the open board. */
+  readonly board: string;
   emote(e: string): void;
   /** The round on the table, from 0, out of how many, and its game. */
   readonly at: number;
@@ -157,10 +187,8 @@ export interface DuelView {
   readonly left: number | null;
   /** This round is over for me, and the match is not: waiting for the other side, or between rounds. */
   readonly between: boolean;
-  /** Milliseconds to the next round, once both are ready for it (live only). */
+  /** Milliseconds to the next round, once both are ready for it */
   readonly nextIn: number | null;
-  /** In turns: on to the next round. */
-  next(): void;
   /** Nothing more to play: every round is done, or the match is decided. */
   readonly through: boolean;
   /** The result card, once there is one: closed to look at the board. */
@@ -182,7 +210,6 @@ export function useDuel(id: string | null): DuelView {
   const [duel, setDuel] = useState<Duel | null>(null);
   const [failed, setFailed] = useState(false);
   const [boardReady, setBoardReady] = useState(false);
-  const [begun, setBegun] = useState(false);
   const [rounds, setRounds] = useState<readonly Round[]>(NONE);
   /** What the open board would be worth if it stopped here. */
   const [open, setOpen] = useState<Round | null>(null);
@@ -194,10 +221,10 @@ export function useDuel(id: string | null): DuelView {
     noteTime(d.now);
     setFailed(false);
     setDuel((was) => ({ ...d, puzzle: d.puzzle ?? was?.puzzle }));
+    setNow(serverNow());
   }, []);
 
-  const live = duel?.mode !== 'turns';
-  const total = duel?.puzzle ? boardsOf(duel.puzzle).length : 1;
+  const total = duel?.total ?? 1;
 
   useEffect(() => {
     if (!id || !me) return;
@@ -206,14 +233,13 @@ export function useDuel(id: string | null): DuelView {
       .then(async (d) => {
         const laid = await layBoards(d);
         if (!alive) return;
-        const known = d.players[me]?.rounds ?? NONE, count = d.puzzle ? boardsOf(d.puzzle).length : 1;
+        const known = d.players[me]?.rounds ?? NONE, count = d.total ?? 1;
         // A round closed by the clock is only on the server; one that never reached it is only here.
-        const mine = known.length >= laid.rounds.length ? known : [...known, ...laid.rounds.slice(known.length)];
+        const mine = known.length >= laid.length ? known : [...known, ...laid.slice(known.length)];
         setRounds(mine);
         sent.current = known.length;
-        // Live: back to the round just ended, and on from there with the other side. In turns: straight to the next.
-        setAt(Math.max(0, Math.min(d.mode === 'turns' ? mine.length : mine.length - 1, count - 1)));
-        setBegun(laid.begun || mine.length > 0 || !!d.players[me]?.finishedAt);
+        // Back to the round just ended, and on from there with the other side.
+        setAt(Math.max(0, Math.min(mine.length - 1, count - 1)));
         take(d);
         setBoardReady(true);
       })
@@ -230,12 +256,12 @@ export function useDuel(id: string | null): DuelView {
   const through = rounds.length >= total || duel?.status === 'done';
   const between = !through && rounds.length > at;
   // Both ended this round: the next begins on both screens at one moment, by the server's clock.
-  const bothIn = live && between && theirs.length > at;
+  const bothIn = between && theirs.length > at;
   const myRoundAt = duel ? ms(duel.players[me]?.roundAt) : 0, theirRoundAt = duel ? ms(duel.players[duel.rival.id]?.roundAt) : 0;
   const known = duel?.players[me]?.rounds?.length ?? 0;
   const nextAt = bothIn && known > at ? Math.max(myRoundAt, theirRoundAt) + BREAK_MS : null;
   // They are ahead: a minute, then whatever is on the board counts.
-  const deadline = live && playing && !through && !between && theirs.length > at ? theirRoundAt + LAST_MS : null;
+  const deadline = playing && !through && !between && theirs.length > at ? theirRoundAt + LAST_MS : null;
 
   /** When the round on the table began, for a live match's honest clock: it runs also when the app is put away. */
   const roundStart = useRef(0);
@@ -281,8 +307,8 @@ export function useDuel(id: string | null): DuelView {
   state.current = { rounds, points, progress, playing };
   const poke = useRef<() => void>(() => undefined);
   const over = duel?.status === 'declined' || duel?.status === 'cancelled';
-  /** Nothing races the clock: a match in turns, or one that is over and only reactions still come in. */
-  const slow = !live || duel?.status === 'done';
+  /** Over, and only reactions still come in. */
+  const slow = duel?.status === 'done';
 
   useEffect(() => {
     if (!id || !boardReady || over) return;
@@ -321,8 +347,9 @@ export function useDuel(id: string | null): DuelView {
     };
   }, [id, boardReady, over, slow, total, take]);
 
-  const games = useMemo(() => (duel ? gamesOf(duel) : []), [duel]);
-  const gameAt = (i: number) => (games.length && i < total ? registry.get(games[i % games.length]!) : null);
+  const picks = useMemo(() => (duel ? picksOf(duel) : []), [duel]);
+  const gameAt = (i: number) => (duel && picks[i] !== undefined ? registry.get(offered(duel)[picks[i]]!) : null);
+  const choosing = !!duel?.draw && duel.status === 'playing' && startsIn !== null && startsIn > REVEAL_MS;
   const game = gameAt(at);
   const level = duel?.difficulty ?? 3;
   return {
@@ -331,8 +358,9 @@ export function useDuel(id: string | null): DuelView {
     boardReady,
     startsIn,
     me,
-    begun,
-    begin: useCallback(() => setBegun(true), []),
+    strike: choosing ? { games: offered(duel!), left: startsIn! - REVEAL_MS, mine: duel!.players[me]?.veto ?? null } : null,
+    veto: useCallback((p_game: number) => void (id && rpc<Duel>('kz_duel_veto', { p_duel: id, p_game }).then(take, () => undefined)), [id, take]),
+    board: boardSeed(id ?? '', picks[at] ?? 0),
     emote: useCallback((e: string) => void (id && rpc('kz_duel_emote', { p_duel: id, p_emote: e }).catch(() => undefined)), [id]),
     at,
     total,
@@ -345,7 +373,6 @@ export function useDuel(id: string | null): DuelView {
     left,
     between,
     nextIn,
-    next: useCallback(() => setAt((i) => Math.min(i + 1, total - 1)), [total]),
     through,
     cardOpen,
     showCard: setCardOpen,
@@ -362,10 +389,10 @@ export function useDuel(id: string | null): DuelView {
     finish: useCallback(
       (result: GameResult, p: number) => {
         if (!game || rounds.length !== at) return;
-        const timeMs = live && roundStart.current ? Math.max(1, serverNow() - roundStart.current) : result.timeMs;
+        const timeMs = roundStart.current ? Math.max(1, serverNow() - roundStart.current) : result.timeMs;
         close(roundOf(game.meta, level, { ...result, timeMs }, p));
       },
-      [game, level, rounds.length, at, live, close],
+      [game, level, rounds.length, at, close],
     ),
     giveUp: useCallback(async () => {
       if (id) take(await rpc<Duel>('kz_duel_report', { p_duel: id, p_progress: 0, p_score: state.current.points, p_give_up: true }));

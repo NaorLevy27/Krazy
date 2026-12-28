@@ -87,4 +87,5 @@ export async function renew(s: Session): Promise<Session> {
 
 export const setPassword = (password: string, current: string, token: string) => request('/auth/v1/user', { password, current_password: current }, token, 'PUT');
 export const callServer = <T,>(fn: string, args: Record<string, unknown>, token: string) => request<T>(`/rest/v1/rpc/${fn}`, args, token);
+export const callEdge = <T,>(fn: string, body: Record<string, unknown>, token: string) => request<T>(`/functions/v1/${fn}`, body, token);
 export const endSession = (token: string) => request('/auth/v1/logout?scope=local', {}, token);
