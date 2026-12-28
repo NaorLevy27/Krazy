@@ -517,3 +517,8 @@
 :root[data-skin='pixel'][data-theme] .nav-badge b {
   clip-path: none;
 }
+
+:root[data-skin='pixel'][data-theme] .settings__card .fr-card {
+  clip-path: none;
+  box-shadow: none;
+}

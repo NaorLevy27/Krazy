@@ -7690,17 +7690,6 @@ svg image {
   padding: env(safe-area-inset-top) 0 calc(20px + env(safe-area-inset-bottom));
 }
 
-.story__skip {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 8px);
-  inset-inline-end: 12px;
-  z-index: 2;
-  min-height: 44px;
-  padding: 0 12px;
-  font-size: 15px;
-  color: var(--ink-2);
-}
-
 .story__rail {
   display: flex;
   min-height: 0;
@@ -7768,6 +7757,8 @@ svg image {
 }
 
 .story__foot {
+  display: grid;
+  gap: 10px;
   width: min(100%, 400px);
   margin-inline: auto;
   padding: 0 var(--gutter);
@@ -8012,4 +8003,41 @@ svg image {
 /* An invitation can't wait: it stays reachable over the first-visit tour. */
 .invite {
   z-index: 1100;
+}
+
+.pass {
+  position: relative;
+  display: grid;
+}
+
+.fr-card .pass input {
+  padding-right: 52px;
+}
+
+.pass button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 46px;
+  height: 44px;
+  font-size: 20px;
+}
+
+.acc {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.acc p {
+  margin: 0;
+}
+
+.settings__card .fr-card {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.settings__card .fr-error {
+  color: var(--danger);
 }

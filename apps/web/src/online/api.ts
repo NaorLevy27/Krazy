@@ -24,13 +24,13 @@ export class ServerError extends Error {
   }
 }
 
-async function request<T>(path: string, body: unknown, token?: string): Promise<T> {
+async function request<T>(path: string, body: unknown, token?: string, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
   let res: Response;
   const stop = new AbortController();
   const timer = window.setTimeout(() => stop.abort(), 15_000);
   try {
     res = await fetch(`${URL_}${path}`, {
-      method: 'POST',
+      method,
       headers: { 'Content-Type': 'application/json', apikey: KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
       signal: stop.signal,
@@ -85,5 +85,6 @@ export async function renew(s: Session): Promise<Session> {
   return toSession(s.name, await request<TokenReply>('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh }));
 }
 
+export const setPassword = (password: string, current: string, token: string) => request('/auth/v1/user', { password, current_password: current }, token, 'PUT');
 export const callServer = <T,>(fn: string, args: Record<string, unknown>, token: string) => request<T>(`/rest/v1/rpc/${fn}`, args, token);
 export const endSession = (token: string) => request('/auth/v1/logout?scope=local', {}, token);

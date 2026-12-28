@@ -6,7 +6,7 @@ import { fullBirthday, updateSettings, useSettings, type Gender } from '../app/s
 import { DEFAULT_AVATAR } from '@krazy/economy';
 import { AccountForm } from '../components/AccountForm';
 import { GameIcon } from '../components/GameIcon';
-import { online } from '../online/account';
+import { online, signedOut } from '../online/account';
 import { ServerError } from '../online/api';
 import { Face } from '../online/faces';
 import { invitedBy } from '../online/invite';
@@ -39,7 +39,10 @@ type Step = 'story' | 'account' | 'about';
  */
 export function Onboarding({ playing, onDone }: { playing: boolean; onDone(): void }) {
   // Signed in but never got to the last step: that is where it goes on.
-  const [step, setStep] = useState<Step>(() => (playing ? 'account' : online().session ? 'about' : 'story'));
+  const [step, setStep] = useState<Step>(() => (playing || signedOut() ? 'account' : online().session ? 'about' : 'story'));
+  const [out] = useState(signedOut);
+  const [mode, setMode] = useState<'in' | 'up'>(out ? 'in' : 'up');
+  const { welcomed } = useSettings();
   const finish = () => {
     markAsked();
     onDone();
@@ -48,17 +51,17 @@ export function Onboarding({ playing, onDone }: { playing: boolean; onDone(): vo
     markAsked();
     // An existing account brings its own name, city and settings: the app starts again with them.
     if (mode === 'in') return window.location.reload();
-    if (playing) finish();
+    if (welcomed) finish();
     else setStep('about');
   };
-  if (step === 'story') return <Story onDone={() => setStep('account')} />;
-  if (step === 'account') return <Account playing={playing} onEntered={entered} onSkip={() => (playing ? finish() : (markAsked(), setStep('about')))} />;
+  if (step === 'story') return <Story onPick={(m) => (setMode(m), setStep('account'))} />;
+  if (step === 'account') return <Account playing={playing && !out} out={out} mode={mode} onBack={() => setStep('story')} onEntered={entered} onSkip={() => (welcomed ? finish() : (markAsked(), setStep('about')))} />;
   return <About onDone={finish} />;
 }
 
 /* ---------- the story ---------- */
 
-function Story({ onDone }: { onDone(): void }) {
+function Story({ onPick }: { onPick(mode: 'in' | 'up'): void }) {
   const rail = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const me = DEFAULT_AVATAR;
@@ -120,12 +123,8 @@ function Story({ onDone }: { onDone(): void }) {
     if (!el || !to) return;
     el.scrollBy({ left: to.getBoundingClientRect().left - el.getBoundingClientRect().left, behavior: 'smooth' });
   };
-  const final = at === pages.length - 1;
   return (
     <div className="story">
-      <button className="story__skip" onClick={onDone}>
-        דילוג
-      </button>
       <div className="story__rail" ref={rail} tabIndex={0} aria-label="על המשחק">
         {pages.map((p, i) => (
           <section key={p.title} aria-label={`${i + 1} מתוך ${pages.length}`}>
@@ -141,9 +140,12 @@ function Story({ onDone }: { onDone(): void }) {
         ))}
       </div>
       <div className="story__foot">
-        <PrimaryButton block onClick={() => (final ? onDone() : go(at + 1))}>
-          {final ? 'להרשמה' : 'הבא'}
+        <PrimaryButton block onClick={() => onPick('up')}>
+          הרשמה
         </PrimaryButton>
+        <button className="k-btn k-btn--secondary k-btn--block" onClick={() => onPick('in')}>
+          התחברות
+        </button>
       </div>
     </div>
   );
@@ -151,7 +153,7 @@ function Story({ onDone }: { onDone(): void }) {
 
 /* ---------- the account ---------- */
 
-function Account({ playing, onEntered, onSkip }: { playing: boolean; onEntered(mode: 'in' | 'up'): void; onSkip(): void }) {
+function Account({ playing, out, mode, onBack, onEntered, onSkip }: { playing: boolean; out: boolean; mode: 'in' | 'up'; onBack(): void; onEntered(mode: 'in' | 'up'): void; onSkip(): void }) {
   // With no connection there is no way to sign up: the game is still there to play.
   const [offline, setOffline] = useState(() => navigator.onLine === false);
   const [note, setNote] = useState<string | null>(null);
@@ -172,15 +174,20 @@ function Account({ playing, onEntered, onSkip }: { playing: boolean; onEntered(m
   return (
     <div className="welcome">
       <Logo />
-      <h1 className="welcome__title">{playing ? 'לשמור את ההתקדמות' : 'נרשמים ומשחקים'}</h1>
-      <p className="welcome__sub">{playing ? 'עם חשבון, הכוכבים והעיר נשמרים גם אם הטלפון מתחלף, ואפשר להתחרות בחברים.' : 'שם וסיסמה, וזהו. ההתקדמות נשמרת, וחברים יכולים למצוא אותך.'}</p>
+      <h1 className="welcome__title">{playing ? 'לשמור את ההתקדמות' : out ? 'להתראות בקרוב' : mode === 'in' ? 'טוב לראות אותך' : 'נרשמים ומשחקים'}</h1>
+      <p className="welcome__sub">{playing ? 'עם חשבון, הכוכבים והעיר נשמרים גם אם הטלפון מתחלף, ואפשר להתחרות בחברים.' : out ? 'התנתקת. כדי לחזור לשחק, מתחברים שוב.' : 'שם משתמש וסיסמה, וזהו. ההתקדמות נשמרת, וחברים יכולים למצוא אותך.'}</p>
       <div className="welcome__account">
-        <AccountForm onDone={onEntered} onError={(e) => setOffline(e instanceof ServerError && (e.code === 'offline' || e.status >= 500))} />
+        <AccountForm start={mode} onDone={onEntered} onError={(e) => setOffline(e instanceof ServerError && (e.code === 'offline' || e.status >= 500))} />
       </div>
       {note && (
         <p className="welcome__sub" role="alert">
           {note}
         </p>
+      )}
+      {!playing && (
+        <button className="welcome__skip" onClick={onBack}>
+          על המשחק
+        </button>
       )}
       <button className="welcome__skip" onClick={() => file.current?.click()}>
         יש לי קובץ גיבוי

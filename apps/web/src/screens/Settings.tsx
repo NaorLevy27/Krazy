@@ -2,10 +2,12 @@ import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { updateSettings, useSettings, type ThemeChoice } from '../app/settings';
+import { AccountBox } from '../components/AccountBox';
 import { TabBar } from '../components/TabBar';
 import { BirthdayPicker, GenderPicker } from './Welcome';
 import { exportAll, importAll, isBackup, resetAll } from '@krazy/storage';
 import { PALETTES } from '@krazy/economy';
+import { useOnline } from '../online/account';
 import { useWallet } from '../app/wallet';
 import { useRef } from 'react';
 
@@ -29,6 +31,7 @@ export function Settings() {
   const [section, setSection] = useState<Section>('profile');
   const navigate = useNavigate();
   const settings = useSettings();
+  const account = useOnline().session !== null;
   const [name, setName] = useState(settings.name);
   const [saved, setSaved] = useState(false);
 
@@ -105,6 +108,10 @@ export function Settings() {
       <div className="settings__list">
         {section === 'profile' && (
           <>
+            <section className="settings__card">
+              <h2>{account ? 'החשבון שלי' : 'הרשמה והתחברות'}</h2>
+              <AccountBox />
+            </section>
             <section className="settings__card">
               <h2>איך לקרוא לך?</h2>
               <p>השם יופיע בברכה במסך הבית.</p>
