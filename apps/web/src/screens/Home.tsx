@@ -21,6 +21,7 @@ import { useTour } from '../app/useTour';
 import { store } from '../app/store';
 import { useWallet } from '../app/wallet';
 import { Sheet } from '../components/Sheet';
+import { VersionChip } from '../components/VersionChip';
 import { TabBar } from '../components/TabBar';
 import { playPath } from '../session/challenge';
 import { wasWon } from '../session/stages';
@@ -100,21 +101,22 @@ export function Home() {
           <HelpButton onClick={tour.start} />
         </span>
         <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=4`} alt="Krazy" width={900} height={417} decoding="async" />
-        <span className="hm__corner">
-        {wallet.freeSpin && (
-          <button className="icon-btn hm__gift" onClick={() => navigate('/wheel')} aria-label="סיבוב יומי במתנה">
-            🎁
-          </button>
-        )}
         <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
           <CurrencyIndicator amount={wallet.stars} />
         </button>
-        </span>
       </header>
 
       {/* The main game: what she left half way, else the next daily. */}
       <section className="hm__hero">
         <div className="hm__lift">
+        <div className="hm__chips">
+          <VersionChip />
+          {wallet.freeSpin && (
+            <button className="hm__gift" onClick={() => navigate('/wheel')} aria-label="סיבוב יומי במתנה">
+              🎁
+            </button>
+          )}
+        </div>
         <button className="hm__perch" onClick={() => navigate('/profile')} aria-label="הפרופיל שלי">
           <svg viewBox="-36 -80 72 86" aria-hidden="true">
             <AvatarArt a={avatar} wave sit />

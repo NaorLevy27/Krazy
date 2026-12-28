@@ -8873,3 +8873,159 @@ svg image {
   background: var(--surface-2);
   color: var(--ink-strong);
 }
+
+/* ================= the home header ================= */
+/* Settings and help on one side, stars on the other, the logo exactly between them. */
+.hm__top {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 8px;
+}
+
+.hm__top .hm__corner {
+  gap: 10px;
+}
+
+.hm__top .hm__corner .icon-btn {
+  width: 40px;
+  height: 40px;
+}
+
+.hm__top .hm__wallet {
+  display: grid;
+  align-items: center;
+  height: 40px;
+}
+
+.hm__top .hm__logo {
+  max-width: calc(100vw - 2 * var(--gutter) - 2 * 98px);
+}
+
+/* Above the card, opposite the greeting. */
+.hm__chips {
+  position: absolute;
+  z-index: 4;
+  top: -44px;
+  inset-inline-start: 0;
+  display: flex;
+  gap: 8px;
+}
+
+.hm__chips button {
+  position: relative;
+  min-height: 34px;
+  padding: 0 10px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.hm__chips button::after {
+  content: '';
+  position: absolute;
+  inset: -5px -4px;
+}
+
+.hm__chips .hm__gift {
+  font-size: 17px;
+}
+
+.hm__chips .ver.is-new {
+  background: var(--k-pink, #d1268b);
+  color: #fff;
+  animation: ver-new 1.6s ease-in-out infinite;
+}
+
+/* The new version takes the gift's place, so the greeting keeps its room. */
+.hm__chips .ver.is-new + .hm__gift {
+  display: none;
+}
+
+@keyframes ver-new {
+  50% { filter: brightness(1.25); }
+}
+
+.hm__hi {
+  max-width: calc(100% - 72px - 128px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm__chips .ver.is-new {
+    animation: none;
+  }
+}
+
+/* ================= settings, by section ================= */
+.set {
+  display: grid;
+  background: var(--surface);
+}
+
+.set__row {
+  display: grid;
+  grid-template-columns: 28px auto minmax(0, 1fr) 12px;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  color: var(--ink-strong);
+  text-align: start;
+}
+
+.set__row + .set__row {
+  border-top: 1px solid var(--line);
+}
+
+.set__row > span {
+  font-size: 20px;
+}
+
+.set__row b {
+  font-size: 16px;
+}
+
+.set__row small {
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--ink-2);
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set__row i {
+  font-size: 20px;
+  font-style: normal;
+  color: var(--ink-2);
+}
+
+.settings__card.is-row {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.settings__card h2 small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+@media (max-height: 700px) {
+  .set__row {
+    min-height: 46px;
+  }
+
+  .settings__list {
+    gap: 8px;
+  }
+}
+
+.settings__version.set {
+  justify-items: stretch;
+}
