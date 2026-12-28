@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { GameMeta } from '@krazy/game-sdk';
-import { pointsOf, prize, roundOf, roundsWon, roundWinner } from './score';
+import { holdsOnMistake, pointsOf, prize, roundOf, roundsWon, roundWinner } from './score';
 
 const zip = { id: 'zip', minutes: 2, parMs: { 1: 20_000, 2: 40_000, 3: 60_000, 4: 90_000, 5: 120_000 } } as unknown as GameMeta;
 const trivia = { id: 'trivia', minutes: 3 } as unknown as GameMeta;
 const total = (r: ReturnType<typeof roundOf>) => pointsOf([r]);
 
 describe('mistakes', () => {
-  const meta = { id: 'zip', minutes: 2 } as never;
-  it('add five seconds each, and can lose a round that was finished first', () => {
-    const quick = roundOf(meta, 2, { solved: true, timeMs: 20_000, mistakes: 3 }, 1);
-    const clean = roundOf(meta, 2, { solved: true, timeMs: 30_000, mistakes: 0 }, 1);
-    expect(quick.ms).toBe(35_000);
-    expect(roundWinner(quick, clean)).toBe(1);
+  it('hold the board only where random tries would pay', () => {
+    expect(['sudoku', 'connections', 'nonogram'].every(holdsOnMistake)).toBe(true);
+    expect(['trivia', 'wordle', 'globle', 'pairs', 'zip'].some(holdsOnMistake)).toBe(false);
   });
 });
 

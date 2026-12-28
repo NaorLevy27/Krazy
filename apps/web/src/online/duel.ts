@@ -6,7 +6,7 @@ import { store } from '../app/store';
 import { playPath } from '../session/challenge';
 import { generatePuzzle } from '../worker/client';
 import { callPush, noteTime, rpc, serverNow, useOnline, type Duel } from './account';
-import { isRight, MISS_MS, pointsOf, prize, roundOf, roundsWon, timeOf, type Outcome, type Round } from './score';
+import { isRight, pointsOf, prize, roundOf, roundsWon, timeOf, type Outcome, type Round } from './score';
 
 /* ---------- kinds of match ---------- */
 
@@ -50,7 +50,7 @@ export const gamesOf = (d: Kind): readonly string[] => picksOf(d).map((i) => off
 export const canPlay = (d: Pick<Duel, 'games' | 'gameId'>) => offered(d).every((g) => registry.has(g));
 /** "זיפ", or "זיפ, וורדל ועוד 3" for a mix. */
 export function gamesLine(d: Kind & Pick<Duel, 'status'>): string {
-  if (d.draw && d.status !== 'done') return 'משחקונים בהגרלה';
+  if (pickOf(d) !== 'choose' && d.status !== 'done') return d.draw ? 'מבטלים ומגרילים' : 'משחקונים בהגרלה';
   const names = [...new Set(gamesOf(d))].map((g) => registry.get(g).meta.name);
   return names.length <= 2 ? names.join(' ו') : `${names.slice(0, 2).join(', ')} ועוד ${names.length - 2}`;
 }
@@ -64,6 +64,13 @@ export function mix(n: number): string[] {
   }
   return quick.slice(0, n);
 }
+/** How the games of a match are set: by luck alone, by luck after each strikes one out, or by hand. */
+export type GamePick = 'draw' | 'strike' | 'choose';
+/** What a match by luck alone is filed under, so that both sides, and another match, know it. */
+const LOTTERY = 'lottery';
+export const pickOf = (d: Kindred): GamePick => (d.draw ? 'strike' : d.gameId === LOTTERY ? 'draw' : 'choose');
+type Kindred = Readonly<{ draw?: boolean; gameId: string }>;
+
 /** The chosen games over the rounds, starting again from the first when there are fewer. */
 export const spread = (chosen: readonly string[], n: number): string[] => (chosen.length ? Array.from({ length: n }, (_, i) => chosen[i % chosen.length]!) : mix(n));
 
@@ -75,11 +82,11 @@ export const duelPath = (d: Pick<Duel, 'id' | 'gameId' | 'games' | 'difficulty'>
 export const boardSeed = (id: string, i: number) => (i ? `${duelSeed(id)}~${i}` : duelSeed(id));
 
 /**
- * Invites a friend to play now, on boards made here that both get. With no games chosen they are
- * drawn: two more than needed, for the strikes. The friend's phone rings.
+ * Invites a friend to play now, on boards made here that both get. The friend's phone rings.
+ * With strikes, two games more than needed are drawn.
  */
-export async function challenge(friend: string, chosen: readonly string[], difficulty: Difficulty, total: number, again: string | null = null): Promise<Duel> {
-  const games = chosen.length ? spread(chosen, total) : mix(total + SPARE);
+export async function challenge(friend: string, pick: GamePick, chosen: readonly string[], difficulty: Difficulty, total: number, again: string | null = null): Promise<Duel> {
+  const games = pick === 'choose' && chosen.length ? spread(chosen, total) : mix(pick === 'strike' ? total + SPARE : total);
   const boards: string[] = [];
   for (let i = 0, tries = 0; i < games.length; tries++) {
     const game = registry.get(games[i]!);
@@ -91,7 +98,7 @@ export async function challenge(friend: string, chosen: readonly string[], diffi
     i++;
   }
   // 'mix': a name the app's older versions don't know, so they leave these matches alone.
-  const ask = { p_friend: friend, p_game: 'mix', p_difficulty: difficulty, p_puzzle: JSON.stringify({ boards }), p_mode: 'live', p_format: 'best', p_games: games, p_total: total };
+  const ask = { p_friend: friend, p_game: pick === 'choose' ? 'mix' : LOTTERY, p_difficulty: difficulty, p_puzzle: JSON.stringify({ boards }), p_mode: 'live', p_format: 'best', p_games: games, p_total: total };
   const d = await rpc<Duel>('kz_duel_new', again ? { ...ask, p_again: again } : ask).catch((e: unknown) => {
     // A server that does not know rooms yet: an ordinary invitation, with a ring.
     if (again && e instanceof ServerError && e.status === 404) return rpc<Duel>('kz_duel_new', ask);
@@ -194,10 +201,6 @@ export interface DuelView {
   readonly progress: number;
   /** Time left for the open round, once the other side has ended it; else null. */
   readonly left: number | null;
-  /** They got it right, and only time added for mistakes keeps the round open. */
-  readonly chasing: boolean;
-  /** Mistakes on the open board. */
-  readonly missed: number;
   /** This round is over for me, and the match is not: waiting for the other side, or between rounds. */
   readonly between: boolean;
   /** Milliseconds to the next round, once both are ready for it */
@@ -207,7 +210,7 @@ export interface DuelView {
   /** The result card, once there is one: closed to look at the board. */
   readonly cardOpen: boolean;
   showCard(open: boolean): void;
-  report(result: Pick<GameResult, 'score' | 'timeMs' | 'mistakes'>, progress: number): void;
+  report(result: Pick<GameResult, 'score' | 'timeMs'>, progress: number): void;
   finish(result: GameResult, progress: number): void;
   giveUp(): Promise<void>;
   cancel(): Promise<void>;
@@ -277,12 +280,9 @@ export function useDuel(id: string | null): DuelView {
   const nextAt = bothIn && known > at ? Math.max(myRoundAt, theirRoundAt) + BREAK_MS : null;
   /** When the round on the table began, for an honest clock: it runs also when the app is put away. */
   const roundStart = useRef(0);
-  // They finished. All right: the round stops as soon as their time can't be beaten any more, which
-  // is at once, unless mistakes added to it. Not all right: a minute, and whatever is on the board counts.
+  // They finished. All right: the round stops at once. Not all right: a minute, and whatever is on the board counts.
   const ahead = playing && !through && !between ? theirs[at] : undefined;
-  const chasing = !!ahead && isRight(ahead);
-  const missed = open?.miss ?? 0;
-  const deadline = !ahead ? null : chasing ? (roundStart.current || startAt || 0) + ahead.ms - missed * MISS_MS : theirRoundAt + LAST_MS;
+  const deadline = !ahead ? null : isRight(ahead) ? theirRoundAt : theirRoundAt + LAST_MS;
 
   useEffect(() => {
     if (playing && at === 0 && !roundStart.current) roundStart.current = startAt ?? serverNow();
@@ -309,7 +309,7 @@ export function useDuel(id: string | null): DuelView {
   }, [ticking]);
   const left = deadline === null ? null : Math.max(0, deadline - now);
   useEffect(() => {
-    if (left === 0 && deadline !== null && serverNow() >= deadline) close({ base: openRef.current?.base ?? 0, speed: 0, ms: serverNow() - (roundStart.current || serverNow()) + (openRef.current?.miss ?? 0) * MISS_MS, solved: false, ...(openRef.current?.miss ? { miss: openRef.current.miss } : {}), cut: true });
+    if (left === 0 && deadline !== null && serverNow() >= deadline) close({ base: openRef.current?.base ?? 0, speed: 0, ms: serverNow() - (roundStart.current || serverNow()), solved: false, cut: true });
   }, [left, deadline, close]);
   const nextIn = nextAt === null ? null : Math.max(0, nextAt - now);
   useEffect(() => {
@@ -390,8 +390,6 @@ export function useDuel(id: string | null): DuelView {
     points,
     progress,
     left,
-    chasing,
-    missed,
     between,
     nextIn,
     through,

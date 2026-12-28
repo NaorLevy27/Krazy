@@ -20,6 +20,7 @@ import { freshSeed } from '../worker/client';
 import { useGameSession } from '../session/useGameSession';
 import { useWallet } from '../app/wallet';
 import { useOnline } from '../online/account';
+import { HOLD_MS, holdsOnMistake } from '../online/score';
 import { duelId, leaveRoom, useDuel, type DuelView } from '../online/duel';
 import { DuelBar, DuelLobby, DuelResult, RoundCard, useRematch } from '../online/DuelStage';
 
@@ -146,7 +147,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const decided = duel ? duel.through && seen : false;
   const stopped = duel ? duel.between || duel.through : false;
   // In a match a mistake never ends the game. It only holds the board for a moment, so guessing at random doesn't pay.
-  const holds = racing && game.endless !== undefined && game.meta.category !== 'memory';
+  const holds = racing && holdsOnMistake(game.meta.id);
   const [held, setHeld] = useState(false);
   const mistakes = holds && session.puzzle && session.state ? game.competition.result(session.puzzle, session.state, 0).mistakes : 0;
   const known = useRef<number | null>(null);
@@ -160,7 +161,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   // On its own, so nothing that changes meanwhile can leave the board held for good.
   useEffect(() => {
     if (!held) return;
-    const t = window.setTimeout(() => setHeld(false), 1500);
+    const t = window.setTimeout(() => setHeld(false), HOLD_MS);
     return () => window.clearTimeout(t);
   }, [held]);
   const reportProgress = duel?.report, reportEnd = duel?.finish;
@@ -252,7 +253,8 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
       {duel?.between && seen && <RoundCard view={duel} />}
       {held && (
         <p className="duel-next is-miss" role="status">
-          אופס! רגע וממשיכים
+          טעות! הלוח עצור לרגע
+          <i style={{ animationDuration: `${HOLD_MS}ms` }} />
         </p>
       )}
 
