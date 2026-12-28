@@ -1,19 +1,18 @@
 import { weekOf } from '@krazy/economy';
-import { DIFFICULTIES, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
+import { DIFFICULTIES, type Difficulty } from '@krazy/game-sdk';
 import { IconStar } from '@krazy/ui';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { countOf, DIFFICULTY_LABEL } from '../app/labels';
-import { levelNote } from '../app/levelNotes';
 import { GameIcon } from '../components/GameIcon';
 import { AccountBox } from '../components/AccountBox';
 import { AccountPerks } from '../components/AccountForm';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
-import { isMyTurn, refreshSocial, rpc, sayError, syncNow, useOnline, type Duel, type Friend, type Person } from '../online/account';
-import { answerDuel, challenge, duelPath, outcomeOf, surprise } from '../online/duel';
+import { callPush, online, refreshSocial, rpc, sayError, syncNow, useOnline, type Friend, type Person } from '../online/account';
+import { canPlay, challenge, duelPath, FORMATS, formatOf, gamesLine, outcomeOf, resultPair, spread, type FormatId } from '../online/duel';
+import { PushCard } from '../online/PushCard';
 import { Face } from '../online/faces';
 import { invitedBy, shareInvite } from '../online/invite';
 
@@ -69,6 +68,11 @@ function Circle() {
       const r = await rpc<string>('kz_friend_ask', { p_username: who });
       setNote({ asked: `הבקשה נשלחה ל${who}`, friends: `עכשיו אתם חברים: ${who}`, unknown: 'אין שחקן בשם הזה. כדאי לבדוק את האיות.', self: 'זה השם שלך 🙂', too_many: 'יש כבר הרבה בקשות פתוחות.' }[r] ?? null);
       if (r === 'asked' || r === 'friends') setAdding('');
+      if (r === 'asked')
+        void refreshSocial()
+          .then(() => online().social?.asking.find((a) => a.mine && a.name.toLowerCase() === who.toLowerCase()))
+          .then((a) => a && callPush('friend', a.id))
+          .catch(() => undefined);
       setParams({}, { replace: true });
     });
   };
@@ -81,11 +85,9 @@ function Circle() {
     );
 
   const incoming = social.asking.filter((a) => !a.mine), sent = social.asking.filter((a) => a.mine);
-  const open = social.duels.filter((d) => d.status === 'invited' || d.status === 'playing').filter((d) => registry.has(d.gameId));
-  const mineNow = open.filter((d) => isMyTurn(d, social.me.id) || (d.status === 'invited' && !d.mine) || (d.status === 'playing' && d.mode !== 'turns'));
-  const theirs = open.filter((d) => !mineNow.includes(d));
+  const running = social.duels.find((d) => canPlay(d) && (d.status === 'playing' || (d.status === 'invited' && (d.mine || !!d.acceptedAt))));
   const invite = () => void shareInvite(social.me.name).then((r) => setNote(r === 'copied' ? 'הקישור הועתק. שולחים אותו בוואטסאפ, ומשחקים.' : r === 'failed' ? `לא הצלחנו לשתף. אפשר להגיד לחברים לחפש את השם ${social.me.name}.` : null));
-  const past = social.duels.filter((d) => d.status === 'done' && registry.has(d.gameId) && Object.values(d.players).some((p) => p.rounds)).slice(0, 5);
+  const past = social.duels.filter((d) => d.status === 'done' && canPlay(d) && Object.values(d.players).some((p) => p.rounds)).slice(0, 5);
 
   return (
     <>
@@ -133,9 +135,22 @@ function Circle() {
         )}
       </section>
 
-      {(mineNow.length > 0 || incoming.length > 0) && (
-        <section className="section" aria-label="תורך">
-          <h2 className="section__title">תורך</h2>
+      {running && (
+        <section className="section">
+          <button className="k-btn k-btn--primary fr-go" onClick={() => navigate(duelPath(running))}>
+            לחזור לחדר מול {running.rival.name}
+          </button>
+        </section>
+      )}
+
+      {social.friends.length > 0 && (
+        <section className="section fr-push">
+          <PushCard />
+        </section>
+      )}
+
+      {incoming.length > 0 && (
+        <section className="section" aria-label="בקשות חברות">
           {incoming.map((a) => (
             <div key={a.id} className="fr-row">
               <span className="fr-row__main">
@@ -149,38 +164,6 @@ function Circle() {
                 ✕
               </button>
             </div>
-          ))}
-          {mineNow.map((d) => (
-            <MatchRow key={d.id} d={d} note={d.mode === 'turns' ? (d.players[d.rival.id]?.finishedAt ? `${d.players[d.rival.id]!.score ?? 0} נקודות. צריך לעקוף!` : 'עוד אף אחד לא שיחק') : d.status === 'playing' ? 'המירוץ התחיל' : 'הזמנה למירוץ, עכשיו'}>
-              <button className="k-btn k-btn--primary" onClick={() => void act(async () => (d.status === 'invited' && (await answerDuel(d.id, true)), navigate(duelPath(d))))}>
-                לשחק
-              </button>
-              {(d.status === 'invited' || (d.mode === 'turns' && !d.players[d.rival.id]?.finishedAt)) && (
-                <button className="fr-x" aria-label="לוותר על המשחק" onClick={() => void act(() => answerDuel(d.id, false))}>
-                  ✕
-                </button>
-              )}
-            </MatchRow>
-          ))}
-        </section>
-      )}
-
-      {theirs.length > 0 && (
-        <section className="section" aria-label="מחכים להם">
-          <h2 className="section__title">מחכים להם</h2>
-          {theirs.map((d) => (
-            <MatchRow key={d.id} d={d} note={d.status === 'invited' ? 'ההזמנה נשלחה' : `${d.players[social.me.id]?.score ?? 0} נקודות שלך. מחכים לתור של ${d.rival.name}`}>
-              {d.status === 'invited' && (
-                <>
-                  <button className="k-btn k-btn--secondary" onClick={() => navigate(duelPath(d))}>
-                    לחדר
-                  </button>
-                  <button className="fr-x" aria-label="לבטל" onClick={() => void act(() => answerDuel(d.id, false))}>
-                    ✕
-                  </button>
-                </>
-              )}
-            </MatchRow>
           ))}
         </section>
       )}
@@ -226,21 +209,25 @@ function Circle() {
       {past.length > 0 && (
         <section className="section">
           <h2 className="section__title">משחקים אחרונים</h2>
-          {past.map((d) => (
-            <div key={d.id} className="fr-row">
-              <GameIcon id={d.gameId} size={32} />
-              <span className="fr-row__main">
-                <b>{registry.get(d.gameId).meta.name}</b>
-                <small>
-                  מול {d.rival.name} · אני {d.players[social.me.id]?.score ?? 0}, {d.rival.name} {d.players[d.rival.id]?.score ?? 0} · <bdi dir="ltr">+{outcomeOf(d, social.me.id).stars} ★</bdi>
-                </small>
-              </span>
-              <button className="fr-fight" aria-label={`עוד סיבוב מול ${d.rival.name}`} onClick={() => setRival(social.friends.find((f) => f.id === d.rival.id) ?? null)}>
-                ↻
-              </button>
-              <span className={`fr-tag ${d.winner === session?.id ? 'is-won' : ''}`}>{d.winner === session?.id ? 'ניצחון' : d.winner ? 'הפסד' : 'תיקו'}</span>
-            </div>
-          ))}
+          {past.map((d) => {
+            const o = outcomeOf(d, social.me.id), [my, their] = resultPair(d, social.me.id);
+            return (
+              <div key={d.id} className="fr-row">
+                <span className={`fr-tag ${o.mine === 'won' ? 'is-won' : ''}`}>{o.mine === 'won' ? 'ניצחון' : o.mine === 'lost' ? 'הפסד' : 'תיקו'}</span>
+                <button className="fr-row__main fr-row__open" onClick={() => navigate(duelPath(d))}>
+                  <b>
+                    אני {my}, {d.rival.name} {their}
+                  </b>
+                  <small>
+                    {formatOf(d).name} · {gamesLine(d)} · <bdi dir="ltr">+{o.stars} ★</bdi>
+                  </small>
+                </button>
+                <button className="fr-fight" aria-label={`עוד תחרות מול ${d.rival.name}`} onClick={() => setRival(social.friends.find((f) => f.id === d.rival.id) ?? null)}>
+                  ↻
+                </button>
+              </div>
+            );
+          })}
         </section>
       )}
 
@@ -255,22 +242,6 @@ function Circle() {
       <ChallengeSheet friend={rival} onClose={() => setRival(null)} />
       <AccountSheet open={menu} onClose={() => setMenu(false)} />
     </>
-  );
-}
-
-function MatchRow({ d, note, children }: { d: Duel; note: string; children?: ReactNode }) {
-  return (
-    <div className="fr-row is-duel">
-      <GameIcon id={d.gameId} size={36} />
-      <span className="fr-row__main">
-        <b>{d.rival.name}</b>
-        <small>
-          {registry.get(d.gameId).meta.name} · {DIFFICULTY_LABEL[d.difficulty]}
-        </small>
-        <small>{note}</small>
-      </span>
-      {children}
-    </div>
   );
 }
 
@@ -314,29 +285,53 @@ function Table({ board, me, friends, onPick }: { board: Board; me: Person; frien
   );
 }
 
-/** One friend, one tap: a surprise game, or a pick of game and level. In turns, or a race right now. */
+const LAST = 'krazy.match';
+interface Choice {
+  readonly format: FormatId;
+  readonly games: readonly string[];
+  readonly level: Difficulty;
+}
+/** What was played last, offered again. */
+function lastChoice(): Choice {
+  try {
+    const c = JSON.parse(localStorage.getItem(LAST) ?? '') as Choice;
+    if (FORMATS.some((f) => f.id === c.format) && DIFFICULTIES.includes(c.level) && Array.isArray(c.games)) return { ...c, games: c.games.filter((g) => registry.has(g)) };
+  } catch {
+    // The usual one below.
+  }
+  return { format: 'three', games: [], level: 2 };
+}
+
+/** A match against one friend, now. The kind is the one question; the rest is settled, and opens for a change. */
 function ChallengeSheet({ friend, onClose }: { friend: Friend | null; onClose(): void }) {
   const navigate = useNavigate();
-  const me = useAvatar();
-  const [mode, setMode] = useState<'live' | 'turns'>('turns');
-  const [game, setGame] = useState<AnyGameModule | null>(null);
+  const [choice, setChoice] = useState(lastChoice);
+  const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [who, setWho] = useState<string | null>(null);
   if ((friend?.id ?? null) !== who) {
-    // Another friend (or a fresh opening): start over. Someone who is here now can race now.
+    // Another friend (or a fresh opening): start over.
     setWho(friend?.id ?? null);
-    setMode(friend?.online ? 'live' : 'turns');
-    setGame(null);
+    setChoice(lastChoice());
+    setChanging(false);
     setError(null);
     setBusy(false);
   }
-  const start = async (id: string, d: Difficulty) => {
+  const format = FORMATS.find((f) => f.id === choice.format)!;
+  const games = choice.games.slice(0, format.rounds);
+  const toggle = (id: string) => {
+    const has = games.includes(id);
+    // Full: the newest choice takes the last place.
+    setChoice({ ...choice, games: has ? games.filter((g) => g !== id) : [...games.slice(0, format.rounds - 1), id] });
+  };
+  const start = async () => {
     if (!friend || busy) return;
     setBusy(true);
     setError(null);
     try {
-      navigate(duelPath(await challenge(friend.id, id, d, mode)));
+      localStorage.setItem(LAST, JSON.stringify({ ...choice, games }));
+      navigate(duelPath(await challenge(friend.id, games, choice.level, format.rounds)));
     } catch (e) {
       setError(sayError(e));
       setBusy(false);
@@ -349,73 +344,78 @@ function ChallengeSheet({ friend, onClose }: { friend: Friend | null; onClose():
     onClose();
   };
   return (
-    <Sheet open={friend !== null} onClose={onClose} label="משחק מול חבר">
+    <Sheet open={friend !== null} onClose={onClose} label="תחרות מול חבר">
       {friend && (
         <div className="fr-pick">
-          <h2 className="levels__title">{game ? game.meta.name : `מול ${friend.name}`}</h2>
-          {!game && (
-            <div className="fr-score">
-              <Face avatar={me} />
-              <b dir="ltr">{`${friend.losses} : ${friend.wins}`}</b>
-              <Face avatar={friend.avatar} />
-            </div>
-          )}
-          {error && (
-            <p className="fr-error" role="alert">
-              {error}
-            </p>
-          )}
-          {game ? (
-            <div className="levels__list">
-              <p className="levels__sub">באיזו רמה?</p>
-              {DIFFICULTIES.map((d) => (
-                <button key={d} className="level" disabled={busy} onClick={() => void start(game.meta.id, d)}>
-                  <span className="level__dots" aria-hidden="true">
-                    {DIFFICULTIES.map((i) => (
-                      <i key={i} className={i <= d ? 'on' : ''} />
-                    ))}
-                  </span>
-                  <span className="level__name">
-                    {DIFFICULTY_LABEL[d]}
-                    <small>{levelNote(game.meta.id, d)}</small>
-                  </span>
-                </button>
-              ))}
-              <button className="k-btn k-btn--secondary" onClick={() => setGame(null)}>
-                משחק אחר
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="fr-tabs" role="radiogroup" aria-label="איך משחקים">
-                <button role="radio" aria-checked={mode === 'turns'} className={mode === 'turns' ? 'is-on' : ''} onClick={() => setMode('turns')}>
-                  🕹️ בתורות
-                </button>
-                <button role="radio" aria-checked={mode === 'live'} className={mode === 'live' ? 'is-on' : ''} onClick={() => setMode('live')}>
-                  ⚡ עכשיו ביחד
-                </button>
-              </div>
+          <div className="fr-vs">
+            <Face avatar={friend.avatar} />
+            <div>
+              <h2 className="levels__title">מול {friend.name}</h2>
               <p className="levels__sub">
-                {mode === 'turns' ? 'משחקים עכשיו, והתור השני מתי שנוח, עד 3 ימים.' : friend.online ? `${friend.name} באפליקציה עכשיו. מתחילים באותו רגע.` : `${friend.name} לא באפליקציה כרגע, ההזמנה תחכה שעה.`}
+                {friend.online ? '🟢 באפליקציה עכשיו' : 'נשלח התראה לטלפון'} · אני {friend.wins}, {friend.name} {friend.losses}
               </p>
-              <p className="fr-prize">🏆 מי שצובר יותר נקודות מנצח ולוקח כוכבים כפולים</p>
-              <button className="k-btn k-btn--primary fr-go" disabled={busy} onClick={() => void start(surprise(), 2)}>
-                {busy ? 'מכינים לוח…' : '🎲 הפתיעו אותנו'}
+            </div>
+          </div>
+
+          <div className="fr-formats" role="radiogroup" aria-label="סוג התחרות">
+            {FORMATS.map((f) => (
+              <button key={f.id} role="radio" aria-checked={f.id === format.id} className={f.id === format.id ? 'is-on' : ''} onClick={() => setChoice({ ...choice, format: f.id as FormatId })}>
+                <span aria-hidden="true">{f.icon}</span>
+                <b>{f.name}</b>
+                <small>{f.line}</small>
               </button>
-              <p className="levels__sub">או לבחור משחק:</p>
-              <div className="fr-games">
-                {registry.list().map((g) => (
-                  <button key={g.meta.id} disabled={busy} onClick={() => setGame(g)}>
-                    <GameIcon id={g.meta.id} size={40} />
-                    <span>{g.meta.name}</span>
+            ))}
+          </div>
+
+          <button className="fr-more" aria-expanded={changing} onClick={() => setChanging(!changing)}>
+            <span>
+              {games.length ? [...new Set(spread(games, format.rounds))].map((g) => registry.get(g).meta.name).join(', ') : '🎲 משחקונים בהגרלה'} · {DIFFICULTY_LABEL[choice.level]}
+            </span>
+            <b>{changing ? 'סגירה' : 'לשנות'}</b>
+          </button>
+
+          {changing && (
+            <>
+              <h3 className="shop-kind__name">רמה</h3>
+              <div className="fr-levels" role="radiogroup" aria-label="רמה">
+                {DIFFICULTIES.map((d) => (
+                  <button key={d} role="radio" aria-checked={choice.level === d} className={choice.level === d ? 'is-on' : ''} onClick={() => setChoice({ ...choice, level: d })}>
+                    {DIFFICULTY_LABEL[d]}
                   </button>
                 ))}
               </div>
+              <h3 className="shop-kind__name">משחקונים</h3>
+              <button className={`k-btn k-btn--${games.length ? 'secondary' : 'primary'}`} onClick={() => setChoice({ ...choice, games: [] })}>
+                🎲 הגרלה
+              </button>
+              <div className="fr-games">
+                {registry.list().map((g) => {
+                  const place = games.indexOf(g.meta.id);
+                  return (
+                    <button key={g.meta.id} aria-pressed={place >= 0} className={place >= 0 ? 'is-on' : ''} onClick={() => toggle(g.meta.id)}>
+                      <GameIcon id={g.meta.id} size={40} />
+                      <span>{g.meta.name}</span>
+                      {place >= 0 && <i aria-hidden="true">{place + 1}</i>}
+                    </button>
+                  );
+                })}
+              </div>
               <button className="fr-remove" onClick={() => void remove()}>
-                להסיר מהחברים
+                להסיר את {friend.name} מהחברים
               </button>
             </>
           )}
+
+          <div className="fr-start">
+            {error && (
+              <p className="fr-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="k-btn k-btn--primary fr-go" disabled={busy} onClick={() => void start()}>
+              {busy ? 'מכינים לוחות…' : 'להזמין עכשיו'}
+            </button>
+          </div>
         </div>
       )}
     </Sheet>

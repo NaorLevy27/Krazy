@@ -20,7 +20,7 @@ import { freshSeed } from '../worker/client';
 import { useGameSession } from '../session/useGameSession';
 import { useWallet } from '../app/wallet';
 import { useOnline } from '../online/account';
-import { boardSeed, duelId, useDuel, type DuelView } from '../online/duel';
+import { duelId, useDuel, type DuelView } from '../online/duel';
 import { DuelBar, DuelLobby, DuelResult, RoundCard } from '../online/DuelStage';
 
 export function Play() {
@@ -34,7 +34,7 @@ export function Play() {
   const stage = seed ? stageOf(seed) : null;
   const asked = Number.isInteger(d) && d >= 1 && d <= 5 ? d : 3;
   const difficulty = (stage !== null ? stageDifficulty(stage) : asked) as Difficulty;
-  if (duelId(seed)) return <DuelSession key={seed} game={registry.get(gameId)} seed={seed!} difficulty={difficulty} />;
+  if (duelId(seed)) return <DuelSession key={seed} seed={seed!} difficulty={difficulty} />;
   if (!seed) return <FreshSeed gameId={gameId} difficulty={difficulty} />;
   // Keyed by game, seed and level so a new puzzle always starts from a clean session (two games
   // can share a seed, the daily date for one).
@@ -58,21 +58,19 @@ function FreshSeed({ gameId, difficulty }: { gameId: string; difficulty: Difficu
 }
 
 /** A race against a friend: the lobby first, then the ordinary play screen with both bars above the board. */
-function DuelSession({ game, seed, difficulty }: { game: AnyGameModule; seed: string; difficulty: Difficulty }) {
+function DuelSession({ seed, difficulty }: { seed: string; difficulty: Difficulty }) {
   const view = useDuel(duelId(seed));
   const { session } = useOnline();
   if (!session) return <Navigate to="/friends" replace />;
   const off = view.duel?.status === 'declined' || view.duel?.status === 'cancelled';
-  const turnWaits = view.duel?.mode === 'turns' && !view.begun;
-  if (view.startsIn !== 0 || !view.boardReady || off || turnWaits) {
+  if (view.startsIn !== 0 || !view.boardReady || off || !view.game) {
     return (
       <div className="page page--play">
-        <DuelLobby view={view} game={game} />
+        <DuelLobby view={view} />
       </div>
     );
   }
-  const board = boardSeed(duelId(seed)!, view.at);
-  return <PlaySession key={board} game={game} seed={board} difficulty={difficulty} vs={null} duel={view} />;
+  return <PlaySession key={view.board} game={view.game} seed={view.board} difficulty={difficulty} vs={null} duel={view} />;
 }
 
 /** How long the finite animations on the page still have to run, in ms. */
@@ -126,7 +124,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const [ready, setReady] = useState(false);
   // Turned on its side the phone shows only "turn me back", so the clock waits too.
   const sideways = useSideways();
-  const paused = rulesOpen || !ready || sideways;
+  const paused = rulesOpen || !ready || sideways || !!duel?.between || !!duel?.through;
   const session = useGameSession(game, seed, difficulty, { onRecorded, paused });
   const back = backFrom(game.meta.id, seed);
   const rival = useMemo(() => decodeResult(vs), [vs]);
@@ -138,8 +136,10 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const pageRef = useRef<HTMLDivElement>(null);
   const racing = duel !== undefined;
   const loadedOnce = session.phase === 'playing' || session.phase === 'solved';
-  // The match is decided once I am through with every board, or the other side has won it already.
-  const decided = duel ? (duel.through ? shown || duel.timedOut : duel.duel?.status === 'done') : false;
+  // The board's own ending plays out before a card covers it. One cut short by the clock has none.
+  const seen = shown || session.phase !== 'solved';
+  const decided = duel ? duel.through && seen : false;
+  const stopped = duel ? duel.between || duel.through : false;
   // In a match a mistake never ends the game. It only holds the board for a moment, so guessing at random doesn't pay.
   const holds = racing && game.endless !== undefined && game.meta.category !== 'memory';
   const [held, setHeld] = useState(false);
@@ -168,7 +168,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   }, [reportEnd, session.phase, session.result, session.progress]);
   const leaving = async () => {
     // A turn waits: the board is kept as it is and can be finished later.
-    if (duel && duel.duel?.mode !== 'turns' && duel.duel?.status !== 'done' && !duel.through) {
+    if (duel && duel.duel?.status !== 'done' && !duel.through) {
       if (!window.confirm('לצאת מהדו־קרב? זה ייחשב כפרישה.')) return;
       await duel.giveUp().catch(() => undefined);
     }
@@ -233,7 +233,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
         </button>
         <div className="playbar__title">
           <span className="playbar__name">{game.meta.name}</span>
-          <span className="playbar__level">{duel && duel.total > 1 ? `סיבוב ${duel.at + 1} מתוך ${duel.total}` : stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
+          <span className="playbar__level">{duel && duel.total > 1 ? `סבב ${duel.at + 1} מתוך ${duel.total}` : stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
         </div>
         <div className="playbar__end">
           <span className="playbar__clock" aria-label="זמן">
@@ -244,7 +244,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
       </header>
 
       {duel && <DuelBar view={duel} />}
-      {duel && !duel.through && session.phase === 'solved' && <RoundCard view={duel} />}
+      {duel?.between && seen && <RoundCard view={duel} />}
       {held && (
         <p className="duel-next is-miss" role="status">
           אופס! רגע וממשיכים
@@ -290,8 +290,8 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
         <View
           puzzle={session.puzzle}
           state={session.state}
-          onMove={held ? () => undefined : session.dispatch}
-          disabled={session.phase !== 'playing' || !!duel?.timedOut}
+          onMove={held || stopped ? () => undefined : session.dispatch}
+          disabled={session.phase !== 'playing' || stopped}
           solved={session.phase === 'solved'}
           won={session.phase === 'solved' && Boolean(session.result?.solved)}
           paused={paused}
@@ -299,7 +299,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
         />
       )}
 
-      {duel && decided && duel.cardOpen && <DuelResult view={duel} game={game} onClose={() => duel.showCard(false)} />}
+      {duel && decided && duel.cardOpen && <DuelResult view={duel} onClose={() => duel.showCard(false)} />}
       {duel && duel.through && decided && !duel.cardOpen && (
         <button className="k-btn k-btn--primary reopen" onClick={() => duel.showCard(true)}>
           לתוצאה

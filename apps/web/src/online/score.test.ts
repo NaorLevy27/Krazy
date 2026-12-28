@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameMeta } from '@krazy/game-sdk';
-import { pointsOf, prize, roundOf } from './score';
+import { pointsOf, prize, roundOf, roundsWon, roundWinner } from './score';
 
 const zip = { id: 'zip', minutes: 2, parMs: { 1: 20_000, 2: 40_000, 3: 60_000, 4: 90_000, 5: 120_000 } } as unknown as GameMeta;
 const trivia = { id: 'trivia', minutes: 3 } as unknown as GameMeta;
@@ -27,5 +27,20 @@ describe('match points', () => {
     expect(prize(0, 5, 'draw')).toBe(0);
     expect(prize(300, 3, 'lost', 'me')).toBe(0);
     expect(prize(0, 3, 'won', 'rival')).toBe(8);
+  });
+});
+
+describe('rounds of a best-of match', () => {
+  const r = (base: number, ms: number) => ({ base, speed: 0, ms, solved: base === 100 });
+  it('solving beats not solving, and between two solvers the shorter time wins', () => {
+    expect(roundWinner(r(100, 90_000), r(50, 1_000))).toBe(-1);
+    expect(roundWinner(r(100, 20_000), r(100, 19_000))).toBe(1);
+    expect(roundWinner(r(70, 5_000), r(90, 60_000))).toBe(1);
+  });
+  it('nobody takes a round nobody got anywhere in', () => {
+    expect(roundWinner(r(0, 1_000), r(0, 2_000))).toBe(0);
+  });
+  it('counts only the rounds both have played', () => {
+    expect(roundsWon([r(100, 1), r(0, 1), r(100, 1)], [r(100, 2), r(100, 9)])).toEqual([1, 1]);
   });
 });

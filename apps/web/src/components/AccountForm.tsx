@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ServerError } from '../online/api';
 import { enter, sayError, takeOver } from '../online/account';
 
 /** Why an account is worth having. */
@@ -28,28 +29,50 @@ export function PasswordInput({ label, name, value, onChange, autoComplete }: { 
   );
 }
 
-/** Opening an account or signing in. `onDone` runs once the player is in and the first sync is over. */
-export function AccountForm({ start = 'up', onDone, onError }: { start?: 'in' | 'up'; onDone?(mode: 'in' | 'up'): void; onError?(e: unknown): void }) {
+/**
+ * Opening an account or signing in. Opening one asks a single thing at a time: a name, a username,
+ * a password. `onDone` runs once the player is in and the first sync is over.
+ */
+export function AccountForm({ start = 'up', askName = false, onDone, onError }: { start?: 'in' | 'up'; /** Signing up also asks what to call the player. */ askName?: boolean; onDone?(mode: 'in' | 'up', shownName: string): void; onError?(e: unknown): void }) {
   const [mode, setMode] = useState<'in' | 'up'>(start);
+  const [shown, setShown] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
+  const up = mode === 'up';
+  const steps = askName ? (['shown', 'name', 'password'] as const) : (['name', 'password'] as const);
+  const at = steps[step]!;
+  const last = !up || step === steps.length - 1;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    setBusy(true);
     setError(null);
+    if (!last) {
+      if (at === 'shown' && !name) setName(shown.trim());
+      return setStep(step + 1);
+    }
+    if (up && again !== password) return setError('שתי הסיסמאות לא זהות.');
+    setBusy(true);
     try {
       if ((await enter(mode, name, password)) === 'conflict') setConflict(true);
-      else onDone?.(mode);
+      else onDone?.(mode, shown.trim());
     } catch (err) {
       setError(sayError(err));
+      // The name is what is wrong: back to it, with everything typed so far kept.
+      if (up && err instanceof ServerError && (err.code === 'taken' || err.code === 'bad_name')) setStep(steps.indexOf('name' as never));
       onError?.(err);
     }
     setBusy(false);
+  };
+  const swap = () => {
+    setMode(up ? 'in' : 'up');
+    setStep(0);
+    setError(null);
   };
 
   if (conflict)
@@ -66,31 +89,49 @@ export function AccountForm({ start = 'up', onDone, onError }: { start?: 'in' | 
       </section>
     );
 
+  const ready = !up ? name.trim().length >= 2 && password.length >= 8 : at === 'shown' ? !!shown.trim() : at === 'name' ? name.trim().length >= 2 : password.length >= 8 && again.length >= 8;
+  const username = (
+    <input key="username" className="ask__input" value={name} onChange={(e) => setName(e.target.value)} name="username" aria-label="שם משתמש" placeholder="שם משתמש" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} required autoFocus={up} />
+  );
   return (
-      <form className="fr-card" onSubmit={(e) => void submit(e)}>
-        <div className="fr-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={mode === 'up'} className={mode === 'up' ? 'is-on' : ''} onClick={() => setMode('up')}>
-            הרשמה
-          </button>
-          <button type="button" role="tab" aria-selected={mode === 'in'} className={mode === 'in' ? 'is-on' : ''} onClick={() => setMode('in')}>
-            התחברות
-          </button>
+    <form className="ask" onSubmit={(e) => void submit(e)}>
+      {up && (
+        <div className="ask__steps" role="img" aria-label={`שלב ${step + 1} מתוך ${steps.length}`}>
+          {steps.map((x, i) => (
+            <i key={x} className={i <= step ? 'is-on' : ''} />
+          ))}
         </div>
-        <label>
-          שם משתמש
-          <input value={name} onChange={(e) => setName(e.target.value)} name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} required />
-        </label>
-        <PasswordInput label="סיסמה" name="password" value={password} onChange={setPassword} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} />
-        {mode === 'up' && <small>8 תווים לפחות. אין שחזור סיסמה במייל, אז כדאי לשמור אותה בטלפון.</small>}
-        {error && (
-          <p className="fr-error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="k-btn k-btn--primary" disabled={busy || name.trim().length < 2 || password.length < 8}>
-          {busy ? 'רגע…' : mode === 'up' ? 'להירשם' : 'להתחבר'}
+      )}
+      <h1 className="welcome__title">{!up ? 'טוב לראות אותך' : at === 'shown' ? 'איך לקרוא לך?' : at === 'name' ? 'שם משתמש' : 'ובוחרים סיסמה'}</h1>
+      <p className="welcome__sub">{!up ? 'מתחברים, והכול חוזר.' : at === 'shown' ? 'השם שיופיע במשחק.' : at === 'name' ? 'איתו מתחברים, ולפיו חברים מוצאים אותך.' : '8 תווים לפחות. אין שחזור סיסמה, אז כדאי לשמור אותה בטלפון.'}</p>
+      {up && at === 'shown' && <input key="shown" className="ask__input" value={shown} onChange={(e) => setShown(e.target.value)} name="given-name" aria-label="השם שלך" placeholder="השם שלך" autoComplete="given-name" maxLength={20} required autoFocus />}
+      {(!up || at === 'name') && username}
+      {(!up || at === 'password') && (
+        <>
+          {/* So the phone's password keeper files the password under the right name. */}
+          {up && <input type="text" name="username" autoComplete="username" value={name} readOnly hidden />}
+          <PasswordInput label="סיסמה" name="password" value={password} onChange={setPassword} autoComplete={up ? 'new-password' : 'current-password'} />
+          {up && <PasswordInput label="ושוב, לוודא" name="password2" value={again} onChange={setAgain} autoComplete="new-password" />}
+        </>
+      )}
+      {error && (
+        <p className="fr-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="k-btn k-btn--primary ask__go" disabled={busy || !ready}>
+        {busy ? 'רגע…' : !up ? 'להתחבר' : last ? 'להירשם' : 'הלאה'}
+      </button>
+      {up && step > 0 && (
+        <button type="button" className="welcome__skip" onClick={() => (setError(null), setStep(step - 1))}>
+          חזרה
         </button>
-        {mode === 'up' && <small>מה שכבר צברת במכשיר הזה יעבור לחשבון.</small>}
-      </form>
+      )}
+      {(!up || step === 0) && (
+        <button type="button" className="welcome__skip" onClick={swap}>
+          {up ? 'כבר יש לי חשבון' : 'אין לי חשבון, להרשמה'}
+        </button>
+      )}
+    </form>
   );
 }

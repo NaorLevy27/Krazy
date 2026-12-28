@@ -2017,58 +2017,47 @@
 
 .update {
   position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(env(safe-area-inset-bottom) + 92px);
-  z-index: 70;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 460px;
-  margin-inline: auto;
-  padding: 12px 12px 12px 14px;
-  border-radius: 20px;
-  background: var(--chocolate-strong);
-  color: var(--white);
-  box-shadow: var(--shadow-2);
-  animation: update-in 520ms var(--ease-spring);
-}
-
-.update__spark {
-  font-size: 20px;
-  color: var(--blush);
-}
-
-.update__text {
+  inset: 0;
+  z-index: 1200;
   display: grid;
-  flex: 1;
-  line-height: 1.25;
+  place-items: center;
+  padding: 20px;
+  background: rgba(6, 3, 28, 0.8);
 }
 
-.update__text strong {
+.update__card {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 360px);
+  max-height: 86dvh;
+  overflow-y: auto;
+  padding: 24px 20px;
+  background: var(--surface);
+  text-align: center;
+  color: var(--ink-strong);
+  animation: update-in 0.3s var(--ease-spring);
+}
+
+.update__card :is(h2, p, ul) {
+  margin: 0;
+}
+
+.update__card p {
+  color: var(--ink-2);
+}
+
+.update__card ul {
+  display: grid;
+  gap: 8px;
+  padding: 14px 32px 14px 14px;
+  background: var(--surface-2);
+  text-align: start;
   font-size: 15px;
 }
 
-.update__text span {
-  font-size: 12.5px;
-  opacity: 0.75;
-}
-
-.update__later {
-  padding: 8px 10px;
-  border-radius: var(--r-pill);
-  color: #fff;
-  opacity: 0.7;
-  font-size: 13.5px;
-}
-
-.update__go {
-  padding: 9px 16px;
-  border-radius: var(--r-pill);
-  background: var(--blush);
-  color: var(--chocolate-strong);
-  font-size: 14.5px;
-  font-weight: 700;
+.update__spark {
+  font-size: 44px;
+  line-height: 1;
 }
 
 @keyframes update-in {
@@ -8396,4 +8385,463 @@ svg image {
 .duel-bar__emote {
   top: 0;
   margin-top: 0;
+}
+
+.look {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.look__rows {
+  display: grid;
+  gap: 6px;
+}
+
+.look__rows > div {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  background: var(--surface-2);
+}
+
+.look__rows span {
+  font-weight: 700;
+  text-align: center;
+}
+
+.look__rows small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.look__rows button {
+  height: 48px;
+  font-size: 26px;
+}
+
+.settings__version {
+  justify-items: center;
+  text-align: center;
+}
+
+/* ================= kinds of match and rounds ================= */
+
+.fr-formats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.fr-formats button {
+  display: grid;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  text-align: start;
+}
+
+.fr-formats small {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.fr-levels {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.fr-levels button {
+  min-width: 0;
+  min-height: 44px;
+  background: var(--surface-2);
+  font-size: 14px;
+}
+
+:is(.fr-formats, .fr-levels, .fr-games) button.is-on {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+.fr-games button {
+  position: relative;
+}
+
+.fr-games button i {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 6px;
+  width: 22px;
+  height: 22px;
+  background: var(--gold);
+  font: 700 14px/22px var(--font-digits);
+  font-style: normal;
+  color: #1a1046;
+}
+
+/* The way on stays in reach however long the list of games is. */
+.fr-start {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+  background: var(--bg);
+}
+
+.fr-start .fr-prize {
+  font-size: 14px;
+}
+
+.fr-row__open {
+  text-align: start;
+}
+
+.duel-lobby {
+  align-content: safe center;
+  overflow-y: auto;
+}
+
+.duel-lobby__format {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.duel-lobby .figure {
+  width: 68px;
+  height: 117px;
+}
+
+.duel-lobby__games {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.duel-lobby__games li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 58px;
+  text-align: center;
+}
+
+.duel-lobby__games small {
+  font-size: 12px;
+  line-height: 1.15;
+}
+
+.round-card {
+  top: 24%;
+  gap: 10px;
+}
+
+.round-card strong {
+  font-size: 26px;
+}
+
+.round-card__two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+.round-card__two span {
+  display: grid;
+  padding: 8px;
+  background: var(--surface-2);
+}
+
+.round-card__two b {
+  font: 700 19px/1.3 var(--font-digits);
+}
+
+.round-card__score b {
+  font: 700 20px/1 var(--font-digits);
+  color: var(--gold);
+}
+
+.round-card__next {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+}
+
+.round-card__next small {
+  display: block;
+  color: var(--ink-2);
+}
+
+.round-card__in {
+  font-weight: 700;
+}
+
+.duel-end__rounds .is-took {
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.duel-bar__note {
+  letter-spacing: 1px;
+}
+
+/* ================= one thing at a time: signing up, the live room, the two doors ================= */
+.ask {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 360px);
+  text-align: center;
+}
+
+.ask :is(h1, p) {
+  margin: 0;
+}
+
+.ask label {
+  display: grid;
+  gap: 6px;
+  text-align: start;
+  color: var(--ink-2);
+}
+
+.ask input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-strong);
+  font-size: 20px;
+}
+
+.ask .pass input {
+  padding-right: 56px;
+}
+
+.ask .pass button {
+  top: 6px;
+  right: 6px;
+}
+
+.ask__input {
+  text-align: center;
+}
+
+.ask__go {
+  min-height: 56px;
+  font-size: 18px;
+}
+
+.ask__steps {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 6px;
+}
+
+.ask__steps i {
+  height: 6px;
+  background: var(--surface-2);
+}
+
+.ask__steps i.is-on {
+  background: var(--gold);
+}
+
+.hm__versus {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 10px 16px;
+  background: var(--surface);
+  color: var(--ink-strong);
+  text-align: start;
+}
+
+.hm__versus > span:first-child {
+  font-size: 30px;
+}
+
+.hm__versus b {
+  display: block;
+  font-size: 18px;
+}
+
+.hm__versus small {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.hm__versus i {
+  font-size: 26px;
+  font-style: normal;
+}
+
+.ring {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(6, 3, 28, 0.88);
+}
+
+.ring__card {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 360px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 24px 20px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+  animation: update-in 0.3s var(--ease-spring);
+}
+
+.ring__card :is(h2, p) {
+  margin: 0;
+}
+
+.versus .is-away {
+  opacity: 0.45;
+  animation: ring-wait 1.4s ease-in-out infinite;
+}
+
+@keyframes ring-wait {
+  50% { opacity: 0.8; }
+}
+
+.duel-lobby__ring {
+  font: 700 34px/1 var(--font-digits);
+  color: var(--gold);
+}
+
+.duel-lobby b.duel-lobby__count {
+  font: 700 44px/1 var(--font-digits);
+  color: var(--gold);
+}
+
+.strike {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 360px;
+}
+
+.strike button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  width: 104px;
+  min-height: 104px;
+  padding: 8px 4px;
+  background: var(--surface);
+  color: var(--ink-strong);
+  font-size: 14px;
+}
+
+.strike .is-out {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.duel-lobby__games li {
+  animation: duel-count 400ms var(--ease-spring) backwards;
+}
+
+.fr-vs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fr-vs :is(h2, p) {
+  margin: 0;
+  text-align: start;
+}
+
+.fr-formats {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.fr-formats button {
+  justify-items: center;
+  align-content: center;
+  min-height: 112px;
+  padding: 10px 4px;
+  text-align: center;
+}
+
+.fr-formats button > span {
+  font-size: 30px;
+}
+
+.fr-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 4px;
+  color: var(--ink-2);
+  text-align: start;
+}
+
+.fr-more b {
+  color: var(--rose-ink);
+}
+
+.push-card h2 {
+  margin: 0;
+}
+
+.fr-push:empty {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .versus .is-away,
+  .ring__card {
+    animation: none;
+  }
+}
+
+/* Both corners keep their size; the logo is what gives way between them. */
+.hm__top .hm__corner {
+  flex: none;
+}
+
+.hm__top .hm__logo {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(46vw, calc(100vw - 262px));
+}
+
+/* A small phone: what doesn't fit is reached with a scroll, not cut off. */
+@media (max-height: 640px) {
+  .hm {
+    overflow-y: auto;
+  }
+
+  .hm > * {
+    flex-shrink: 0;
+  }
 }

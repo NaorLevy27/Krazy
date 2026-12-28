@@ -3,6 +3,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 import pkg from './package.json';
+import changes from './src/app/changes.json';
 
 /*
  * The countdown site (github.com/NaorLevy27/krazy-surprize) is built from this app with
@@ -39,7 +40,7 @@ function countdownGate(): Plugin {
       return null;
     },
     generateBundle() {
-      const info = { mode: COUNTDOWN ? 'countdown' : 'full', doorsUntil: COUNTDOWN ? DOORS_UNTIL : '9999-12-31', builtAt: BUILT_AT };
+      const info = { mode: COUNTDOWN ? 'countdown' : 'full', doorsUntil: COUNTDOWN ? DOORS_UNTIL : '9999-12-31', builtAt: BUILT_AT, ...(COUNTDOWN ? {} : { version: changes.version, notes: changes.notes }) };
       this.emitFile({ type: 'asset', fileName: 'build.json', source: JSON.stringify(info) });
     },
   };
@@ -47,7 +48,7 @@ function countdownGate(): Plugin {
 
 export default defineConfig({
   define: {
-    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_VERSION__: JSON.stringify(COUNTDOWN ? pkg.version : changes.version),
     __BUILT_AT__: JSON.stringify(BUILT_AT),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
   },
@@ -82,7 +83,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,webp,svg,json}'],
         // Frees a phone whose old version has no update card on the screen it is showing.
-        importScripts: ['sw-rescue.js'],
+        importScripts: ['sw-rescue.js', 'push-sw.js'],
         // build.json says what is live; it must always come from the network.
         globIgnores: ['build.json'],
         // The app is one bundle of a little over 2 MiB (clue banks, songs, maps): precache it

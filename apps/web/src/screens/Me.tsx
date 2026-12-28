@@ -3,14 +3,11 @@ import { HAIR_COLORS, HAIR_STYLES, SKIN_TONES, WEAR, wardrobe, wearId, type Avat
 import { IconBack, IconStar } from '@krazy/ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { saveAvatar, useAvatar } from '../app/avatar';
+import { HAIR_NAMES, saveAvatar, useAvatar, SKIN_NAMES } from '../app/avatar';
 import { useWallet } from '../app/wallet';
 import { WalletStars } from '../components/WalletStars';
 import { AvatarArt } from '../world/AvatarArt';
 
-/** In the order of HAIR_COLORS and SKIN_TONES, for screen readers. */
-const HAIR_NAMES = ['שחור', 'חום', 'חום בהיר', 'בלונד', 'ג׳ינג׳י'];
-const SKIN_NAMES = ['בהיר מאוד', 'בהיר', 'בינוני', 'כהה', 'כהה מאוד'];
 
 type Tab = 'look' | WearSlot;
 const TABS: readonly { id: Tab; label: string }[] = [
