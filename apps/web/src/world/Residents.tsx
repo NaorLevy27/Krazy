@@ -1,7 +1,8 @@
 import { districtTiles, footprint, itemById, occupancy, RESIDENTS, terrainAt, type Layout } from '@krazy/economy';
 import { PixelPerson, isoTile } from '@krazy/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { lineFor, nameOf, type ChatterContext } from './chatter';
+import { chatFor, lineFor, nameOf, type ChatterContext } from './chatter';
+import type { PixelLook } from '@krazy/ui';
 import { gx } from '../app/settings';
 
 /* Residents' looks, by walker. */
@@ -19,6 +20,21 @@ const HAIR = ['#5E423B', '#2E2523', '#B7835B', '#E2C18D', '#8C5A3C'];
 const STEP_MS = 1500;
 
 type Tile = readonly [number, number];
+
+/** Someone with a name of their own out for a walk: the mayor, and the town's regulars. */
+export interface CastMember {
+  readonly id: string;
+  readonly name: string;
+  readonly look: PixelLook;
+  /** Out and about. A quiet town doesn't have all of them yet. */
+  readonly here: boolean;
+  /** A sign over the head: the mayor's title, or a mark that something waits. */
+  readonly tag?: string;
+  readonly badge?: string;
+  readonly hot?: boolean;
+  readonly cheer?: boolean;
+  readonly lines: readonly string[];
+}
 
 interface Walker {
   c: number;
@@ -127,6 +143,8 @@ export function useResidents(
   context: ChatterContext,
   layout: Layout,
   asking: readonly Asking[],
+  cast: readonly CastMember[],
+  onPerson: (id: string) => void,
 ): {
   sprites: ResidentSprite[];
   bubbles: JSX.Element[];
@@ -134,6 +152,8 @@ export function useResidents(
   inside: ReadonlyMap<string, number>;
   speakNear(c: number, r: number): boolean;
 } {
+  const own = cast.length;
+  const total = own + count;
   // Streets to wander: the roads, and every path she has laid.
   const roads = useMemo(() => {
     const paths = layout.filter((p) => p.itemId === 'path').map((p) => ({ c: p.c, r: p.r }));
@@ -141,10 +161,11 @@ export function useResidents(
     return { list, set: new Set(list.map((t) => `${t.c},${t.r}`)) };
   }, [open, layout]);
 
-  // People keep to the roads and the paths she lays; a building is visited only if one of
-  // them runs past its door.
+  // People go anywhere open: streets and paths first, and across the grass when they feel like it.
   const ground = useMemo(() => {
-    const walkable = roads.set;
+    const taken = occupancy(layout.filter((p) => !itemById(p.itemId)?.flat || p.itemId === 'wall'));
+    const walkable = new Set(roads.set);
+    for (const k of open) for (const t of districtTiles(k)) if (terrainAt(t.c, t.r) !== 'water' && !taken.has(key(t.c, t.r))) walkable.add(key(t.c, t.r));
     const places = layout
       .filter((p) => ENTERABLE.has(p.itemId) && p.itemId !== 'path')
       .map((p) => {
@@ -156,7 +177,7 @@ export function useResidents(
       })
       .filter((b) => b.doors.size > 0);
     return { walkable, places };
-  }, [layout, roads]);
+  }, [layout, roads, open]);
   const groundRef = useRef(ground);
   groundRef.current = ground;
 
@@ -166,16 +187,20 @@ export function useResidents(
   useEffect(() => {
     if (!roads.list.length) return setWalkers([]);
     setWalkers((now) => {
-      const ok = (w: Walker) => w.inside || w.path?.length || roads.set.has(`${w.c},${w.r}`);
-      const keep = now.filter(ok).slice(0, count);
+      const ok = (w: Walker) => w.inside || w.path?.length || groundRef.current.walkable.has(key(w.c, w.r));
+      // The named ones keep their places at the head of the list, whoever else comes and goes.
+      const keep = now.length >= own && now.slice(0, own).every(ok) ? [...now.slice(0, own), ...now.slice(own).filter(ok)].slice(0, total) : [];
       const rand = seeded(keep.length + roads.list.length);
-      while (keep.length < count) {
+      while (keep.length < total) {
         const t = roads.list[Math.floor(rand() * roads.list.length)]!;
         keep.push({ c: t.c, r: t.r, pc: t.c, pr: t.r, shirt: SHIRTS[keep.length % SHIRTS.length]!, hair: HAIR[keep.length % HAIR.length]!, ox: (rand() - 0.5) * 18, oy: (rand() - 0.5) * 8 });
       }
       return keep;
     });
-  }, [roads, count]);
+  }, [roads, ground, total, own]);
+
+  /** Who is in the middle of a talk, and until when: they stand still for it. */
+  const talking = useRef(new Map<number, { until: number; to: number }>());
 
   useEffect(() => {
     if (!walkers.length) return;
@@ -183,7 +208,8 @@ export function useResidents(
       const { walkable, places } = groundRef.current;
       const now = Date.now();
       setWalkers((all) =>
-        all.map((w): Walker => {
+        all.map((w, i): Walker => {
+          if ((talking.current.get(i)?.until ?? 0) > now) return { ...w, pc: w.c, pr: w.r };
           if (w.inside) {
             if (now < w.inside.until) return w;
             // Out through the door, then back towards the road.
@@ -202,11 +228,6 @@ export function useResidents(
             if (!intoBuilding && !walkable.has(key(c, r))) return { ...w, path: undefined, goal: undefined };
             return { ...w, c, r, pc: w.c, pr: w.r, path: rest, entering: !!intoBuilding };
           }
-          const onRoad = roads.set.has(key(w.c, w.r));
-          if (!onRoad) {
-            const back = route([w.c, w.r], roads.set, walkable, roads.set);
-            return back ? { ...w, path: back } : w;
-          }
           // Now and then, somewhere to go: a home, a shop, the library.
           if (places.length && Math.random() < 0.09) {
             const place = places[Math.floor(Math.random() * places.length)]!;
@@ -223,10 +244,13 @@ export function useResidents(
             [w.c - 1, w.r],
             [w.c, w.r + 1],
             [w.c, w.r - 1],
-          ].filter(([c, r]) => roads.set.has(`${c},${r}`) && !(c === w.pc && r === w.pr));
+          ].filter(([c, r]) => walkable.has(`${c},${r}`) && !(c === w.pc && r === w.pr));
           if (Math.random() < 0.12) return w; // a pause to look at the shops
           const ahead = options.find(([c, r]) => c! - w.c === w.c - w.pc && r! - w.r === w.r - w.pr);
-          const pick = ahead && Math.random() < 0.75 ? ahead : options[Math.floor(Math.random() * options.length)];
+          // Streets draw people; a lawn is for a stroll.
+          const paved = options.filter(([c, r]) => roads.set.has(key(c!, r!)));
+          const turn = paved.length && Math.random() < 0.7 ? paved : options;
+          const pick = ahead && Math.random() < 0.7 ? ahead : turn[Math.floor(Math.random() * turn.length)];
           if (!pick) return { ...w, c: w.pc, r: w.pr, pc: w.c, pr: w.r };
           return { ...w, c: pick[0]!, r: pick[1]!, pc: w.c, pr: w.r };
         }),
@@ -241,30 +265,62 @@ export function useResidents(
 
   const askingRef = useRef(asking);
   askingRef.current = asking;
-  const say = useCallback((index: number) => {
-    const ask = askingRef.current.find((a) => a.resident === index);
-    const text = ask ? (ask.done ? gx('תודה! [בואי|בוא] לאסוף את הכוכבים בבקשות') : ask.text) : lineFor(ctxRef.current, Math.random);
-    setSpeech((now) => new Map(now).set(index, { text, until: Date.now() + SAY_MS }));
-  }, []);
+  const castRef = useRef(cast);
+  castRef.current = cast;
+  const speak = useCallback((index: number, text: string) => setSpeech((now) => new Map(now).set(index, { text, until: Date.now() + SAY_MS })), []);
+  const say = useCallback(
+    (index: number) => {
+      const named = castRef.current[index];
+      const ask = askingRef.current.find((a) => a.resident + own === index);
+      speak(index, named ? gx(named.lines[Math.floor(Math.random() * named.lines.length)]!) : ask ? (ask.done ? gx('תודה! [בואי|בוא] לבקשות התושבים, מחכה לך משהו') : ask.text) : lineFor(ctxRef.current, Math.random));
+    },
+    [speak, own],
+  );
+  const walkersRef = useRef(walkers);
+  walkersRef.current = walkers;
 
-  // Someone speaks up every few seconds, and old bubbles fade out.
+  // Every few seconds two who are close stop for a word, one speaking and the other answering;
+  // with nobody near, someone just says what is on their mind.
   useEffect(() => {
     if (!walkers.length) return;
+    const later: number[] = [];
     const talk = window.setInterval(() => {
-      setSpeech((now) => {
-        const live = new Map([...now].filter(([, s]) => s.until > Date.now()));
-        return live.size === now.size ? now : live;
+      const now = Date.now();
+      setSpeech((all) => {
+        const live = new Map([...all].filter(([, x]) => x.until > now));
+        return live.size === all.size ? all : live;
       });
-      if (Math.random() < 0.7) say(Math.floor(Math.random() * walkers.length));
-    }, 4200);
-    return () => window.clearInterval(talk);
-  }, [walkers.length, say]);
+      const out = walkersRef.current;
+      const free = (i: number) => !!out[i] && !out[i]!.inside && !out[i]!.entering && (castRef.current[i]?.here ?? true) && (talking.current.get(i)?.until ?? 0) < now;
+      const pairs: [number, number][] = [];
+      for (let a = 0; a < out.length; a++) for (let b = a + 1; b < out.length; b++) if (free(a) && free(b) && Math.hypot(out[a]!.c - out[b]!.c, out[a]!.r - out[b]!.r) <= 2.3) pairs.push([a, b]);
+      // The mayor is good company: a talk with her comes first when there is one.
+      const hers = pairs.filter(([a]) => a === 0);
+      const from = hers.length && Math.random() < 0.5 ? hers : pairs;
+      if (from.length && Math.random() < 0.8) {
+        const [x, y] = from[Math.floor(Math.random() * from.length)]!;
+        const [a, b] = Math.random() < 0.5 ? [x, y] : [y, x];
+        const lines = chatFor(ctxRef.current, a === 0 ? 'mayor' : b === 0 ? 'toMayor' : 'any', Math.random);
+        const until = now + 1700 * lines.length + 2200;
+        talking.current.set(a, { until, to: b });
+        talking.current.set(b, { until, to: a });
+        lines.forEach((line, k) => later.push(window.setTimeout(() => speak(k % 2 ? b : a, gx(line)), k * 1700)));
+        return;
+      }
+      const alone = out.map((_, i) => i).filter(free);
+      if (alone.length && Math.random() < 0.6) say(alone[Math.floor(Math.random() * alone.length)]!);
+    }, 3600);
+    return () => {
+      window.clearInterval(talk);
+      later.forEach((t) => window.clearTimeout(t));
+    };
+  }, [walkers.length, say, speak]);
 
   // Her birthday: the moment she arrives, the whole town shouts it, one after another.
   const birthday = !!context.birthday;
   useEffect(() => {
     if (!birthday || !walkers.length) return;
-    const timers = walkers.slice(0, 14).map((_, i) => window.setTimeout(() => say(i), 500 + i * 260));
+    const timers = walkers.slice(own, own + 14).map((_, i) => window.setTimeout(() => speak(own + i, lineFor(ctxRef.current, Math.random)), 500 + i * 260));
     return () => timers.forEach((t) => window.clearTimeout(t));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [birthday, walkers.length > 0, say]);
@@ -274,24 +330,33 @@ export function useResidents(
     (c: number, r: number) => {
       let best = -1, bestD = 2.2;
       walkers.forEach((w, i) => {
-        if (w.inside) return;
-        const d = Math.hypot(w.c - c, w.r - r);
+        if (w.inside || castRef.current[i]?.here === false) return;
+        // The named ones are easier to catch.
+        const d = Math.hypot(w.c - c, w.r - r) - (i < own ? 0.4 : 0);
         if (d < bestD) (bestD = d), (best = i);
       });
       if (best < 0) return false;
-      say(best);
+      if (best < own) onPerson(castRef.current[best]!.id);
+      else say(best);
       return true;
     },
-    [walkers, say],
+    [walkers, say, own, onPerson],
   );
 
   const asks = new Map(asking.map((a) => [a.resident, a]));
+  const nowMs = Date.now();
   const sprites = walkers.map((w, i) => {
+    const named = cast[i];
+    const talk = talking.current.get(i);
+    const facing = talk && talk.until > nowMs ? walkers[talk.to] : undefined;
     const { x, y } = isoTile(w.c, w.r);
     // Face the way they walk.
-    const flip = w.c - w.pc - (w.r - w.pr) < 0 ? -1 : 1;
+    const turn = facing ? facing.c - w.c - (facing.r - w.r) : w.c - w.pc - (w.r - w.pr);
+    const flip = turn < 0 ? -1 : 1;
+    const moving = w.c !== w.pc || w.r !== w.pr;
     const hidden = !!(w.inside || w.entering);
-    const ask = asks.get(i);
+    const ask = asks.get(i - own);
+    if (named && !named.here) return { key: `walker-${i}`, depth: 0, node: <g key={`walker-${i}`} /> };
     // Off the road they keep to the middle of the tile, so they line up with doors.
     const ox = w.goal || w.path?.length ? 0 : w.ox;
     const oy = w.goal || w.path?.length ? 0 : w.oy;
@@ -302,8 +367,24 @@ export function useResidents(
         <g key={`walker-${i}`} className={`city__walker ${hidden ? 'is-inside' : ''}`} style={{ transform: `translate(${x + ox}px, ${y + oy}px)` }}>
           <g transform={`scale(${flip} 1)`}>
             <ellipse cx={0} cy={0} rx={5} ry={2} fill="rgba(94,66,59,0.2)" />
-            <PixelPerson look={{ skin: SKINS[i % SKINS.length]!, hair: w.hair, style: STYLES[i % STYLES.length]!, top: w.shirt }} pose={w.path?.length ? 'walk' : 'stand'} />
+            <PixelPerson look={named?.look ?? { skin: SKINS[i % SKINS.length]!, hair: w.hair, style: STYLES[i % STYLES.length]!, top: w.shirt }} pose={named?.cheer ? 'cheer' : moving ? 'walk' : 'stand'} />
           </g>
+          {named?.tag && !hidden && (
+            <g transform="translate(0 -36)">
+              <rect x={-(named.tag.length * 3.1 + 9)} y={-7} width={named.tag.length * 6.2 + 18} height={13} rx={2} fill="#1d1354" stroke="#ffc928" strokeWidth={1} />
+              <text y={2.6} textAnchor="middle" direction="rtl" fontSize={8} fontWeight={700} fill="#ffe98a" fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
+                {named.tag}
+              </text>
+            </g>
+          )}
+          {named?.badge && !hidden && (
+            <g transform="translate(0 -32)" className={named.hot ? 'city__npc-badge is-ready' : 'city__npc-badge'}>
+              <circle r={8} fill={named.hot ? '#e0405e' : '#FFFFFF'} stroke="#2a1a4a" strokeWidth={1.2} />
+              <text y={3.6} textAnchor="middle" fontSize={named.hot ? 10 : 9} fontWeight={800} fill={named.hot ? '#FFFFFF' : '#76564E'} fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
+                {named.badge}
+              </text>
+            </g>
+          )}
           {ask && !hidden && (
             <g className={`city__ask ${ask.done ? 'is-done' : ''}`} transform="translate(0 -31)">
               <circle r={6.2} fill={ask.done ? '#8FB3A0' : '#D98C99'} stroke="#FFFFFF" strokeWidth={1.4} />
@@ -328,10 +409,10 @@ export function useResidents(
     if (!w || w.inside || s.until < Date.now()) return [];
     const { x, y } = isoTile(w.c, w.r);
     const lines = wrap(s.text);
-    const width = Math.min(190, Math.max(...lines.map((l) => l.length)) * 6.4 + 26);
-    const height = 20 + lines.length * 14;
+    const width = Math.min(220, Math.max(...lines.map((l) => l.length)) * 7.4 + 28);
+    const height = 22 + lines.length * 16;
     return [
-      <g key={`say-${i}`} className="city__bubble" style={{ transform: `translate(${x + w.ox}px, ${y + w.oy - 22}px)` }}>
+      <g key={`say-${i}`} className="city__bubble" style={{ transform: `translate(${x + w.ox}px, ${y + w.oy - (cast[i]?.tag ? 40 : cast[i]?.badge ? 36 : 22)}px)` }}>
         <g className="city__bubble-pop">
           <path
             d={`M${-width / 2} ${-height} h${width} a8 8 0 0 1 8 8 v${height - 16} a8 8 0 0 1 -8 8 h${-width / 2 + 8} l-6 7 l-2 -7 h${-width / 2 + 2} a8 8 0 0 1 -8 -8 v${-(height - 16)} a8 8 0 0 1 8 -8z`}
@@ -339,11 +420,11 @@ export function useResidents(
             stroke="#E2CFC7"
             strokeWidth={1}
           />
-          <text x={width / 2 - 8} y={-height + 13} fontSize={9} fontWeight={700} fill="#B86E7B" fontFamily="Rubik Variable, Krazy Emoji, sans-serif" direction="rtl" textAnchor="start">
-            {nameOf(i)}
+          <text x={width / 2 - 8} y={-height + 14} fontSize={10.5} fontWeight={700} fill="#B86E7B" fontFamily="Rubik Variable, Krazy Emoji, sans-serif" direction="rtl" textAnchor="start">
+            {cast[i]?.name ?? nameOf(i - own)}
           </text>
           {lines.map((line, k) => (
-            <text key={k} x={0} y={-height + 27 + k * 14} fontSize={11} fill="#5E423B" fontFamily="Rubik Variable, Krazy Emoji, sans-serif" direction="rtl" textAnchor="middle">
+            <text key={k} x={0} y={-height + 30 + k * 16} fontSize={13} fill="#5E423B" fontFamily="Rubik Variable, Krazy Emoji, sans-serif" direction="rtl" textAnchor="middle">
               {line}
             </text>
           ))}

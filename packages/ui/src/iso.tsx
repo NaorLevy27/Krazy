@@ -384,8 +384,8 @@ export function IsoItem({ id, x, y, flip, lit, level = 1, size = 1 }: { id: stri
 }
 
 /** One item on a single tile, for shop and build thumbnails. */
-export function IsoThumb({ id, size = 96, lit }: { id: string; size?: number; lit?: boolean }) {
-  if (hasPixelSprite(id) || isPixelGround(id)) return <PixelThumb id={id} size={size} lit={lit} />;
+export function IsoThumb({ id, size = 96, lit, level }: { id: string; size?: number; lit?: boolean; level?: number }) {
+  if (hasPixelSprite(id) || isPixelGround(id)) return <PixelThumb id={id} size={size} lit={lit} level={level} />;
   const big = SPECS[id]?.s && SPECS[id]!.s > 1.2;
   const vb = big ? '-70 -120 140 160' : '-40 -76 80 100';
   return (

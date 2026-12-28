@@ -4,7 +4,6 @@ import { dockBadge, menuActions, menuItems, type MenuContext, type MenuKind } fr
 const base: MenuContext = {
   owned: new Set(),
   hall: 1,
-  canBuild: false,
   requests: 0,
   requestsReady: 0,
   questsReady: 0,
@@ -33,11 +32,6 @@ describe('city menus', () => {
     for (const k of KINDS) expect(menuItems(k, ctx).length, k).toBeLessThanOrEqual(4);
   });
 
-  it('puts the city buildings first under build, with a mark when the next goal can start', () => {
-    expect(menuItems('build', base)[0]).toMatchObject({ id: 'works', badge: 0 });
-    expect(menuItems('build', { ...base, canBuild: true })[0]!.badge).toBe(1);
-  });
-
   it('shows the museum only once it stands in the city', () => {
     expect(menuItems('places', base).map((i) => i.id)).not.toContain('museum');
     expect(menuItems('places', { ...base, owned: new Set(['museum']) }).map((i) => i.id)).toContain('museum');
@@ -51,9 +45,9 @@ describe('city menus', () => {
 
   it('counts on the dock only what is waiting for her', () => {
     expect(dockBadge('tasks', base)).toBe(0);
-    const busy = { ...base, requestsReady: 2, questsReady: 1, canBuild: true, stored: 3 };
+    const busy = { ...base, requestsReady: 2, questsReady: 1, stored: 3 };
     expect(dockBadge('tasks', busy)).toBe(3);
-    expect(dockBadge('build', busy)).toBe(4);
+    expect(dockBadge('build', busy)).toBe(3);
     expect(dockBadge('places', busy)).toBe(0);
   });
 

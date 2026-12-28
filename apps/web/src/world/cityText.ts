@@ -37,6 +37,8 @@ export const targetName = (t: CityTarget, level: number) => (t === 'land' ? dist
 /** "לבנות את המנסרה", "המנסרה לרמה 3", "לפתוח את הכיכר". */
 export function workName(t: CityTarget, level: number): string {
   if (t === 'land') return `לפתוח את ${districtName(level)}`;
+  const stage = CITY.buildings[t].stages?.[level - 1];
+  if (stage && level > 1) return `${CITY.buildings[t].name}: ל${stage}`;
   return level === 1 ? `לבנות את ${CITY.buildings[t].name}` : `${CITY.buildings[t].name} לרמה ${level}`;
 }
 
@@ -74,6 +76,8 @@ export function gains(s: CityState, k: CityKind): string | null {
     case 'workers':
       return `${a ?? CITY.baseWorkers} ← ${z} פועלים`;
     case 'boost':
+      if (b.people) return `${b.people[level]} דיירים, ייצור +${z}%`;
+    // falls through
     case 'special':
       return `ייצור בכל העיר: ${a ? `${a}% ← ` : ''}${z}%+`;
     case 'market':

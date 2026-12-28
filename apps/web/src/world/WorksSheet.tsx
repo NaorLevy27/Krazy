@@ -13,7 +13,8 @@ export function WorksSheet({ onPick }: { onPick(target: CityTarget): void }) {
   const { city } = useCity();
   const { stars } = useWallet();
   const list = CITY_KINDS.map((k) => ({ k, level: city ? rules.levelOf(city, k) : 0, status: city ? rules.statusOf(city, k, stars) : ('locked' as const) }));
-  const fresh = list.filter((x) => !x.level);
+  // Of several alike, only the next one.
+  const fresh = list.filter((x, i) => !x.level && !list.slice(0, i).some((y) => !y.level && (CITY.buildings[y.k].like ?? y.k) === (CITY.buildings[x.k].like ?? x.k)));
   const [tab, setTab] = useState<'new' | 'up'>(() => (fresh.some((x) => x.status === 'available') ? 'new' : 'up'));
   if (!city) return null;
   const hall = rules.levelOf(city, 'hall');
@@ -38,7 +39,7 @@ export function WorksSheet({ onPick }: { onPick(target: CityTarget): void }) {
           const p = rules.priceOf(k, level + 1);
           return (
             <button key={k} className={`works__item is-${status}`} onClick={() => onPick(k)}>
-              <IsoThumb id={k} size={62} />
+              <IsoThumb id={k} size={62} level={Math.max(1, level)} />
               <b>{CITY.buildings[k].name}</b>
               {status === 'locked' ? (
                 <small>🔒 עירייה {CITY.buildings[k].levels[0]!.hall}</small>

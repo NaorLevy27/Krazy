@@ -18,8 +18,8 @@ export function Progress() {
   const stats = [
     ['כוכבים שהרווחת', wallet.lifetime],
     ['שכונות', (city?.land ?? 0) + 1],
-    ['עץ לשעה', city ? Math.round(rules.rateOf(city, 'mill')) : 0],
-    ['אבן לשעה', city ? Math.round(rules.rateOf(city, 'quarry')) : 0],
+    ['עץ לשעה', city ? Math.round(rules.rateOf(city, 'mill') + rules.rateOf(city, 'mill2')) : 0],
+    ['אבן לשעה', city ? Math.round(rules.rateOf(city, 'quarry') + rules.rateOf(city, 'quarry2')) : 0],
   ] as const;
 
   return (
@@ -49,7 +49,7 @@ export function Progress() {
               <b>{l === hall ? 'העירייה שלך עכשיו' : `עירייה ברמה ${l}`}</b>
               <small>{opensAt(l).join(' · ')}</small>
             </span>
-            {l === hall && <IsoThumb id="hall" size={56} />}
+            {l === hall && <IsoThumb id="hall" size={56} level={l} />}
           </li>
         ))}
       </ol>

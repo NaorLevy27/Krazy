@@ -48,6 +48,13 @@ export const workersOf = (s: CityState, cfg: CityConfig = CITY) => Math.max(cfg.
 /** Room for each resource. */
 export const storageOf = (s: CityState, cfg: CityConfig = CITY) => Math.max(cfg.baseStorage, gives(s, 'warehouse', cfg)) + s.land * cfg.landStorage;
 
+/** Who lives here, and who still waits for a home. */
+export function peopleOf(s: CityState, cfg: CityConfig = CITY): { housed: number; wanting: number; waiting: number } {
+  const housed = kinds(cfg).reduce((n, k) => n + (cfg.buildings[k].people?.[levelOf(s, k) - 1] ?? 0), 0);
+  const wanting = cfg.wanting[Math.max(1, levelOf(s, 'hall')) - 1] ?? 0;
+  return { housed, wanting, waiting: Math.max(0, wanting - housed) };
+}
+
 /** Units an hour, everything counted; `level` to look ahead. */
 export const rateOf = (s: CityState, kind: CityKind, cfg: CityConfig = CITY, level = levelOf(s, kind)) => ((cfg.buildings[kind].gives?.[level - 1] ?? 0) * (100 + boostOf(s, cfg))) / 100;
 export const capacityOf = (s: CityState, kind: CityKind, cfg: CityConfig = CITY, level = levelOf(s, kind)) => rateOf(s, kind, cfg, level) * cfg.fillHours;

@@ -409,7 +409,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   // Residents ask for things as time goes by: check when the city changes and once a minute.
-  const walkers = walkersFor(population(layout));
+  const walkers = walkersFor(population(layout, city ? rules.peopleOf(city).housed : 0));
   useEffect(() => {
     if (!ready) return;
     const tick = () =>

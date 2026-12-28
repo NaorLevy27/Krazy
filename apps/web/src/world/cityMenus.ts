@@ -2,7 +2,7 @@
  * What the city's dock offers. Three menus, each about one thing, and every entry in exactly
  * one of them:
  *   משימות  what is asked of her: residents' requests, milestones, the way ahead
- *   לבנות   changing the city: its buildings, the shop, storage, the layout tools
+ *   קישוטים  the shop, storage and the layout tools (the buildings have a button of their own)
  *   מקומות  places to visit (home, wardrobe, and the buildings she has put up), plus two
  *           things to do with the view (a photo, evening)
  * Pure data, no React: the screen decides what each entry does when tapped.
@@ -24,8 +24,6 @@ export interface MenuItem {
 export interface MenuContext {
   readonly owned: ReadonlySet<string>;
   readonly hall: number;
-  /** The next goal can start this minute. */
-  readonly canBuild: boolean;
   /** Residents' requests open, and how many of them are ready to collect. */
   readonly requests: number;
   readonly requestsReady: number;
@@ -36,7 +34,7 @@ export interface MenuContext {
   readonly complete: boolean;
 }
 
-export const MENU_TITLE: Record<MenuKind, string> = { tasks: 'משימות', build: 'לבנות', places: 'מקומות' };
+export const MENU_TITLE: Record<MenuKind, string> = { tasks: 'משימות', build: 'קישוטים ועיצוב', places: 'מקומות' };
 
 export const MENU_HINT: Partial<Record<MenuKind, string>> = {
   build: 'כדי להזיז, לסובב או להחזיר לארגז: לגעת בבניין בעיר.',
@@ -59,7 +57,6 @@ export function menuItems(kind: MenuKind, ctx: MenuContext): MenuItem[] {
     }
     case 'build':
       return [
-        { id: 'works', emoji: '🏗️', name: 'מבני העיר', blurb: 'לבנות ולשדרג', badge: ctx.canBuild ? 1 : 0 },
         { id: 'shop', emoji: '🛍️', name: 'חנות', blurb: 'קישוטים, צמחים ושבילים', to: '/shop' },
         { id: 'storage', emoji: '📦', name: 'ארגז הקישוטים', blurb: ctx.stored ? `${ctx.stored} מחכים להצבה` : 'ריק כרגע', badge: ctx.stored },
         { id: 'design', emoji: '🗂️', name: 'עיצוב העיר', blurb: 'בנייה אוטומטית, מאפס, ועיצובים שמורים' },

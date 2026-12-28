@@ -14,6 +14,7 @@ export type ArtId =
   | 'gumball' | 'cabinet'
   | 'path'
   | 'hall' | 'mill' | 'quarry' | 'warehouse' | 'builders' | 'workshop' | 'market'
+  | 'house' | 'house2' | 'house3' | 'house4' | 'mill2' | 'quarry2' | 'wall'
   | 'grass'
   | 'wildflowers';
 
@@ -84,6 +85,8 @@ export const ITEMS: readonly WorldItem[] = [
   { id: 'grass', name: 'דשא', blurb: 'משבצת ירוקה ורכה', chapter: 'street', price: 1, size: 1, repeatable: true, flat: true },
   { id: 'wildflowers', name: 'פרחי בר', blurb: 'כלניות ופרגים בין הדשא', chapter: 'street', price: 2, size: 1, repeatable: true, flat: true },
 
+  { id: 'wall', name: 'חומה', blurb: 'מתחברת לבד, ומשתבחת עם העירייה', chapter: 'street', price: 1, size: 1, repeatable: true, flat: true },
+
   { id: 'hill-house', landmark: true, name: 'הבית על הגבעה', blurb: 'הבניין האחרון, והעולם שלם', chapter: 'home', price: 60, size: 2 },
 ];
 
@@ -134,7 +137,7 @@ export const ARCADE_ITEMS: readonly WorldItem[] = [
  * The working buildings: they go up through the city's own economy (cityConfig.ts), never the
  * shop. Here only for the map: a name, a size and a place to stand.
  */
-export const CITY_ITEMS: readonly WorldItem[] = (['hall', 'mill', 'quarry', 'warehouse', 'builders', 'workshop', 'market'] as const).map((id) => ({
+export const CITY_ITEMS: readonly WorldItem[] = (['hall', 'mill', 'quarry', 'warehouse', 'builders', 'workshop', 'market', 'house', 'house2', 'house3', 'house4', 'mill2', 'quarry2'] as const).map((id) => ({
   id, name: CITY.buildings[id].name, blurb: CITY.buildings[id].blurb, chapter: 'street', price: 0, size: id === 'hall' ? 2 : 1, landmark: true,
 }));
 

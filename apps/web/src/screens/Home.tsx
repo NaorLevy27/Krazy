@@ -1,4 +1,4 @@
-import { CITY, DAILY_BONUS } from '@krazy/economy';
+import { wardrobe, CITY, DAILY_BONUS } from '@krazy/economy';
 import { dailySeed, type AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, IconGear } from '@krazy/ui';
@@ -13,6 +13,7 @@ import { useOnline } from '../online/account';
 import { useAvatar } from '../app/avatar';
 import { AvatarArt } from '../world/AvatarArt';
 import { grantBirthday } from '../app/birthday';
+import { Packs } from '../components/Packs';
 import { CityTeaser } from '../world/CityTeaser';
 import { plus } from '../world/cityText';
 import { Confetti } from '../components/Confetti';
@@ -61,6 +62,7 @@ export function Home() {
   // The greeting is said by her own character, in its speech bubble beside the card.
   const hello = bday ? `🎂 יום הולדת שמח${name ? `, ${name}` : ''}!` : name ? `${greeting()}, ${name}! 👋` : `${greeting()} 👋`;
   const [gift, setGift] = useState(false);
+  const [packs, setPacks] = useState(false);
   useEffect(() => {
     if (!bday) return;
     void grantBirthday().then((g) => g && setGift(true));
@@ -109,6 +111,9 @@ export function Home() {
         <div className="hm__lift">
         <div className="hm__chips">
           <VersionChip />
+          <button className="hm__gift" onClick={() => setPacks(true)} aria-label="חבילות הפתעה לדמות">
+            👗
+          </button>
           {wallet.freeSpin && (
             <button className="hm__gift" onClick={() => navigate('/wheel')} aria-label="סיבוב יומי במתנה">
               🎁
@@ -187,6 +192,14 @@ export function Home() {
       <CityTeaser />
 
       {bday && <Confetti pieces={28} balloons={3} />}
+      <Sheet open={packs} onClose={() => setPacks(false)} label="חבילות הפתעה">
+        {packs && (
+          <>
+            <h2 className="store-sheet__title">חבילות הפתעה</h2>
+            <Packs avatar={avatar} owned={wardrobe(wallet.purchases)} />
+          </>
+        )}
+      </Sheet>
       <Sheet open={gift} onClose={() => setGift(false)} label="מתנת יום הולדת">
         <div className="bday-gift">
           <span className="bday-gift__cake" aria-hidden="true">

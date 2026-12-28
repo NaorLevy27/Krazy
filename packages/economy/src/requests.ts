@@ -38,7 +38,7 @@ export const REQUEST_THANKS = CITY.gifts.request;
 export const REQUEST_EVERY_MS = 40 * 60_000;
 
 /** What residents say when they ask; addressed to her. */
-const ASKS: Record<Exclude<ArtId, 'path' | 'grass' | 'wildflowers' | 'statue' | 'balloon' | 'carousel' | 'gazebo' | 'bench' | 'bush' | 'mailbox' | 'signpost' | 'picnic' | 'arcade' | 'museum' | 'observatory' | 'gumball' | 'cabinet' | 'hall' | 'mill' | 'quarry' | 'warehouse' | 'builders' | 'workshop' | 'market'>, readonly string[]> = {
+const ASKS: Record<Exclude<ArtId, 'path' | 'grass' | 'wildflowers' | 'statue' | 'balloon' | 'carousel' | 'gazebo' | 'bench' | 'bush' | 'mailbox' | 'signpost' | 'picnic' | 'arcade' | 'museum' | 'observatory' | 'gumball' | 'cabinet' | 'hall' | 'mill' | 'quarry' | 'warehouse' | 'builders' | 'workshop' | 'market' | 'house' | 'house2' | 'house3' | 'house4' | 'mill2' | 'quarry2' | 'wall'>, readonly string[]> = {
   'pink-house': ['החברים שלי רוצים לעבור לגור פה. אפשר עוד בית?', 'קשה למצוא פה דירה. עוד בית ורוד?'],
   tree: ['חם נורא ברחוב. אפשר עץ צל?', 'העיר צריכה עוד ירוק. עץ אחד?'],
   cafe: ['אין לי איפה לשתות קפה בבוקר. בית קפה?', 'נפגשים על קפה? רק צריך עוד בית קפה'],

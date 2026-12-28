@@ -1,4 +1,4 @@
-import { city as rules, isCityKind, itemById, type CityKind, type Layout } from '@krazy/economy';
+import { city as rules, CITY, isCityKind, itemById, type CityKind, type Layout } from '@krazy/economy';
 import { isoTile, PixelSignAt } from '@krazy/ui';
 import { useWallet } from '../app/wallet';
 import { useCity, useCityNow } from '../online/city';
@@ -8,6 +8,19 @@ export interface Float {
   readonly id: number;
   readonly kind: CityKind;
   readonly text: string;
+}
+
+/** How tall a building stands on the map, so its sign clears the roof. */
+function heightOf(kind: CityKind, level: number): number {
+  const l = Math.max(1, level);
+  if (kind === 'hall') return [108, 136, 182, 192, 200][l - 1]!;
+  const like = CITY.buildings[kind].like ?? kind;
+  if (like === 'house') return [54, 62, 82, 104, 194][l - 1]!;
+  if (like === 'quarry') return l >= 3 ? 94 : 80;
+  if (like === 'mill') return l >= 4 ? 88 : 64;
+  if (kind === 'workshop') return 96;
+  if (kind === 'hill-house') return 142;
+  return kind === 'lighthouse' || kind === 'clock-tower' || kind === 'tree-house' ? 100 : 68;
 }
 
 const FONT = 'Nunito Variable, Rubik Variable, sans-serif';
@@ -28,7 +41,7 @@ export function CityMarks({ layout, floats, hide, onCollect }: { layout: Layout;
           const kind = p.itemId as CityKind;
           const s = itemById(kind)!.size;
           const at = isoTile(p.c + (s - 1) / 2, p.r + (s - 1) / 2);
-          const top = at.y - (s === 2 ? 142 : kind === 'quarry' || kind === 'workshop' ? 78 : kind === 'lighthouse' || kind === 'clock-tower' || kind === 'tree-house' ? 100 : 66);
+          const top = at.y - heightOf(kind, rules.levelOf(city, kind));
           const job = city.jobs.find((j) => j.target === kind);
           const haul = rules.haulOf(city, kind, now);
           const share = haul ? rules.waiting(city, kind, now) / rules.capacityOf(city, kind) : 0;

@@ -30,6 +30,10 @@ Change `CITY`, raise `version`, and add a migration that inserts the new table i
 
 An entry in `CITY.buildings`, a sprite in `works.ts`, and (if it is new to the map) an id in `world.ts`. The card, the list, the server and the notification take it from there. Types: `producer`, `storage`, `workers`, `boost`, `market`, `special`.
 
+## Homes
+
+Each town hall level brings more people who want to live here (`CITY.wanting`); homes hold them (`people` per level, cottage to tower). Whoever has no home waits at the gate with a suitcase. Waiting costs nothing and nobody leaves. A home also speeds production, and the next town hall asks for one.
+
 ## Balance: thirty days
 
 Days on which each thing first stood (from `citySim.ts`).
@@ -39,12 +43,13 @@ Days on which each thing first stood (from `citySim.ts`).
 | Plays | 1 visit, 5 days a week, 2 games | 2 visits a day, 5 games | 4 visits a day, 12 games |
 | Stars earned | 198 | 990 | 2670 |
 | Share spent on decorations | 15% | 25% | 30% |
-| Wood / stone made | 2694 / 1821 | 16249 / 11514 | 20941 / 13564 |
-| Mill, quarry, warehouse | 1, 2, 4 | 1 | 1 |
-| Town hall 2 / 3 / 4 / 5 | 6 / 20 / – / – | 2 / 5 / 11 / 25 | 1 / 4 / 10 / 20 |
-| Districts (1st / 2nd / 3rd) | 15 / – / – | 4 / 8 / 18 | 3 / 7 / 16 |
-| Longest stretch with nothing started | 5.0 days | 3.0 days | 2.8 days |
-| Visits with no goal left | 0 | 0 | 0 |
+| Wood / stone made | 2520 / 1705 | 14964 / 10243 | 35200 / 22318 |
+| Town hall 2 / 3 / 4 / 5 | 6 / 22 / – / – | 2 / 5 / 13 / 30 | 2 / 4 / 10 / 19 |
+| First home: cottage / duplex / block / tower | 4 / – / – / – | 2 / 9 / 16 / – | 1 / 7 / 14 / 25 |
+| Second mill | – | 24 | 17 |
+| Districts (1st / 2nd / 3rd) | 18 / – / – | 5 / 9 / 19 | 4 / 8 / 15 |
+| Longest stretch with nothing started | 4.0 days | 2.0 days | 1.8 days |
+| Visits held only by a town hall need | 1 | 5 | 2 |
 | What usually holds the next step back | stars | stars | stone, wood |
 
 - The casual player moves slower but always has a next step; the warehouse fills up on about half the visits, and nothing is lost.

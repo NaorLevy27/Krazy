@@ -4,7 +4,7 @@ import { tile, TILE_SIZE, type Terrain, type Tint } from './terrain';
 import { person, PERSON, type Look } from './person';
 import { portrait, PORTRAIT, type PortraitPose } from './portrait';
 import { room, ROOM } from './room';
-import { sign, SIGN, type SignId } from './works';
+import { sign, SIGN, wall, WALL, WORKS, type SignId } from './works';
 export type { SignId } from './works';
 export type { Look as PixelLook, Piece as PixelPiece } from './person';
 
@@ -21,7 +21,7 @@ const crisp = { imageRendering: 'pixelated' as const };
 
 const hash = (c: number, r: number) => ((c * 73856093) ^ (r * 19349663)) >>> 0;
 
-export const hasPixelSprite = (id: string) => id in SPRITES;
+export const hasPixelSprite = (id: string) => id in SPRITES || id === 'wall';
 export const isPixelGround = (id: string) => id === 'path' || id === 'grass' || id === 'wildflowers';
 
 function Img({ href, x, y, w, h, className }: { href: string; x: number; y: number; w: number; h: number; className?: string }) {
@@ -59,8 +59,9 @@ export function PixelItem({ id, x, y, flip, lit = false, level = 1, size = 1 }: 
   }
   const s = SPRITES[id];
   if (!s) return null;
-  const href = painted(`s:${id}:${lit ? 1 : 0}`, s.w, s.h, (p) => s.draw(p, lit));
-  const extra = level >= 2 ? painted(`u:${id}:${level}:${lit ? 1 : 0}`, s.w, s.h, (p) => upgrade(p, level, s, size, lit)) : '';
+  const works = id in WORKS;
+  const href = painted(`s:${id}:${lit ? 1 : 0}${works ? `:${level}` : ''}`, s.w, s.h, (p) => s.draw(p, lit, level));
+  const extra = level >= 2 && !works ? painted(`u:${id}:${level}:${lit ? 1 : 0}`, s.w, s.h, (p) => upgrade(p, level, s, size, lit)) : '';
   return (
     <g transform={`translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}`}>
       <Img href={href} x={-s.cx * U} y={-s.cy * U} w={s.w} h={s.h} />
@@ -86,18 +87,26 @@ export function PixelSite({ x, y, stage, itemId, lit = false }: { x: number; y: 
   return <Img href={href} x={x - 40} y={y - 120} w={40} h={72} />;
 }
 
+/** A wall on one tile, joined to its neighbours. */
+export function PixelWall({ x, y, mask, level }: { x: number; y: number; mask: number; level: number }) {
+  const href = painted(`wall:${mask}:${level}`, WALL.w, WALL.h, (p) => wall(p, mask, level));
+  return <Img href={href} x={x - WALL.cx * U} y={y - WALL.cy * U} w={WALL.w} h={WALL.h} />;
+}
+
 /** One thing on its own tile, for the shop and the sheets. */
-export function PixelThumb({ id, size = 96, lit }: { id: string; size?: number; lit?: boolean }) {
+export function PixelThumb({ id, size = 96, lit, level = 1 }: { id: string; size?: number; lit?: boolean; level?: number }) {
   const s = SPRITES[id];
   const big = !!s && s.w > 40;
-  const tall = !!s && s.h > 72;
+  const tall = !!s && s.h > 72 && s.h < 120;
+  // A home is a cottage or a tower: framed by how high this one stands.
+  const home = !!s && !big && s.h >= 120;
   // Frame the sprite's own box, with its ground tile under it.
-  const vb = isPixelGround(id) ? '-36 -24 72 48' : big ? '-74 -150 148 180' : tall ? '-46 -140 92 160' : '-38 -84 76 100';
+  const vb = id === 'wall' ? '-36 -40 72 62' : isPixelGround(id) ? '-36 -24 72 48' : big ? '-78 -178 156 212' : home && level >= 4 ? (level === 4 ? '-54 -110 108 130' : '-96 -210 192 234') : home ? '-38 -84 76 100' : tall ? '-46 -140 92 160' : '-38 -84 76 100';
   const ground = painted(`thumb:ground:${big ? 2 : 1}`, big ? 64 : 32, big ? 32 : 16, (p) => p.diamond(0, 0, '#efe0cd', big ? 32 : 16));
   return (
     <svg width={size} height={size} viewBox={vb} aria-hidden="true">
       <Img href={ground} x={big ? -64 : -32} y={big ? -32 : -16} w={big ? 64 : 32} h={big ? 32 : 16} />
-      <PixelItem id={id} x={0} y={0} lit={lit} size={big ? 2 : 1} />
+      {id === 'wall' ? <PixelWall x={0} y={0} mask={3} level={level} /> : <PixelItem id={id} x={0} y={0} lit={lit} level={level} size={big ? 2 : 1} />}
     </svg>
   );
 }

@@ -7,7 +7,7 @@ import { WalletStars } from '../components/WalletStars';
 import { useCity, useCityNow } from '../online/city';
 import { clock, RESOURCE, workName } from './cityText';
 
-/** Stars, wood and stone, always in sight. A counter jumps when something comes in. */
+/** Stars, wood and stone, always in sight, each a bar that fills. A counter jumps when something comes in. */
 export function ResourceBar({ onStore }: { onStore(): void }) {
   const { city } = useCity();
   return (
@@ -17,6 +17,25 @@ export function ResourceBar({ onStore }: { onStore(): void }) {
         <Counter key={r} resource={r} value={city?.[r] ?? 0} max={city ? rules.storageOf(city) : 0} onClick={onStore} />
       ))}
     </div>
+  );
+}
+
+/** Who is free to build, and when the next one is. */
+export function Builders({ onOpen }: { onOpen(target: CityTarget): void }) {
+  const { city } = useCity();
+  const now = useCityNow();
+  if (!city) return null;
+  const all = rules.workersOf(city);
+  const free = Math.max(0, all - city.jobs.length);
+  const job = [...city.jobs].sort((a, b) => a.end - b.end)[0];
+  return (
+    <button className={`crew ${free ? 'is-free' : ''}`} onClick={() => onOpen(job?.target ?? 'builders')} aria-label={`${free} פועלים פנויים מתוך ${all}`}>
+      <PixelSign id="worker" size={26} />
+      <b>
+        {free}/{all}
+      </b>
+      <small>{job ? clock(job.end - now) : 'פנוי'}</small>
+    </button>
   );
 }
 
@@ -70,12 +89,6 @@ export function GoalStrip({ onOpen }: { onOpen(target: CityTarget): void }) {
   const show = busy && job ? job.target : goal;
   return (
     <button className={`goal ${!busy && !no.length ? 'is-ready' : ''}`} onClick={() => onOpen(show)}>
-      <span className="goal__workers" aria-label={`${workers - city.jobs.length} פועלים פנויים מתוך ${workers}`}>
-        <PixelSign id="worker" size={22} />
-        <i>
-          {workers - city.jobs.length}/{workers}
-        </i>
-      </span>
       {busy && job ? (
         <span>
           <b>{workName(job.target, job.level)}</b>

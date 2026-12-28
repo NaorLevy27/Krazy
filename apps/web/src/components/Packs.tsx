@@ -1,6 +1,7 @@
 import { packPool, PACKS, RARITIES, RARITY_NAME, wearId, type Avatar, type Pack, type WearItem } from '@krazy/economy';
 import { IconStar, PrimaryButton, SecondaryButton } from '@krazy/ui';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { saveAvatar } from '../app/avatar';
 import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
@@ -61,6 +62,7 @@ export function Packs({ avatar, owned }: { avatar: Avatar; owned: ReadonlySet<st
       ))}
       <p className="packs__note">עוד {left} פריטים מחכים. אף פעם לא מקבלים משהו שכבר יש, והכוכבים באים רק ממשחקים.</p>
 
+      {createPortal(
       <Sheet open={open !== null} onClose={found && turned < found.length ? undefined : close} label="חבילה">
         {open && !found && (
           <div className="packs__open">
@@ -105,7 +107,9 @@ export function Packs({ avatar, owned }: { avatar: Avatar; owned: ReadonlySet<st
             </SecondaryButton>
           </div>
         )}
-      </Sheet>
+      </Sheet>,
+      document.body,
+      )}
       {last && (last.rarity === 'legendary' || last.rarity === 'epic') && <Confetti key={last.id} />}
     </div>
   );

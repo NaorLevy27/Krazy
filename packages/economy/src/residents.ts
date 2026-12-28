@@ -22,8 +22,9 @@ export const RESIDENTS: Readonly<Record<string, number>> = {
   pier: 1,
 };
 
-export function population(layout: Layout): number {
-  return layout.reduce((sum, p) => sum + (RESIDENTS[p.itemId] ?? 0), 0);
+/** `housed`: the people in the city's own homes, whose number depends on their level. */
+export function population(layout: Layout, housed = 0): number {
+  return layout.reduce((sum, p) => sum + (RESIDENTS[p.itemId] ?? 0), housed);
 }
 
 /** People out walking: one for every two residents, capped so older phones keep up. */

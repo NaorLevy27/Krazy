@@ -73,11 +73,11 @@ export function CityCard({ target, onMove, onPlace, onOpen, onClose, onSay, onCo
     <div className="ccard">
       <header className="ccard__head">
         <span className="ccard__art" aria-hidden="true">
-          {kind ? <IsoThumb id={kind} size={86} /> : <PixelSign id="land" size={64} />}
+          {kind ? <IsoThumb id={kind} size={86} level={Math.max(1, level)} /> : <PixelSign id="land" size={64} />}
         </span>
         <div>
           <h2>{targetName(target, next)}</h2>
-          <p className="ccard__level">{kind ? (level ? `רמה ${level}${price ? '' : ' · הגבוהה ביותר'}` : 'עוד לא נבנה') : `שכונה מספר ${next + 1}`}</p>
+          <p className="ccard__level">{kind ? (level ? `${b!.stages ? b!.stages[level - 1] : `רמה ${level}`}${price ? '' : ' · הגבוהה ביותר'}` : 'עוד לא נבנה') : `שכונה מספר ${next + 1}`}</p>
           <p>{b ? b.blurb : 'עוד מקום לבנות, קישוטים חדשים בחנות ועוד מקום במחסן'}</p>
         </div>
       </header>
@@ -92,6 +92,7 @@ export function CityCard({ target, onMove, onPlace, onOpen, onClose, onSay, onCo
           ))}
         </div>
       )}
+      {b?.people && <Homes kind={kind!} />}
       {kind === 'market' && level > 0 && <Market onSay={onSay} />}
 
       {job ? (
@@ -106,7 +107,7 @@ export function CityCard({ target, onMove, onPlace, onOpen, onClose, onSay, onCo
       ) : price ? (
         <section className="ccard__next">
           <h3>
-            <span>{isNew ? 'מה זה נותן' : target === 'land' ? 'כדי לפתוח' : `רמה ${next}`}</span>
+            <span>{isNew ? 'מה זה נותן' : target === 'land' ? 'כדי לפתוח' : b?.stages ? b.stages[next - 1] : `רמה ${next}`}</span>
             {kind && kind !== 'hall' && <b>{gains(city, kind)}</b>}
             {kind === 'hall' && <b>פותחת: {opensAt(next).join(', ')}</b>}
           </h3>
@@ -148,7 +149,7 @@ export function CityCard({ target, onMove, onPlace, onOpen, onClose, onSay, onCo
             <p className="ccard__why">{Wait(city, short, now)}</p>
           ) : (
             <PrimaryButton block onClick={() => void go()} disabled={busy}>
-              {busy ? 'רגע…' : isNew ? 'לבחור מקום ולבנות' : target === 'land' ? workName('land', next) : `לשדרג לרמה ${next}`}
+              {busy ? 'רגע…' : isNew ? 'לבחור מקום ולבנות' : target === 'land' ? workName('land', next) : b?.stages ? `לשדרג ל${b.stages[next - 1]}` : `לשדרג לרמה ${next}`}
             </PrimaryButton>
           )}
         </section>
@@ -217,6 +218,34 @@ function Producer({ kind, now, onCollect }: { kind: CityKind; now: number; onCol
       </PrimaryButton>
       {haul.partly && haul.amount > 0 && <small>זה מה שיש לו מקום במחסן. השאר יחכה כאן.</small>}
       {!haul.percent && held >= 1 && <small>בונוס של 10% מחצי, ו־15% כשמלא</small>}
+    </section>
+  );
+}
+
+/** Who lives here, who still waits, and what the home grows into. */
+function Homes({ kind }: { kind: CityKind }) {
+  const { city } = useCity();
+  if (!city) return null;
+  const b = CITY.buildings[kind];
+  const level = rules.levelOf(city, kind);
+  const { housed, waiting } = rules.peopleOf(city);
+  return (
+    <section className="homes">
+      <p className="homes__sum">
+        <span>
+          גרים בבתים <b>{housed}</b>
+        </span>
+        <span>{waiting ? <>מחכים לבית <b>{waiting}</b></> : 'לכולם יש בית 💛'}</span>
+      </p>
+      <ol className="stages">
+        {b.stages!.map((name, i) => (
+          <li key={name} className={i + 1 === level ? 'is-on' : i + 1 < level ? 'is-past' : ''}>
+            <IsoThumb id={kind} size={52} level={i + 1} />
+            {name}
+            <small>{b.people![i]} דיירים</small>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
