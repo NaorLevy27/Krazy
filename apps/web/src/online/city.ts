@@ -68,7 +68,7 @@ let mark = performance.now();
 export const cityNow = () => base + (performance.now() - mark);
 
 /** What is not the city's, and stays through a new start: clothes, furniture, colours. */
-const OWN = /^(wear|furn|palette|plush):/;
+const OWN = /^(wear|furn|palette|plush|pack):/;
 
 let onBought: (fresh: readonly Purchase[], startedOver: boolean) => void = () => undefined;
 /** What to do when the server has written purchases of the city's (buildings, districts, upgrades). */
