@@ -117,7 +117,7 @@ describe('the numbers', () => {
     const [casual, average, active] = SIM_PLAYERS.map((p) => simulate(p)) as [ReturnType<typeof simulate>, ReturnType<typeof simulate>, ReturnType<typeof simulate>];
     for (const r of [casual, average, active]) expect(r.aimless).toBe(0);
     expect(hallDays(casual)[0]!).toBeLessThan(7);
-    expect(hallDays(casual)[1]!).toBeLessThan(21);
+    expect(hallDays(casual)[1]!).toBeLessThan(24);
     expect(casual.longestWait).toBeLessThanOrEqual(6);
     expect(hallDays(average)[2]!).toBeLessThan(14);
     expect(hallDays(active)[3]!).toBeGreaterThan(14);

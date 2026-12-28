@@ -1,4 +1,4 @@
-import { city as rules, CITY, FRIEND_STAGES, friendBonusId, friendship, district, districtAt, FINALE, isCityKind, itemById, occupancy, population, REQUEST_THANKS, townSize, visibleDistricts, byKind, workSpot, type CityKind, type CityRequest, type CityTarget, type Layout } from '@krazy/economy';
+import { city as rules, CITY, CITY_KINDS, FRIEND_STAGES, friendBonusId, friendship, district, districtAt, FINALE, isCityKind, itemById, occupancy, population, REQUEST_THANKS, townSize, visibleDistricts, byKind, workSpot, type CityKind, type CityRequest, type CityTarget, type Layout } from '@krazy/economy';
 import { Heart, IconShop, IsoThumb, PrimaryButton, SecondaryButton, Sparkle, IconPencil, IconExpand, PixelSign } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -16,13 +16,13 @@ import { WORLD_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { gx, isBirthday, useSettings } from '../app/settings';
 import { Confetti } from '../components/Confetti';
-import { HelpButton } from '../components/HelpButton';
 import { KindChips, type KindFilter } from '../components/KindChips';
 import { useAvatar } from '../app/avatar';
 import { useQuests } from '../app/quests';
-import { NPC_LOOKS, NPC_ORDER, NPC_SPOTS, NPCS, type NpcId } from '../world/npcs';
+import { MAYOR_LINES, NPC_LOOKS, NPC_ORDER, NPCS, type NpcId } from '../world/npcs';
 import { NpcLine } from '../world/NpcLine';
-import { AvatarArt } from '../world/AvatarArt';
+import { AvatarArt, lookOf } from '../world/AvatarArt';
+import type { CastMember } from '../world/Residents';
 import { BuildingCard } from '../world/BuildingCard';
 import { cityPolaroid } from '../world/polaroid';
 import { deleteDesign, loadDesigns, saveDesign, usable, type Design } from '../app/designs';
@@ -31,7 +31,8 @@ import { countOf } from '../app/labels';
 import { cityNow, loadCity, startWork, useCity } from '../online/city';
 import { CityCard, collectFrom } from '../world/CityCard';
 import { CityMarks, type Float } from '../world/CityMarks';
-import { GoalStrip, ResourceBar } from '../world/CityHud';
+import { Builders, GoalStrip, ResourceBar } from '../world/CityHud';
+import { WorkBar } from '../world/WorkBar';
 import { WorksSheet } from '../world/WorksSheet';
 import { districtName, plus, RESOURCE, targetName } from '../world/cityText';
 import { sfx } from '../app/sound';
@@ -103,7 +104,9 @@ export function World() {
   };
 
   const complete = wallet.owned.has(FINALE);
-  const pop = population(wallet.layout);
+  const { city } = useCity();
+  const people = city ? rules.peopleOf(city) : { housed: 0, waiting: 0, wanting: 0 };
+  const pop = population(wallet.layout, people.housed);
   const size = townSize(pop);
   const ready = wallet.requests.filter((r) => wallet.isDone(r)).length;
   const asking = useMemo(() => wallet.requests.map((r) => ({ resident: r.resident, text: r.text, done: wallet.isDone(r) })), [wallet]);
@@ -139,7 +142,6 @@ export function World() {
     };
   }, []);
   const visible = useMemo(() => visibleDistricts(wallet.open), [wallet.open]);
-  const { city } = useCity();
   const hall = city ? rules.levelOf(city, 'hall') : 1;
   /** The city building (or the next district) whose card is open. */
   const [card, setCard] = useState<CityTarget | null>(null);
@@ -201,7 +203,9 @@ export function World() {
     sfx.win();
     setParty(true);
     window.setTimeout(() => setParty(false), 2600);
-    say(last.target === 'land' ? `🎉 ${targetName('land', last.level)}: שכונה חדשה נפתחה!` : last.level === 1 ? `🎉 ${CITY.buildings[last.target].name}: הבנייה הסתיימה!` : `🎉 ${CITY.buildings[last.target].name}: רמה ${last.level}!`);
+    const home = last.target !== 'land' && CITY.buildings[last.target].people;
+    const moved = home ? home[last.level - 1]! - (home[last.level - 2] ?? 0) : 0;
+    say(moved ? `🎉 ${CITY.buildings[last.target as CityKind].stages![last.level - 1]}! ${moved} דיירים חדשים נכנסו` : last.target === 'land' ? `🎉 ${targetName('land', last.level)}: שכונה חדשה נפתחה!` : last.level === 1 ? `🎉 ${CITY.buildings[last.target].name}: הבנייה הסתיימה!` : `🎉 ${CITY.buildings[last.target].name}: רמה ${last.level}!`);
     if (last.target === 'land') {
       const d = district(last.level);
       map.current?.focusTile(d.cx * 7 + 2.5, d.cy * 7 + 2.5, 0.9);
@@ -220,6 +224,16 @@ export function World() {
     }
     return out;
   }, [wallet.layout, city]);
+  const busy = useMemo(() => new Set(wallet.layout.filter((p) => city?.jobs.some((j) => j.target === p.itemId)).map((p) => p.id)), [wallet.layout, city]);
+  const landJob = city?.jobs.find((j) => j.target === 'land');
+  const clearing = landJob ? Math.min(1, Math.round(((city!.now - landJob.start) / Math.max(1, landJob.end - landJob.start)) * 5) / 5) : 0;
+  /** Where a waiting family sends her: the home that can go up or grow soonest. */
+  const homeToBuild: CityKind = useMemo(() => {
+    const homes = CITY_KINDS.filter((k) => CITY.buildings[k].people);
+    if (!city) return homes[0]!;
+    const next = homes.map((k) => ({ k, no: rules.obstacles(city, k, wallet.stars), p: rules.priceOf(k, rules.levelOf(city, k) + 1) })).filter((x) => x.p);
+    return (next.sort((a, b) => Number(a.no.includes('hall')) - Number(b.no.includes('hall')) || a.no.length - b.no.length || a.p!.stars - b.p!.stars)[0]?.k ?? homes[0]!) as CityKind;
+  }, [city, wallet.stars]);
   const canBuild = !!city && rules.obstacles(city, rules.nextGoal(city), wallet.stars).length === 0;
   const selected = wallet.layout.find((p) => p.id === selectedId);
   const selectedItem = selected ? itemById(selected.itemId) : undefined;
@@ -329,27 +343,11 @@ export function World() {
     const t = window.setTimeout(() => setCheer(false), 1800);
     return () => window.clearTimeout(t);
   }, [freshId]);
-  const meTile = useMemo(() => {
-    const homes = ['hill-house', 'pink-house', 'beach-house'];
-    const home = homes.map((id) => wallet.layout.find((p) => p.itemId === id)).find(Boolean) ?? wallet.layout.find((p) => !itemById(p.itemId)?.flat);
-    if (!home) return { c: 2, r: 3 };
-    const size = itemById(home.itemId)?.size ?? 1;
-    const taken = occupancy(wallet.layout);
-    const spots = [
-      { c: home.c, r: home.r + size },
-      { c: home.c + size, r: home.r },
-      { c: home.c - 1, r: home.r },
-      { c: home.c, r: home.r - 1 },
-    ];
-    return spots.find((t) => !taken.has(`${t.c},${t.r}`) && districtAt(t.c, t.r) !== null) ?? spots[0]!;
-  }, [wallet.layout]);
-
   // The regulars, each by the first of their buildings she has built.
   const quests = useQuests();
   const menuCtx: MenuContext = {
     owned: wallet.owned,
     hall,
-    canBuild,
     requests: wallet.requests.length,
     requestsReady: ready,
     questsReady: quests.ready,
@@ -360,8 +358,7 @@ export function World() {
   const openEntry = (item: MenuItem) => {
     setMenu(null);
     if (item.to) return navigate(item.to);
-    if (item.id === 'works') setWorksOpen(true);
-    else if (item.id === 'requests') setRequestsOpen(true);
+    if (item.id === 'requests') setRequestsOpen(true);
     else if (item.id === 'storage') setStoreOpen(true);
     else if (item.id === 'design') setDesignOpen(true);
     else if (item.id === 'photo') void snap();
@@ -378,26 +375,22 @@ export function World() {
   }, [params]);
   /** Which round-button menu is open: building and design, or the city's places. */
   const [menu, setMenu] = useState<MenuKind | null>(null);
-  const npcs = useMemo(() => {
-    const taken = occupancy(wallet.layout);
-    const used = new Set([`${meTile.c},${meTile.r}`]);
-    const out: { id: NpcId; c: number; r: number; avatar: (typeof NPC_LOOKS)[NpcId]; emoji: string; ready: boolean }[] = [];
-    for (const id of NPC_ORDER) {
-      const at = NPC_SPOTS[id].map((item) => wallet.layout.find((p) => p.itemId === item)).find(Boolean);
-      if (!at) continue;
-      const size = itemById(at.itemId)?.size ?? 1;
-      const spot = [
-        { c: at.c + size, r: at.r },
-        { c: at.c, r: at.r + size },
-        { c: at.c - 1, r: at.r },
-        { c: at.c, r: at.r - 1 },
-      ].find((t) => !taken.has(`${t.c},${t.r}`) && !used.has(`${t.c},${t.r}`) && districtAt(t.c, t.r) !== null);
-      if (!spot) continue;
-      used.add(`${spot.c},${spot.r}`);
-      out.push({ id, ...spot, avatar: NPC_LOOKS[id], emoji: NPCS[id].emoji, ready: quests.board.some((s) => s.quest.npc === id && s.done && !s.claimed) });
-    }
-    return out;
-  }, [wallet.layout, meTile, quests.board]);
+  /** Out for a walk: the mayor first, then the regulars, who turn up as the town fills. */
+  const cast = useMemo<readonly CastMember[]>(
+    () => [
+      { id: 'me', name: settings.name.trim() || 'ראש העיר', look: lookOf(avatar, true), here: true, tag: `👑 ${settings.name.trim() || 'ראש העיר'}`, cheer, lines: MAYOR_LINES },
+      ...NPC_ORDER.map((id, i) => {
+        const hot = quests.board.some((s) => s.quest.npc === id && s.done && !s.claimed);
+        return { id, name: NPCS[id].name, look: lookOf(NPC_LOOKS[id]), here: hot || pop >= i * 5, badge: hot ? '!' : NPCS[id].emoji, hot, lines: NPCS[id].hello };
+      }),
+    ],
+    [avatar, cheer, settings.name, quests.board, pop],
+  );
+  const meet = (id: string) => {
+    setSelectedId(null);
+    if (id === 'me') setMeOpen(true);
+    else setNpcOpen(id as NpcId);
+  };
 
   const onTap = (tile: { c: number; r: number }, hitId: string | null) => {
     // A tap on the map closes the places menu first.
@@ -435,17 +428,6 @@ export function World() {
       else say('אי אפשר להזיז לכאן');
       return;
     }
-    const npcHit = !hitId && npcs.find((n) => n.c === tile.c && n.r === tile.r);
-    if (npcHit && mode.kind === 'view') {
-      setSelectedId(null);
-      setNpcOpen(npcHit.id);
-      return;
-    }
-    if (!hitId && meTile && Math.abs(tile.c - meTile.c) + Math.abs(tile.r - meTile.r) <= 1) {
-      setSelectedId(null);
-      setMeOpen(true);
-      return;
-    }
     const k = districtAt(tile.c, tile.r);
     if (!hitId && k !== null && k === wallet.nextLand && !wallet.open.has(k)) {
       setCard('land');
@@ -459,7 +441,7 @@ export function World() {
       const haul = city && rules.haulOf(city, kind, cityNow());
       setSelectedId(null);
       if (haul && haul.amount >= 1 && rules.waiting(city, kind, cityNow()) >= rules.capacityOf(city, kind) * 0.08) void gather(kind);
-      else setCard(kind);
+      else setSelectedId(hit.id);
       return;
     }
     setSelectedId(hitId);
@@ -564,9 +546,15 @@ export function World() {
         }
         layout={wallet.layout}
         levels={wallet.levels}
-        me={mode.kind === 'view' ? { ...meTile, avatar, cheer, name: settings.name.trim() || 'אני' } : null}
-        npcs={mode.kind === 'view' ? npcs : []}
+        cast={cast}
+        onPerson={meet}
         sites={sites}
+        busy={busy}
+        cleared={clearing}
+        hall={hall}
+        waiting={people.waiting}
+        onWaiting={() => setCard(homeToBuild)}
+        housed={people.housed}
         overlay={mode.kind === 'view' ? <CityMarks layout={wallet.layout} floats={floats} hide={draggingId} onCollect={(k) => void gather(k)} /> : null}
         asking={asking}
         editing={mode.kind !== 'view'}
@@ -583,61 +571,63 @@ export function World() {
         onDrag={onDrag}
       />
 
-      <header className="city-hud">
-        <div className="city-hud__card">
-          <div className="city-hud__row">
-            <div className="city-hud__title">
-              <h1>
-                <button className="city-hud__name" onClick={() => setNaming(cityName === DEFAULT_NAME ? '' : cityName)} aria-label={`${cityName}, לשנות את השם`}>
-                  {cityName}
-                  <IconPencil size={14} />
-                </button>
-              </h1>
-              <p>
-                {countOf(wallet.open.size, 'שכונה אחת', 'שכונות')} · {pop === 0 ? 'עוד אין תושבים' : countOf(pop, 'תושב אחד', 'תושבים')}
-              </p>
-            </div>
-            <span className="head-end">
-              <button className="hallchip" onClick={() => setCard('hall')} aria-label={`בית העירייה, רמה ${hall}`}>
-                <PixelSign id="hall" size={20} /> {hall}
+      <header className="chud">
+        <div className="chud__who">
+          <button className="chud__hall" onClick={() => setCard('hall')} aria-label={`בית העירייה, רמה ${hall}`}>
+            <PixelSign id="hall" size={30} />
+            <b>{hall}</b>
+          </button>
+          <div className="city-hud__title">
+            <h1>
+              <button className="city-hud__name" onClick={() => setNaming(cityName === DEFAULT_NAME ? '' : cityName)} aria-label={`${cityName}, לשנות את השם`}>
+                {cityName}
+                <IconPencil size={13} />
               </button>
-              <HelpButton onClick={tour.start} />
-            </span>
+            </h1>
+            <p>
+              {pop === 0 ? 'עוד אין תושבים' : countOf(pop, 'תושב אחד', 'תושבים')}
+              {people.waiting > 0 && ` · ${people.waiting} מחכים לבית`}
+            </p>
           </div>
-          <ResourceBar onStore={() => setCard('warehouse')} />
-          <GoalStrip onOpen={setCard} />
-          {bday && (
-            <div className="bday-banner" role="status">
-              🎂 יום הולדת שמח{settings.name.trim() ? `, ${settings.name.trim()}` : ''}! כל העיירה חוגגת
-            </div>
-          )}
+          <Builders onOpen={setCard} />
         </div>
+        <ResourceBar onStore={() => setCard('warehouse')} />
+        <GoalStrip onOpen={setCard} />
+        {bday && (
+          <div className="bday-banner" role="status">
+            🎂 יום הולדת שמח{settings.name.trim() ? `, ${settings.name.trim()}` : ''}! כל העיירה חוגגת
+          </div>
+        )}
       </header>
 
-      {/* One bar for everything she can do in the city: three named doors, each about one
-          thing, and the overview button beside them. */}
+      {/* Two big doors at the thumbs, build and play; the rest small between them. */}
       <nav className="city-dock" aria-label="פעולות בעיר">
-        <button className="city-dock__view" onClick={() => map.current?.overview()} aria-label="מבט על כל העיר">
-          <IconExpand size={18} />
+        <button className="cbig is-build" onClick={() => setWorksOpen(true)}>
+          <span aria-hidden="true">🔨</span>
+          בנייה
+          {canBuild && <i aria-label="אפשר לבנות עכשיו">!</i>}
         </button>
         <div className="city-dock__bar">
           {DOCK.map((d) => {
             const badge = dockBadge(d.kind, menuCtx);
             return (
-              <button
-                key={d.kind}
-                className={`city-dock__btn ${menu === d.kind ? 'is-on' : ''}`}
-                onClick={() => setMenu((m) => (m === d.kind ? null : d.kind))}
-                aria-expanded={menu === d.kind}
-                aria-haspopup="menu"
-              >
+              <button key={d.kind} className={`city-dock__btn ${menu === d.kind ? 'is-on' : ''}`} onClick={() => setMenu((m) => (m === d.kind ? null : d.kind))} aria-expanded={menu === d.kind} aria-haspopup="menu" aria-label={MENU_TITLE[d.kind]}>
                 <span aria-hidden="true">{d.emoji}</span>
-                {MENU_TITLE[d.kind]}
                 {badge > 0 && <i aria-label={`${badge} מחכים`}>{badge}</i>}
               </button>
             );
           })}
+          <button className="city-dock__btn city-dock__view" onClick={() => map.current?.overview()} aria-label="מבט על כל העיר">
+            <IconExpand size={18} />
+          </button>
+          <button className="city-dock__btn" onClick={tour.start} aria-label="הסבר">
+            ?
+          </button>
         </div>
+        <button className="cbig is-play" onClick={() => navigate('/games')}>
+          <span aria-hidden="true">⭐</span>
+          לשחק
+        </button>
       </nav>
 
       {menu && (
@@ -704,7 +694,7 @@ export function World() {
           </span>
           {mode.kind === 'paint' && (
             <span className="city-banner__kinds" role="radiogroup" aria-label="מה מניחים">
-              {['path', 'grass', 'wildflowers'].map((id) => (
+              {['wall', 'path', 'grass', 'wildflowers'].map((id) => (
                 <button key={id} role="radio" aria-checked={mode.itemId === id} className={mode.itemId === id ? 'is-on' : ''} onClick={() => setMode({ kind: 'paint', itemId: id })}>
                   <IsoThumb id={id} size={30} />
                 </button>
@@ -720,7 +710,17 @@ export function World() {
         </div>
       )}
 
-      {selected && selectedItem && mode.kind === 'view' && (
+      {selected && isCityKind(selected.itemId) && mode.kind === 'view' && (
+        <WorkBar
+          kind={selected.itemId}
+          onOpen={() => setCard(selected.itemId as CityKind)}
+          onCollect={() => void gather(selected.itemId as CityKind)}
+          onMove={() => setMode({ kind: 'move', id: selected.id })}
+          onFlip={() => wallet.flip(selected.id)}
+        />
+      )}
+
+      {selected && selectedItem && !isCityKind(selected.itemId) && mode.kind === 'view' && (
         <div className="city-tools" role="toolbar" aria-label={selectedItem.name}>
           <div className="city-tools__name">
             <IsoThumb id={selectedItem.id} size={40} lit={lit} />
@@ -762,7 +762,10 @@ export function World() {
           <CityCard
             key={card}
             target={card}
-            onClose={() => setCard(null)}
+            onClose={() => {
+              setCard(null);
+              setSelectedId(null);
+            }}
             onOpen={setCard}
             onPlace={choosePlace}
             onSay={say}
@@ -1131,6 +1134,6 @@ export function World() {
 /** The dock's three doors, in reading order. */
 const DOCK: readonly { kind: MenuKind; emoji: string }[] = [
   { kind: 'tasks', emoji: '📋' },
-  { kind: 'build', emoji: '🛠️' },
+  { kind: 'build', emoji: '🛍️' },
   { kind: 'places', emoji: '🏡' },
 ];

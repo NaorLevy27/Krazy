@@ -1,9 +1,9 @@
-import { depthSorted, district, districtTiles, itemById, occupancy, population, terrainAt, walkersFor, type Layout } from '@krazy/economy';
-import { IsoFootprint, IsoItem, isoTile, isGroundItem, PixelPerson, PixelSite, PixelTile, TH, tileAt, TW } from '@krazy/ui';
+import { depthSorted, district, districtAt, districtOfRoad, districtTiles, itemById, occupancy, population, terrainAt, walkersFor, type Layout } from '@krazy/economy';
+import { IsoFootprint, IsoItem, isoTile, isGroundItem, PixelPerson, PixelSite, PixelTile, PixelWall, TH, tileAt, TW } from '@krazy/ui';
 import type { ChatterContext } from './chatter';
 import type { Avatar } from '@krazy/economy';
 import { lookOf } from './AvatarArt';
-import { useResidents, type Asking } from './Residents';
+import { useResidents, type Asking, type CastMember } from './Residents';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 
 export interface CityMapHandle {
@@ -49,10 +49,9 @@ interface Props {
   chatter: ChatterContext;
   /** Upgrade levels by placement id, drawn on the map. */
   levels?: ReadonlyMap<string, number>;
-  /** The player's own character, standing on a tile. */
-  me?: { c: number; r: number; avatar: Avatar; cheer: boolean; name: string } | null;
-  /** The town's regulars, each by a building, with a badge when they have something for her. */
-  npcs?: readonly { id: string; c: number; r: number; avatar: Avatar; emoji: string; ready: boolean }[];
+  /** The mayor and the town's regulars, out for a walk; and what a tap on one does. */
+  cast?: readonly CastMember[];
+  onPerson?(id: string): void;
   /** What residents asked for, shown over their heads. */
   asking: readonly Asking[];
   /** While building or laying paths, a tap is for the tile, never a chat with a resident. */
@@ -60,6 +59,16 @@ interface Props {
   onDrag(id: string, tile: { c: number; r: number }, phase: 'start' | 'move' | 'end'): void;
   /** Buildings still going up, by placement id: how far along each is, 0–2. */
   sites?: ReadonlyMap<string, number>;
+  /** Buildings with workers on them right now. */
+  busy?: ReadonlySet<string>;
+  /** How far the next district has been cleared, 0–1. */
+  cleared?: number;
+  hall?: number;
+  /** People with suitcases at the way in, and what a tap on them does. */
+  waiting?: number;
+  onWaiting?(): void;
+  /** People living in the city's own homes. */
+  housed?: number;
   /** Drawn over the buildings, in the map's own space (counters, timers). */
   overlay?: ReactNode;
 }
@@ -89,7 +98,7 @@ interface View {
 }
 
 export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
-  { layout, open, visible, locks, names = [], selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels, me, npcs, sites, overlay },
+  { layout, open, visible, locks, names = [], selectedId, ghost, draggingId, lit, freshId, onTap, onDrag, chatter, asking, editing, levels, cast = NOBODY, onPerson = nothing, sites, busy, cleared = 0, hall = 1, waiting = 0, onWaiting, housed = 0, overlay },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -163,13 +172,31 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
 
   const occ = useMemo(() => occupancy(layout), [layout]);
 
-  /** Tall buildings cover tiles behind them, so a tap on a roof checks a few tiles forward. */
-  const hitAt = (c: number, r: number): string | null => {
-    for (let k = 0; k <= 3; k++) {
-      const id = occ.get(`${c + k},${r + k}`);
-      if (id) return id;
+  /** Which sides of a wall meet another wall. */
+  const joined = (c: number, r: number) => {
+    const at = (x: number, y: number) => layout.some((p) => p.itemId === 'wall' && p.c === x && p.r === y && p.id !== draggingId);
+    return (at(c + 1, r) ? 1 : 0) | (at(c - 1, r) ? 2 : 0) | (at(c, r + 1) ? 4 : 0) | (at(c, r - 1) ? 8 : 0);
+  };
+
+  /**
+   * What a finger is on. A tap on a roof checks a few tiles forward, and the homes and the town
+   * hall, which rise far above their tile, answer over their whole height. The front one wins.
+   */
+  const hitAt = (m: { x: number; y: number }): string | null => {
+    const t = tileAt(m.x, m.y);
+    let best: { id: string; depth: number } | null = null;
+    for (let k = 0; k <= 3 && !best; k++) {
+      const id = occ.get(`${t.c + k},${t.r + k}`);
+      if (id) best = { id, depth: t.c + t.r + 2 * k };
     }
-    return null;
+    for (const p of layout) {
+      const tall = TALL[p.itemId]?.[Math.min(5, levels?.get(p.id) ?? 1) - 1];
+      if (!tall || sites?.has(p.id)) continue;
+      const at = centerOf(p.itemId, p.c, p.r);
+      const depth = p.c + p.r + sizeOf(p.itemId) - 1;
+      if (Math.abs(m.x - at.x) <= 26 && m.y <= at.y && m.y >= at.y - tall && (!best || depth > best.depth)) best = { id: p.id, depth };
+    }
+    return best?.id ?? null;
   };
 
   const onPointerDown = (e: RPointerEvent) => {
@@ -188,7 +215,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
     }
     const m = toMap(e.clientX, e.clientY);
     const t = tileAt(m.x, m.y);
-    const hit = hitAt(t.c, t.r);
+    const hit = hitAt(m);
     if (selectedId && hit === selectedId) {
       const p = layout.find((x) => x.id === selectedId)!;
       gesture.current = { kind: 'drag', id: selectedId, dc: t.c - p.c, dr: t.r - p.r, last: { c: p.c, r: p.r } };
@@ -250,7 +277,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
         lastTap.current = { t: now, x: e.clientX, y: e.clientY };
         const m = toMap(e.clientX, e.clientY);
         const t = tileAt(m.x, m.y);
-        const hit = hitAt(t.c, t.r);
+        const hit = hitAt(m);
         // An empty spot near a resident is a chance to hear what they have to say.
         if (editing || hit || !people.speakNear(t.c, t.r)) onTap(t, hit);
       }
@@ -277,19 +304,50 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
       return 2;
     };
     const wetSand = (c: number, r: number) => STEPS.some(([dc, dr]) => have.has(`${c + dc},${r + dr}`) && isWater(c + dc, r + dr));
-    return all.map(({ c, r }) => {
+    const mine = all.map(({ c, r }) => {
       const t = terrainAt(c, r);
+      const closed = !open.has(districtAt(c, r) ?? districtOfRoad(c, r) ?? -1);
       const shore = t === 'water' ? shoreOf(c, r) : t === 'beach' && wetSand(c, r) ? 1 : 0;
-      return (
-      <PixelTile key={`${c},${r}`} c={c} r={r} terrain={t} shore={shore} depth={t === 'water' ? depthOf(c, r) : 0} left={!have.has(`${c},${r + 1}`)} right={!have.has(`${c + 1},${r}`)} />
-      );
+      return <PixelTile key={`${c},${r}`} c={c} r={r} terrain={closed && t !== 'water' ? 'forest' : t} shore={shore} depth={t === 'water' ? depthOf(c, r) : 0} left={false} right={false} />;
     });
-  }, [visible]);
+    // The land around: grass that runs on, and the sea where the beach meets it.
+    const around: JSX.Element[] = [];
+    const edge = rim(all, have);
+    const wets = edge.filter((t) => t.wet).map((t) => isoTile(t.c, t.r));
+    if (wets.length > 0) {
+      // The open sea: past the last tiles it runs on in one colour, along the same coast line.
+      const l = wets.reduce((a, b) => (b.x < a.x ? b : a));
+      const e = wets.reduce((a, b) => (b.x > a.x ? b : a));
+      around.push(<path key="sea" d={`M${l.x} ${l.y}L${l.x - 8000} ${l.y - 4000}V9000H${e.x + 8000}V${e.y - 4000}L${e.x} ${e.y}Z`} fill={DEEP_SEA} />);
+    }
+    for (const { c, r, wet } of edge) around.push(<PixelTile key={`o${c},${r}`} c={c} r={r} terrain={wet ? 'water' : 'street'} shore={0} depth={2} left={false} right={false} />);
+    return [...around, ...mine];
+  }, [visible, open]);
+
+  /** Trees beyond the city, and thick over the district that is still closed. */
+  const woods = useMemo(() => {
+    const all = visible.flatMap((k) => districtTiles(k));
+    const have = new Set(all.map((t) => `${t.c},${t.r}`));
+    const out: { key: string; depth: number; node: JSX.Element }[] = [];
+    const plant = (c: number, r: number, thick: number) => {
+      const h = ((c * 73856093) ^ (r * 19349663)) >>> 0;
+      if (h % 100 >= thick) return;
+      const { x, y } = isoTile(c, r);
+      const id = h % 7 === 0 ? 'bush' : 'tree';
+      out.push({ key: `w${c},${r}`, depth: c + r, node: <g key={`w${c},${r}`} className="city__woods"><IsoItem id={id} x={x + ((h >> 5) % 13) - 6} y={y + ((h >> 9) % 7) - 3} lit={lit} /></g> });
+    };
+    for (const { c, r, wet, far } of rim(all, have)) if (!wet && far > 1) plant(c, r, 62);
+    for (const { c, r } of all) {
+      const k = districtAt(c, r);
+      if (k !== null && !open.has(k) && terrainAt(c, r) !== 'water') plant(c, r, 88 - cleared * 88);
+    }
+    return out;
+  }, [visible, open, lit, cleared]);
 
   const selected = layout.find((p) => p.id === selectedId);
   const sorted = depthSorted(layout);
   // A walker for every few residents, capped so older phones keep up.
-  const people = useResidents(open, walkersFor(population(layout)), chatter, layout, asking);
+  const people = useResidents(open, walkersFor(population(layout, housed)), chatter, layout, asking, cast, onPerson);
 
   return (
     <div
@@ -304,19 +362,6 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
       <svg className="city__svg" role="img" aria-label="מפת העיר">
         <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`}>
           {tiles}
-
-          {visible.filter((d) => !open.has(d)).map((d) => {
-            const [c0, c1, r0, r1] = bounds(d);
-            const top = isoTile(c0, r0), right = isoTile(c1, r0), bottom = isoTile(c1, r1), left = isoTile(c0, r1);
-            return (
-              <polygon
-                key={d}
-                points={`${top.x},${top.y - HH} ${right.x + HW},${right.y} ${bottom.x},${bottom.y + HH} ${left.x - HW},${left.y}`}
-                fill="#FBF6F2"
-                fillOpacity={0.78}
-              />
-            );
-          })}
 
           {/* Paths lie on the ground, under everything that stands. */}
           {sorted
@@ -344,7 +389,9 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                   depth: p.c + p.r + (size - 1),
                   node: (
                     <g key={p.id} data-item={p.itemId} className={`city__item ${p.id === selectedId ? 'is-selected' : ''} ${p.id === freshId ? 'is-fresh' : ''}`}>
-                      {sites?.has(p.id) ? (
+                      {p.itemId === 'wall' ? (
+                        <PixelWall x={x} y={y} mask={joined(p.c, p.r)} level={hall} />
+                      ) : sites?.has(p.id) ? (
                         <PixelSite x={x} y={y} stage={sites.get(p.id)!} itemId={p.itemId} lit={lit} />
                       ) : (
                         <IsoItem id={p.itemId} x={x} y={y} flip={p.flip} lit={lit} level={levels?.get(p.id) ?? 1} size={size} />
@@ -354,8 +401,60 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                 };
               }),
             ...people.sprites,
+            ...woods,
+            ...(waiting > 0 && !editing
+              ? [
+                  {
+                    key: 'families',
+                    depth: 40,
+                    node: (
+                      <g key="families" className="city__wait" role="button" aria-label={`${waiting} אנשים מחכים לבית`} transform={`translate(${isoTile(6, 2).x} ${isoTile(6, 2).y})`} onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={onWaiting}>
+                        <rect x={-46} y={-62} width={92} height={74} fill="transparent" />
+                        {FAMILY.slice(0, Math.min(FAMILY.length, Math.ceil(waiting / 3) + 1)).map((look, i) => (
+                          <g key={i} transform={`translate(${-24 + i * 16} ${i % 2 ? 5 : -2})`}>
+                            <g className={i % 2 ? 'is-hop' : ''}>
+                              <PixelPerson look={look} pose={i % 2 ? 'cheer' : 'stand'} />
+                            </g>
+                            <path d="M7 -8h8v8h-8zM9 -10h4v2h-4z" fill={i % 2 ? '#2f6fb5' : '#c8453b'} stroke="#2a1a4a" strokeWidth={1} />
+                          </g>
+                        ))}
+                        <g transform="translate(0 -44)">
+                          <path d="M-31 -12h62v21h-24l-7 7l-7 -7h-24z" fill="#ffffff" stroke="#2a1a4a" strokeWidth={2} />
+                          <text y={3} textAnchor="middle" direction="rtl" fontSize={12.5} fontWeight={800} fill="#2a1a4a" fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
+                            🏠 {waiting}
+                          </text>
+                        </g>
+                      </g>
+                    ),
+                  },
+                ]
+              : []),
+            // The builders, hammering in front of what they are working on.
+            ...sorted.filter((p) => busy?.has(p.id) && p.id !== draggingId).map((p) => {
+              const { x, y } = centerOf(p.itemId, p.c, p.r);
+              const s = sizeOf(p.itemId);
+              return {
+                key: `work-${p.id}`,
+                depth: p.c + p.r + (s - 1) * 2 + 0.7,
+                node: (
+                  <g key={`work-${p.id}`} pointerEvents="none">
+                    {[-1, 1].slice(0, s).map((side) => (
+                      <g key={side} transform={`translate(${x + side * 17 * s} ${y + 12 * s}) scale(${-side} 1)`}>
+                        <g className="city__builder">
+                          <PixelPerson look={BUILDER} />
+                        </g>
+                        <g className="city__hammer">
+                          <rect x={5} y={-15} width={2} height={9} fill="#6b4b3c" />
+                          <rect x={2} y={-18} width={8} height={4} fill="#cfc6bd" stroke="#2a1a4a" strokeWidth={0.8} />
+                        </g>
+                      </g>
+                    ))}
+                  </g>
+                ),
+              };
+            }),
             // Someone sits on every bench and picnic table once the town has people.
-            ...(population(layout) > 0 ? sorted.filter((p) => (p.itemId === 'bench' || p.itemId === 'picnic') && p.id !== draggingId) : []).map((p) => {
+            ...(population(layout, housed) > 0 ? sorted.filter((p) => (p.itemId === 'bench' || p.itemId === 'picnic') && p.id !== draggingId) : []).map((p) => {
               const { x, y } = centerOf(p.itemId, p.c, p.r);
               return {
                 key: `sit-${p.id}`,
@@ -367,43 +466,6 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                 ),
               };
             }),
-            ...(npcs ?? []).map((n) => {
-              const { x, y } = isoTile(n.c, n.r);
-              return {
-                key: `npc-${n.id}`,
-                depth: n.c + n.r + 0.55,
-                node: (
-                  <g key={`npc-${n.id}`} className="city__npc" transform={`translate(${x} ${y})`}>
-                    <PixelPerson look={lookOf(n.avatar)} />
-                    <g transform="translate(0 -32)" className={n.ready ? 'city__npc-badge is-ready' : 'city__npc-badge'}>
-                      <circle r={8} fill={n.ready ? '#D98C99' : '#FFFFFF'} stroke="#FFFFFF" strokeWidth={1.4} />
-                      <text y={3.6} textAnchor="middle" fontSize={n.ready ? 10 : 9} fontWeight={800} fill={n.ready ? '#FFFFFF' : '#76564E'} fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
-                        {n.ready ? '!' : n.emoji}
-                      </text>
-                    </g>
-                  </g>
-                ),
-              };
-            }),
-            ...(me
-              ? [
-                  {
-                    key: 'me',
-                    depth: me.c + me.r + 0.6,
-                    node: (
-                      <g key="me" className="city__me" transform={`translate(${isoTile(me.c, me.r).x} ${isoTile(me.c, me.r).y})`}>
-                        <PixelPerson look={lookOf(me.avatar, true)} pose={me.cheer ? 'cheer' : 'stand'} />
-                        <g transform="translate(0 -36)">
-                          <rect x={-(mayorTag(me.name).length * 3.1 + 9)} y={-7} width={mayorTag(me.name).length * 6.2 + 18} height={13} rx={6.5} fill="#FFF6DD" stroke="#E8B74E" strokeWidth={0.8} />
-                          <text y={2.6} textAnchor="middle" fontSize={8} fontWeight={700} fill="#9A6B2E" fontFamily="Rubik Variable, Krazy Emoji, sans-serif">
-                            {mayorTag(me.name)}
-                          </text>
-                        </g>
-                      </g>
-                    ),
-                  },
-                ]
-              : []),
           ]
             .sort((a, b) => a.depth - b.depth)
             .map((s) => s.node)}
@@ -514,8 +576,34 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
   );
 });
 
-/** Her tag on the map: she is the mayor. */
-const mayorTag = (name: string) => (name.trim() ? `👑 ראש העיר ${name.trim()}` : '👑 ראש העיר');
+/** The tiles around the city, four deep: how far out each is, and whether it is the sea going on. */
+function rim(all: readonly { c: number; r: number }[], have: ReadonlySet<string>): { c: number; r: number; far: number; wet: boolean }[] {
+  const out = new Map<string, { c: number; r: number; far: number; wet: boolean }>();
+  for (const t of all) {
+    const wet = terrainAt(t.c, t.r) === 'water';
+    for (let dc = -4; dc <= 4; dc++)
+      for (let dr = -4; dr <= 4; dr++) {
+        const c = t.c + dc, r = t.r + dr, key = `${c},${r}`;
+        if (have.has(key)) continue;
+        const far = Math.max(Math.abs(dc), Math.abs(dr));
+        const was = out.get(key);
+        if (!was || far < was.far || (far === was.far && wet && !was.wet)) out.set(key, { c, r, far, wet });
+      }
+  }
+  return [...out.values()].sort((a, b) => a.c + a.r - (b.c + b.r));
+}
+
+const FAMILY = [
+  { skin: '#F7DCC9', hair: '#76564E', style: 'long', top: '#E9A3AE' },
+  { skin: '#D9A47E', hair: '#3B2A25', style: 'short', top: '#5C86B8' },
+  { skin: '#EEC6A8', hair: '#E2B866', style: 'bun', top: '#8FD14F' },
+  { skin: '#B07A55', hair: '#1B1B26', style: 'curly', top: '#F2B705' },
+] as const;
+
+const BUILDER = { skin: '#EEC6A8', hair: '#76564E', style: 'short', top: '#F2B705', cut: 'overalls', hatArt: { s: 'cap', c: '#FFC928' } } as const;
+
+const NOBODY: readonly CastMember[] = [];
+const nothing = () => undefined;
 
 /** Who sits on the benches: townsfolk drawn in the player's own character art. */
 const SITTERS: readonly Avatar[] = [
@@ -526,3 +614,10 @@ const SITTERS: readonly Avatar[] = [
 ];
 const BUTTERFLY = ['#E9A3AE', '#F0CF8E', '#B9A3D6', '#9CC3D3'];
 const hashOf = (id: string) => [...id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
+
+/** The open sea's colour, as the deepest water tile has it. */
+const DEEP_SEA = '#5f8fb3';
+
+/** How high the tall ones stand over the middle of their ground, by level. */
+const HOME_TALL = [36, 44, 64, 84, 144] as const;
+const TALL: Readonly<Record<string, readonly number[]>> = { house: HOME_TALL, house2: HOME_TALL, house3: HOME_TALL, house4: HOME_TALL, hall: [50, 80, 116, 124, 130] };

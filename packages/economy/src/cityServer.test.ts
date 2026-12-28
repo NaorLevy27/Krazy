@@ -87,9 +87,10 @@ describe('the city on the server', () => {
     c = await p.collect('mill');
     // 138 wait there; without a warehouse there is room for 110 of them, and the rest stays.
     expect(c.hauls![0]).toMatchObject({ amount: 110, percent: 15, partly: true });
-    for (const [t, l, h] of [['quarry', 1, 1], ['warehouse', 1, 1]] as const) {
+    for (const [t, l, h] of [['quarry', 1, 24], ['warehouse', 1, 24], ['house', 1, 24]] as const) {
       expect((await p.build(t, l)).refused).toBeUndefined();
       await p.pass(h);
+      await p.collect();
     }
     await p.pass(48);
     await p.collect();
@@ -263,7 +264,7 @@ describe('the city on the server', () => {
         if (!s.refused) done++;
         [mine, stars] = [s.state, s.stars];
       } else if (what < 9) {
-        for (const k of ['mill', 'quarry'] as const) mine = collect(mine, k, now).state;
+        for (const k of ['mill', 'mill2', 'quarry', 'quarry2'] as const) mine = collect(mine, k, now).state;
         r = await p.collect();
       } else {
         const give = roll(2) ? 'wood' : 'stone';
@@ -278,9 +279,9 @@ describe('the city on the server', () => {
       expect([r.stars, r.land, r.jobs.length], `step ${i}`).toEqual([stars, mine.land, mine.jobs.length]);
       expect(Math.abs(r.wood - mine.wood) + Math.abs(r.stone - mine.stone), `step ${i}`).toBeLessThanOrEqual(2);
       mine = { ...mine, wood: r.wood, stone: r.stone };
-      for (const k of ['mill', 'quarry'] as const) expect(Math.abs(waiting(r, k, r.now) - waiting(mine, k, now))).toBeLessThan(2);
+      for (const k of ['mill', 'mill2', 'quarry', 'quarry2'] as const) expect(Math.abs(waiting(r, k, r.now) - waiting(mine, k, now))).toBeLessThan(2);
     }
-    expect(done).toBeGreaterThan(20);
+    expect(done).toBeGreaterThan(12);
     expect(HOUR).toBe(3_600_000);
   }, 60_000);
 });

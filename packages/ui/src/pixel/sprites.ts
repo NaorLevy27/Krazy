@@ -12,7 +12,8 @@ export interface Sprite {
   readonly h: number;
   readonly cx: number;
   readonly cy: number;
-  draw(p: Painter, lit: boolean): void;
+  /** `level`: the working buildings look different at each. */
+  draw(p: Painter, lit: boolean, level?: number): void;
 }
 
 const ONE = { w: 40, h: 72, cx: 20, cy: 60 };

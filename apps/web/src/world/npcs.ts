@@ -37,11 +37,5 @@ export const NPC_LOOKS: Record<NpcId, Avatar> = {
   lily: { hair: 'long', hairColor: '#C2564B', skin: '#F7DCC9', top: 'tee-sage', hat: 'straw', glasses: null, extra: 'flower' },
 };
 
-/** Where to look for each, in order: the first of these she has built. */
-export const NPC_SPOTS: Record<NpcId, readonly string[]> = {
-  maya: ['clock-tower', 'fountain', 'library', 'cafe', 'pink-house'],
-  alon: ['library', 'bakery', 'cafe', 'flower-shop'],
-  max: ['park-bench', 'bench', 'cafe', 'fountain', 'lamp'],
-  leo: ['museum', 'library', 'statue', 'bakery'],
-  lily: ['greenhouse', 'flower-bed', 'pond', 'tree', 'bush'],
-};
+/** What the mayor says to nobody in particular, on the way. */
+export const MAYOR_LINES = ['איזו עיר בנינו פה', 'פה יתאים עוד בית', 'צריך לבדוק מה עם המנסרה', 'עוד משחק אחד וממשיכים לבנות', 'אוויר טוב, אנשים טובים', 'מה עוד חסר פה?'] as const;

@@ -11,6 +11,7 @@ export type CityResource = 'wood' | 'stone';
 
 export type CityKind =
   | 'hall' | 'mill' | 'quarry' | 'warehouse' | 'builders' | 'workshop' | 'market'
+  | 'house' | 'house2' | 'house3' | 'house4' | 'mill2' | 'quarry2'
   | 'library' | 'clock-tower' | 'museum' | 'tree-house' | 'arcade' | 'lighthouse' | 'observatory' | 'hill-house';
 
 /** A thing the city's workers can work on: a building, or the next district. */
@@ -32,12 +33,18 @@ export interface CityBuilding {
   readonly blurb: string;
   /** What it is for: decides what the card shows and what its levels do. */
   readonly type: 'hall' | 'producer' | 'storage' | 'workers' | 'boost' | 'market' | 'special';
+  /** One of several alike: the one it looks like. */
+  readonly like?: CityKind;
   /** What a producer makes. */
   readonly makes?: CityResource;
   /** One entry per level, the first being the building itself. */
   readonly levels: readonly CityLevel[];
   /** What each level gives: units an hour, room, workers, percent of production, or units a day. */
   readonly gives?: readonly number[];
+  /** A home: how many people live in it, by level. */
+  readonly people?: readonly number[];
+  /** What each level is called, when it becomes something else. */
+  readonly stages?: readonly string[];
   /** The market: units received for each unit given, by level. */
   readonly rate?: readonly number[];
 }
@@ -54,6 +61,8 @@ export interface CityConfig {
   /** Room every opened district adds. */
   readonly landStorage: number;
   readonly baseWorkers: number;
+  /** How many people want to live here, by town hall level. */
+  readonly wanting: readonly number[];
   readonly buildings: Readonly<Record<CityKind, CityBuilding>>;
   /** The districts, in order; after the list each one costs `landStep` more than the one before. */
   readonly land: readonly CityLevel[];
@@ -69,7 +78,7 @@ export interface CityConfig {
 }
 
 const HOUR = 60;
-const at = (hall: number, stars: number, wood: number, stone: number, minutes: number, needs?: Partial<Record<CityKind, number>>): CityLevel => ({ stars, wood, stone, minutes, hall, ...(needs ? { needs } : {}) });
+const at = (hall: number, stars: number, wood: number, stone: number, minutes: number, needs?: Partial<Record<CityKind, number>>): CityLevel => ({ stars: Math.round(stars), wood: Math.round(wood), stone: Math.round(stone), minutes: Math.round(minutes), hall, ...(needs ? { needs } : {}) });
 /** A special building: three levels, each worth a little more production for the whole city. */
 const special = (name: string, blurb: string, hall: number, stars: number, wood: number, stone: number, hours: number): CityBuilding => ({
   name,
@@ -79,8 +88,27 @@ const special = (name: string, blurb: string, hall: number, stars: number, wood:
   gives: [2, 3, 5],
 });
 
-export const CITY: CityConfig = {
-  version: 1,
+/** A home: its people lend a hand all over the city. Each further one opens with a later town hall. */
+const house = (name: string, hall: number, k: number, like?: CityKind): CityBuilding => ({
+  name,
+  blurb: 'יותר דיירים, ויותר ידיים למנסרה ולמחצבה',
+  type: 'boost',
+  ...(like ? { like } : {}),
+  levels: [at(hall, 4 * k, 40 * k, 15 * k, 20 * k), at(Math.max(2, hall), 7 * k, 110 * k, 60 * k, 60 * k), at(Math.max(3, hall), 12 * k, 260 * k, 170 * k, 180 * k), at(4, 20 * k, 560 * k, 400 * k, 420 * k), at(5, 34 * k, 1000 * k, 740 * k, 720 * k)],
+  gives: [3, 5, 8, 11, 15],
+  people: [4, 8, 16, 36, 80],
+  stages: ['בית קטן', 'בית', 'דופלקס', 'בניין', 'מגדל'],
+});
+/** The same producer again, dearer: a second one opens with the third town hall. */
+const again = (b: CityBuilding, name: string, like: CityKind): CityBuilding => ({
+  ...b,
+  name,
+  like,
+  levels: b.levels.map((l, i) => at(Math.max(3, i + 1), Math.round(l.stars * 1.6) + 6, l.wood * 2 + 160, Math.round(l.stone * 1.6) + 110, l.minutes + 120)),
+});
+
+const BASE: Omit<CityConfig, 'buildings'> & { readonly buildings: Readonly<Record<Exclude<CityKind, 'house' | 'house2' | 'house3' | 'house4' | 'mill2' | 'quarry2'>, CityBuilding>> } = {
+  version: 2,
   start: { wood: 60, stone: 30 },
   fillHours: 12,
   bonus: [
@@ -90,6 +118,7 @@ export const CITY: CityConfig = {
   baseStorage: 200,
   landStorage: 40,
   baseWorkers: 1,
+  wanting: [6, 20, 52, 120, 260],
   buildings: {
     hall: {
       name: 'בית העירייה',
@@ -97,10 +126,10 @@ export const CITY: CityConfig = {
       type: 'hall',
       levels: [
         at(0, 0, 0, 0, 0),
-        at(1, 18, 110, 60, 1 * HOUR, { mill: 1, quarry: 1, warehouse: 1 }),
-        at(2, 28, 340, 220, 6 * HOUR, { mill: 2, quarry: 2, warehouse: 2, builders: 1 }),
-        at(3, 55, 900, 640, 16 * HOUR, { mill: 3, quarry: 3, warehouse: 3, workshop: 2 }),
-        at(4, 105, 1850, 1350, 30 * HOUR, { mill: 4, quarry: 4, warehouse: 4, workshop: 3, market: 2 }),
+        at(1, 18, 110, 60, 1 * HOUR, { mill: 1, quarry: 1, warehouse: 1, house: 1 }),
+        at(2, 28, 340, 220, 6 * HOUR, { mill: 2, quarry: 2, warehouse: 2, builders: 1, house: 2 }),
+        at(3, 55, 900, 640, 16 * HOUR, { mill: 3, quarry: 3, warehouse: 3, workshop: 2, house: 3 }),
+        at(4, 105, 1850, 1350, 30 * HOUR, { mill: 4, quarry: 4, warehouse: 4, house: 4, house2: 3, market: 1 }),
       ],
     },
     mill: {
@@ -173,6 +202,20 @@ export const CITY: CityConfig = {
       { wood: 20, stone: 20, item: false, weight: 6 },
       { wood: 50, stone: 50, item: false, weight: 3 },
     ],
+  },
+};
+
+/** Several alike, added to the rest. A building's id never changes: it is in people's saves. */
+export const CITY: CityConfig = {
+  ...BASE,
+  buildings: {
+    ...BASE.buildings,
+    house: house('בית משפחת לוי', 1, 1),
+    house2: house('בית משפחת כהן', 2, 1.4, 'house'),
+    house3: house('בית משפחת מזרחי', 3, 1.8, 'house'),
+    house4: house('בית משפחת פרץ', 4, 2.2, 'house'),
+    mill2: again(BASE.buildings.mill, 'מנסרה שנייה', 'mill'),
+    quarry2: again(BASE.buildings.quarry, 'מחצבה שנייה', 'quarry'),
   },
 };
 
