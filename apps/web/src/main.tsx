@@ -8,6 +8,7 @@ import './styles/app.css';
 import './styles/pixel.css';
 import './styles/arcade.css';
 import './styles/city.css';
+import './styles/me.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

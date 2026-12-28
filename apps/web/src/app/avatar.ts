@@ -5,8 +5,8 @@ import { useWallet } from './wallet';
 /* The player's character, kept on this device (and in the backup file, with the other krazy.* keys). */
 
 /** In the order of HAIR_COLORS and SKIN_TONES. */
-export const HAIR_NAMES = ['שחור', 'חום', 'חום בהיר', 'בלונד', 'ג׳ינג׳י'];
-export const SKIN_NAMES = ['בהיר מאוד', 'בהיר', 'בינוני', 'כהה', 'כהה מאוד'];
+export const HAIR_NAMES = ['חום כהה', 'חום', 'חום בהיר', 'בלונד', 'ג׳ינג׳י', 'שחור', 'אפור', 'לבן', 'ורוד', 'סגול', 'כחול', 'טורקיז', 'ירוק', 'כתום'];
+export const SKIN_NAMES = ['בהיר מאוד', 'בהיר', 'בינוני', 'כהה', 'כהה מאוד', 'כהה עמוק'];
 
 const KEY = 'krazy.avatar';
 const listeners = new Set<() => void>();

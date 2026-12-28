@@ -16,6 +16,9 @@ import {
   MAX_LEVEL,
   nextLand,
   openDistricts,
+  openPack as drawPack,
+  PACK_PREFIX,
+  PACKS,
   PALETTE_PREFIX,
   paletteById,
   paletteId,
@@ -26,12 +29,15 @@ import {
   upgradeId,
   upgradePrice,
   walkersFor,
+  wardrobe,
+  wearId,
   workSpot,
   type BuyCheck,
   type CityRequest,
   type Layout,
   type Placement,
   type RequestBook,
+  type WearItem,
 } from '@krazy/economy';
 import type { Bonus, Purchase, ResultRecord } from '@krazy/storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -88,6 +94,8 @@ interface Wallet {
   palettes: ReadonlySet<string>;
   /** Buys a one-off cosmetic (a wardrobe piece, furniture): `itemId` once, for `price`. */
   buyOnce(itemId: string, price: number): Promise<BuyCheck>;
+  /** Opens a pack for its price: the pieces found are owned at once. Null when it can't be bought. */
+  openPack(packId: string): Promise<readonly WearItem[] | null>;
   /** Ids of every bonus already paid (achievements, collections, quests). */
   bonusIds: ReadonlySet<string>;
   /** Pays a one-time bonus (a finished collection or quest). */
@@ -304,6 +312,25 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [purchases],
   );
 
+  const openPack = useCallback(
+    async (packId: string): Promise<readonly WearItem[] | null> => {
+      const pack = PACKS.find((p) => p.id === packId);
+      if (!pack || live.current < pack.price) return null;
+      const got = drawPack(pack, wardrobe(purchases), Math.random);
+      if (!got.length) return null;
+      const at = Date.now();
+      live.current -= pack.price;
+      const id = newId(`${PACK_PREFIX}${pack.id}`);
+      // The finds first, the price last: a phone that dies half way never pays for nothing.
+      const all: Purchase[] = [...got.map((w) => ({ id: wearId(w.id), itemId: wearId(w.id), price: 0, at })), { id, itemId: id, price: pack.price, at }];
+      setPurchases((ps) => [...ps, ...all]);
+      setSpent({ amount: pack.price, at });
+      for (const p of all) await store.addPurchase(p);
+      return got;
+    },
+    [purchases],
+  );
+
   const grant = useCallback(
     async (itemId: string, at?: { c: number; r: number }) => {
       const purchase: Purchase = { id: newId(itemId), itemId, price: 0, at: Date.now() };
@@ -443,6 +470,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       claim,
       grant,
       buyOnce,
+      openPack,
       restoreLayout: commitLayout,
       refresh,
       requests: book.active,
@@ -450,7 +478,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       collect,
       spent,
     }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, autoBuildCity, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, lifetime, bonusIds, claim, grant, refresh, book, isDone, collect, spent],
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, autoBuildCity, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, openPack, lifetime, bonusIds, claim, grant, refresh, book, isDone, collect, spent],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

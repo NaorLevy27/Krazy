@@ -9,6 +9,7 @@ export * from './wheel';
 export * from './palettes';
 export * from './upgrades';
 export * from './avatar';
+export * from './packs';
 export * from './home';
 export * from './collections';
 export * from './quests';

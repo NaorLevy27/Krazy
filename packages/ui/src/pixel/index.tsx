@@ -6,7 +6,7 @@ import { portrait, PORTRAIT, type PortraitPose } from './portrait';
 import { room, ROOM } from './room';
 import { sign, SIGN, type SignId } from './works';
 export type { SignId } from './works';
-export type { Look as PixelLook } from './person';
+export type { Look as PixelLook, Piece as PixelPiece } from './person';
 
 export { C as PIXEL_PALETTE } from './paint';
 export type { Terrain as PixelTerrain } from './terrain';
@@ -104,7 +104,7 @@ export function PixelThumb({ id, size = 96, lit }: { id: string; size?: number; 
 
 /** A person standing at (0, 0), their feet there. Walking swaps two frames in CSS. */
 export function PixelPerson({ look, pose = 'stand' }: { look: Look; pose?: 'stand' | 'walk' | 'sit' | 'cheer' }) {
-  const key = `p:${look.skin}${look.hair}${look.style}${look.top}${look.cut ?? ''}${look.hat ?? ''}${look.glasses ?? ''}${look.mayor ? 'M' : ''}`;
+  const key = `p:${JSON.stringify([look.skin, look.hair, look.style, look.top, look.cut, look.bottom?.c, look.shoes?.c, look.hatArt, look.glassesArt, look.glasses, look.mayor])}`;
   const at = (q: 'stand' | 'walk' | 'sit' | 'cheer') => painted(`${key}:${q}`, PERSON.w, PERSON.h, (p) => person(p, look, q));
   const x = -(PERSON.cx + 0.5) * U, y = -(PERSON.cy + 1) * U;
   if (pose === 'walk')
@@ -117,17 +117,17 @@ export function PixelPerson({ look, pose = 'stand' }: { look: Look; pose?: 'stan
   return <Img href={at(pose)} x={x} y={y} w={PERSON.w} h={PERSON.h} />;
 }
 
-const lookKey = (l: Look) => `${l.skin}${l.hair}${l.style}${l.top}${l.cut ?? ''}${l.hat ?? ''}${l.glasses ?? ''}${l.extra ?? ''}${l.mayor ? 'M' : ''}`;
+const lookKey = (l: Look) => JSON.stringify([l.skin, l.hair, l.style, l.top, l.cut, l.eyes, l.eyeColor, l.mouth, l.face, l.beard, l.topArt, l.bottom, l.shoes, l.hatArt, l.glassesArt, l.extraArt, l.pet, l.aura, l.mayor]);
 
 /**
  * The character up close, feet at (0, 0), `unit` map units per art pixel. `wave` swaps two
  * frames of a raised hand.
  */
-export function PixelPortrait({ look, pose = 'stand', wave = false, unit = 2.9 }: { look: Look; pose?: 'stand' | 'sit' | 'cheer'; wave?: boolean; unit?: number }) {
+export function PixelPortrait({ look, pose = 'stand', wave = false, unit = 1.9 }: { look: Look; pose?: 'stand' | 'sit' | 'cheer'; wave?: boolean; unit?: number }) {
   const sit = pose === 'sit';
   const at = (q: PortraitPose) => painted(`pt:${lookKey(look)}:${q}:${sit ? 's' : ''}`, PORTRAIT.w, PORTRAIT.h, (p) => portrait(p, look, q, sit));
   const w = PORTRAIT.w * unit, h = PORTRAIT.h * unit;
-  const img = (href: string, className?: string) => <image href={href} x={-w / 2} y={-h} width={w} height={h} style={crisp} className={className} preserveAspectRatio="none" />;
+  const img = (href: string, className?: string) => <image href={href} x={-(PORTRAIT.cx * unit)} y={-h} width={w} height={h} style={crisp} className={className} preserveAspectRatio="none" />;
   if (wave && pose !== 'cheer')
     return (
       <g>

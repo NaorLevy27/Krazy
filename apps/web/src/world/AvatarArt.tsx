@@ -1,24 +1,28 @@
-import type { Avatar } from '@krazy/economy';
-import { PixelPortrait, type PixelLook } from '@krazy/ui';
+import { wearById, type Avatar } from '@krazy/economy';
+import { PixelPortrait, type PixelLook, type PixelPiece } from '@krazy/ui';
 
-const TOPS: Record<string, string> = { 'tee-rose': '#E9A3AE', 'tee-sage': '#9DBE9A', 'tee-sea': '#9CC3D3', 'tee-cream': '#FBF4EC', stripes: '#FBF4EC', hoodie: '#B9A3D6', dress: '#E9A3AE', overalls: '#8FAFCB' };
+const art = (id: string | null | undefined): PixelPiece | undefined => (id ? wearById(id)?.art : undefined);
 
-/** The character as the city's pixel people see her: same hair, skin and clothes. */
+/** The character as the pixel painter knows it: every piece a shape and its colours. */
 export function lookOf(a: Avatar, mayor = false): PixelLook {
-  const cut = a.top === 'dress' || a.top === 'stripes' || a.top === 'hoodie' || a.top === 'overalls' ? a.top : 'tee';
-  return { skin: a.skin, hair: a.hairColor, style: a.hair, top: TOPS[a.top] ?? '#E9A3AE', cut, hat: a.hat, glasses: a.glasses, mayor };
+  const top = art(a.top) ?? { s: 'tee', c: '#E9A3AE' };
+  return {
+    skin: a.skin, hair: a.hairColor, style: a.hair, eyes: a.eyes, eyeColor: a.eyeColor, mouth: a.mouth, face: a.face, beard: a.beard,
+    top: top.c ?? '#E9A3AE', cut: top.m === 'stripes' ? 'stripes' : top.s, topArt: top, bottom: art(a.bottom), shoes: art(a.shoes),
+    hatArt: art(a.hat), glassesArt: art(a.glasses), extraArt: art(a.extra), pet: art(a.pet), aura: art(a.aura), mayor,
+  };
 }
 
 /**
- * The player's character up close, in the city's pixels: origin at the feet, about 70 units
- * tall. Used big in the wardrobe, on Home, in the profile and in conversations.
+ * The player's character up close, in the city's pixels: origin at the feet, about 60 units
+ * tall and room for a hat above. Used big in the wardrobe, on Home, in the profile and in conversations.
  * `mayor`: she runs this town, so by default she wears the sash and the medal.
  */
 export function AvatarArt({ a, cheer = false, mayor = true, wave = false, sit = false }: { a: Avatar; cheer?: boolean; mayor?: boolean; wave?: boolean; sit?: boolean }) {
   return (
     <g className={cheer ? 'avatar is-cheer' : 'avatar'}>
       {!sit && <ellipse cx={0} cy={0} rx={16} ry={4} fill="rgba(94,66,59,0.18)" />}
-      <PixelPortrait look={{ ...lookOf(a, mayor), extra: a.extra }} pose={cheer ? 'cheer' : sit ? 'sit' : 'stand'} wave={wave} />
+      <PixelPortrait look={lookOf(a, mayor)} pose={cheer ? 'cheer' : sit ? 'sit' : 'stand'} wave={wave} />
     </g>
   );
 }
