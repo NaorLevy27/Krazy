@@ -58,6 +58,12 @@ export function globeFeatures(): Map<string, Feature<Geometry>> {
   return featuresCache;
 }
 
+/** Land the outline data has without a country's number, so a map can draw it as land and not as a hole of sea. */
+export function otherLand(): readonly Feature<Geometry>[] {
+  const topo = worldData as unknown as Topology;
+  return (feature(topo, topo.objects.countries!) as unknown as { features: Feature<Geometry>[] }).features.filter((f) => f.id === undefined);
+}
+
 function points(id: string): [number, number][] {
   const f = globeFeatures().get(id);
   if (!f) return [];

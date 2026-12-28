@@ -69,6 +69,27 @@
   fill: #e9c9c3;
 }
 
+.bd__tiny {
+  fill: rgba(255, 255, 255, 0.9);
+  stroke: var(--rose-ink);
+  stroke-width: 1.8;
+}
+
+.bd__tiny.is-found {
+  fill: #1fb978;
+  stroke: #ffffff;
+}
+
+.bd__tiny.is-missed {
+  fill: #e9c9c3;
+}
+
+.bd__small {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
 .bd__label {
   font-family: var(--font-sans);
   font-weight: 600;
