@@ -46,7 +46,7 @@ const kinds = (cfg: CityConfig) => Object.keys(cfg.buildings) as CityKind[];
 export const boostOf = (s: CityState, cfg: CityConfig = CITY) => kinds(cfg).reduce((n, k) => n + (cfg.buildings[k].type === 'boost' || cfg.buildings[k].type === 'special' ? gives(s, k, cfg) : 0), 0);
 export const workersOf = (s: CityState, cfg: CityConfig = CITY) => Math.max(cfg.baseWorkers, gives(s, 'builders', cfg));
 /** Room for each resource. */
-export const storageOf = (s: CityState, cfg: CityConfig = CITY) => Math.max(cfg.baseStorage, gives(s, 'warehouse', cfg)) + s.land * cfg.landStorage;
+export const storageOf = (s: CityState, cfg: CityConfig = CITY) => gives(s, 'hall', cfg) + gives(s, 'warehouse', cfg) + s.land * cfg.landStorage;
 
 /** Who lives here, and who still waits for a home. */
 export function peopleOf(s: CityState, cfg: CityConfig = CITY): { housed: number; wanting: number; waiting: number } {
@@ -57,7 +57,7 @@ export function peopleOf(s: CityState, cfg: CityConfig = CITY): { housed: number
 
 /** Units an hour, everything counted; `level` to look ahead. */
 export const rateOf = (s: CityState, kind: CityKind, cfg: CityConfig = CITY, level = levelOf(s, kind)) => ((cfg.buildings[kind].gives?.[level - 1] ?? 0) * (100 + boostOf(s, cfg))) / 100;
-export const capacityOf = (s: CityState, kind: CityKind, cfg: CityConfig = CITY, level = levelOf(s, kind)) => rateOf(s, kind, cfg, level) * cfg.fillHours;
+export const capacityOf = (s: CityState, kind: CityKind, cfg: CityConfig = CITY, level = levelOf(s, kind)) => ((cfg.buildings[kind].holds?.[level - 1] ?? 0) * (100 + boostOf(s, cfg))) / 100;
 
 /** What waits in a producer now. A clock that went backwards never takes anything away. */
 export function waiting(s: CityState, kind: CityKind, now: number, cfg: CityConfig = CITY): number {
@@ -141,8 +141,8 @@ export function priceOf(target: CityTarget, level: number, cfg: CityConfig = CIT
   const last = cfg.land[cfg.land.length - 1]!;
   const n = level - cfg.land.length;
   // Never more than a full warehouse holds, however far the city spreads.
-  const most = Math.max(...(cfg.buildings.warehouse.gives ?? [cfg.baseStorage]));
-  return { stars: last.stars + n * cfg.landStep.stars, wood: Math.min(most, last.wood + n * cfg.landStep.wood), stone: Math.min(most, last.stone + n * cfg.landStep.stone), minutes: Math.min(24 * 60, last.minutes + n * cfg.landStep.minutes), hall: last.hall };
+  const most = Math.max(...(cfg.buildings.warehouse.gives ?? []));
+  return { stars: last.stars + n * cfg.landStep.stars, wood: Math.min(most, last.wood + n * cfg.landStep.wood), stone: Math.min(most, last.stone + n * cfg.landStep.stone), seconds: Math.min(86_400, last.seconds + n * cfg.landStep.seconds), hall: last.hall };
 }
 
 export type StartRefusal = 'unknown' | 'max' | 'stale' | 'busy' | 'hall' | 'needs' | 'worker' | 'stars' | 'wood' | 'stone';
@@ -168,7 +168,7 @@ export function start(s0: CityState, target: CityTarget, level: number, stars: n
   const no = obstacles(s, target, stars, cfg)[0];
   if (no) return { state: s, stars, refused: no };
   const p = priceOf(target, level, cfg)!;
-  return { state: { ...s, wood: s.wood - p.wood, stone: s.stone - p.stone, jobs: [...s.jobs, { target, level, start: now, end: now + p.minutes * 60_000 }] }, stars: stars - p.stars };
+  return { state: { ...s, wood: s.wood - p.wood, stone: s.stone - p.stone, jobs: [...s.jobs, { target, level, start: now, end: now + p.seconds * 1000 }] }, stars: stars - p.stars };
 }
 
 /** The market: what `amount` of one resource becomes, and what is left of today's trade. */

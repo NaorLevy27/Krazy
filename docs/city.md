@@ -17,7 +17,7 @@ Two layers. The puzzles are the heart of the game and the only source of stars. 
 ## How it stays honest
 
 - The app names a building and the level it saw; the server decides the rest, in one transaction under the player's lock, by its own clock. The same tap twice, or from two phones, is done once.
-- Production is never a running timer: it is `min(rate × time since last settled, room)`, worked out when asked. A phone's clock is never read.
+- Production is never a running timer: it is `min(rate × time since last settled, what the building holds)`, worked out when asked. A phone's clock is never read.
 - There is one star balance. The city's spending is written as purchases in the same save the app's wallet reads. A phone cannot write or change those purchases.
 - A building keeps what the warehouse has no room for. An absence of any length costs nothing.
 - Known limit: puzzles are solved on the phone, so the server takes a result's stars from it, up to the most a game can pay (15). It does not replay the puzzle.
@@ -29,6 +29,12 @@ Change `CITY`, raise `version`, and add a migration that inserts the new table i
 ## Adding a building
 
 An entry in `CITY.buildings`, a sprite in `works.ts`, and (if it is new to the map) an id in `world.ts`. The card, the list, the server and the notification take it from there. Types: `producer`, `storage`, `workers`, `boost`, `market`, `special`.
+
+## Pace
+
+The first five town halls keep the pace of the first five in Clash of Clans: the mill and the quarry (ten levels: 200 to 2,800 an hour, 1,000 to 100,000 held, 5 seconds to 2 hours), the warehouse (nine levels, 1,500 to 450,000) and the town hall (1,000 to 150,000 wood; 10 seconds, 30 minutes, 3 hours, 6 hours; its own room added to the warehouse's). Everything else is written small in `cityConfig.ts` and grown by the hall it needs (`MATTER`, `PACE`). There is no bonus for waiting. What holds a city back is stars, which only games give. A building with more than five levels changes its look with the hall its level needs (`tierOf`).
+
+Not from a published source: the room of the second town hall (2,500).
 
 ## Homes
 
@@ -42,18 +48,16 @@ Days on which each thing first stood (from `citySim.ts`).
 | --- | --- | --- | --- |
 | Plays | 1 visit, 5 days a week, 2 games | 2 visits a day, 5 games | 4 visits a day, 12 games |
 | Stars earned | 198 | 990 | 2670 |
-| Share spent on decorations | 15% | 25% | 30% |
-| Wood / stone made | 2520 / 1705 | 14964 / 10243 | 35200 / 22318 |
-| Town hall 2 / 3 / 4 / 5 | 6 / 22 / – / – | 2 / 5 / 13 / 30 | 2 / 4 / 10 / 19 |
-| First home: cottage / duplex / block / tower | 4 / – / – / – | 2 / 9 / 16 / – | 1 / 7 / 14 / 25 |
-| Second mill | – | 24 | 17 |
-| Districts (1st / 2nd / 3rd) | 18 / – / – | 5 / 9 / 19 | 4 / 8 / 15 |
-| Longest stretch with nothing started | 4.0 days | 2.0 days | 1.8 days |
-| Visits held only by a town hall need | 1 | 5 | 2 |
-| What usually holds the next step back | stars | stars | stone, wood |
+| Wood / stone made | 45,320 / 38,480 | 595,580 / 538,010 | 2,266,430 / 1,837,110 |
+| Town hall 2 / 3 / 4 / 5 | 6 / 25 / – / – | 2 / 6 / 14 / – | 1 / 2 / 6 / 13 |
+| First home: cottage / duplex / block / tower | 2 / – / – / – | 1 / 10 / 19 / – | 1 / 4 / 8 / 22 |
+| Second mill | 18 | 4 | 2 |
+| Districts (1st / 2nd / 3rd) | 16 / – / – | 4 / 11 / 22 | 2 / 4 / 9 |
+| Longest stretch with nothing started | 4.0 days | 1.5 days | 1.0 days |
+| Visits with no goal left | 0 | 0 | 0 |
+| What usually holds the next step back | stars | stars | stars |
 
-- The casual player moves slower but always has a next step; the warehouse fills up on about half the visits, and nothing is lost.
-- The active player is held by materials, not stars, so playing more cannot buy the whole city at once; the spare stars go to decorations.
+- Wood and stone are quick, so another game always moves the city on.
 - After thirty days nobody has built everything, and districts go on without end.
 
 ## Ready for later

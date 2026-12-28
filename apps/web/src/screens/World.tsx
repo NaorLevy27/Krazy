@@ -30,7 +30,7 @@ import { CityMap, type CityMapHandle, type Ghost } from '../world/CityMap';
 import { countOf } from '../app/labels';
 import { cityNow, loadCity, startWork, useCity } from '../online/city';
 import { CityCard, collectFrom } from '../world/CityCard';
-import { CityMarks, type Float } from '../world/CityMarks';
+import { CityMarks, WORTH, type Float } from '../world/CityMarks';
 import { Builders, GoalStrip, ResourceBar } from '../world/CityHud';
 import { WorkBar } from '../world/WorkBar';
 import { WorksSheet } from '../world/WorksSheet';
@@ -440,7 +440,7 @@ export function World() {
       const kind = hit.itemId;
       const haul = city && rules.haulOf(city, kind, cityNow());
       setSelectedId(null);
-      if (haul && haul.amount >= 1 && rules.waiting(city, kind, cityNow()) >= rules.capacityOf(city, kind) * 0.08) void gather(kind);
+      if (haul && haul.amount >= 1 && rules.waiting(city, kind, cityNow()) >= rules.capacityOf(city, kind) * WORTH) void gather(kind);
       else setSelectedId(hit.id);
       return;
     }

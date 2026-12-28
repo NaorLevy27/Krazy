@@ -7,9 +7,9 @@ describe('wheel of fortune', () => {
   it('gives a little wood or stone, or a decoration, and never stars', () => {
     const total = WHEEL.reduce((n, w) => n + w.weight, 0);
     const mean = WHEEL.reduce((n, w) => n + (w.wood + w.stone) * w.weight, 0) / total;
-    expect(mean).toBeGreaterThan(10);
-    // Less than an hour and a half of a grown city's own making.
-    expect(mean).toBeLessThan(25);
+    expect(mean).toBeGreaterThan(200);
+    // About an hour of a young city's own making.
+    expect(mean).toBeLessThan(500);
     for (const w of WHEEL) expect(w).not.toHaveProperty('stars');
     for (const w of WHEEL) expect(w.item || w.wood + w.stone > 0).toBe(true);
   });

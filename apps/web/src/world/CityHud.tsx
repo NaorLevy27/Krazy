@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
 import { WalletStars } from '../components/WalletStars';
 import { useCity, useCityNow } from '../online/city';
-import { clock, RESOURCE, workName } from './cityText';
+import { brief, clock, num, RESOURCE, workName } from './cityText';
 
 /** Stars, wood and stone, always in sight, each a bar that fills. A counter jumps when something comes in. */
 export function ResourceBar({ onStore }: { onStore(): void }) {
@@ -47,10 +47,10 @@ function Counter({ resource, value, max, onClick }: { resource: CityResource; va
     was.current = value;
   }, [value]);
   return (
-    <button className={`res__one ${max && value >= max ? 'is-full' : ''}`} onClick={onClick} aria-label={`${value} ${RESOURCE[resource]} מתוך ${max}`}>
+    <button className={`res__one ${max && value >= max ? 'is-full' : ''}`} onClick={onClick} aria-label={`${num(value)} ${RESOURCE[resource]} מתוך ${num(max)}`}>
       <PixelSign id={resource} size={20} />
       <b key={up} className={up ? 'is-up' : ''}>
-        {value}
+        {brief(value)}
       </b>
       <span className="res__room" aria-hidden="true">
         <span style={{ width: `${max ? Math.min(100, (value / max) * 100) : 0}%` }} />
@@ -85,7 +85,7 @@ export function GoalStrip({ onOpen }: { onOpen(target: CityTarget): void }) {
   const level = rules.nextLevel(city, goal);
   const no = rules.obstacles(city, goal, stars);
   const p = rules.priceOf(goal, level);
-  const missing = p ? [no.includes('stars') && `${p.stars - stars} ★`, no.includes('wood') && `${p.wood - city.wood} עץ`, no.includes('stone') && `${p.stone - city.stone} אבן`].filter(Boolean) : [];
+  const missing = p ? [no.includes('stars') && `${p.stars - stars} ★`, no.includes('wood') && `${brief(p.wood - city.wood)} עץ`, no.includes('stone') && `${brief(p.stone - city.stone)} אבן`].filter(Boolean) : [];
   const show = busy && job ? job.target : goal;
   return (
     <button className={`goal ${!busy && !no.length ? 'is-ready' : ''}`} onClick={() => onOpen(show)}>

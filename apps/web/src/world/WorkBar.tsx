@@ -3,7 +3,7 @@ import { IconStar, PixelSign } from '@krazy/ui';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
 import { useCity, useCityNow } from '../online/city';
-import { clock } from './cityText';
+import { brief, clock } from './cityText';
 
 /** A building was picked on the map: its name and level, and what can be done with it, in one row at the thumb. */
 export function WorkBar({ kind, onOpen, onCollect, onMove, onFlip }: { kind: CityKind; onOpen(): void; onCollect(): void; onMove(): void; onFlip(): void }) {
@@ -30,7 +30,7 @@ export function WorkBar({ kind, onOpen, onCollect, onMove, onFlip }: { kind: Cit
         {haul && haul.amount >= 1 && (
           <button className="is-gold" onClick={onCollect}>
             <PixelSign id={haul.resource} size={26} />
-            לאסוף {haul.amount}
+            לאסוף {brief(haul.amount)}
           </button>
         )}
         {job ? (
