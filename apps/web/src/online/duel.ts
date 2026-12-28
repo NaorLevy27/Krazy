@@ -1,6 +1,7 @@
 import type { AnyGameModule, Difficulty, GameResult } from '@krazy/game-sdk';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { registry } from '../app/games';
+import { ServerError } from './api';
 import { store } from '../app/store';
 import { playPath } from '../session/challenge';
 import { generatePuzzle } from '../worker/client';
@@ -77,7 +78,7 @@ export const boardSeed = (id: string, i: number) => (i ? `${duelSeed(id)}~${i}` 
  * Invites a friend to play now, on boards made here that both get. With no games chosen they are
  * drawn: two more than needed, for the strikes. The friend's phone rings.
  */
-export async function challenge(friend: string, chosen: readonly string[], difficulty: Difficulty, total: number): Promise<Duel> {
+export async function challenge(friend: string, chosen: readonly string[], difficulty: Difficulty, total: number, again: string | null = null): Promise<Duel> {
   const games = chosen.length ? spread(chosen, total) : mix(total + SPARE);
   const boards: string[] = [];
   for (let i = 0, tries = 0; i < games.length; tries++) {
@@ -90,8 +91,13 @@ export async function challenge(friend: string, chosen: readonly string[], diffi
     i++;
   }
   // 'mix': a name the app's older versions don't know, so they leave these matches alone.
-  const d = await rpc<Duel>('kz_duel_new', { p_friend: friend, p_game: 'mix', p_difficulty: difficulty, p_puzzle: JSON.stringify({ boards }), p_mode: 'live', p_format: 'best', p_games: games, p_total: total });
-  // The invitation is out; without a notification it still shows in the friend's open app.
+  const ask = { p_friend: friend, p_game: 'mix', p_difficulty: difficulty, p_puzzle: JSON.stringify({ boards }), p_mode: 'live', p_format: 'best', p_games: games, p_total: total };
+  const d = await rpc<Duel>('kz_duel_new', again ? { ...ask, p_again: again } : ask).catch((e: unknown) => {
+    // A server that does not know rooms yet: an ordinary invitation, with a ring.
+    if (again && e instanceof ServerError && e.status === 404) return rpc<Duel>('kz_duel_new', ask);
+    throw e;
+  });
+  // Rings the friend's phone. For another match the server skips it while they still sit in the room.
   void callPush('invite', d.id).catch(() => undefined);
   return d;
 }
@@ -103,6 +109,9 @@ export async function answerDuel(id: string, accept: boolean): Promise<void> {
   // Calls the one who invited back, if they have left the room.
   if (accept) void callPush('ready', id).catch(() => undefined);
 }
+
+/** Out of the room: a match offered in it is answered with a no. */
+export const leaveRoom = (id: string) => rpc<void>('kz_duel_leave', { p_duel: id });
 
 /** How a finished match came out for a player, and the stars it pays each side. */
 export function outcomeOf(d: Duel, me: string): { mine: Outcome; stars: number; rivalStars: number; won: readonly [number, number] } {
@@ -198,6 +207,8 @@ export interface DuelView {
   finish(result: GameResult, progress: number): void;
   giveUp(): Promise<void>;
   cancel(): Promise<void>;
+  /** Looks at the server now, not at the next beat. */
+  refresh(): void;
 }
 
 const NONE: readonly Round[] = [];
@@ -340,7 +351,7 @@ export function useDuel(id: string | null): DuelView {
     };
     void beat();
     poke.current = () => void beat();
-    const timer = window.setInterval(() => void beat(), slow ? 4000 : 1100);
+    const timer = window.setInterval(() => void beat(), slow ? 2000 : 1100);
     return () => {
       alive = false;
       window.clearInterval(timer);
@@ -397,6 +408,7 @@ export function useDuel(id: string | null): DuelView {
     giveUp: useCallback(async () => {
       if (id) take(await rpc<Duel>('kz_duel_report', { p_duel: id, p_progress: 0, p_score: state.current.points, p_give_up: true }));
     }, [id, take]),
+    refresh: useCallback(() => poke.current(), []),
     cancel: useCallback(async () => {
       if (id) await answerDuel(id, false);
     }, [id]),

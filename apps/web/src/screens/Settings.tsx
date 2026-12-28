@@ -3,9 +3,8 @@ import { dailyOn, setDaily, usePush } from '../online/push';
 import { checkNow } from '../app/update';
 import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { updateSettings, useSettings, type ThemeChoice } from '../app/settings';
-import { useRail } from '../components/useRail';
 import { AccountBox } from '../components/AccountBox';
 import { TabBar } from '../components/TabBar';
 import { BirthdayPicker, GenderPicker } from './Welcome';
@@ -21,23 +20,24 @@ const THEMES: readonly { id: ThemeChoice; label: string; icon: string }[] = [
   { id: 'system', label: 'לפי המכשיר', icon: '📱' },
 ];
 
-type Section = 'profile' | 'look' | 'play' | 'access' | 'backup' | 'more';
-const SECTIONS: readonly { id: Section; label: string }[] = [
-  { id: 'profile', label: 'חשבון' },
-  { id: 'look', label: 'מראה' },
-  { id: 'play', label: 'משחק' },
-  { id: 'access', label: 'נגישות' },
-  { id: 'backup', label: 'נתונים' },
-  { id: 'more', label: 'עזרה' },
-];
+type Section = 'profile' | 'account' | 'alerts' | 'look' | 'play' | 'access' | 'backup' | 'more';
+const TITLES: Readonly<Record<Section, string>> = { profile: 'פרופיל', account: 'חשבון', alerts: 'התראות', look: 'מראה', play: 'צליל ומקלדת', access: 'נגישות', backup: 'גיבוי ונתונים', more: 'עזרה' };
+const isSection = (s: string | null): s is Section => s !== null && Object.hasOwn(TITLES, s);
+const TEXT_SIZE = { normal: 'רגיל', large: 'גדול', xlarge: 'גדול מאוד' } as const;
 
+/**
+ * One short screen of sections, each showing what it is set to, and each opening a short screen
+ * of its own. Nothing here is a long page to scroll through.
+ */
 export function Settings() {
-  const [section, setSection] = useState<Section>('profile');
+  const [params] = useSearchParams();
+  const asked = params.get('s');
+  const section = isSection(asked) ? asked : null;
+  const push = usePush();
   const navigate = useNavigate();
   const settings = useSettings();
   const { session, sync } = useOnline();
   const account = session !== null;
-  const rail = useRail<HTMLElement>(section);
   const [name, setName] = useState(settings.name);
   const [saved, setSaved] = useState(false);
 
@@ -114,29 +114,34 @@ export function Settings() {
           <IconBack />
         </button>
         <div>
-          <h1 className="guide__title">הגדרות</h1>
-          <p className="guide__sub">{account ? 'נשמר גם בחשבון שלך' : 'נשמר על המכשיר הזה'}</p>
+          <h1 className="guide__title">{section ? TITLES[section] : 'הגדרות'}</h1>
         </div>
       </header>
 
-      <nav {...rail} className="shop-tabs settings__tabs" role="tablist" aria-label="הגדרות">
-        {SECTIONS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={section === t.id} className={section === t.id ? 'is-on' : ''} onClick={() => setSection(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </nav>
-
       <div className="settings__list">
+        {!section && (
+          <>
+            <nav className="set" aria-label="הגדרות">
+              <Item to="profile" icon="🧑" value={settings.name || 'בלי שם'} />
+              <Item to="account" icon="🔑" value={session?.name ?? 'להירשם או להתחבר'} />
+              {push !== 'none' && <Item to="alerts" icon="🔔" value={push === 'on' ? 'פועלות' : 'כבויות'} />}
+            </nav>
+            <nav className="set" aria-label="המשחק">
+              <Item to="look" icon="🎨" value={PALETTES.find((x) => x.id === settings.palette)?.name ?? ''} />
+              <Item to="play" icon="🔊" value={settings.sound !== false ? 'צליל פועל' : 'צליל כבוי'} />
+              <Item to="access" icon="👓" value={`טקסט ${TEXT_SIZE[settings.textSize ?? 'normal']}`} />
+            </nav>
+            <nav className="set" aria-label="נתונים ועזרה">
+              <Item to="backup" icon="☁️" value={!account ? 'רק על המכשיר' : sync === 'offline' || sync === 'error' ? 'ממתין לחיבור' : 'שמור בענן ✓'} />
+              <Item to="more" icon="💬" value="מדריך, דיווח" />
+            </nav>
+            <VersionRow />
+          </>
+        )}
         {section === 'profile' && (
           <>
             <section className="settings__card">
-              <h2>{account ? 'החשבון שלי' : 'הרשמה והתחברות'}</h2>
-              <AccountBox />
-            </section>
-            <section className="settings__card">
               <h2>איך לקרוא לך?</h2>
-              <p>השם יופיע בברכה במסך הבית.</p>
               <form
                 className="settings__row"
                 onSubmit={(e) => {
@@ -152,7 +157,6 @@ export function Settings() {
             </section>
             <section className="settings__card">
               <h2>פנייה</h2>
-              <p>בלשון נקבה או זכר: כך יפנו התושבים וההסברים.</p>
               <GenderPicker value={settings.gender} onChange={(gender) => updateSettings({ gender })} />
             </section>
             <section className="settings__card">
@@ -162,11 +166,16 @@ export function Settings() {
             </section>
           </>
         )}
+        {section === 'account' && (
+          <section className="settings__card">
+            <AccountBox />
+          </section>
+        )}
+        {section === 'alerts' && <Notifications />}
         {section === 'look' && (
           <>
             <section className="settings__card">
               <h2>תצוגה</h2>
-              <p>Krazy תמיד במראה ארקייד של לילה. אפשר לבחור כמה בהיר.</p>
               <div className="settings__themes" role="radiogroup" aria-label="מצב תצוגה">
                 {THEMES.map((t) => (
                   <button key={t.id} role="radio" aria-checked={settings.theme === t.id} className={settings.theme === t.id ? 'is-on' : ''} onClick={() => updateSettings({ theme: t.id })}>
@@ -178,7 +187,7 @@ export function Settings() {
             </section>
             <section className="settings__card">
               <h2>ערכות צבע</h2>
-              <p>צבעים אחרים לכל האפליקציה. קונים פעם אחת בכוכבים, ומחליפים מתי שרוצים.</p>
+              <p>קונים פעם אחת בכוכבים, ומחליפים מתי שרוצים.</p>
               <div className="palettes" role="radiogroup" aria-label="ערכת צבע">
                 {PALETTES.filter((p) => !p.prestige || wallet.palettes.has(p.id)).map((p) => {
                   const owned = wallet.palettes.has(p.id);
@@ -201,20 +210,17 @@ export function Settings() {
         )}
         {section === 'play' && (
           <>
-            <Notifications />
-            <section className="settings__card">
+            <section className="settings__card is-row">
               <h2>צלילים</h2>
-              <p>צלילים רכים בארקייד ובמשחקים.</p>
               <Toggle on={settings.sound !== false} onChange={(sound) => updateSettings({ sound })} label="צלילים" />
             </section>
-            <section className="settings__card">
+            <section className="settings__card is-row">
               <h2>רטט</h2>
-              <p>רטט קצר בטעות ובפתרון, במכשירים שיודעים לרטוט.</p>
               <Toggle on={settings.haptics !== false} onChange={(haptics) => updateSettings({ haptics })} label="רטט" />
             </section>
             <section className="settings__card">
               <h2>מקלדת</h2>
-              <p>במשחקי המילים (תשחץ, וורדל, סולם מילים, ריבוע קסם מילולי, חדר בריחה ודארטל): המקלדת של האפליקציה, או המקלדת של הטלפון, עם השפה, הגודל וההשלמות שהתרגלת אליהם.</p>
+              <p>במשחקי המילים.</p>
               <Choice
                 value={settings.keyboard ?? 'app'}
                 onChange={(keyboard) => updateSettings({ keyboard })}
@@ -231,7 +237,7 @@ export function Settings() {
           <>
             <section className="settings__card">
               <h2>גודל טקסט</h2>
-              <p>מגדיל את הטקסט בכל המסכים. במסך הבית ובמשחקים ההגדלה מתונה, כדי שהכול ייכנס למסך, ואת הלוח אפשר להגדיל בצביטה.</p>
+              <p>במשחקים ההגדלה מתונה, ואת הלוח מגדילים בצביטה.</p>
               <Choice
                 value={settings.textSize ?? 'normal'}
                 onChange={(textSize) => updateSettings({ textSize })}
@@ -245,7 +251,6 @@ export function Settings() {
             </section>
             <section className="settings__card">
               <h2>ניגודיות</h2>
-              <p>טקסט משני וקווים כהים יותר, לקריאה קלה.</p>
               <Choice
                 value={settings.contrast ?? 'normal'}
                 onChange={(contrast) => updateSettings({ contrast })}
@@ -258,7 +263,7 @@ export function Settings() {
             </section>
             <section className="settings__card">
               <h2>תנועה</h2>
-              <p>פחות אנימציות: בלי קונפטי, מעברים וקפיצות. ״לפי המכשיר״ מכבד את הגדרת הנגישות של הטלפון.</p>
+              <p>פחות אנימציות, מעברים וקונפטי.</p>
               <Choice
                 value={settings.motion ?? 'system'}
                 onChange={(motion) => updateSettings({ motion })}
@@ -279,9 +284,8 @@ export function Settings() {
                 {!account
                   ? 'ההתקדמות שמורה רק על המכשיר הזה. עם חשבון היא נשמרת גם בענן, ובלעדיו כדאי לשמור קובץ.'
                   : sync === 'offline' || sync === 'error'
-                    ? 'הכול שמור על המכשיר. השמירה האחרונה בענן לא הצליחה, וננסה שוב כשיהיה חיבור.'
-                    : 'ההתקדמות שמורה על המכשיר וגם בחשבון שלך בענן, ומחכה בכל טלפון שמתחברים בו.'}{' '}
-                קובץ גיבוי שומר הכול: כוכבים, עיר, משחקים פתוחים והישגים.
+                    ? 'הכול שמור על המכשיר, ויעלה לענן כשיהיה חיבור.'
+                    : 'ההתקדמות שמורה בחשבון שלך, ומחכה בכל טלפון שמתחברים בו.'}
               </p>
               <div className="settings__row">
                 <button className="settings__save" onClick={() => void download()}>
@@ -329,7 +333,6 @@ export function Settings() {
         {section === 'more' && (
           <>
             <section className="settings__card">
-              <h2>עוד</h2>
               <button className="settings__link" onClick={() => navigate('/me')}>
                 🧑 הדמות שלי
               </button>
@@ -339,16 +342,12 @@ export function Settings() {
               <button className="settings__link" onClick={() => navigate('/guide')}>
                 📖 איך זה עובד
               </button>
-              <button className="settings__link" onClick={() => navigate('/world')}>
-                🏙️ לשנות את שם העולם (נוגעים בכותרת שבעיר)
-              </button>
               <button className="settings__link" onClick={() => navigate('/achievements')}>
                 🏆 הישגים
               </button>
             </section>
             <section className="settings__card">
               <h2>משהו לא עובד?</h2>
-              <p>פותח דיווח עם פרטי הגרסה והמכשיר, כדי שיהיה קל לתקן.</p>
               <a className="settings__save" href={reportUrl()} target="_blank" rel="noreferrer">
                 לדווח על בעיה
               </a>
@@ -361,7 +360,6 @@ export function Settings() {
             </section>
           </>
         )}
-        <VersionCard />
       </div>
       <TabBar />
     </div>
@@ -372,16 +370,23 @@ export function Settings() {
 function Notifications() {
   const state = usePush();
   const [daily, setDailyShown] = useState(dailyOn);
-  if (!useOnline().session || state === 'none') return null;
+  if (!useOnline().session)
+    return (
+      <section className="settings__card">
+        <p>התראות מגיעות לחשבון. קודם נרשמים או מתחברים, ב״חשבון״.</p>
+      </section>
+    );
   if (state !== 'on') return <PushCard />;
   const flip = (on: boolean) => {
     setDailyShown(on);
     setDaily(on).catch(() => setDailyShown(!on));
   };
   return (
-    <section className="settings__card">
-      <h2>התראה יומית</h2>
-      <p>המשחקונים היומיים, כל יום ב־10:00. הזמנות מחברים מגיעות תמיד.</p>
+    <section className="settings__card is-row">
+      <h2>
+        התראה יומית
+        <small>כל יום ב־10:00. הזמנות מגיעות תמיד.</small>
+      </h2>
       <Toggle on={daily} onChange={flip} label="התראה על המשחקונים היומיים" />
     </section>
   );
@@ -408,31 +413,35 @@ function Choice<T extends string>({ value, onChange, options, label }: { value: 
   );
 }
 
+/** One section in the list: what it is, and what it is set to now. */
+function Item({ to, icon, value }: { to: Section; icon: string; value: string }) {
+  const navigate = useNavigate();
+  return (
+    <button className="set__row" onClick={() => navigate(`/settings?s=${to}`)}>
+      <span aria-hidden="true">{icon}</span>
+      <b>{TITLES[to]}</b>
+      <small>{value}</small>
+      <i aria-hidden="true">‹</i>
+    </button>
+  );
+}
+
 /** Which version this is, and a way to ask for a newer one. */
-function VersionCard() {
+function VersionRow() {
   const [said, setSaid] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const check = async () => {
-    setBusy(true);
-    setSaid(null);
+    setSaid('בודקים…');
     const r = await checkNow();
-    setBusy(false);
-    setSaid(r === 'current' ? 'זו הגרסה הכי חדשה ✓' : r === 'offline' ? 'אין חיבור לאינטרנט כרגע.' : null);
+    setSaid(r === 'current' ? 'הכי חדשה ✓' : r === 'offline' ? 'אין חיבור' : null);
   };
   return (
-    <section className="settings__card settings__version">
-      <p>
-        <b>גרסה {__APP_VERSION__}</b> · {__BUILD_DATE__}
-      </p>
-      <button className="settings__save is-quiet" disabled={busy} onClick={() => void check()}>
-        {busy ? 'בודקים…' : 'לבדוק עדכון'}
+    <div className="set settings__version">
+      <button className="set__row" onClick={() => void check()}>
+        <span aria-hidden="true">🚀</span>
+        <b>גרסה {__APP_VERSION__}</b>
+        <small role="status">{said ?? 'לבדוק עדכון'}</small>
       </button>
-      {said && (
-        <p className="settings__note" role="status">
-          {said}
-        </p>
-      )}
-    </section>
+    </div>
   );
 }
 
