@@ -153,7 +153,7 @@ export function Home() {
           <h2>
             האתגר היומי <small>{solved}/{games.length} · בונוס {DAILY_BONUS} ★</small>
           </h2>
-          <button onClick={() => navigate('/daily')}>עוד יומיים ←</button>
+          <button onClick={() => navigate('/daily')}>לכל המשחקים של היום ←</button>
         </div>
         <div className="hm__daily-list">
           {games.map((g) => {

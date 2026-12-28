@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { countOf, DIFFICULTY_LABEL } from '../app/labels';
+import { levelNote } from '../app/levelNotes';
 import { GameIcon } from '../components/GameIcon';
 import { AccountBox } from '../components/AccountBox';
 import { AccountPerks } from '../components/AccountForm';
@@ -372,7 +373,10 @@ function ChallengeSheet({ friend, onClose }: { friend: Friend | null; onClose():
                       <i key={i} className={i <= d ? 'on' : ''} />
                     ))}
                   </span>
-                  <span className="level__name">{DIFFICULTY_LABEL[d]}</span>
+                  <span className="level__name">
+                    {DIFFICULTY_LABEL[d]}
+                    <small>{levelNote(game.meta.id, d)}</small>
+                  </span>
                 </button>
               ))}
               <button className="k-btn k-btn--secondary" onClick={() => setGame(null)}>

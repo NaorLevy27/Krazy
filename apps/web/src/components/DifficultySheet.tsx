@@ -1,5 +1,6 @@
 import { DIFFICULTIES, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
 import { DIFFICULTY_LABEL } from '../app/labels';
+import { levelNote } from '../app/levelNotes';
 import { Sheet } from './Sheet';
 
 interface Props {
@@ -30,7 +31,7 @@ export function DifficultySheet({ game, onPick, onDaily, onStages, onClose }: Pr
               </button>
             )}
           </div>
-          <p className="levels__sub">או משחק חופשי, באיזו רמה?</p>
+          <p className="levels__sub">שלבים: מסלול שמתחיל קל ומתקדם. משחק חופשי: לוח חדש בכל פעם, ברמה שבוחרים:</p>
           <div className="levels__list">
             {DIFFICULTIES.map((d) => (
               <button key={d} className="level" onClick={() => onPick(d)}>
@@ -39,7 +40,10 @@ export function DifficultySheet({ game, onPick, onDaily, onStages, onClose }: Pr
                     <i key={i} className={i <= d ? 'on' : ''} />
                   ))}
                 </span>
-                <span className="level__name">{DIFFICULTY_LABEL[d]}</span>
+                <span className="level__name">
+                  {DIFFICULTY_LABEL[d]}
+                  <small>{levelNote(game.meta.id, d)}</small>
+                </span>
               </button>
             ))}
           </div>

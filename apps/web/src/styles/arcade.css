@@ -90,19 +90,19 @@
 
 /* Colour sets bought in the shop keep their own main colour, in neon. */
 :root[data-skin='pixel'][data-theme='dark'][data-palette='mint'] {
-  --blush: #0d7a55; --dusty-rose: #12b87c; --primary: #0c8259; --magenta: #12b87c; --px-btn-edge: #6ff0bd; --px-btn-depth: #064a32;
+  --blush: #0a5f42; --dusty-rose: #12b87c; --primary: #0c8259; --magenta: #12b87c; --px-btn-edge: #6ff0bd; --px-btn-depth: #064a32;
 }
 :root[data-skin='pixel'][data-theme='dark'][data-palette='lavender'] {
-  --blush: #6a35d6; --dusty-rose: #9a63ff; --primary: #7038e0; --magenta: #9a63ff; --px-btn-edge: #cbb0ff; --px-btn-depth: #3a1691;
+  --blush: #5526b3; --dusty-rose: #9a63ff; --primary: #7038e0; --magenta: #9a63ff; --px-btn-edge: #cbb0ff; --px-btn-depth: #3a1691;
 }
 :root[data-skin='pixel'][data-theme='dark'][data-palette='sea'] {
-  --blush: #0b6b9e; --dusty-rose: #1696d6; --primary: #0b6fa5; --magenta: #1696d6; --px-btn-edge: #7fd8ff; --px-btn-depth: #063d5c;
+  --blush: #084f76; --dusty-rose: #1696d6; --primary: #0b6fa5; --magenta: #1696d6; --px-btn-edge: #7fd8ff; --px-btn-depth: #063d5c;
 }
 :root[data-skin='pixel'][data-theme='dark'][data-palette='sunset'] {
-  --blush: #b3480b; --dusty-rose: #e8691a; --primary: #b84b0c; --magenta: #e8691a; --px-btn-edge: #ffb27a; --px-btn-depth: #6b2703;
+  --blush: #803005; --dusty-rose: #e8691a; --primary: #b84b0c; --magenta: #e8691a; --px-btn-edge: #ffb27a; --px-btn-depth: #6b2703;
 }
 :root[data-skin='pixel'][data-theme='dark'][data-palette='gold'] {
-  --blush: #8a6100; --dusty-rose: #c48a00; --primary: #8f6500; --magenta: #c48a00; --px-btn-edge: #ffdf7a; --px-btn-depth: #523900;
+  --blush: #664700; --dusty-rose: #c48a00; --primary: #8f6500; --magenta: #c48a00; --px-btn-edge: #ffdf7a; --px-btn-depth: #523900;
 }
 
 :root[data-skin='pixel'][data-contrast='high'] {
@@ -521,4 +521,22 @@
 :root[data-skin='pixel'][data-theme] .settings__card .fr-card {
   clip-path: none;
   box-shadow: none;
+}
+
+/* White words need a deeper top on the bright palettes' main buttons. */
+:root[data-skin='pixel'][data-theme] { --btn-top: #d6278f; }
+:root[data-skin='pixel'][data-theme][data-palette='mint'] { --btn-top: #0b8558; }
+:root[data-skin='pixel'][data-theme][data-palette='lavender'] { --btn-top: #8b52f2; }
+:root[data-skin='pixel'][data-theme][data-palette='sea'] { --btn-top: #0e78b0; }
+:root[data-skin='pixel'][data-theme][data-palette='sunset'] { --btn-top: #c4540e; }
+:root[data-skin='pixel'][data-theme][data-palette='gold'] { --btn-top: #956a00; }
+
+:root[data-skin='pixel'][data-theme] :is(.k-btn--primary, .k-btn--accent) {
+  background: linear-gradient(var(--btn-top), var(--primary));
+}
+
+/* Where the keyboard is: drawn inside, so a notched corner never cuts it off. */
+:root[data-skin='pixel'][data-theme] :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: -3px;
 }

@@ -44,7 +44,7 @@ export function WordSearchView({ puzzle, state, onMove, disabled, solved, contro
           className={`pz__board ws__board ${solved ? 'is-solved' : ''}`}
           style={{ gridTemplateColumns: `repeat(${n}, 1fr)`, gridTemplateRows: `repeat(${n}, 1fr)`, '--n': n } as CSSProperties}
           dir="rtl"
-          role="grid"
+          role="application"
           aria-label="לוח אותיות. חיצים מזיזים, רווח מתחיל ומסיים מילה"
           {...pointer}
         >

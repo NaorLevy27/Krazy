@@ -64,7 +64,7 @@ function pickLine(ctx: ChatterContext, rand: () => number): string {
   else if (h >= 18 && h < 23) lines.push('ערב נעים. עוד שלב אחד לפני שינה?', 'השקיעה מהרחוב הזה מושלמת');
   else if (h >= 23 || h < 5) lines.push('עוד [ערה|ער]? גם אני. עוד שלב אחד ודי', 'כולם ישנים, רק אנחנו פה');
   if (ctx.dailyLeft > 0) lines.push(`נשארו לך עוד ${ctx.dailyLeft} אתגרים להיום`, 'האתגר היומי מחכה לך');
-  else lines.push('סיימת את כל אתגרי היום? [אלופה|אלוף]!', 'שמעתי שסגרת את כל היומיים היום 👏');
+  else lines.push('סיימת את כל אתגרי היום? [אלופה|אלוף]!', 'שמעתי שסיימת את כל האתגר של היום 👏');
   if (ctx.streak >= 3) lines.push(`${ctx.streak} ימים ברצף! לא עוצרים עכשיו`);
   if (ctx.nextLandPrice !== null && ctx.stars >= ctx.nextLandPrice) lines.push('יש לך מספיק כוכבים לשכונה חדשה 👀', 'פותחים שכונה? אני כבר אורז');
   if (ctx.population > 0) lines.push(`ידעת שגרים פה כבר ${ctx.population} תושבים?`);

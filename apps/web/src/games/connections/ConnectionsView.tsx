@@ -28,6 +28,7 @@ export function ConnectionsView({ puzzle, state, onMove, disabled, controls }: G
 
   const toggle = (w: string) => {
     if (disabled) return;
+    if (picked.length === 4 && !picked.includes(w)) return say('בוחרים רק ארבע. נגיעה במילה מסומנת מבטלת אותה');
     setPicked((p) => (p.includes(w) ? p.filter((x) => x !== w) : p.length < 4 ? [...p, w] : p));
   };
 

@@ -5,7 +5,7 @@ import { AccountForm, PasswordInput } from './AccountForm';
 
 /** The account, wherever it is shown: sign up or in, or who is signed in, a new password, signing out, deleting. */
 export function AccountBox() {
-  const { session } = useOnline();
+  const { session, sync } = useOnline();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -33,6 +33,9 @@ export function AccountBox() {
       <p>
         שם המשתמש: <b>{session.name}</b>
       </p>
+      <small>
+        {sync === 'busy' ? 'שומרים בענן…' : sync === 'offline' ? 'אין חיבור. הכול שמור במכשיר ויעלה לענן כשיחזור.' : sync === 'error' ? 'השמירה בענן לא הצליחה. ננסה שוב בקרוב.' : 'ההתקדמות שמורה בענן ✓'}
+      </small>
       <small>זה השם שמתחברים איתו, וגם השם שחברים מחפשים.</small>
       {note && (
         <p className="fr-note" role="status">

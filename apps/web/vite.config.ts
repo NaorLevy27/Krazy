@@ -15,6 +15,9 @@ declare const process: { env: Record<string, string | undefined> };
 const COUNTDOWN = process.env.VITE_COUNTDOWN_ONLY === '1';
 const DOORS_UNTIL = process.env.VITE_DOORS_UNTIL ?? '';
 
+/** Which build this is: baked into the app and written to build.json, so an open app can tell it is behind. */
+const BUILT_AT = new Date().toISOString();
+
 function countdownGate(): Plugin {
   return {
     name: 'countdown-gate',
@@ -36,7 +39,7 @@ function countdownGate(): Plugin {
       return null;
     },
     generateBundle() {
-      const info = { mode: COUNTDOWN ? 'countdown' : 'full', doorsUntil: COUNTDOWN ? DOORS_UNTIL : '9999-12-31', builtAt: new Date().toISOString() };
+      const info = { mode: COUNTDOWN ? 'countdown' : 'full', doorsUntil: COUNTDOWN ? DOORS_UNTIL : '9999-12-31', builtAt: BUILT_AT };
       this.emitFile({ type: 'asset', fileName: 'build.json', source: JSON.stringify(info) });
     },
   };
@@ -45,6 +48,7 @@ function countdownGate(): Plugin {
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __BUILT_AT__: JSON.stringify(BUILT_AT),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
   },
   // Relative asset paths: the same build runs at the site root or under /krazy/.

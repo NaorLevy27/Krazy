@@ -1,3 +1,4 @@
+import { useRail } from '../components/useRail';
 import { HAIR_COLORS, HAIR_STYLES, SKIN_TONES, WEAR, wardrobe, wearId, type Avatar, type WearSlot } from '@krazy/economy';
 import { IconBack, IconStar } from '@krazy/ui';
 import { useMemo, useState } from 'react';
@@ -6,6 +7,10 @@ import { saveAvatar, useAvatar } from '../app/avatar';
 import { useWallet } from '../app/wallet';
 import { WalletStars } from '../components/WalletStars';
 import { AvatarArt } from '../world/AvatarArt';
+
+/** In the order of HAIR_COLORS and SKIN_TONES, for screen readers. */
+const HAIR_NAMES = ['שחור', 'חום', 'חום בהיר', 'בלונד', 'ג׳ינג׳י'];
+const SKIN_NAMES = ['בהיר מאוד', 'בהיר', 'בינוני', 'כהה', 'כהה מאוד'];
 
 type Tab = 'look' | WearSlot;
 const TABS: readonly { id: Tab; label: string }[] = [
@@ -41,6 +46,7 @@ export function Me() {
     set({ [slot]: id });
   };
 
+  const rail = useRail<HTMLElement>(tab);
   return (
     <div className="page me">
       <header className="shop__head">
@@ -58,7 +64,7 @@ export function Me() {
         </svg>
       </div>
 
-      <nav className="shop-tabs" role="tablist" aria-label="מה לשנות">
+      <nav {...rail} className="shop-tabs" role="tablist" aria-label="מה לשנות">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'is-on' : ''} onClick={() => setTab(t.id)}>
             {t.label}
@@ -72,21 +78,21 @@ export function Me() {
             <h3 className="shop-kind__name">תסרוקת</h3>
             <div className="me__chips">
               {HAIR_STYLES.map((h) => (
-                <button key={h.id} className={avatar.hair === h.id ? 'is-on' : ''} onClick={() => set({ hair: h.id })}>
+                <button key={h.id} aria-pressed={avatar.hair === h.id} className={avatar.hair === h.id ? 'is-on' : ''} onClick={() => set({ hair: h.id })}>
                   {h.name}
                 </button>
               ))}
             </div>
             <h3 className="shop-kind__name">צבע שיער</h3>
             <div className="me__swatches">
-              {HAIR_COLORS.map((c) => (
-                <button key={c} className={avatar.hairColor === c ? 'is-on' : ''} style={{ background: c }} onClick={() => set({ hairColor: c })} aria-label="צבע שיער" />
+              {HAIR_COLORS.map((c, i) => (
+                <button key={c} className={avatar.hairColor === c ? 'is-on' : ''} style={{ background: c }} onClick={() => set({ hairColor: c })} aria-label={`שיער ${HAIR_NAMES[i]}`} aria-pressed={avatar.hairColor === c} />
               ))}
             </div>
             <h3 className="shop-kind__name">גוון עור</h3>
             <div className="me__swatches">
-              {SKIN_TONES.map((c) => (
-                <button key={c} className={avatar.skin === c ? 'is-on' : ''} style={{ background: c }} onClick={() => set({ skin: c })} aria-label="גוון עור" />
+              {SKIN_TONES.map((c, i) => (
+                <button key={c} className={avatar.skin === c ? 'is-on' : ''} style={{ background: c }} onClick={() => set({ skin: c })} aria-label={`גוון עור ${SKIN_NAMES[i]}`} aria-pressed={avatar.skin === c} />
               ))}
             </div>
           </>
@@ -96,7 +102,7 @@ export function Me() {
               const on = (w.slot === 'top' ? avatar.top : avatar[w.slot]) === w.id;
               const has = owned.has(w.id);
               return (
-                <button key={w.id} className={`me__item ${on ? 'is-on' : ''}`} onClick={() => void wear(w.id, w.slot, w.price)}>
+                <button key={w.id} aria-pressed={on} className={`me__item ${on ? 'is-on' : ''}`} onClick={() => void wear(w.id, w.slot, w.price)}>
                   <svg viewBox="-34 -78 68 84" width={64} height={78} aria-hidden="true">
                     <AvatarArt a={{ ...avatar, [w.slot]: w.id }} />
                   </svg>
