@@ -19,7 +19,7 @@ class App:
     def __init__(self, browser): self.browser = browser
     def page(self, w=390, h=844):
         ctx = self.browser.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True, service_workers='block', timezone_id='Asia/Jerusalem')
-        ctx.add_init_script("if(!localStorage.getItem('krazy.settings'))localStorage.setItem('krazy.settings',JSON.stringify({welcomed:true,name:'QA'}))")
+        ctx.add_init_script("if(!localStorage.getItem('krazy.settings')){localStorage.setItem('krazy.settings',JSON.stringify({welcomed:true,name:'QA'}));localStorage.setItem('krazy.seen.account','1')}")
         p = ctx.new_page(); p.goto(BASE); p.wait_for_timeout(700); return p
     def open(self, p, game, seed, d, tour=True):
         p.goto(f'{BASE}#/play/{game}?seed={seed}&d={d}')

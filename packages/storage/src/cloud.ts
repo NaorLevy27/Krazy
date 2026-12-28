@@ -47,6 +47,20 @@ const writeState = (s: SyncState) => localStorage.setItem(SYNC_KEY, JSON.stringi
 
 /** Forgets what was synced: the next sync compares everything again. */
 export const forgetSync = () => localStorage.removeItem(SYNC_KEY);
+/**
+ * After a backup is restored: what is on this device now is the newest word on the city and the
+ * settings, so the next sync sends it up instead of putting the account's older copy over it.
+ */
+export async function claimLocal(now = Date.now()): Promise<void> {
+  const marks: SyncState['marks'] = {};
+  const meta = new Map((await entries<string, unknown>(stores().meta)).map(([k, v]) => [String(k), v]));
+  for (const d of DOCS) if (meta.get(d) !== undefined) marks[`doc:${d}`] = { h: hash(JSON.stringify(meta.get(d))), at: now };
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k?.startsWith('krazy.') && !PRIVATE.test(k)) marks[`local:${k}`] = { h: hash(JSON.stringify(localStorage.getItem(k))), at: now };
+  }
+  writeState({ rev: 0, pushed: 0, marks });
+}
 export const syncRev = () => readState().rev;
 
 const hash = (text: string) => {

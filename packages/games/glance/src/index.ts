@@ -11,6 +11,8 @@ export interface GlancePuzzle {
   readonly rounds: readonly (readonly number[])[];
   readonly spares: readonly (readonly number[])[];
   readonly difficulty: Difficulty;
+  /** Played without lives: see GameModule.endless. */
+  readonly endless?: boolean;
 }
 
 export interface GlanceState {
@@ -68,7 +70,7 @@ function applyMove(p: GlancePuzzle, s: GlanceState, move: GlanceMove): GlanceSta
   if (s.hit.includes(move.cell)) return s;
   if (target.includes(move.cell)) return next([...s.hit, move.cell], {});
   // Wrong square: a life lost, and the same round again with a fresh pattern.
-  return { ...s, hit: [], lives: s.lives - 1, attempt: Math.min(s.attempt + 1, LIVES), moves: s.moves + 1, mistakes: s.mistakes + 1 };
+  return { ...s, hit: [], lives: p.endless ? s.lives : s.lives - 1, attempt: p.endless ? (s.attempt % LIVES) + 1 : Math.min(s.attempt + 1, LIVES), moves: s.moves + 1, mistakes: s.mistakes + 1 };
 }
 
 const isSolved = (p: GlancePuzzle, s: GlanceState) => s.round >= p.rounds.length;
@@ -99,6 +101,7 @@ export const glance: GameModule<GlancePuzzle, GlanceState, GlanceMove> = {
   applyMove,
   isSolved,
   isOver: (p, s) => isSolved(p, s) || s.lives <= 0,
+  endless: (p) => ({ ...p, endless: true }),
   hint: (p, s) => (isSolved(p, s) || s.lives <= 0 ? null : { kind: 'hint' }),
   nudge: (p, s, lv) => glanceNudge(p, s, lv),
   serializePuzzle: (p) => JSON.stringify(p),

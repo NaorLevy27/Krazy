@@ -121,3 +121,6 @@ export function buzz(pattern: number | number[]): void {
     // Not every browser has it.
   }
 }
+
+/** A full "MM-DD": both parts picked. */
+export const fullBirthday = (v: string) => (/^\d\d-\d\d$/.test(v) ? v : '');

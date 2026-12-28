@@ -501,3 +501,19 @@
 :root[data-skin='pixel'][data-theme] .city__svg rect:is([fill='#FFFFFF'], [fill='#FFF6DD']) ~ text {
   fill: #fff;
 }
+
+:root[data-skin='pixel'][data-theme] .ach-toast {
+  border-radius: 0;
+  background: var(--night);
+  color: var(--ink-strong);
+  box-shadow: var(--px-panel);
+  clip-path: var(--px-notch);
+}
+
+:root[data-skin='pixel'][data-theme] :is(.duel-next, .duel-bar > .emotes, .nav-badge b) {
+  clip-path: var(--px-notch);
+}
+
+:root[data-skin='pixel'][data-theme] .nav-badge b {
+  clip-path: none;
+}

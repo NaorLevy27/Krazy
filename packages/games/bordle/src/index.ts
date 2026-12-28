@@ -10,6 +10,8 @@ import { bordleHint, hintFocus } from './hints';
 export interface BordlePuzzle {
   readonly answer: string;
   readonly difficulty: Difficulty;
+  /** Played without lives: see GameModule.endless. */
+  readonly endless?: boolean;
 }
 
 export interface BordleState {
@@ -51,7 +53,7 @@ export function pool(d: Difficulty) {
 }
 
 const isSolved = (p: BordlePuzzle, s: BordleState) => neighborsOf(p).every((id) => s.found.includes(id));
-const isOver = (p: BordlePuzzle, s: BordleState) => isSolved(p, s) || s.wrong.length >= LIVES[p.difficulty];
+const isOver = (p: BordlePuzzle, s: BordleState) => isSolved(p, s) || (!p.endless && s.wrong.length >= LIVES[p.difficulty]);
 
 export const bordle: GameModule<BordlePuzzle, BordleState, BordleMove> = {
   meta: {
@@ -92,6 +94,7 @@ export const bordle: GameModule<BordlePuzzle, BordleState, BordleMove> = {
   },
   isSolved,
   isOver,
+  endless: (p) => ({ ...p, endless: true }),
   hint: (p, s) => (isOver(p, s) ? null : { kind: 'hint' }),
   nudge: (p, s, lv) => bordleNudge(p, s, lv),
   describeSolution: (p) => `${byId.get(p.answer)!.he} גובלת ב: ${neighborsOf(p).map((id) => byId.get(id)!.he).join(', ')}`,

@@ -1,5 +1,6 @@
 import { BottomNavigation, IconGrid, IconHome, IconUser, IconWorld } from '@krazy/ui';
 import { NavLink } from 'react-router-dom';
+import { useOnline, waitingFor } from '../online/account';
 
 const IconFriends = () => (
   <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -17,5 +18,19 @@ const ITEMS = [
 ];
 
 export function TabBar() {
-  return <BottomNavigation items={ITEMS} Link={NavLink} />;
+  const waiting = waitingFor(useOnline().social);
+  const items = ITEMS.map((i) =>
+    i.to === '/friends' && waiting > 0
+      ? {
+          ...i,
+          icon: (
+            <span className="nav-badge">
+              {i.icon}
+              <b aria-label={`${waiting} מחכים לך`}>{waiting}</b>
+            </span>
+          ),
+        }
+      : i,
+  );
+  return <BottomNavigation items={items} Link={NavLink} />;
 }

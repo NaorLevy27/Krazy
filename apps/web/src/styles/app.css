@@ -7679,3 +7679,337 @@ svg image {
 .done__meter {
   padding-inline-end: 44px;
 }
+
+/* ================= the way in ================= */
+
+.story {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) 0 calc(20px + env(safe-area-inset-bottom));
+}
+
+.story__skip {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 8px);
+  inset-inline-end: 12px;
+  z-index: 2;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.story__rail {
+  display: flex;
+  min-height: 0;
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.story__rail::-webkit-scrollbar {
+  display: none;
+}
+
+.story__rail > section {
+  flex: 0 0 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px var(--gutter) 8px;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  text-align: center;
+}
+
+.story__art {
+  display: grid;
+  place-items: center;
+  min-height: min(38dvh, 300px);
+}
+
+.story__games {
+  display: grid;
+  grid-template-columns: repeat(4, 56px);
+  gap: 12px;
+}
+
+.story__city {
+  display: grid;
+  grid-template-columns: repeat(3, 104px);
+}
+
+.story__dots {
+  display: flex;
+  justify-content: center;
+}
+
+.story__dots button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 44px;
+}
+
+.story__dots button::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: var(--surface-2);
+  transition: width 0.2s var(--ease);
+}
+
+.story__dots button.is-on::before {
+  width: 24px;
+  background: var(--gold);
+}
+
+.story__foot {
+  width: min(100%, 400px);
+  margin-inline: auto;
+  padding: 0 var(--gutter);
+}
+
+.welcome__account {
+  width: min(100%, 360px);
+  text-align: start;
+}
+
+.welcome__skip {
+  min-height: 44px;
+}
+
+/* ================= playing with friends ================= */
+
+.nav-badge {
+  position: relative;
+  display: inline-grid;
+}
+
+.nav-badge b {
+  position: absolute;
+  top: -6px;
+  inset-inline-start: 13px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  background: var(--gold);
+  font: 700 11px/17px var(--font-digits);
+  text-align: center;
+  color: #1a1046;
+}
+
+.figure {
+  width: 92px;
+  height: 158px;
+}
+
+.face {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+
+.versus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.versus > span {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  max-width: 120px;
+}
+
+.versus > span:last-child .figure {
+  transform: scaleX(-1);
+}
+
+.versus b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.versus i {
+  font: 700 30px/1 var(--font-digits);
+  font-style: normal;
+  color: var(--gold);
+}
+
+.duel-end .figure {
+  width: 62px;
+  height: 107px;
+}
+
+.duel-lobby__go {
+  min-width: 220px;
+}
+
+.duel-bar {
+  position: relative;
+}
+
+.duel-bar:has(.duel-bar__emote) .duel-bar__row {
+  margin-inline-end: 50px;
+}
+
+.duel-bar__emote {
+  position: absolute;
+  inset-inline-end: calc(var(--gutter) - 4px);
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  font-size: 24px;
+}
+
+.duel-bar__pop {
+  position: absolute;
+  z-index: 6;
+  bottom: -14px;
+  inset-inline-start: 72px;
+  font-size: 44px;
+  line-height: 1;
+  pointer-events: none;
+  animation: duel-count 400ms var(--ease-spring);
+}
+
+.duel-end__pop {
+  font-size: 44px;
+  line-height: 1;
+  animation: duel-count 400ms var(--ease-spring);
+}
+
+.duel-end__tally b {
+  font-family: var(--font-digits);
+  color: var(--gold);
+}
+
+.emotes {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+}
+
+.emotes button {
+  min-width: 0;
+  height: 44px;
+  font-size: 23px;
+}
+
+.emotes button.is-on {
+  background: var(--surface-2);
+}
+
+.duel-bar > .emotes {
+  position: absolute;
+  z-index: 7;
+  inset-inline: var(--gutter);
+  top: calc(100% + 4px);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+.duel-next {
+  position: fixed;
+  z-index: 40;
+  inset-inline: 0;
+  top: 42%;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 14px 22px;
+  background: var(--gold);
+  font-weight: 700;
+  font-size: 18px;
+  color: #1a1046;
+  animation: duel-count 300ms var(--ease-spring);
+}
+
+.duel-next.is-miss {
+  top: calc(env(safe-area-inset-top) + 72px);
+  padding: 10px 18px;
+  background: var(--primary);
+  color: #fff;
+}
+
+.fr-stage {
+  display: grid;
+  gap: var(--s-3);
+  text-align: center;
+}
+
+.fr-stage p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.fr-go {
+  width: 100%;
+  min-height: 56px;
+  font-size: 19px;
+}
+
+.fr-crew {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fr-crew button {
+  flex: 0 0 72px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fr-crew .fr-table__face {
+  width: 60px;
+  height: 60px;
+}
+
+.fr-crew b {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.fr-plus {
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--line);
+  border-radius: 50%;
+  font-size: 28px;
+}
+
+.fr-hello {
+  text-align: center;
+}
+
+.fr-score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.fr-score b {
+  font: 700 28px/1 var(--font-digits);
+  color: var(--gold);
+}
+
+/* An invitation can't wait: it stays reachable over the first-visit tour. */
+.invite {
+  z-index: 1100;
+}

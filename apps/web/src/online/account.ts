@@ -31,6 +31,8 @@ export interface DuelPlayer {
   readonly score: number | null;
   readonly timeMs: number | null;
   readonly gaveUp: boolean;
+  readonly emote?: string | null;
+  readonly emoteAt?: string | null;
 }
 export interface Duel {
   readonly id: string;
@@ -38,11 +40,13 @@ export interface Duel {
   readonly difficulty: 1 | 2 | 3 | 4 | 5;
   readonly status: 'invited' | 'playing' | 'done' | 'declined' | 'cancelled';
   readonly winner: string | null;
+  /** 'live': a race that starts together. 'turns': each plays the same board whenever it suits. */
+  readonly mode?: 'live' | 'turns';
   /** I sent the invitation. */
   readonly mine: boolean;
   readonly createdAt: string;
   readonly startAt: string | null;
-  readonly rival: { readonly id: string; readonly name: string };
+  readonly rival: { readonly id: string; readonly name: string; readonly avatar?: unknown };
   readonly players: Readonly<Record<string, DuelPlayer>>;
   readonly puzzle?: string;
   readonly now?: string;
@@ -255,6 +259,12 @@ export async function refreshSocial(): Promise<void> {
   set({ social });
 }
 
+/** A match in turns that this player has not finished yet. */
+export const isMyTurn = (d: Duel, me: string) => d.status === 'playing' && d.mode === 'turns' && !d.players[me]?.finishedAt;
+/** How many things wait for this player: turns to play, invitations, friend requests. */
+export const waitingFor = (s: Social | null) =>
+  s ? s.asking.filter((a) => !a.mine).length + s.duels.filter((d) => isMyTurn(d, s.me.id) || (d.status === 'invited' && !d.mine)).length : 0;
+
 /** What went wrong, for a person. */
 export function sayError(e: unknown): string {
   const code = e instanceof ServerError ? e.code : '';
@@ -264,6 +274,7 @@ export function sayError(e: unknown): string {
   if (code === 'bad_password' || code === 'weak_password') return 'הסיסמה צריכה להיות באורך 8 תווים לפחות.';
   if (code === 'invalid_credentials' || code === 'invalid_grant') return 'השם או הסיסמה לא נכונים.';
   if (code === 'slow_down' || (e instanceof ServerError && e.status === 429)) return 'יותר מדי ניסיונות. כדאי לחכות קצת ולנסות שוב.';
+  if (code === 'too_many_open') return 'יש כבר הרבה משחקים פתוחים ביניכם. קודם מסיימים כמה מהם.';
   if (code === 'not_friends') return 'אפשר להזמין לדו־קרב רק חברים.';
   return 'משהו השתבש בשרת. אפשר לנסות שוב עוד רגע.';
 }

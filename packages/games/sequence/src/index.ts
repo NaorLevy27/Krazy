@@ -11,6 +11,8 @@ export interface SequencePuzzle {
   readonly steps: readonly number[];
   readonly start: number;
   readonly difficulty: Difficulty;
+  /** Played without lives: see GameModule.endless. */
+  readonly endless?: boolean;
 }
 
 export interface SequenceState {
@@ -55,7 +57,7 @@ function applyMove(p: SequencePuzzle, s: SequenceState, move: SequenceMove): Seq
   };
   if (move.kind === 'hint') return advance({ hintsUsed: s.hintsUsed + 1 });
   if (p.steps[s.at] === move.pad) return advance({});
-  return { ...s, at: 0, lives: s.lives - 1, moves: s.moves + 1, mistakes: s.mistakes + 1 };
+  return { ...s, at: 0, lives: p.endless ? s.lives : s.lives - 1, moves: s.moves + 1, mistakes: s.mistakes + 1 };
 }
 
 const isSolved = (p: SequencePuzzle, s: SequenceState) => s.length > p.steps.length;
@@ -86,6 +88,7 @@ export const sequence: GameModule<SequencePuzzle, SequenceState, SequenceMove> =
   applyMove,
   isSolved,
   isOver: (p, s) => isSolved(p, s) || s.lives <= 0,
+  endless: (p) => ({ ...p, endless: true }),
   hint: (p, s) => (isSolved(p, s) || s.lives <= 0 ? null : { kind: 'hint' }),
   nudge: (p, s, lv) => sequenceNudge(p, s, lv),
   serializePuzzle: (p) => JSON.stringify(p),

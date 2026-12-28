@@ -1,4 +1,5 @@
 import { clear, createStore, entries, setMany } from 'idb-keyval';
+import { claimLocal } from './cloud';
 
 /*
  * A whole-progress backup: both IndexedDB stores (games in progress; results, purchases,
@@ -55,8 +56,8 @@ export async function importAll(b: Backup, local: Storage = localStorage): Promi
     throw e;
   }
   for (const [k, v] of Object.entries(b.local)) if (k.startsWith('krazy.') && !DEVICE.test(k)) local.setItem(k, v);
-  // With an account, the restored progress is compared with the cloud from scratch.
-  local.removeItem('krazy.sync');
+  // With an account, everything is compared with the cloud from scratch, and the backup wins.
+  await claimLocal();
 }
 
 /**
