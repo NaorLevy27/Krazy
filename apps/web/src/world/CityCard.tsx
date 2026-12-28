@@ -1,11 +1,11 @@
-import { city as rules, CITY, isCityKind, type CityKind, type CityResource, type CityTarget } from '@krazy/economy';
+import { city as rules, CITY, isCityKind, tierOf, type CityKind, type CityResource, type CityTarget } from '@krazy/economy';
 import { IconStar, IsoThumb, PixelSign, PrimaryButton, SecondaryButton } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
 import { collectCity, startWork, tradeCity, useCity, useCityNow } from '../online/city';
-import { clock, conditions, districtName, gains, lasts, opensAt, RESOURCE, targetName, workName } from './cityText';
+import { brief, clock, conditions, districtName, gains, lasts, num, opensAt, RESOURCE, targetName, workName } from './cityText';
 
 const REFUSED: Record<string, string> = {
   offline: 'אין חיבור לשרת. שום דבר לא ירד, אפשר לנסות שוב',
@@ -73,7 +73,7 @@ export function CityCard({ target, onMove, onPlace, onOpen, onClose, onSay, onCo
     <div className="ccard">
       <header className="ccard__head">
         <span className="ccard__art" aria-hidden="true">
-          {kind ? <IsoThumb id={kind} size={86} level={Math.max(1, level)} /> : <PixelSign id="land" size={64} />}
+          {kind ? <IsoThumb id={kind} size={86} level={tierOf(kind, Math.max(1, level))} /> : <PixelSign id="land" size={64} />}
         </span>
         <div>
           <h2>{targetName(target, next)}</h2>
@@ -88,7 +88,7 @@ export function CityCard({ target, onMove, onPlace, onOpen, onClose, onSay, onCo
       {kind === 'warehouse' && level > 0 && (
         <div className="ccard__stock">
           {(['wood', 'stone'] as const).map((r) => (
-            <Meter key={r} resource={r} value={city[r]} max={room} label={`${city[r]} מתוך ${room}`} />
+            <Meter key={r} resource={r} value={city[r]} max={room} label={`${num(city[r])} מתוך ${num(room)}`} />
           ))}
         </div>
       )}
@@ -128,7 +128,7 @@ export function CityCard({ target, onMove, onPlace, onOpen, onClose, onSay, onCo
             {price.stone > 0 && <Cost icon={<PixelSign id="stone" />} value={price.stone} short={short.stone} name="אבן" />}
             <span className="ccard__cost">
               <PixelSign id="clock" />
-              <b>{lasts(price.minutes * 60_000)}</b>
+              <b>{lasts(price.seconds * 1000)}</b>
             </span>
           </div>
           {link !== 'ready' ? (
@@ -170,8 +170,8 @@ function Cost({ icon, value, short, name }: { icon: JSX.Element; value: number; 
   return (
     <span className={`ccard__cost ${short > 0 ? 'is-short' : ''}`} aria-label={`${value} ${name}${short > 0 ? `, חסרים ${short}` : ''}`}>
       {icon}
-      <b>{value}</b>
-      {short > 0 && <small>חסר {short}</small>}
+      <b>{num(value)}</b>
+      {short > 0 && <small>חסר {brief(short)}</small>}
     </span>
   );
 }
@@ -192,9 +192,11 @@ function Meter({ resource, value, max, label }: { resource: CityResource; value:
 function Wait(city: Parameters<typeof rules.waiting>[0], short: { wood: number; stone: number }, now: number): string {
   const parts = (['wood', 'stone'] as const).filter((r) => short[r] > 0).map((r) => {
     const from = r === 'wood' ? 'mill' : 'quarry';
-    const left = short[r] - (rules.haulOf(city, from, now)?.amount ?? 0);
+    // Both of them, when there are two.
+    const both = [from, `${from}2`] as CityKind[];
+    const left = short[r] - both.reduce((n, k) => n + (rules.haulOf(city, k, now)?.amount ?? 0), 0);
     if (rules.levelOf(city, from) === 0) return `${CITY.buildings[from].name} תייצר ${RESOURCE[r]}`;
-    return left <= 0 ? `ה${RESOURCE[r]} מחכה ב${CITY.buildings[from].name.slice(1)}, רק לאסוף` : `חסר ${short[r]} ${RESOURCE[r]}: עוד בערך ${lasts((left / rules.rateOf(city, from)) * 3_600_000)}`;
+    return left <= 0 ? `ה${RESOURCE[r]} מחכה ב${CITY.buildings[from].name.slice(1)}, רק לאסוף` : `חסר ${num(short[r])} ${RESOURCE[r]}: עוד בערך ${lasts((left / both.reduce((n, k) => n + rules.rateOf(city, k), 0)) * 3_600_000)}`;
   });
   return parts.join(' · ');
 }
@@ -206,18 +208,16 @@ function Producer({ kind, now, onCollect }: { kind: CityKind; now: number; onCol
   const cap = Math.round(rules.capacityOf(city, kind));
   const held = Math.floor(rules.waiting(city, kind, now) + 1e-6);
   const full = rules.fullIn(city, kind, now);
-  const rate = Math.round(rules.rateOf(city, kind) * 10) / 10;
   return (
     <section className="ccard__make">
-      <Meter resource={haul.resource} value={held} max={cap} label={`${held} מתוך ${cap}`} />
+      <Meter resource={haul.resource} value={held} max={cap} label={`${num(held)} מתוך ${num(cap)}`} />
       <p>
-        {rate} לשעה · {full ? `מלא בעוד ${lasts(full)}` : 'מלא, הייצור מחכה לאיסוף'}
+        {num(rules.rateOf(city, kind))} לשעה · {full ? `מלא בעוד ${lasts(full)}` : 'מלא, הייצור מחכה לאיסוף'}
       </p>
       <PrimaryButton block onClick={onCollect} disabled={haul.amount < 1 || link !== 'ready'}>
-        {haul.amount < 1 ? (held < 1 ? 'עוד אין מה לאסוף' : 'המחסן מלא') : `לאסוף ${haul.amount} ${RESOURCE[haul.resource]}${haul.percent ? ` (בונוס ${haul.percent}%)` : ''}`}
+        {haul.amount < 1 ? (held < 1 ? 'עוד אין מה לאסוף' : 'המחסן מלא') : `לאסוף ${num(haul.amount)} ${RESOURCE[haul.resource]}`}
       </PrimaryButton>
       {haul.partly && haul.amount > 0 && <small>זה מה שיש לו מקום במחסן. השאר יחכה כאן.</small>}
-      {!haul.percent && held >= 1 && <small>בונוס של 10% מחצי, ו־15% כשמלא</small>}
     </section>
   );
 }
@@ -258,14 +258,14 @@ function Market({ onSay }: { onSay(text: string): void }) {
   if (!city) return null;
   const take: CityResource = give === 'wood' ? 'stone' : 'wood';
   const { left } = rules.tradeOf(city, give, 0);
-  const amounts = [20, 50, 100].filter((n) => n < left).concat(left > 0 ? [left] : []).slice(-3);
+  const amounts = [200, 1000, 5000].filter((n) => n < left).concat(left > 0 ? [left] : []).slice(-3);
   const swap = async (n: number) => {
     setBusy(true);
     const got = await tradeCity(give, n);
     setBusy(false);
     if (got) {
       sfx.coin();
-      onSay(`${n} ${RESOURCE[give]} הפכו ל־${got} ${RESOURCE[take]}`);
+      onSay(`${num(n)} ${RESOURCE[give]} הפכו ל־${num(got)} ${RESOURCE[take]}`);
     } else onSay('ההחלפה לא יצאה לפועל');
   };
   return (
@@ -279,7 +279,7 @@ function Market({ onSay }: { onSay(text: string): void }) {
             const { get } = rules.tradeOf(city, give, n);
             return (
               <button key={n} disabled={!get || busy || link !== 'ready'} onClick={() => void swap(n)}>
-                {n} ← <b>{get || '–'}</b>
+                {num(n)} ← <b>{get ? num(get) : '–'}</b>
               </button>
             );
           })}

@@ -1,4 +1,4 @@
-import { depthSorted, district, districtAt, districtOfRoad, districtTiles, itemById, occupancy, population, terrainAt, walkersFor, type Layout } from '@krazy/economy';
+import { depthSorted, district, districtAt, districtOfRoad, districtTiles, itemById, tierOf, occupancy, population, terrainAt, walkersFor, type Layout } from '@krazy/economy';
 import { IsoFootprint, IsoItem, isoTile, isGroundItem, PixelPerson, PixelSite, PixelTile, PixelWall, TH, tileAt, TW } from '@krazy/ui';
 import type { ChatterContext } from './chatter';
 import type { Avatar } from '@krazy/economy';
@@ -394,7 +394,7 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
                       ) : sites?.has(p.id) ? (
                         <PixelSite x={x} y={y} stage={sites.get(p.id)!} itemId={p.itemId} lit={lit} />
                       ) : (
-                        <IsoItem id={p.itemId} x={x} y={y} flip={p.flip} lit={lit} level={levels?.get(p.id) ?? 1} size={size} />
+                        <IsoItem id={p.itemId} x={x} y={y} flip={p.flip} lit={lit} level={tierOf(p.itemId, levels?.get(p.id) ?? 1)} size={size} />
                       )}
                     </g>
                   ),

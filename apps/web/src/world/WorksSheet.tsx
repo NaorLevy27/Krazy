@@ -1,4 +1,4 @@
-import { city as rules, CITY, CITY_KINDS, type CityKind, type CityTarget } from '@krazy/economy';
+import { city as rules, CITY, CITY_KINDS, tierOf, type CityKind, type CityTarget } from '@krazy/economy';
 import { IconStar, IsoThumb, PixelSign } from '@krazy/ui';
 import { useState } from 'react';
 import { useWallet } from '../app/wallet';
@@ -39,7 +39,7 @@ export function WorksSheet({ onPick }: { onPick(target: CityTarget): void }) {
           const p = rules.priceOf(k, level + 1);
           return (
             <button key={k} className={`works__item is-${status}`} onClick={() => onPick(k)}>
-              <IsoThumb id={k} size={62} level={Math.max(1, level)} />
+              <IsoThumb id={k} size={62} level={tierOf(k, Math.max(1, level))} />
               <b>{CITY.buildings[k].name}</b>
               {status === 'locked' ? (
                 <small>🔒 עירייה {CITY.buildings[k].levels[0]!.hall}</small>

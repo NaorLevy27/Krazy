@@ -1,8 +1,8 @@
-import { city as rules, CITY, isCityKind, itemById, type CityKind, type Layout } from '@krazy/economy';
+import { city as rules, CITY, isCityKind, itemById, tierOf, type CityKind, type Layout } from '@krazy/economy';
 import { isoTile, PixelSignAt } from '@krazy/ui';
 import { useWallet } from '../app/wallet';
 import { useCity, useCityNow } from '../online/city';
-import { clock, RESOURCE } from './cityText';
+import { brief, clock, RESOURCE } from './cityText';
 
 export interface Float {
   readonly id: number;
@@ -12,7 +12,7 @@ export interface Float {
 
 /** How tall a building stands on the map, so its sign clears the roof. */
 function heightOf(kind: CityKind, level: number): number {
-  const l = Math.max(1, level);
+  const l = tierOf(kind, Math.max(1, level));
   if (kind === 'hall') return [108, 136, 182, 192, 200][l - 1]!;
   const like = CITY.buildings[kind].like ?? kind;
   if (like === 'house') return [54, 62, 82, 104, 194][l - 1]!;
@@ -22,6 +22,9 @@ function heightOf(kind: CityKind, level: number): number {
   if (kind === 'hill-house') return 142;
   return kind === 'lighthouse' || kind === 'clock-tower' || kind === 'tree-house' ? 100 : 68;
 }
+
+/** A bubble comes up once this much of a building is full: minutes, not hours. */
+export const WORTH = 0.02;
 
 const FONT = 'Nunito Variable, Rubik Variable, sans-serif';
 
@@ -56,7 +59,7 @@ export function CityMarks({ layout, floats, hide, onCollect }: { layout: Layout;
                     {clock(job.end - now)}
                   </text>
                 </g>
-              ) : haul && haul.amount >= 1 && share >= 0.08 ? (
+              ) : haul && haul.amount >= 1 && share >= WORTH ? (
                 <g
                   className={`marks__haul ${full ? 'is-full' : ''}`}
                   role="button"
@@ -70,7 +73,7 @@ export function CityMarks({ layout, floats, hide, onCollect }: { layout: Layout;
                   <path d="M-25 -13h50v22h-20l-5 6l-5 -6h-20z" />
                   <PixelSignAt id={haul.resource} x={-22} y={-10} size={16} />
                   <text x={9} y={3.5} textAnchor="middle" fontFamily={FONT}>
-                    {haul.amount}
+                    {haul.amount < 10_000 ? brief(haul.amount) : `${Math.floor(haul.amount / 1000)}K`}
                   </text>
                 </g>
               ) : (

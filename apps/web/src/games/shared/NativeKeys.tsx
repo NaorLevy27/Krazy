@@ -60,24 +60,12 @@ export function NativeKeys({ enterLabel, enterDisabled, digits }: Props) {
         send("Enter");
       }
     };
-    // How much of the screen the keyboard covers, so the board can sit above it.
-    const vv = window.visualViewport;
-    const cover = () => {
-      const kb =
-        document.activeElement === el && vv
-          ? Math.max(0, window.innerHeight - vv.height)
-          : 0;
-      document.documentElement.style.setProperty("--kb", `${Math.round(kb)}px`);
-      document.documentElement.classList.toggle("kb-open", kb > 80);
-    };
     const onFocus = () => {
       setOpen(true);
       reset();
-      window.setTimeout(cover, 300);
     };
     const onBlur = () => {
       setOpen(false);
-      cover();
     };
     // Tapping the board while typing keeps the keyboard up: the tap may take the focus, so
     // give it back once the tap has done its work.
@@ -98,7 +86,6 @@ export function NativeKeys({ enterLabel, enterDisabled, digits }: Props) {
     el.addEventListener("keydown", onKeyDown);
     el.addEventListener("focus", onFocus);
     el.addEventListener("blur", onBlur);
-    vv?.addEventListener("resize", cover);
     document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("click", onClick);
     // Open it straight away where the phone allows it (a tap just brought her here).
@@ -108,11 +95,8 @@ export function NativeKeys({ enterLabel, enterDisabled, digits }: Props) {
       el.removeEventListener("keydown", onKeyDown);
       el.removeEventListener("focus", onFocus);
       el.removeEventListener("blur", onBlur);
-      vv?.removeEventListener("resize", cover);
       document.removeEventListener("pointerdown", onDown, true);
       document.removeEventListener("click", onClick);
-      document.documentElement.style.setProperty("--kb", "0px");
-      document.documentElement.classList.remove("kb-open");
     };
   }, []);
 

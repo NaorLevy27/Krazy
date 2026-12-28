@@ -78,25 +78,21 @@ describe('the city on the server', () => {
     expect((await p.build('mill', 1)).refused).toBe('stars');
     await p.win(6);
     let c = await p.build('mill', 1);
-    expect(c).toMatchObject({ stars: 85, wood: 40, jobs: [{ target: 'mill', level: 1 }] });
-    await p.pass(5 + 1 / 60);
-    // Five hours at ten an hour, and nothing yet for being half full.
+    expect(c).toMatchObject({ stars: 88, stone: 600, jobs: [{ target: 'mill', level: 1 }] });
+    // Five seconds, not a minute.
+    expect(c.jobs[0]!.end - c.jobs[0]!.start).toBe(5000);
+    await p.pass(1 + 5 / 3600);
     c = await p.collect('mill');
-    expect(c.hauls).toEqual([{ kind: 'mill', resource: 'wood', amount: 50, percent: 0, partly: false }]);
+    expect(c.hauls).toEqual([{ kind: 'mill', resource: 'wood', amount: 200, percent: 0, partly: false }]);
     await p.pass(24);
     c = await p.collect('mill');
-    // 138 wait there; without a warehouse there is room for 110 of them, and the rest stays.
-    expect(c.hauls![0]).toMatchObject({ amount: 110, percent: 15, partly: true });
-    for (const [t, l, h] of [['quarry', 1, 24], ['warehouse', 1, 24], ['house', 1, 24]] as const) {
-      expect((await p.build(t, l)).refused).toBeUndefined();
-      await p.pass(h);
+    // A thousand wait there; the town hall alone has room for 50 of them, and the rest stays.
+    expect(c.hauls![0]).toMatchObject({ amount: 50, percent: 0, partly: true });
+    for (const [t, l] of [['quarry', 1], ['warehouse', 1], ['house', 1], ['mill', 2], ['quarry', 2]] as const) {
+      expect((await p.build(t, l)).refused, `${t}:${l}`).toBeUndefined();
+      await p.pass(6);
       await p.collect();
     }
-    await p.pass(48);
-    await p.collect();
-    expect((await p.build('mill', 2)).refused).toBeUndefined();
-    await p.pass(24);
-    c = await p.collect();
     expect((await p.build('hall', 2)).refused).toBeUndefined();
     expect((await p.build('land', 1)).refused).toBe('hall');
     await p.pass(24);
@@ -107,7 +103,7 @@ describe('the city on the server', () => {
     c = await p.ask('kz_city');
     expect(c.land).toBe(1);
     // The district reaches the phone as the land the map already knows.
-    expect(c.purchases).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'land:1', price: 0 }), expect.objectContaining({ id: 'city:mill', itemId: 'mill', price: 5 })]));
+    expect(c.purchases).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'land:1', price: 0 }), expect.objectContaining({ id: 'city:mill', itemId: 'mill', price: 2 })]));
   });
 
   it('builds, collects and pays once, however many times it is asked', async () => {
@@ -115,12 +111,12 @@ describe('the city on the server', () => {
     await p.win(10);
     const twice = await Promise.all([p.build('mill', 1), p.build('mill', 1), p.build('mill', 1)]);
     expect(twice.filter((r) => !r.refused)).toHaveLength(1);
-    expect((await p.ask('kz_city')).stars).toBe(145);
+    expect((await p.ask('kz_city')).stars).toBe(148);
     await p.pass(10);
     expect((await p.build('mill', 1)).refused).toBe('stale');
     const hauls = (await Promise.all([p.collect(), p.collect(), p.collect('mill')])).flatMap((r) => r.hauls!);
     expect(hauls).toHaveLength(1);
-    expect((await p.ask('kz_city')).wood).toBe(CITY.start.wood - 20 + hauls[0]!.amount);
+    expect((await p.ask('kz_city')).wood).toBe(CITY.start.wood + hauls[0]!.amount);
   });
 
   it('refuses what is locked, unaffordable, unknown or without a free worker, and changes nothing', async () => {
@@ -133,12 +129,12 @@ describe('the city on the server', () => {
     expect((await p.build('mill', 5)).refused).toBe('stale');
     expect((await p.build('mill', -1)).refused).toBe('stale');
     await p.give(5, 5);
-    expect((await p.build('mill', 1)).refused).toBe('wood');
+    expect((await p.build('mill', 1)).refused).toBe('stone');
     await p.give(500, 500);
     await p.build('mill', 1);
     expect((await p.build('quarry', 1)).refused).toBe('worker');
     const after = await p.ask('kz_city');
-    expect([after.stars, after.wood]).toEqual([before.stars - 5, 480]);
+    expect([after.stars, after.stone]).toEqual([before.stars - 2, 350]);
   });
 
   it('a long absence loses nothing and makes no more than a full building', async () => {
@@ -147,8 +143,10 @@ describe('the city on the server', () => {
     await p.build('mill', 1);
     await p.pass(24 * 365);
     const c = await p.collect();
-    expect(c.hauls![0]!.amount).toBe(138);
-    expect(c.wood).toBe(40 + 138);
+    // A full mill is a thousand; the town hall has room for 250, and 750 still wait.
+    expect(c.hauls![0]!.amount).toBe(250);
+    expect(c.wood).toBe(1000);
+    expect(Math.round(c.buildings.mill!.stored)).toBe(750);
   });
 
   it('takes no word from a phone about balances, prices or time', async () => {
@@ -188,6 +186,27 @@ describe('the city on the server', () => {
     expect((await p.ask('kz_city')).stars).toBe(102);
   });
 
+  it('moves the cities that already stand to the new pace, and nobody loses', async () => {
+    const old = new PGlite();
+    const files = readdirSync(DIR).sort();
+    const cut = files.findIndex((f) => f.endsWith('_pace.sql'));
+    await old.exec(`create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key);
+      create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;`);
+    for (const f of files.slice(0, cut)) await old.exec(readFileSync(new URL(f, DIR), 'utf8'));
+    const u = randomUUID();
+    await old.exec(`insert into auth.users values ('${u}'); insert into krazy.profiles (id, username, username_key) values ('${u}', 'oldtown', 'oldtown');
+      insert into krazy.cities (user_id, wood, stone) values ('${u}', 90, 12);
+      insert into krazy.city_buildings (user_id, kind, level, stored, since) values ('${u}', 'hall', 2, 0, now()), ('${u}', 'mill', 2, 180, now()), ('${u}', 'quarry', 1, 3, now()), ('${u}', 'warehouse', 1, 0, now()), ('${u}', 'house', 1, 0, now());
+      insert into krazy.city_jobs (user_id, target, level, start_at, end_at, done_at) values ('${u}', 'mill', 1, now(), now(), now());
+      insert into krazy.city_jobs (user_id, target, level, start_at, end_at) values ('${u}', 'mill', 3, now(), now() + interval '3 hours'), ('${u}', 'house', 2, now(), now() + interval '1 hour');`);
+    await old.exec(readFileSync(new URL(files[cut]!, DIR), 'utf8'));
+    const b = await old.query<{ kind: string; level: number; stored: string }>('select kind, level, stored from krazy.city_buildings order by kind');
+    expect(b.rows.map((r) => [r.kind, r.level, Number(r.stored)])).toEqual([['hall', 2, 0], ['house', 1, 0], ['mill', 3, 3090], ['quarry', 1, 60], ['warehouse', 1, 0]]);
+    expect((await old.query('select wood, stone from krazy.cities')).rows).toEqual([{ wood: 1800, stone: 750 }]);
+    const j = await old.query('select target, level, extract(epoch from end_at - start_at)::int s from krazy.city_jobs where done_at is null order by target');
+    expect(j.rows).toEqual([{ target: 'house', level: 2, s: 300 }, { target: 'mill', level: 5, s: 300 }]);
+  }, 60_000);
+
   it('counts the bonus for a full day of puzzles', async () => {
     const p = await player();
     const day = (d: string, games: string[]) => games.map((g) => ({ kind: 'result', key: `daily:${d}:${g}:2`, value: { gameId: g, stars: 2, result: { solved: true } }, at: 1 }));
@@ -204,10 +223,10 @@ describe('the city on the server', () => {
     expect((await gift('wheel')).refused).toBe('gift');
     for (const id of ['r1', 'r2', 'r3']) expect((await gift('request', id)).refused).toBeUndefined();
     expect((await gift('request', 'r4')).refused).toBe('gift');
-    expect((await gift('collection', 'garden')).gift).toMatchObject({ wood: 80 });
+    expect((await gift('collection', 'garden')).gift).toMatchObject({ wood: 1600 });
     expect((await gift('collection', 'garden')).refused).toBe('gift');
     expect((await gift('collection', 'made-up')).refused).toBe('gift');
-    expect((await gift('birthday')).gift).toMatchObject({ stone: 150 });
+    expect((await gift('birthday')).gift).toMatchObject({ stone: 3000 });
     expect((await gift('birthday')).refused).toBe('gift');
     expect((await gift('stars', 'x')).refused).toBe('gift');
     expect((await p.ask('kz_city')).stars).toBe(0);
@@ -226,17 +245,17 @@ describe('the city on the server', () => {
     const p = await player();
     await p.win(10);
     await p.ask('kz_city');
-    await p.give(500, 500);
-    await p.build('mill', 1);
-    await p.pass(1);
-    await p.build('mill', 2);
+    await p.give(9000, 9000);
+    for (const [k, l] of [['hall', 4], ['mill', 6]] as const) await db.query('insert into krazy.city_buildings (user_id, kind, level, since) values ($1, $2, $3, now()) on conflict (user_id, kind) do update set level = excluded.level', [p.id, k, l]);
+    await p.give(20_000, 20_000);
+    expect((await p.build('mill', 7)).refused).toBeUndefined();
     await db.query("insert into krazy.push_subs (user_id, endpoint, p256dh, auth) values ($1, $2, repeat('k', 60), 'aaaaaaaaaaaaaaaa')", [p.id, `https://x/${p.id}`]);
     await db.query('insert into krazy.push_keys (pub, priv) select $1, $2 where not exists (select 1 from krazy.push_keys)', ['a', 'b']);
     const tell = async () => (await db.query<{ v: unknown[] }>('select public.kz_push_city_job((select secret from krazy.push_keys)) v')).rows[0]!.v;
     await tell();
     await p.pass(0.6);
     await db.query("update krazy.profiles set seen_at = now() - interval '1 hour' where id = $1", [p.id]);
-    expect(await tell()).toMatchObject([{ name: 'המנסרה', level: 2, subs: [{ keys: { p256dh: expect.any(String) } }] }]);
+    expect(await tell()).toMatchObject([{ name: 'המנסרה', level: 7, subs: [{ keys: { p256dh: expect.any(String) } }] }]);
     expect(await tell()).toEqual([]);
   });
 
@@ -271,10 +290,10 @@ describe('the city on the server', () => {
         const take = give === 'wood' ? 'stone' : 'wood';
         // Days are the calendar's here, so the day's trade is not compared across them.
         mine = { ...mine, traded: r.traded };
-        const { get } = tradeOf(mine, give, 40);
-        r = await p.ask('kz_city_trade', { p_give: give, p_amount: 40 });
+        const { get } = tradeOf(mine, give, 400);
+        r = await p.ask('kz_city_trade', { p_give: give, p_amount: 400 });
         expect(r.refused === undefined, `step ${i} trade`).toBe(get > 0);
-        if (get) mine = { ...mine, [give]: mine[give] - 40, [take]: mine[take] + get };
+        if (get) mine = { ...mine, [give]: mine[give] - 400, [take]: mine[take] + get };
       }
       expect([r.stars, r.land, r.jobs.length], `step ${i}`).toEqual([stars, mine.land, mine.jobs.length]);
       expect(Math.abs(r.wood - mine.wood) + Math.abs(r.stone - mine.stone), `step ${i}`).toBeLessThanOrEqual(2);

@@ -9,8 +9,18 @@ export function districtName(k: number): string {
   return d.chapter ? CHAPTERS.find((c) => c.id === d.chapter)!.name : `ה${THEME_LABEL[d.theme]}`;
 }
 
+/** 12,500: a whole number, easy to read. */
+export const num = (n: number) => Math.round(n).toLocaleString('en-US');
+
+/** The same where there is little room: 9,400, then 12.5K, 450K. */
+export function brief(n: number): string {
+  if (n < 10_000) return num(Math.floor(n));
+  const k = Math.floor(n / 100) / 10;
+  return `${k >= 100 ? Math.floor(k) : k}K`;
+}
+
 /** "+50", with the sign kept on its left inside Hebrew. */
-export const plus = (n: number) => `\u2066+${n}\u2069`;
+export const plus = (n: number) => `\u2066+${num(n)}\u2069`;
 
 export const RESOURCE: Record<CityResource, string> = { wood: 'עץ', stone: 'אבן' };
 
@@ -67,12 +77,11 @@ export function gains(s: CityState, k: CityKind): string | null {
   const level = rules.levelOf(s, k);
   const [a, z] = [b.gives?.[level - 1], b.gives?.[level]];
   if (z === undefined) return null;
-  const round = (n: number) => Math.round(n * 10) / 10;
   switch (b.type) {
     case 'producer':
-      return level ? `${round(rules.rateOf(s, k))} ← ${round(rules.rateOf(s, k, CITY, level + 1))} ${RESOURCE[b.makes!]} לשעה` : `${round(rules.rateOf(s, k, CITY, 1))} ${RESOURCE[b.makes!]} לשעה`;
+      return level ? `${num(rules.rateOf(s, k))} ← ${num(rules.rateOf(s, k, CITY, level + 1))} ${RESOURCE[b.makes!]} לשעה` : `${num(rules.rateOf(s, k, CITY, 1))} ${RESOURCE[b.makes!]} לשעה`;
     case 'storage':
-      return `מקום ל־${a ?? CITY.baseStorage} ← ${z}`;
+      return a ? `עוד מקום ל־${num(a)} ← ${num(z)}` : `עוד מקום ל־${num(z)}`;
     case 'workers':
       return `${a ?? CITY.baseWorkers} ← ${z} פועלים`;
     case 'boost':
@@ -81,7 +90,7 @@ export function gains(s: CityState, k: CityKind): string | null {
     case 'special':
       return `ייצור בכל העיר: ${a ? `${a}% ← ` : ''}${z}%+`;
     case 'market':
-      return `עד ${z} ליום, ${Math.round(b.rate![level]! * 100)}%`;
+      return `עד ${num(z)} ליום, ${Math.round(b.rate![level]! * 100)}%`;
     default:
       return null;
   }

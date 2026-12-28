@@ -57,8 +57,6 @@
   opacity: 0.45;
 }
 
-/* The board makes room for the phone's keyboard while it is up. */
 .page--play {
-  padding-bottom: max(var(--kb, 0px), calc(env(safe-area-inset-bottom) + var(--s-2)));
-  transition: padding-bottom 0.15s ease-out;
+  padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-2));
 }

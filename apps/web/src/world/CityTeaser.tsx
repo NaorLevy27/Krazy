@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
 import { haulsNow, loadCity, useCity, useCityNow } from '../online/city';
-import { lasts, workName } from './cityText';
+import { brief, lasts, workName } from './cityText';
 
 /** The city, from the home screen, in one line: what is waiting there, going up, or next. */
 export function CityTeaser() {
@@ -33,7 +33,7 @@ export function CityTeaser() {
           <span className="hm__haul" aria-label="מחכה לאיסוף">
             {hauls.map((h) => (
               <span key={h.kind}>
-                <PixelSign id={h.resource} size={16} /> {h.amount}
+                <PixelSign id={h.resource} size={16} /> {brief(h.amount)}
               </span>
             ))}
           </span>
