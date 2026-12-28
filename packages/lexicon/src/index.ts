@@ -91,4 +91,4 @@ export function ladderLexicon(): LadderLexicon {
   return ladderCache;
 }
 
-export { WORDLE_EASY, WORDLE_HARD, WORDLE_MEDIUM } from './wordleWords';
+export { WORDLE_EASY, WORDLE_HARD, WORDLE_MEDIUM, WORDLE_RARE } from './wordleWords';

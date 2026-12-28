@@ -7,7 +7,7 @@ import type { TourStep } from '../components/Tour';
 const NAV: TourStep = {
   target: '.k-nav',
   title: 'הניווט',
-  text: 'בית, כל המשחקים, העיר, חברים לתחרויות, ו״אני״: הדמות, ההישגים וההגדרות. הסרגל תמיד כאן למטה.',
+  text: 'בית, משחקים (לבד או קרב), העיר והחברים. הסרגל תמיד כאן למטה. ל״אני״ מגיעים בנגיעה בדמות שלך בבית.',
   optional: true,
 };
 
@@ -31,7 +31,7 @@ export const HOME_TOUR: readonly TourStep[] = [
   },
   {
     target: '.hm__versus',
-    title: 'תחרות בלייב',
+    title: 'קרב נגד חברים',
     text: 'מזמינים חבר או חברה, והטלפון שלהם מצלצל. כשנכנסים, משחקים יחד על אותם לוחות.',
   },
   NAV,
@@ -96,9 +96,7 @@ export const DAILY_TOUR: readonly TourStep[] = [
 
 export const LIBRARY_TOUR: readonly TourStep[] = [
   { target: '.chips', title: 'סינון', text: 'מילים, היגיון, מספרים, גאוגרפיה ועוד. נגיעה מסננת את הרשימה.' },
-  { target: '.resume', title: 'להמשיך', text: 'משחקים שהתחלת ולא גמרת.', optional: true },
-  { target: '.game-row', title: 'משחק', text: 'נגיעה במשחק פותחת בחירה: מסלול השלבים, הפאזל היומי, או משחק חופשי ברמה שרוצים.' },
-  { target: '.fav', title: 'מועדפים', text: 'הלב שומר משחק למעלה ברשימה.', optional: true },
+  { target: '.lib__tile', title: 'משחק', text: 'נגיעה במשחק פותחת בחירה: מסלול השלבים, הפאזל היומי, או משחק חופשי ברמה שרוצים.' },
   NAV,
 ];
 

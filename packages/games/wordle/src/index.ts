@@ -1,5 +1,5 @@
 import { compareBy, dealOne, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
-import { displayWord, LETTERS, normalize, WORDLE_EASY, WORDLE_HARD, WORDLE_MEDIUM, wordleLexicon } from '@krazy/lexicon';
+import { displayWord, LETTERS, normalize, WORDLE_EASY, WORDLE_HARD, WORDLE_MEDIUM, WORDLE_RARE, wordleLexicon } from '@krazy/lexicon';
 
 export type Mark = 'correct' | 'present' | 'absent';
 
@@ -37,9 +37,9 @@ const half = (list: readonly string[], k: 0 | 1) => list.filter((_, i) => i % 2 
 const POOL: Record<Difficulty, readonly string[]> = {
   1: half(WORDLE_EASY, 0),
   2: half(WORDLE_EASY, 1),
-  3: half(WORDLE_MEDIUM, 0),
-  4: half(WORDLE_HARD, 0),
-  5: [...half(WORDLE_HARD, 1), ...half(WORDLE_MEDIUM, 1)],
+  3: WORDLE_MEDIUM,
+  4: WORDLE_HARD.filter((w) => !WORDLE_RARE.has(w)),
+  5: WORDLE_HARD.filter((w) => WORDLE_RARE.has(w)),
 };
 
 /** Standard two-pass scoring, correct with repeated letters. */

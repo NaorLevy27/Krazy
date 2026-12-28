@@ -174,7 +174,7 @@
 }
 
 /* ---------- panels ---------- */
-:root[data-skin='pixel'][data-theme] :is(.fr-card, .fr-table li, .fr-row, .duel-end__card, .ring__card, .set, .hm__chips button, .update__card, .hm__versus, .strike button, .duel-lobby__rules, .invite, .fr-fight, .fr-tabs) {
+:root[data-skin='pixel'][data-theme] :is(.fr-card, .fr-table li, .fr-row, .duel-end__card, .ring__card, .door, .lib__tile, .set, .hm__chips button, .update__card, .hm__versus, .strike button, .duel-lobby__rules, .invite, .fr-fight, .fr-tabs) {
   box-shadow: var(--px-panel);
   clip-path: var(--px-notch);
 }

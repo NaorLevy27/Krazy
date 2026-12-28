@@ -35,14 +35,8 @@ export type TriviaMove = { readonly kind: 'answer'; readonly choice: number } | 
 export const ROUND = 10;
 export const PASS = 7;
 
-/** How many questions of each tier a round at each level draws. */
-const MIX: Record<Difficulty, readonly [number, number, number]> = {
-  1: [10, 0, 0],
-  2: [6, 4, 0],
-  3: [2, 6, 2],
-  4: [0, 5, 5],
-  5: [0, 2, 8],
-};
+/** A round is of its own level, warmed up by two questions of the one below. */
+const mix = (d: Difficulty): readonly (readonly [Tier, number])[] => (d === 1 ? [[1, ROUND]] : [[(d - 1) as Tier, 2], [d, ROUND - 2]]);
 
 function toQuestion(q: Question, rng: Rng): TriviaQuestion {
   const options = rng.shuffle([q.answer, ...q.wrong]);
@@ -51,13 +45,12 @@ function toQuestion(q: Question, rng: Rng): TriviaQuestion {
 
 function generate(rng: Rng, difficulty: Difficulty): TriviaPuzzle {
   const picked: Question[] = [];
-  MIX[difficulty].forEach((n, i) => {
-    if (!n) return;
-    // The next questions in line first, so none comes back until the tier runs out.
-    const tier = QUESTIONS.filter((q) => q.tier === i + 1);
-    const pool = [...new Set([...dealMany(`trivia-${i + 1}`, tier, n, difficulty, rng.fork(`t${i}`)), ...rng.shuffle(tier)])];
+  for (const [level, n] of mix(difficulty)) {
+    // The next questions in line first, so none comes back until the level runs out.
+    const all = QUESTIONS.filter((q) => q.tier === level);
+    const pool = [...new Set([...dealMany(`trivia-lv${level}`, all, n, difficulty, rng.fork(`t${level}`)), ...rng.shuffle(all)])];
     picked.push(...pool.slice(0, n));
-  });
+  }
   // Easier first, so a round warms up.
   const questions = picked.sort((a, b) => a.tier - b.tier).map((q) => toQuestion(q, rng));
   return { questions, difficulty };

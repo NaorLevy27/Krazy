@@ -13,9 +13,17 @@ export interface Round {
   readonly base: number;
   /** Points for speed. */
   readonly speed: number;
+  /** With the time added for mistakes. */
   readonly ms: number;
   readonly solved: boolean;
+  /** Mistakes made, each worth MISS_MS. */
+  readonly miss?: number;
+  /** Stopped, because the other side finished first. */
+  readonly cut?: boolean;
 }
+
+/** Added to the time for every mistake, so guessing fast does not beat thinking. */
+export const MISS_MS = 5_000;
 
 export const SOLVE = 100;
 export const SPEED = 50;
@@ -31,13 +39,16 @@ export const goodTime = (meta: GameMeta, d: Difficulty) => meta.parMs?.[d] ?? me
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
-export function roundOf(meta: GameMeta, d: Difficulty, r: Pick<GameResult, 'solved' | 'score' | 'timeMs'>, progress: number): Round {
-  const most = MOST[meta.id];
+export function roundOf(meta: GameMeta, d: Difficulty, r: Pick<GameResult, 'solved' | 'score' | 'timeMs'> & { readonly mistakes?: number }, progress: number): Round {
+  const most = MOST[meta.id], miss = r.mistakes ?? 0, ms = Math.round(r.timeMs) + miss * MISS_MS;
   const share = most ? clamp((r.score ?? 0) / most) : r.solved ? 1 : 0;
   // Full speed points for no time at all, half at the good time, none from twice that on.
-  const speed = Math.round(SPEED * share * clamp(1 - r.timeMs / (2 * goodTime(meta, d))));
-  return { base: most ? Math.round(SOLVE * share) : r.solved ? SOLVE : Math.round(PARTIAL * clamp(progress)), speed, ms: Math.round(r.timeMs), solved: r.solved };
+  const speed = Math.round(SPEED * share * clamp(1 - ms / (2 * goodTime(meta, d))));
+  return { base: most ? Math.round(SOLVE * share) : r.solved ? SOLVE : Math.round(PARTIAL * clamp(progress)), speed, ms, solved: r.solved, ...(miss ? { miss } : {}) };
 }
+
+/** A round that needs no waiting for: everything right. The other side can only still win by the shorter time. */
+export const isRight = (r: Round) => r.base >= SOLVE;
 
 export const pointsOf = (rounds: readonly Round[]) => rounds.reduce((n, r) => n + r.base + r.speed, 0);
 export const timeOf = (rounds: readonly Round[]) => rounds.reduce((n, r) => n + r.ms, 0);
