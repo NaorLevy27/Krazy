@@ -7,17 +7,16 @@ import { gx } from '../app/settings';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { GameIcon } from '../components/GameIcon';
-import { MISS_MS, ROUND_MAX, SOLVE, SPEED, countsAnswers, pointsOf, prize, roundsWon, roundWinner, type Round } from './score';
+import { HOLD_MS, holdsOnMistake, ROUND_MAX, SOLVE, SPEED, countsAnswers, pointsOf, prize, roundsWon, roundWinner, type Round } from './score';
 import { callPush, refreshSocial, sayError, serverNow, useOnline, type Duel, type DuelPlayer } from './account';
-import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, resultPair, roundsToWin, type DuelView, type Format } from './duel';
+import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, pickOf, resultPair, roundsToWin, type DuelView, type Format } from './duel';
 import { Face } from './faces';
 
 /** What the match is about, in the fewest words. The same in the lobby and wherever it is offered. */
 export function formatRule(f: Format): string {
   if (f.by === 'points') return `${f.rounds} סבבים. פתרון שווה ${SOLVE} נקודות, ועד ${SPEED} על מהירות. סך הנקודות קובע.`;
-  const miss = `כל טעות מוסיפה ${MISS_MS / 1000} שניות.`;
-  if (f.rounds === 1) return `הראשון שפותר נכון עוצר את הקרב. ${miss}`;
-  return `הראשון שפותר נכון עוצר את הסבב. ${miss} ${roundsToWin(f.rounds)} סבבים מנצחים.`;
+  if (f.rounds === 1) return `הראשון שפותר נכון עוצר את הקרב.`;
+  return `הראשון שפותר נכון עוצר את הסבב. ${roundsToWin(f.rounds)} סבבים מנצחים.`;
 }
 
 const rulesOf = (game: AnyGameModule, n: number) =>
@@ -81,11 +80,11 @@ export function DuelLobby({ view }: { view: DuelView }) {
     const order = games.map((g, i) => ({ i, g, name: registry.get(g).meta.name })).sort((a, b) => a.name.localeCompare(b.name, 'he'));
     return (
       <div className="duel-lobby">
-        <h2>{mine === null ? 'איזה משחק להוציא?' : 'מחכים לבחירה השנייה…'}</h2>
-        <p>{mine === null ? 'כל אחד מוציא אחד. מהשאר מגרילים.' : `עוד רגע ההגרלה.`}</p>
+        <h2>{mine === null ? 'איזה משחק לבטל?' : 'מחכים לבחירה השנייה…'}</h2>
+        <p>{mine === null ? 'כל אחד מבטל אחד. מהשאר מגרילים.' : 'עוד רגע ההגרלה.'}</p>
         <div className="strike" role="group" aria-label="משחקים בהגרלה">
           {order.map(({ i, g, name }) => (
-            <button key={i} className={mine === i ? 'is-out' : ''} disabled={mine !== null} onClick={() => view.veto(i)} aria-label={`להוציא את ${name}`}>
+            <button key={i} className={mine === i ? 'is-out' : ''} disabled={mine !== null} onClick={() => view.veto(i)} aria-label={`לבטל את ${name}`}>
               <GameIcon id={g} size={52} />
               <span>{name}</span>
             </button>
@@ -102,23 +101,57 @@ export function DuelLobby({ view }: { view: DuelView }) {
   }
 
   const games = gamesOf(d);
+  const struck = (id: string) => {
+    const at = d.players[id]?.veto;
+    const g = at === null || at === undefined || at < 0 ? undefined : d.games?.[at];
+    return g ? registry.get(g).meta.name : null;
+  };
+  const mine = struck(view.me), theirs = struck(d.rival.id);
   return (
     <div className="duel-lobby" role="status">
       <Versus rival={d.rival} />
       <h2 className="duel-lobby__count">{Math.ceil((view.startsIn ?? 0) / 1000)}</h2>
-      <ol className="duel-lobby__games" aria-label="המשחקים לפי הסדר">
-        {games.map((g, i) => (
-          <li key={i} style={{ animationDelay: `${i * 350}ms` }}>
-            <GameIcon id={g} size={i ? 40 : 56} />
-            <small>{registry.get(g).meta.name}</small>
-          </li>
-        ))}
-      </ol>
+      <Drawn games={games} spin={pickOf(d) !== 'choose'} />
+      {(mine || theirs) && (
+        <p>
+          בוטלו: {[mine && `${mine} (אני)`, theirs && `${theirs} (${d.rival.name})`].filter(Boolean).join(', ')}
+        </p>
+      )}
       <p>
         <b>{formatRule(f)}</b>
       </p>
       {view.game && <p>{rulesOf(view.game, 1)[0]}</p>}
+      {games.some(holdsOnMistake) && <p>טעות עוצרת את הלוח ל־{HOLD_MS / 1000} שניות ב{[...new Set(games.filter(holdsOnMistake))].map((g) => registry.get(g).meta.name).join(', ')}.</p>}
     </div>
+  );
+}
+
+/** The games in order. After a draw each place spins through the games and stops, one after the other. */
+function Drawn({ games, spin }: { games: readonly string[]; spin: boolean }) {
+  const still = !spin || document.documentElement.dataset.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [tick, setTick] = useState(0);
+  const all = registry.list();
+  /** Ticks of 90 ms until each place stops. */
+  const stops = (i: number) => 9 + i * 7;
+  const over = still || tick >= stops(games.length - 1);
+  useEffect(() => {
+    if (over) return;
+    const t = window.setInterval(() => setTick((n) => n + 1), 90);
+    return () => window.clearInterval(t);
+  }, [over]);
+  return (
+    <ol className="duel-lobby__games" aria-label="המשחקים לפי הסדר">
+      {games.map((g, i) => {
+        const set = still || tick >= stops(i);
+        const shown = set ? g : all[(tick * 5 + i * 11) % all.length]!.meta.id;
+        return (
+          <li key={i} className={set ? 'is-set' : 'is-spinning'}>
+            <GameIcon id={shown} size={games.length > 3 ? 44 : 56} />
+            <small>{set ? registry.get(g).meta.name : '\u00a0'}</small>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -152,7 +185,7 @@ function useInviteAgain(d: Duel | null | undefined) {
     if (!d || busy) return;
     setBusy(true);
     setError(null);
-    challenge(d.rival.id, d.draw ? [] : gamesOf(d), d.difficulty, d.format === 'best' ? (d.total ?? 3) : 3).then(
+    challenge(d.rival.id, pickOf(d), gamesOf(d), d.difficulty, d.format === 'best' ? (d.total ?? 3) : 3).then(
       (next) => navigate(duelPath(next), { replace: true }),
       (e: unknown) => (setError(sayError(e)), setBusy(false)),
     );
@@ -205,16 +238,6 @@ function Emotes({ onPick }: { onPick(e: string): void }) {
   );
 }
 
-/** What the mistakes on this board have cost so far, and a flash with every new one. */
-function Misses({ n }: { n: number }) {
-  if (!n) return null;
-  return (
-    <p className="duel-bar__miss" key={n} role="status">
-      ❌ {n === 1 ? 'טעות אחת' : `${n} טעויות`} · <bdi dir="ltr">+{(n * MISS_MS) / 1000}</bdi> שניות
-    </p>
-  );
-}
-
 /** Both players above the board: rounds taken and how this one goes, or the points as they grow. */
 export function DuelBar({ view }: { view: DuelView }) {
   const d = view.duel;
@@ -247,10 +270,9 @@ export function DuelBar({ view }: { view: DuelView }) {
       {best
         ? row(d.rival.name, theyEnded ? 1 : (rival?.progress ?? 0), 'is-rival', pips(lost), lost > won)
         : row(d.rival.name, theirPoints / full, 'is-rival', String(theirPoints), theirPoints > view.points)}
-      <Misses n={view.missed} />
       {view.left !== null && (
         <p className="duel-bar__last" role="status">
-          {view.chasing ? `${d.rival.name} בסוף, עם זמן קנס! ${Math.ceil(view.left / 1000)} שניות לעקוף` : `${d.rival.name} כבר בסוף הסבב! נשארו לך ${Math.ceil(view.left / 1000)} שניות`}
+          {d.rival.name} כבר בסוף הסבב! נשארו לך {Math.ceil(view.left / 1000)} שניות
         </p>
       )}
       {incoming && (
@@ -271,9 +293,6 @@ const said = (r: Round | undefined, gameId: string) =>
   !r ? '–' : countsAnswers(gameId) ? `${r.base}% · ${clock(r.ms)}` : r.solved ? clock(r.ms) : r.cut ? 'נעצר' : 'לא נפתר';
 /** Tenths matter when the shorter time takes the round. */
 const clock = (ms: number) => (ms < 60_000 ? `${(ms / 1000).toFixed(1)} שנ׳` : formatClock(ms));
-
-/** "Including +10 for mistakes", under a time. */
-const Penalty = ({ r }: { r: Round }) => (r.miss ? <small>כולל +{(r.miss * MISS_MS) / 1000} על טעויות</small> : null);
 
 /** Between rounds: waiting for the other side, then who took it, the score, and what comes next. */
 export function RoundCard({ view }: { view: DuelView }) {
@@ -298,12 +317,10 @@ export function RoundCard({ view }: { view: DuelView }) {
             <span>
               אני
               <b>{best ? said(mine, view.game.meta.id) : `+${mine.base + mine.speed}`}</b>
-              <Penalty r={mine} />
             </span>
             <span>
               {d.rival.name}
               <b>{best ? said(theirs, view.game.meta.id) : `+${theirs.base + theirs.speed}`}</b>
-              <Penalty r={theirs} />
             </span>
           </div>
           <span className="round-card__score">
@@ -381,7 +398,7 @@ function Another({ view, d, lost }: { view: DuelView; d: Duel; lost: boolean }) 
     }
     setBusy(false);
   };
-  const ask = () => act(() => challenge(d.rival.id, d.draw ? [] : gamesOf(d), d.difficulty, d.format === 'best' ? (d.total ?? 3) : 3, d.id).then((n) => !n.againOf && navigate(duelPath(n), { replace: true })));
+  const ask = () => act(() => challenge(d.rival.id, pickOf(d), gamesOf(d), d.difficulty, d.format === 'best' ? (d.total ?? 3) : 3, d.id).then((n) => !n.againOf && navigate(duelPath(n), { replace: true })));
   const name = d.rival.name;
   const out = () => navigate('/games/battle', { replace: true });
 

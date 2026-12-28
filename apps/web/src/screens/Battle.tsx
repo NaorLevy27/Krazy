@@ -9,14 +9,21 @@ import { GameIcon } from '../components/GameIcon';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { refreshSocial, sayError, useOnline } from '../online/account';
-import { canPlay, challenge, duelPath, FORMATS, formatOf, gamesLine, outcomeOf, resultPair, spread, type FormatId } from '../online/duel';
+import { canPlay, challenge, duelPath, FORMATS, formatOf, gamesLine, outcomeOf, resultPair, spread, type FormatId, type GamePick } from '../online/duel';
 import { formatRule } from '../online/DuelStage';
 import { Face } from '../online/faces';
 import { usePush } from '../online/push';
 
+const PICKS: readonly { id: GamePick; icon: string; name: string; line: string }[] = [
+  { id: 'draw', icon: '🎲', name: 'הגרלה', line: 'המזל בוחר' },
+  { id: 'strike', icon: '✂️', name: 'מבטלים', line: 'כל אחד מבטל אחד' },
+  { id: 'choose', icon: '👆', name: 'בוחרים', line: 'לפי הסדר שלך' },
+];
+
 const LAST = 'krazy.match';
 interface Choice {
   readonly format: FormatId;
+  readonly pick: GamePick;
   readonly games: readonly string[];
   readonly level: Difficulty;
 }
@@ -24,11 +31,14 @@ interface Choice {
 function lastChoice(): Choice {
   try {
     const c = JSON.parse(localStorage.getItem(LAST) ?? '') as Choice;
-    if (FORMATS.some((f) => f.id === c.format) && DIFFICULTIES.includes(c.level) && Array.isArray(c.games)) return { ...c, games: c.games.filter((g) => registry.has(g)) };
+    if (FORMATS.some((f) => f.id === c.format) && DIFFICULTIES.includes(c.level) && Array.isArray(c.games)) {
+      const games = c.games.filter((g) => registry.has(g));
+      return { ...c, games, pick: PICKS.some((p) => p.id === c.pick) ? c.pick : games.length ? 'choose' : 'strike' };
+    }
   } catch {
     // The usual one below.
   }
-  return { format: 'three', games: [], level: 2 };
+  return { format: 'three', pick: 'strike', games: [], level: 2 };
 }
 
 /** A battle, on one screen: against whom, what kind, and go. Games and level are settled already, and open for a change. */
@@ -62,7 +72,7 @@ export function Battle() {
     setError(null);
     try {
       localStorage.setItem(LAST, JSON.stringify({ ...choice, games }));
-      navigate(duelPath(await challenge(friend.id, games, choice.level, format.rounds)));
+      navigate(duelPath(await challenge(friend.id, choice.pick === 'choose' && !games.length ? 'draw' : choice.pick, games, choice.level, format.rounds)));
     } catch (e) {
       setError(sayError(e));
       setBusy(false);
@@ -125,12 +135,23 @@ export function Battle() {
               </button>
             ))}
           </div>
-          <button className="fr-more" onClick={() => setChanging(true)}>
-            <span>
-              {games.length ? [...new Set(spread(games, format.rounds))].map((g) => registry.get(g).meta.name).join(', ') : '🎲 משחקונים בהגרלה'} · {DIFFICULTY_LABEL[choice.level]}
-            </span>
-            <b>לשנות</b>
-          </button>
+          <h2>אילו משחקונים?</h2>
+          <div className="fr-formats" role="radiogroup" aria-label="איך נקבעים המשחקונים">
+            {PICKS.map((p) => (
+              <button key={p.id} role="radio" aria-checked={p.id === choice.pick} className={p.id === choice.pick ? 'is-on' : ''} onClick={() => (setChoice({ ...choice, pick: p.id }), p.id === 'choose' && setChanging(true))}>
+                <span aria-hidden="true">{p.icon}</span>
+                <b>{p.name}</b>
+                <small>{p.id === 'choose' && choice.pick === 'choose' && games.length ? [...new Set(games)].map((g) => registry.get(g).meta.name).join(', ') : p.line}</small>
+              </button>
+            ))}
+          </div>
+          <div className="fr-levels" role="radiogroup" aria-label="רמה">
+            {DIFFICULTIES.map((d) => (
+              <button key={d} role="radio" aria-checked={choice.level === d} className={choice.level === d ? 'is-on' : ''} onClick={() => setChoice({ ...choice, level: d })}>
+                {DIFFICULTY_LABEL[d]}
+              </button>
+            ))}
+          </div>
           {error && (
             <p className="fr-error" role="alert">
               {error}
@@ -148,19 +169,9 @@ export function Battle() {
         </div>
       )}
 
-      <Sheet open={changing} onClose={() => setChanging(false)} label="משחקונים ורמה">
+      <Sheet open={changing} onClose={() => setChanging(false)} label="בחירת משחקונים">
         <div className="fr-pick">
-          <h2 className="levels__title">רמה ומשחקונים</h2>
-          <div className="fr-levels" role="radiogroup" aria-label="רמה">
-            {DIFFICULTIES.map((d) => (
-              <button key={d} role="radio" aria-checked={choice.level === d} className={choice.level === d ? 'is-on' : ''} onClick={() => setChoice({ ...choice, level: d })}>
-                {DIFFICULTY_LABEL[d]}
-              </button>
-            ))}
-          </div>
-          <button className={`k-btn k-btn--${games.length ? 'secondary' : 'primary'}`} onClick={() => setChoice({ ...choice, games: [] })}>
-            🎲 הגרלה
-          </button>
+          <h2 className="levels__title">{format.rounds > 1 ? `עד ${format.rounds} משחקונים, לפי הסדר` : 'איזה משחקון?'}</h2>
           <div className="fr-games">
             {registry.list().map((g) => {
               const place = games.indexOf(g.meta.id);
@@ -174,7 +185,7 @@ export function Battle() {
             })}
           </div>
           <div className="fr-start">
-            <button className="k-btn k-btn--primary fr-go" onClick={() => setChanging(false)}>
+            <button className="k-btn k-btn--primary fr-go" disabled={!games.length} onClick={() => setChanging(false)}>
               זהו
             </button>
           </div>

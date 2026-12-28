@@ -8846,27 +8846,6 @@ svg image {
   }
 }
 
-/* Mistakes in a match cost time, and it shows. */
-.duel-bar__miss {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--danger);
-  font-size: 13.5px;
-  font-weight: 700;
-  text-align: center;
-  animation: miss-in 0.4s var(--ease-spring);
-}
-
-@keyframes miss-in {
-  from { transform: scale(1.35); }
-}
-
-.round-card__two small {
-  display: block;
-  font-size: 12.5px;
-  color: var(--ink-2);
-}
-
 .round-card__stop {
   color: var(--gold);
   font-weight: 700;
@@ -9227,4 +9206,34 @@ svg image {
   min-height: 44px;
   padding: 0 12px;
   font-size: 15px;
+}
+
+/* The draw, and a held board. */
+.duel-lobby__games .is-spinning {
+  opacity: 0.6;
+}
+
+.duel-lobby__games li {
+  animation: none;
+}
+
+.duel-lobby__games li.is-set {
+  animation: duel-count 350ms var(--ease-spring);
+}
+
+.duel-next.is-miss i {
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  background: #fff;
+  transform-origin: right;
+  animation: hold-run linear forwards;
+}
+
+@keyframes hold-run {
+  to { transform: scaleX(0); }
+}
+
+.battle .fr-formats button {
+  min-height: 96px;
 }

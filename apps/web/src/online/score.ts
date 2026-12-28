@@ -13,17 +13,20 @@ export interface Round {
   readonly base: number;
   /** Points for speed. */
   readonly speed: number;
-  /** With the time added for mistakes. */
   readonly ms: number;
   readonly solved: boolean;
-  /** Mistakes made, each worth MISS_MS. */
-  readonly miss?: number;
   /** Stopped, because the other side finished first. */
   readonly cut?: boolean;
 }
 
-/** Added to the time for every mistake, so guessing fast does not beat thinking. */
-export const MISS_MS = 5_000;
+/**
+ * Games where trying things at random would pay: there a mistake holds the board for a moment.
+ * Elsewhere a wrong guess is part of the game (Wordle, countries, pairs), or already costs by
+ * itself (a wrong trivia answer), and nothing is added.
+ */
+const HOLDS: ReadonlySet<string> = new Set(['sudoku', 'nonogram', 'connections', 'escape-room', 'crossword', 'english-crossword']);
+export const HOLD_MS = 3_000;
+export const holdsOnMistake = (gameId: string) => HOLDS.has(gameId);
 
 export const SOLVE = 100;
 export const SPEED = 50;
@@ -39,15 +42,15 @@ export const goodTime = (meta: GameMeta, d: Difficulty) => meta.parMs?.[d] ?? me
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
-export function roundOf(meta: GameMeta, d: Difficulty, r: Pick<GameResult, 'solved' | 'score' | 'timeMs'> & { readonly mistakes?: number }, progress: number): Round {
-  const most = MOST[meta.id], miss = r.mistakes ?? 0, ms = Math.round(r.timeMs) + miss * MISS_MS;
+export function roundOf(meta: GameMeta, d: Difficulty, r: Pick<GameResult, 'solved' | 'score' | 'timeMs'>, progress: number): Round {
+  const most = MOST[meta.id], ms = Math.round(r.timeMs);
   const share = most ? clamp((r.score ?? 0) / most) : r.solved ? 1 : 0;
   // Full speed points for no time at all, half at the good time, none from twice that on.
   const speed = Math.round(SPEED * share * clamp(1 - ms / (2 * goodTime(meta, d))));
-  return { base: most ? Math.round(SOLVE * share) : r.solved ? SOLVE : Math.round(PARTIAL * clamp(progress)), speed, ms, solved: r.solved, ...(miss ? { miss } : {}) };
+  return { base: most ? Math.round(SOLVE * share) : r.solved ? SOLVE : Math.round(PARTIAL * clamp(progress)), speed, ms, solved: r.solved };
 }
 
-/** A round that needs no waiting for: everything right. The other side can only still win by the shorter time. */
+/** A round that needs no waiting for: everything right. It stops the round for both. */
 export const isRight = (r: Round) => r.base >= SOLVE;
 
 export const pointsOf = (rounds: readonly Round[]) => rounds.reduce((n, r) => n + r.base + r.speed, 0);
