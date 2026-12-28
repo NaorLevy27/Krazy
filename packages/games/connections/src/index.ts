@@ -29,6 +29,8 @@ export interface ConnectionsPuzzle {
   readonly difficulty: Difficulty;
   /** The hand-built board it came from, if any. */
   readonly board?: string;
+  /** Played without lives: see GameModule.endless. */
+  readonly endless?: boolean;
 }
 
 export interface ConnectionsState {
@@ -121,8 +123,11 @@ export function closeness(p: ConnectionsPuzzle, words: readonly string[]): numbe
   return Math.max(...p.groups.map((g) => words.filter((w) => g.words.includes(w)).length));
 }
 
+/** Out of mistakes: only where they are counted. */
+export const outOfTries = (p: ConnectionsPuzzle, s: ConnectionsState) => !p.endless && s.mistakes >= MAX_MISTAKES;
+
 function applyMove(p: ConnectionsPuzzle, s: ConnectionsState, move: ConnectionsMove): ConnectionsState {
-  if (s.mistakes >= MAX_MISTAKES) return s;
+  if (outOfTries(p, s)) return s;
   if (move.kind === 'hint') {
     const next = p.groups.findIndex((_, i) => !s.solved.includes(i));
     if (next < 0) return s;
@@ -164,8 +169,9 @@ export const connections: GameModule<ConnectionsPuzzle, ConnectionsState, Connec
   createState: () => ({ solved: [], guesses: [], mistakes: 0, moves: 0, hintsUsed: 0 }),
   applyMove,
   isSolved,
-  isOver: (p, s) => isSolved(p, s) || s.mistakes >= MAX_MISTAKES,
-  hint: (p, s) => (isSolved(p, s) || s.mistakes >= MAX_MISTAKES ? null : { kind: 'hint' }),
+  isOver: (p, s) => isSolved(p, s) || outOfTries(p, s),
+  endless: (p) => ({ ...p, endless: true }),
+  hint: (p, s) => (isSolved(p, s) || outOfTries(p, s) ? null : { kind: 'hint' }),
   nudge: (p, s, lv) => connectionsNudge(p, s, lv),
   describeSolution: (p) => p.groups.map((g) => `${g.name}: ${g.words.join(', ')}`).join('\n'),
   serializePuzzle: (p) => JSON.stringify(p),

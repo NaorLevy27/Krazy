@@ -9,7 +9,9 @@ import { Shop } from '../screens/Shop';
 import { World } from '../screens/World';
 import { Guide } from '../screens/Guide';
 import { Settings } from '../screens/Settings';
-import { Welcome } from '../screens/Welcome';
+import { useState } from 'react';
+import { accountAsked, Onboarding } from '../screens/Onboarding';
+import { online } from '../online/account';
 import { Wheel } from '../screens/Wheel';
 import { Me } from '../screens/Me';
 import { House } from '../screens/House';
@@ -34,14 +36,16 @@ import { UpdatePrompt } from '../components/UpdatePrompt';
 export function FullApp() {
   const { welcomed } = useSettings();
   useClockSynced();
+  // Someone who played before there were accounts is offered one, once.
+  const [offer, setOffer] = useState(() => welcomed && !online().session && !accountAsked());
   // The full build goes live half an hour before her birthday: until midnight by the server's
   // clock, a phone that never opened Krazy still sees the countdown. Naor's devices are welcomed.
   if (!welcomed && !giftOpen()) return <CountdownApp />;
-  if (!welcomed)
+  if (!welcomed || offer)
     return (
       <>
         <UpdatePrompt />
-        <Welcome />
+        <Onboarding playing={welcomed && offer} onDone={() => setOffer(false)} />
       </>
     );
   return (

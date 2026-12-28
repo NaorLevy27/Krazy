@@ -65,13 +65,13 @@ export function BordleView({ puzzle, state, onMove, disabled, solved, controls }
         <p className="bd__count">
           נמצאו <b>{state.found.length}</b> מתוך <b>{near.length}</b> שכנות
         </p>
-        <p className="bd__lives" aria-label={`נשארו ${lives - state.wrong.length} לבבות`}>
+        {!puzzle.endless && <p className="bd__lives" aria-label={`נשארו ${lives - state.wrong.length} לבבות`}>
           {Array.from({ length: lives }, (_, i) => (
             <span key={i} className={i < lives - state.wrong.length ? 'is-on' : ''}>
               ♥
             </span>
           ))}
-        </p>
+        </p>}
       </div>
       <div className="pz__stage">
         <svg className="bd__map" viewBox={`0 0 ${W} ${H}`} aria-label={`מפה של ${answer.he} ושכנותיה`}>

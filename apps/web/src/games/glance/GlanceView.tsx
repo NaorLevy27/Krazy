@@ -46,13 +46,13 @@ export function GlanceView({ puzzle, state, onMove, disabled, won, paused, contr
         <span>
           סיבוב {Math.min(state.round + 1, puzzle.rounds.length)} מתוך {puzzle.rounds.length}
         </span>
-        <span className="gc__lives" aria-label={`${state.lives} לבבות`}>
+        {!puzzle.endless && <span className="gc__lives" aria-label={`${state.lives} לבבות`}>
           {Array.from({ length: LIVES }, (_, k) => (
             <i key={k} className={k < state.lives ? 'is-on' : ''}>
               ♥
             </i>
           ))}
-        </span>
+        </span>}
       </div>
       <p className="gc__status">{won ? 'זיכרון של פיל!' : over ? 'נגמרו הלבבות' : missed ? 'לא זו. דוגמה חדשה מיד…' : busy ? 'להסתכל…' : `לגעת ב־${target.length - state.hit.length} משבצות`}</p>
       <div className="pz__stage">

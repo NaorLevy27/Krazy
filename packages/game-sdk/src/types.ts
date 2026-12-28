@@ -42,6 +42,11 @@ export interface GameModule<TPuzzle, TState, TMove> {
   isStep?(before: TState, after: TState): boolean;
   /** For games that can be lost (out of guesses): finished without a solve. */
   isOver?(puzzle: TPuzzle, state: TState): boolean;
+  /**
+   * The same puzzle without lives, for a match between friends: a mistake costs time, never the
+   * game. Only games that count hearts have it.
+   */
+  endless?(puzzle: TPuzzle): TPuzzle;
   hint?(puzzle: TPuzzle, state: TState): TMove | null;
   /**
    * A nudge: a pointer in the right direction, never the answer itself ("look at row 4: one

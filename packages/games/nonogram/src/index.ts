@@ -20,6 +20,8 @@ export interface NonoPuzzle {
   readonly difficulty: Difficulty;
   /** What the drawing shows, revealed on solving. */
   readonly title: string;
+  /** Played without lives: see GameModule.endless. */
+  readonly endless?: boolean;
 }
 
 export interface NonoState {
@@ -157,7 +159,7 @@ function generate(rng: Rng, difficulty: Difficulty): NonoPuzzle {
 
 function applyMove(p: NonoPuzzle, s: NonoState, move: NonoMove): NonoState {
   if (isSolved(p, s) || outOfLives(s)) return s;
-  if (move.kind === 'strikes') return s.moves === 0 ? { ...s, strikes: move.on } : s;
+  if (move.kind === 'strikes') return s.moves === 0 && !p.endless ? { ...s, strikes: move.on } : s;
   if (move.kind === 'hint') {
     const cell = p.solution.findIndex((v, i) => (v === 1) !== (s.cells[i] === 1));
     if (cell === -1) return s;
@@ -217,10 +219,11 @@ export const nonogram: GameModule<NonoPuzzle, NonoState, NonoMove> = {
     compare: compareBy['first-to-solve'],
   },
   generate,
-  createState: (p) => ({ cells: new Array<Cell>(p.rows * p.cols).fill(0), moves: 0, mistakes: 0, hintsUsed: 0 }),
+  createState: (p) => ({ cells: new Array<Cell>(p.rows * p.cols).fill(0), moves: 0, mistakes: 0, hintsUsed: 0, ...(p.endless ? { strikes: false } : {}) }),
   applyMove,
   isSolved,
   isOver: (p, s) => isSolved(p, s) || outOfLives(s),
+  endless: (p) => ({ ...p, endless: true }),
   hint: (p, s) => (isSolved(p, s) || outOfLives(s) ? null : { kind: 'hint' }),
   nudge: (p, s, lv) => nonoNudge(p, s, lv),
   serializePuzzle: (p) => JSON.stringify(p),

@@ -130,7 +130,7 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved: finished
           </div>
         </div>
       </div>
-      {!solved && state.moves === 0 && (
+      {!solved && state.moves === 0 && !puzzle.endless && (
         <div className="nono__rules" role="radiogroup" aria-label="מצב משחק">
           <button role="radio" aria-checked={strikes} className={strikes ? 'is-on' : ''} onClick={() => choose(true)}>
             ♥ 3 לבבות

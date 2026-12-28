@@ -1,4 +1,4 @@
-import { closeness, MAX_MISTAKES, type ConnectionsMove, type ConnectionsPuzzle, type ConnectionsState } from '@krazy/game-connections';
+import { closeness, MAX_MISTAKES, outOfTries, type ConnectionsMove, type ConnectionsPuzzle, type ConnectionsState } from '@krazy/game-connections';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
@@ -11,7 +11,7 @@ export function ConnectionsView({ puzzle, state, onMove, disabled, controls }: G
   const [shake, setShake] = useState(false);
   const timer = useRef<number>();
 
-  const over = state.mistakes >= MAX_MISTAKES;
+  const over = outOfTries(puzzle, state);
   // When the game is lost, every group is laid out.
   const shown = over ? [...state.solved, ...puzzle.groups.map((_, i) => i).filter((i) => !state.solved.includes(i))] : state.solved;
   const solvedWords = useMemo(() => new Set(shown.flatMap((i) => puzzle.groups[i]!.words)), [shown, puzzle]);
@@ -80,12 +80,12 @@ export function ConnectionsView({ puzzle, state, onMove, disabled, controls }: G
         </div>
       </div>
 
-      <div className="cn__lives" aria-label={`נשארו ${MAX_MISTAKES - state.mistakes} טעויות`}>
+      {!puzzle.endless && <div className="cn__lives" aria-label={`נשארו ${MAX_MISTAKES - state.mistakes} טעויות`}>
         טעויות שנשארו
         {Array.from({ length: MAX_MISTAKES }, (_, k) => (
           <i key={k} className={k < MAX_MISTAKES - state.mistakes ? 'is-on' : ''} />
         ))}
-      </div>
+      </div>}
 
       {!disabled && (
         <div className="cn__actions">

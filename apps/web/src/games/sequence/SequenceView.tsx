@@ -17,13 +17,13 @@ export function SequenceView({ puzzle, state, onMove, disabled, won, paused, con
   const seen = useRef(state.mistakes);
 
   // A new round, or a retry after a miss, plays the sequence so far.
-  const roundKey = `${state.length}-${state.lives}`;
+  const roundKey = `${state.length}-${state.mistakes}`;
   useEffect(() => {
     if (over || paused) return;
     timers.current.forEach(window.clearTimeout);
     const gap = Math.max(300, 620 - state.length * 24);
     // After a miss, a moment to see it before the sequence starts over.
-    const lead = state.lives < LIVES && state.mistakes !== seen.current ? 1000 : 450;
+    const lead = state.mistakes > 0 && state.mistakes !== seen.current ? 1000 : 450;
     seen.current = state.mistakes;
     setPlaying(true);
     const steps = puzzle.steps.slice(0, state.length);
@@ -57,13 +57,13 @@ export function SequenceView({ puzzle, state, onMove, disabled, won, paused, con
         <span>
           רצף של {Math.min(state.length, puzzle.steps.length)} · יעד {puzzle.steps.length}
         </span>
-        <span className="gc__lives" aria-label={`${state.lives} לבבות`}>
+        {!puzzle.endless && <span className="gc__lives" aria-label={`${state.lives} לבבות`}>
           {Array.from({ length: LIVES }, (_, k) => (
             <i key={k} className={k < state.lives ? 'is-on' : ''}>
               ♥
             </i>
           ))}
-        </span>
+        </span>}
       </div>
       <p className="gc__status">{won ? 'כל הרצף!' : over ? 'נגמרו הלבבות' : bad !== null ? 'לא זה. מההתחלה…' : playing ? 'להסתכל ולהקשיב…' : `תורך: ${state.at} מתוך ${state.length}`}</p>
       <div className="pz__stage">
