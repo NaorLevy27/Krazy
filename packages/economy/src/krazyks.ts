@@ -6,14 +6,29 @@ import { BREW, EXTRA, LEGEND, POWDER, rarityOf, SEASONS, SET, SPARKS_FOR_NIGHT, 
  * data, put together by the painter. What a player has is read from the list of purchases alone,
  * which only ever grows, so two phones never disagree for long.
  */
-export type KBody = 'blob' | 'tall' | 'wide' | 'drop' | 'egg' | 'cube' | 'bean' | 'star' | 'moon' | 'cloud' | 'cone' | 'peanut' | 'ring' | 'flame' | 'spiky' | 'puddle' | 'fluff' | 'bell';
-export type KEyes = 'one' | 'two' | 'three' | 'stalks' | 'sleepy' | 'cross' | 'wide' | 'dots' | 'googly' | 'wink' | 'many' | 'visor';
+export type KBody = 'blob' | 'tall' | 'wide' | 'drop' | 'egg' | 'cube' | 'bean' | 'star' | 'moon' | 'cloud' | 'cone' | 'peanut' | 'ring' | 'flame' | 'spiky' | 'puddle' | 'fluff' | 'bell' | 'pepper' | 'orb';
+export type KEyes = 'one' | 'two' | 'three' | 'stalks' | 'sleepy' | 'cross' | 'wide' | 'dots' | 'googly' | 'wink' | 'many' | 'visor' | 'giant';
 export type KMouth = 'smile' | 'fang' | 'teeth' | 'tongue' | 'o' | 'zig' | 'flat' | 'grin' | 'whistle' | 'tache' | 'none';
-export type KTop = 'horns' | 'horn' | 'antenna' | 'sprout' | 'tuft' | 'flaps' | 'fin' | 'spikes' | 'curl' | 'bolt' | 'antlers' | 'candle' | 'crown' | 'cap' | 'drip' | 'bow';
-export type KLimbs = 'feet' | 'up' | 'down' | 'tentacles' | 'wings' | 'wheels' | 'boots' | 'tail' | 'pincers' | 'long';
-export type KMark = 'spots' | 'stripes' | 'belly' | 'patch' | 'freckles' | 'stitch' | 'stars' | 'rings';
+export type KTop = 'horns' | 'horn' | 'antenna' | 'sprout' | 'tuft' | 'flaps' | 'fin' | 'spikes' | 'curl' | 'bolt' | 'antlers' | 'candle' | 'crown' | 'cap' | 'drip' | 'bow' | 'stem' | 'phones' | 'tiara' | 'halo';
+export type KLimbs = 'feet' | 'up' | 'down' | 'tentacles' | 'wings' | 'wheels' | 'boots' | 'tail' | 'pincers' | 'long' | 'pillow' | 'point';
+export type KMark = 'spots' | 'stripes' | 'belly' | 'patch' | 'freckles' | 'stitch' | 'stars' | 'rings' | 'glass';
 /** The temper a Krazyk has when it comes along to a game. */
 export type KMood = 'hyper' | 'sleepy' | 'grumpy' | 'shy' | 'proud' | 'hungry' | 'dreamy' | 'prankster' | 'brainy';
+
+/** What it does when it is tapped, or when you win together. */
+export type KTrick = 'hop' | 'doze' | 'sneeze' | 'dj' | 'look' | 'dance' | 'bubbles' | 'fire' | 'lights' | 'king';
+export const TRICK_LINE: Readonly<Record<KTrick, string>> = {
+  hop: 'קופץ וממצמץ',
+  doze: 'נרדם, ומתעורר בבהלה',
+  sneeze: 'מתעטש ניצוצות',
+  dj: 'מסובב תקליט, והמדף רוקד',
+  look: 'עוקב אחרי האצבע',
+  dance: 'רוקד',
+  bubbles: 'מפריח בועות שמתפוצצות לקונפטי',
+  fire: 'נושף אש',
+  lights: 'מופע אורות על כל המדף',
+  king: 'הילה, וגשם מטבעות על כל ניצחון',
+};
 
 export interface Krazyk {
   readonly name: string;
@@ -28,10 +43,11 @@ export interface Krazyk {
   readonly mood: KMood;
   /** Who this is, in one line. */
   readonly line: string;
+  readonly trick?: KTrick;
 }
-type Row = readonly [string, KBody, string, string, KEyes, KMouth, KTop | '', KLimbs | '', KMark | '', KMood, string];
+type Row = readonly [string, KBody, string, string, KEyes, KMouth, KTop | '', KLimbs | '', KMark | '', KMood, string, KTrick?];
 const all = (...rows: readonly Row[]): readonly Krazyk[] =>
-  rows.map(([name, body, c, d, eyes, mouth, top, limbs, mark, mood, line]) => ({ name, body, c, d, eyes, mouth, ...(top ? { top } : {}), ...(limbs ? { limbs } : {}), ...(mark ? { mark } : {}), mood, line }));
+  rows.map(([name, body, c, d, eyes, mouth, top, limbs, mark, mood, line, trick]) => ({ name, body, c, d, eyes, mouth, ...(top ? { top } : {}), ...(limbs ? { limbs } : {}), ...(mark ? { mark } : {}), mood, line, ...(trick ? { trick } : {}) }));
 
 export interface Series {
   readonly id: string;
@@ -43,15 +59,15 @@ export interface Series {
   readonly krazyks: readonly Krazyk[];
 }
 export const SERIES: readonly Series[] = [
-  { id: 's1', label: 'סדרה 1', name: 'הראשונים', color: '#ff5ca8', krazyks: all(
-    ['פלומפי', 'blob', '#ff7fb6', '#ffd0e6', 'two', 'smile', 'curl', 'feet', 'belly', 'hyper', 'קופץ מכל דבר, גם מהצל שלו'],
-    ['גרוצ׳', 'cube', '#6cc04a', '#c9f29b', 'cross', 'flat', 'tuft', 'boots', '', 'grumpy', 'לא מסכים. לא משנה עם מה'],
-    ['זוזו', 'bean', '#5ce1e6', '#d6fbff', 'googly', 'tongue', 'antenna', 'up', 'spots', 'prankster', 'מחביא גרביים, ורק את השמאליות'],
-    ['מוקמוק', 'peanut', '#ff9d3d', '#ffe0b0', 'sleepy', 'o', '', 'down', 'stripes', 'sleepy', 'נרדם באמצע משפ'],
-    ['טריפופו', 'egg', '#8f6bff', '#dccfff', 'three', 'fang', 'horns', 'wings', 'belly', 'proud', 'שלוש עיניים, ואף אחת לא רואה את הבלגן'],
-    ['קפיצולד', 'spiky', '#ffd23f', '#ff5ca8', 'wide', 'grin', 'bolt', 'tentacles', 'stars', 'hyper', 'פעם אחת עמד במקום. זה היה נורא'],
-    ['בלאגן', 'fluff', '#ff6b4a', '#ffd23f', 'many', 'teeth', 'tuft', 'long', '', 'prankster', 'לא עושה בלגן. הוא הבלגן'],
-    ['קרייזיק הראשון', 'star', '#ff4fa3', '#5ce1e6', 'two', 'grin', 'crown', 'up', 'stars', 'proud', 'היה כאן לפני כולם, ומזכיר את זה']) },
+  { id: 's1', label: 'סדרה 1', name: 'הכוכבים', color: '#ff5ca8', krazyks: all(
+    ['בובו', 'blob', '#8fb8ff', '#ffffff', 'sleepy', 'smile', 'tuft', 'pillow', 'belly', 'sleepy', 'תמיד עם כרית, ליתר ביטחון', 'doze'],
+    ['פלפל', 'pepper', '#ff4a3a', '#ffd23f', 'wide', 'grin', 'stem', 'point', '', 'prankster', 'מצביע על כולם. בעיקר כשהוא אשם', 'sneeze'],
+    ['דיג׳יי קרייז', 'cube', '#8a4dff', '#5ce1e6', 'visor', 'grin', 'phones', 'boots', 'stripes', 'hyper', 'לא מוריד את האוזניות. גם במקלחת', 'dj'],
+    ['עין אחת', 'egg', '#ffb52e', '#fff3c0', 'giant', 'none', 'curl', 'long', 'freckles', 'brainy', 'רואה הכול. מבין חצי', 'look'],
+    ['בועה', 'orb', '#a9ecff', '#ffffff', 'two', 'o', '', '', 'glass', 'dreamy', 'מלאה כוכבים, ולא לגעת חזק מדי', 'bubbles'],
+    ['מלכת הניאון', 'bell', '#ff2f9e', '#5ce1e6', 'wink', 'smile', 'tiara', 'wings', 'stars', 'proud', 'האור לא נדלק. הוא מחכה לה', 'lights'],
+    ['סחוג', 'bean', '#4fae3a', '#c2412d', 'cross', 'tache', 'stem', 'boots', 'freckles', 'grumpy', 'חריף, גאה, ולא מתנצל על כלום', 'fire'],
+    ['קרייז המלך', 'star', '#ffc928', '#ff4fa3', 'two', 'grin', 'halo', 'wings', 'stars', 'proud', 'המטבעות יורדים כשהוא מרים גבה', 'king']) },
   { id: 's2', label: 'סדרה 2', name: 'חבורת הלילה', color: '#8f7bff', krazyks: all(
     ['נומנום', 'moon', '#ffe27a', '#fff6cf', 'sleepy', 'smile', '', '', 'freckles', 'sleepy', 'סופר כבשים ומתבלבל ב־3'],
     ['צללון', 'tall', '#4a4392', '#8f7bff', 'dots', 'none', 'antenna', 'long', '', 'shy', 'עומד מאחוריך. סליחה על ההפתעה'],
@@ -115,6 +131,15 @@ export const SERIES: readonly Series[] = [
     ['דרקולינו', 'flame', '#ff5a3a', '#ffe14a', 'cross', 'fang', 'horns', 'tail', 'belly', 'hungry', 'נושף אש. בעיקר על מרשמלו'],
     ['היועצת', 'peanut', '#1f9f9f', '#d8fff0', 'three', 'whistle', 'antenna', 'down', 'rings', 'brainy', 'עין על המלך, עין על האוצר, עין על העוגה'],
     ['קרייזוס הגדול', 'spiky', '#d1268b', '#ffd23f', 'many', 'grin', 'crown', 'wings', 'stars', 'proud', 'מלך כל הקרייזיקים. הצביע לעצמו']) },
+  { id: 's9', label: 'סדרה 9', name: 'הוותיקים', color: '#ff7a4a', krazyks: all(
+    ['פלומפי', 'blob', '#ff7fb6', '#ffd0e6', 'two', 'smile', 'curl', 'feet', 'belly', 'hyper', 'קופץ מכל דבר, גם מהצל שלו'],
+    ['גרוצ׳', 'cube', '#6cc04a', '#c9f29b', 'cross', 'flat', 'tuft', 'boots', '', 'grumpy', 'לא מסכים. לא משנה עם מה'],
+    ['זוזו', 'bean', '#5ce1e6', '#d6fbff', 'googly', 'tongue', 'antenna', 'up', 'spots', 'prankster', 'מחביא גרביים, ורק את השמאליות'],
+    ['מוקמוק', 'peanut', '#ff9d3d', '#ffe0b0', 'sleepy', 'o', '', 'down', 'stripes', 'sleepy', 'נרדם באמצע משפ'],
+    ['טריפופו', 'egg', '#8f6bff', '#dccfff', 'three', 'fang', 'horns', 'wings', 'belly', 'proud', 'שלוש עיניים, ואף אחת לא רואה את הבלגן'],
+    ['קפיצולד', 'spiky', '#ffd23f', '#ff5ca8', 'wide', 'grin', 'bolt', 'tentacles', 'stars', 'hyper', 'פעם אחת עמד במקום. זה היה נורא'],
+    ['בלאגן', 'fluff', '#ff6b4a', '#ffd23f', 'many', 'teeth', 'tuft', 'long', '', 'prankster', 'לא עושה בלגן. הוא הבלגן'],
+    ['קרייזיק הראשון', 'star', '#ff4fa3', '#5ce1e6', 'two', 'grin', 'crown', 'up', 'stars', 'proud', 'היה כאן לפני כולם, ומזכיר את זה']) },
   { id: 'winter', label: 'חורף', name: 'הקופאים', color: '#9fd4ff', krazyks: all(
     ['ברררי', 'blob', '#bfe6ff', '#ffffff', 'two', 'zig', 'tuft', 'feet', '', 'shy', 'קר לו. גם בקיץ'],
     ['שלוכי', 'puddle', '#7fc0f0', '#ffffff', 'wide', 'smile', 'fin', '', 'freckles', 'hyper', 'קפץ לתוך עצמו'],
@@ -155,6 +180,11 @@ export const SERIES: readonly Series[] = [
 const BY = new Map(SERIES.map((m) => [m.id, m]));
 export const seriesById = (id: string) => BY.get(id);
 export const krazykAt = (series: string, i: number): Krazyk => BY.get(series)!.krazyks[i]!;
+/** Its own trick, or its rarity's: the rarer, the livelier. */
+export function trickOf(series: string, i: number): KTrick {
+  const by: Readonly<Record<DollRarity, KTrick>> = { common: 'hop', rare: 'dance', epic: i === EXTRA ? 'fire' : 'bubbles', wonderful: 'lights', legendary: 'king' };
+  return krazykAt(series, i).trick ?? by[rarityOf(i)];
+}
 export const krazykKey = (series: string, i: number) => `${series}:${i}`;
 /** Reads "s1:3". Null for anything that is no Krazyk. */
 export function readKrazyk(key: string | null | undefined): { readonly series: string; readonly i: number } | null {

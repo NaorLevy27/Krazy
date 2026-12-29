@@ -106,7 +106,7 @@ export interface Hall {
 export const HALLS: readonly Hall[] = [
   { id: 'small', name: 'האולם הקטן', level: 1, price: 400, machines: ['s1', 's2', 's3'] },
   { id: 'neon', name: 'אולם הניאון', level: 18, price: 1_300, machines: ['s4', 's5', 's6'] },
-  { id: 'gold', name: 'אולם הזהב', level: 60, price: 3_500, machines: ['s7', 's8'] },
+  { id: 'gold', name: 'אולם הזהב', level: 60, price: 3_500, machines: ['s7', 's8', 's9'] },
 ];
 /** The season's machine stands in the first hall, for everyone, for six weeks. Each comes back half a year later. */
 export const SEASONS = ['winter', 'carnival', 'spring', 'summer'] as const;
