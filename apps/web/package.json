@@ -22,6 +22,7 @@
     "@krazy/game-flow": "workspace:*",
     "@krazy/game-glance": "workspace:*",
     "@krazy/game-globle": "workspace:*",
+    "@krazy/game-hangman": "workspace:*",
     "@krazy/game-loops": "workspace:*",
     "@krazy/game-magic-square": "workspace:*",
     "@krazy/game-nonogram": "workspace:*",

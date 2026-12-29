@@ -18,7 +18,12 @@ export function Games() {
       <button className="door is-battle" onClick={() => navigate('/games/battle')}>
         <span aria-hidden="true">⚔️</span>
         <b>קרב נגד חברים</b>
-        <small>{here ? `🟢 ${here.name} באפליקציה עכשיו` : 'בלייב. הראשון שפותר עוצר את הקרב'}</small>
+        <small>{here ? `🟢 ${here.name} באפליקציה עכשיו` : 'בלייב. הראשון שפותר עוצר את הסבב'}</small>
+      </button>
+      <button className="door is-versus" onClick={() => navigate('/games/versus')}>
+        <span aria-hidden="true">🃏</span>
+        <b>אחד על אחד</b>
+        <small>זיכרון, ארץ עיר ואיש תלוי, על אותו שולחן</small>
       </button>
       <TabBar />
     </div>

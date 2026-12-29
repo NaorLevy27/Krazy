@@ -8,6 +8,7 @@ import { escapeRoom } from '@krazy/game-escape-room';
 import { flow } from '@krazy/game-flow';
 import { glance } from '@krazy/game-glance';
 import { globle } from '@krazy/game-globle';
+import { hangman } from '@krazy/game-hangman';
 import { loops } from '@krazy/game-loops';
 import { magicSquare } from '@krazy/game-magic-square';
 import { magnitudle } from '@krazy/game-magnitudle';
@@ -53,4 +54,5 @@ export const registry = new GameRegistry()
   .register(trivia)
   .register(nachshir)
   .register(nachshirEnglish)
-  .register(travle);
+  .register(travle)
+  .register(hangman);

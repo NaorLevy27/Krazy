@@ -4,6 +4,8 @@ import { Achievements } from '../screens/Achievements';
 import { Daily } from '../screens/Daily';
 import { Games } from '../screens/Games';
 import { Battle } from '../screens/Battle';
+import { Table } from '../screens/Table';
+import { VersusTables } from '../screens/Versus';
 import { Library } from '../screens/Library';
 import { Stages } from '../screens/Stages';
 import { Play } from '../screens/Play';
@@ -77,6 +79,8 @@ export function FullApp() {
         <Route path="/games" element={<Games />} />
         <Route path="/games/casual" element={<Library />} />
         <Route path="/games/battle" element={<Battle />} />
+        <Route path="/games/versus" element={<VersusTables />} />
+        <Route path="/table/:id" element={<Table />} />
         <Route path="/friends" element={<Friends />} />
         <Route path="/daily" element={<Daily />} />
         <Route path="/stages/:gameId" element={<Stages />} />

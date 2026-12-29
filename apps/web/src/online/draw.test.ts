@@ -48,8 +48,8 @@ describe('the two daily games beside the crossword', () => {
   it('go round every game in two weeks, and today’s are as they were', () => {
     const day = (i: number) => dailyGames(new Date(2026, 11, 30 + i, 12)).map((g) => g.meta.id);
     for (let round = 0; round < 6; round++) {
-      const seen = Array.from({ length: 13 }, (_, i) => day(round * 13 + i).slice(1)).flat();
-      expect(new Set(seen).size).toBe(26);
+      const seen = Array.from({ length: 14 }, (_, i) => day(round * 14 + i).slice(1)).flat();
+      expect(new Set(seen).size).toBe(registry.list().length - 1);
     }
     for (let i = 0; i < 60; i++) expect(new Set(day(i)).size).toBe(3);
     console.log('today', dailyGames(new Date(2026, 11, 29, 12)).map((g) => g.meta.id), 'next', day(0), day(1), day(2));

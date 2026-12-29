@@ -1,0 +1,5 @@
+/* The three doors: alone, a battle, or one table for two. */
+.page.doors { grid-template-rows: auto repeat(3, minmax(0, 1fr)); align-content: stretch; height: calc(100dvh - env(safe-area-inset-bottom) - 96px); min-height: 0; }
+.doors .door { gap: 4px; min-height: 0; padding: 8px 12px; overflow: hidden; }
+.doors .door > span { font-size: clamp(34px, 6.4dvh, 54px); }
+.doors .door b { font-size: 24px; }
