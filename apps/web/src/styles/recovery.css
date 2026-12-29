@@ -1,0 +1,8 @@
+/* A way back into an account. */
+.rec { display: grid; gap: 12px; text-align: center; }
+.rec :is(h2, p) { margin: 0; }
+.rec h2 { font-size: 23px; }
+.rec p { color: var(--ink-2); font-size: 15.5px; line-height: 1.45; }
+.rec output { padding: 16px 6px; background: #160d45; box-shadow: inset 0 0 0 2px var(--gold); color: var(--gold); font: 700 25px/1.1 var(--font-digits); letter-spacing: 1px; user-select: all; }
+.rec-over { position: fixed; inset: 0; z-index: 1150; display: grid; place-items: center; padding: 20px; background: rgba(8, 4, 32, 0.92); }
+.rec-over .rec { width: min(100%, 370px); padding: 22px 18px; background: var(--surface); box-shadow: inset 0 0 0 3px var(--line); }

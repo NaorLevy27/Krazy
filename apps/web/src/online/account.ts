@@ -3,7 +3,7 @@ import { changes, forgetSync, resetAll, syncRev, take, type CloudItem } from '@k
 import { useSyncExternalStore } from 'react';
 import type { Round } from './score';
 import { store } from '../app/store';
-import { callEdge, callServer, endSession, renew, ServerError, setPassword, signIn, signUp, type Session } from './api';
+import { callEdge, callServer, endSession, renew, ServerError, setPassword, signIn, signUp, recover, type Session } from './api';
 
 /*
  * The signed-in player, and what the server last said about friends and duels. Optional: with
@@ -179,8 +179,8 @@ export const otherOwner = (s: Session) => {
 
 let pending: Session | null = null;
 /** Signs in or up. 'conflict' when this device holds another player's progress: ask, then `takeOver`. */
-export async function enter(mode: 'in' | 'up', name: string, password: string): Promise<'ok' | 'conflict'> {
-  const s = await (mode === 'up' ? signUp : signIn)(name.trim(), password);
+export async function enter(mode: 'in' | 'up', name: string, password: string, code?: string): Promise<'ok' | 'conflict'> {
+  const s = await (code ? recover(name.trim(), code, password) : (mode === 'up' ? signUp : signIn)(name.trim(), password));
   if (otherOwner(s)) {
     pending = s;
     return 'conflict';
@@ -245,6 +245,15 @@ export async function changePassword(current: string, next: string): Promise<voi
   await setPassword(next, current, s.access);
   keep(s);
 }
+
+/** A new recovery code. The server gives one only right after the password was typed, so it is asked for unless that was now. */
+export async function makeCode(password?: string): Promise<string> {
+  const was = readSession();
+  if (!was) throw new ServerError('signed_out', 401);
+  if (password !== undefined) keep(await signIn(was.name, password));
+  return rpc<string>('kz_recovery_make');
+}
+export const hasCode = () => rpc<boolean>('kz_recovery_has');
 
 export async function deleteAccount(): Promise<void> {
   await rpc('kz_delete_me');
@@ -358,6 +367,7 @@ export function sayError(e: unknown): string {
   if (code === 'taken') return 'השם הזה כבר תפוס. אולי עם מספר או שם נוסף?';
   if (code === 'bad_name') return 'שם משתמש: 2 עד 20 תווים, אותיות ומספרים.';
   if (code === 'same_password') return 'זו כבר הסיסמה הנוכחית. צריך סיסמה אחרת.';
+  if (code === 'bad_code') return 'השם או הקוד לא נכונים. הקוד הוא 12 אותיות וספרות, ועובד פעם אחת.';
   if (code === 'bad_password' || code === 'weak_password') return 'הסיסמה צריכה להיות באורך 8 תווים לפחות.';
   if (code === 'invalid_credentials' || code === 'invalid_grant') return 'השם או הסיסמה לא נכונים.';
   if (code === 'slow_down' || (e instanceof ServerError && e.status === 429)) return 'יותר מדי ניסיונות. כדאי לחכות קצת ולנסות שוב.';

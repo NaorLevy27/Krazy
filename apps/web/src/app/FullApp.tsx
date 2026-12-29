@@ -29,6 +29,7 @@ import { CountdownApp } from '../countdown/CountdownApp';
 import { Shop } from '../screens/Shop';
 import { Local } from '../screens/Local';
 import { PlayMenu } from '../screens/PlayMenu';
+import { CodeOverlay } from '../components/Recovery';
 import { Story } from '../screens/Story';
 import { LevelsScreen, PassScreen } from '../screens/Trail';
 import { Friends } from '../screens/Friends';
@@ -74,6 +75,7 @@ export function FullApp() {
     return (
       <>
         <UpdatePrompt />
+    <CodeOverlay />
         <Onboarding playing={welcomed && offer} onDone={() => setOffer(false)} />
       </>
     );
@@ -81,6 +83,7 @@ export function FullApp() {
     <ErrorBoundary>
     <WalletProvider>
     <UpdatePrompt />
+    <CodeOverlay />
     <HashRouter>
       <OnlineRuntime />
       <Routes>
