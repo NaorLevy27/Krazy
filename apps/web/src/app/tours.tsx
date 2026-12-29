@@ -19,11 +19,9 @@ export const HOME_TOUR: readonly TourStep[] = [
 ];
 
 export const ARCADE_TOUR: readonly TourStep[] = [
-  { title: 'אולם הארקייד', text: 'המטבעות מהמשחקים שווים כאן משחק במכונות. שום דבר כאן לא עולה כסף אמיתי.' },
-  { target: '.hall__star', title: 'מכונת המנוף', text: 'מזיזים לצדדים ולעומק, מייצבים ומורידים. בקופסאות קרייזיקים, ובקפסולות פריטים לדמות. בכל 3 שעות היא מתמלאת.' },
-  { target: '.hall__night', title: 'ניצוצות ✨', text: 'יום שמשחקים בו במנוף נותן ניצוץ, ועם תפיסה שניים. 45 ניצוצות פותחים את ליל האגדי.', optional: true },
-  { target: '.hall__fun', title: 'משחקי כרטיסים', text: 'גלגל, קליעה ופצ׳ינקו נותנים 🎟️ לפי כמה טוב שיחקת.', optional: true },
-  { target: '.hall__doors', title: 'מדף ודלפק', text: 'במדף עומדים הקרייזיקים שלך. בדלפק מחליפים 🎟️ בפרס שבוחרים, בלי מזל.', optional: true },
+  { target: '.hw', title: 'אולם הארקייד', text: 'נוגעים ברצפה והולכים. נגיעה במכונה לוקחת אליה, ונגיעה נוספת מקצרת את הדרך.' },
+  { target: '.hw__dock', title: 'קיצורי דרך', text: 'נגיעה אחת, והדמות רצה ישר למכונה.' },
+  { target: '.hw__spot.is-night', title: 'ליל האגדי', text: 'בכל יום שמשחקים במנוף מקבלים ניצוץ ✨, ועם תפיסה שניים. 45 פותחים את הדלת.', optional: true },
 ];
 
 export const PROFILE_TOUR: readonly TourStep[] = [
@@ -116,7 +114,7 @@ export const quickTour = (meta: GameMeta): readonly TourStep[] => [{ target: BOA
 /** The first visit to a screen: one card. The question mark walks over the rest. */
 export const FIRST = {
   home: [{ target: '.hm__hero', title: 'ברוכים הבאים ל־Krazy', text: 'כאן תמיד מחכה המשחק הבא. סימן השאלה למעלה מסביר את כל השאר.' }],
-  arcade: [{ target: '.hall__star', title: 'אולם הארקייד', text: 'המשיכה הראשונה חינם, והיא בטוח תופסת. נוגעים במכונה, ומתחילים.' }],
+  arcade: [{ target: '.hw__dock', title: 'אולם הארקייד', text: 'נוגעים ברצפה או במכונה, והולכים אליה. המשיכה הראשונה במנוף חינם, ובטוח תופסת.' }],
   profile: [{ target: '.prof__card', title: 'זה הפרופיל שלך', text: 'הדמות והרמה שלך. היא עולה עם כל משחק שמסיימים 🌶️' }],
 } satisfies Record<string, readonly TourStep[]>;
 

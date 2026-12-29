@@ -10,75 +10,15 @@
 .hall__top h1 { margin: 0; font: 400 25px/1 var(--font-arcade); color: #fff; text-shadow: 0 0 6px #ff5ca8, 0 0 18px #ff2f95; animation: neon 5s steps(1) infinite; }
 .hall__top h1 span { text-shadow: 0 0 6px #5ce1e6, 0 0 18px #16b9d8; }
 @keyframes neon { 0%, 91%, 95%, 100% { opacity: 1; } 92%, 94% { opacity: 0.45; } }
-.hall__tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.hall__tabs button { min-height: 34px; padding: 0 4px; border: 0; background: var(--panel); color: var(--ink-2); font: 700 13px/1 inherit; font-family: inherit; }
-.hall__tabs .is-on { background: #ff5ca8; color: #1a0f3a; }
-.is-neon .hall__tabs .is-on { background: #5ce1e6; }
-.is-gold .hall__tabs .is-on { background: var(--gold); }
-.hall__room { --wall: #2a1670; --lamp: #ff5ca8; position: relative; display: flex; flex: 1 1 340px; flex-direction: column; min-height: 268px; max-height: 420px; overflow: hidden; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 26px), linear-gradient(var(--wall), #150a45 72%, #0f0733 72%); box-shadow: inset 0 0 0 3px #150d3a, inset 0 0 40px rgba(255, 92, 168, 0.25); }
-.is-neon .hall__room { --wall: #10336e; --lamp: #5ce1e6; box-shadow: inset 0 0 0 3px #150d3a, inset 0 0 40px rgba(92, 225, 230, 0.3); }
-.is-gold .hall__room { --wall: #6b3a10; --lamp: #ffd23f; box-shadow: inset 0 0 0 3px #150d3a, inset 0 0 40px rgba(255, 210, 63, 0.3); }
-.hall__lamps { flex: none; height: 9px; margin: 6px 6px 0; background: repeating-linear-gradient(90deg, var(--lamp) 0 7px, transparent 7px 22px); animation: lamps 1s steps(2) infinite; }
 @keyframes lamps { to { background-position-x: 22px; opacity: 0.75; } }
-.hall__ledge { display: flex; flex: none; align-items: flex-end; justify-content: center; gap: 1px; height: 46px; margin: 4px 14px 0; padding: 0; border: 0; border-bottom: 5px solid #8f6bff; background: none; color: var(--ink-2); font: inherit; overflow: hidden; }
-.hall__ledge small { align-self: center; font-size: 13px; }
 .is-bob { animation: bob 2.4s steps(4) infinite; }
 .is-bob.n1 { animation-delay: -0.8s; }
 .is-bob.n2 { animation-delay: -1.6s; }
 @keyframes bob { 50% { transform: translateY(-3px); } }
-.hall__row { display: flex; flex: 1; align-items: flex-end; justify-content: center; gap: 5px; min-height: 0; padding: 8px 8px 0; }
-.hall__floor { position: relative; display: flex; flex: none; align-items: flex-end; gap: 4px; height: 74px; margin-top: -8px; padding: 0 10px 5px; pointer-events: none; }
-.hall__floor > button { padding: 0; border: 0; background: none; pointer-events: auto; }
-.hall__me svg { display: block; width: 66px; height: 78px; }
-.hall__buddy .kzk { margin-inline-start: -8px; animation: bob 1.8s steps(3) infinite; }
-.hall__buddy.is-hop .kzk { animation: hop 0.45s ease-out 3; }
 @keyframes hop { 40% { transform: translateY(-16px) scale(0.96, 1.06); } 90% { transform: scale(1.06, 0.94); } }
-.hall__say { align-self: center; margin: 0 4px; padding: 7px 11px; background: #fff; color: #1a0f3a; font-size: 14px; font-weight: 700; line-height: 1.25; }
-.hall__room.is-locked .hall__row { filter: saturate(0.3) brightness(0.6); }
 
-.cab { position: relative; display: flex; flex: 1; flex-direction: column; max-width: 104px; height: 100%; max-height: 236px; min-width: 0; padding: 0; border: 0; background: #150d3a; color: #fff; font: inherit; box-shadow: 0 0 0 2px #150d3a, 0 0 14px color-mix(in srgb, var(--c) 45%, transparent); }
-.cab:active:not(:disabled) { transform: translateY(2px); }
-.cab__sign { flex: none; padding: 5px 2px 4px; background: var(--c); color: #1a0f3a; font-size: 13px; font-weight: 800; line-height: 1; text-align: center; white-space: nowrap; }
-.cab__glass { position: relative; flex: 1; min-height: 76px; margin: 3px; overflow: hidden; background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.1) 38% 48%, transparent 48%), linear-gradient(color-mix(in srgb, var(--c) 42%, #1b1160), #160c45); }
-.cab__claw { position: absolute; z-index: 1; inset-block-start: 0; inset-inline-start: 44%; width: 2px; height: 26%; background: #dfe6ff; transform-origin: top; animation: idleclaw 5.5s ease-in-out infinite; }
-.cab:nth-child(2n) .cab__claw { animation-delay: -1.9s; }
-.cab:nth-child(3n) .cab__claw { animation-delay: -3.7s; }
-.cab__claw i { position: absolute; inset-block-start: 100%; left: -6px; width: 14px; height: 9px; border: 3px solid #dfe6ff; border-bottom: 0; }
-@keyframes idleclaw { 0%, 100% { transform: translateX(-18px) rotate(6deg); } 50% { transform: translateX(18px) rotate(-6deg); } }
-.cab__legend { position: absolute; inset-block-start: 6%; inset-inline-end: 4%; opacity: 0.9; }
-.cab__spot { position: absolute; bottom: -2px; }
-.cab__spot.is-up { bottom: 20px; }
-.cab__panel { display: grid; flex: none; justify-items: center; gap: 4px; padding: 5px 2px 7px; background: linear-gradient(#33207f, #22145c); }
-.cab__panel b { max-width: 100%; overflow: hidden; font-size: 12px; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
-.cab__panel small { font-size: 12.5px; font-weight: 700; line-height: 1; color: var(--gold); }
-.cab__dots { display: flex; gap: 2px; }
-.cab__dots i { width: 8px; height: 6px; background: rgba(255, 255, 255, 0.18); }
-.cab__dots .is-on { background: var(--c); }
-.cab__days { position: absolute; z-index: 2; inset-block-start: 27px; inset-inline-start: 50%; padding: 2px 6px; background: #fff; color: #1a0f3a; font-size: 11px; font-style: normal; font-weight: 800; line-height: 1.1; white-space: nowrap; transform: translateX(50%); }
-[dir='rtl'] .cab__days { transform: translateX(50%); }
-.cab.hall__star { flex: 1.16; animation: star 1.6s ease-in-out infinite; }
-.cab.is-gold { outline: 2px solid var(--gold); }
 @keyframes star { 50% { box-shadow: 0 0 0 3px var(--c), 0 0 26px var(--c); } }
 
-.hall__night { display: flex; flex: none; align-items: center; gap: 10px; padding: 8px 12px; border: 0; background: #120a38; color: #fff; font: inherit; text-align: start; box-shadow: inset 0 0 0 2px #3d2c91; }
-.hall__night > span:nth-child(2) { display: grid; flex: 1; gap: 6px; }
-.hall__night b { font-size: 14px; }
-.hall__night > span > i, .mach__heat > i { display: block; height: 8px; overflow: hidden; background: rgba(255, 255, 255, 0.14); }
-.hall__night i i, .mach__heat i i { display: block; height: 100%; background: linear-gradient(90deg, #ffb52e, #ffd23f); transform-origin: right; transition: transform 0.5s; }
-.hall__night small { font-size: 13px; font-weight: 700; color: var(--gold); }
-.hall__night.is-ready { background: linear-gradient(90deg, #7a4a00, #b87900); animation: star 1.4s infinite; --c: #ffd23f; }
-.hall__fun { display: grid; flex: none; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.hall__fun button { display: grid; justify-items: center; gap: 3px; padding: 8px 2px 7px; border: 0; background: var(--panel); color: #fff; font: inherit; box-shadow: inset 0 3px 0 var(--k, #5fd38d); }
-.hall__fun .is-shoot { --k: #ffd23f; }
-.hall__fun .is-pins { --k: #ff5ca8; }
-.hall__fun span[aria-hidden] { font-size: 21px; line-height: 1; }
-.hall__fun b { font-size: 13px; line-height: 1.1; }
-.hall__fun small { font-size: 12px; color: var(--ink-2); }
-.hall__doors { display: grid; flex: none; grid-template-columns: 1fr 1fr; gap: 6px; }
-.hall__doors button { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 9px; padding: 8px 12px; border: 0; background: var(--panel-2); color: #fff; font: inherit; text-align: start; }
-.hall__doors span { grid-row: span 2; font-size: 22px; }
-.hall__doors b { font-size: 14px; line-height: 1.2; }
-.hall__doors small { font-size: 12.5px; color: var(--gold); }
 @media (max-height: 740px) { .shf__grid .shf__one small { display: none; } .shf__one .kzk { height: 60px; } .page.hall { gap: 6px; } .hall__room { min-height: 214px; } .hall__ledge { height: 38px; } .hall__floor { height: 58px; } .hall__me svg { width: 52px; height: 62px; } .hall__fun span[aria-hidden] { display: none; } .cab__glass { min-height: 58px; } }
 
 .nightly { display: grid; gap: 12px; text-align: center; }
@@ -252,15 +192,6 @@
 .stick i:nth-child(3) { left: 10px; top: 50%; transform: translateY(-50%); }
 .stick i:nth-child(4) { right: 10px; top: 50%; transform: translateY(-50%); }
 .stick span { position: absolute; inset: 29px; border-radius: 50% !important; background: radial-gradient(circle at 38% 30%, #ff9ac9, #e8319f 55%, #a01367); box-shadow: 0 6px 0 #6b0d45; }
-.cab.is-hero { flex: none; width: min(230px, 60%); max-width: none; max-height: none; }
-.is-hero .cab__sign { padding: 8px 2px 7px; font: 400 17px/1 var(--font-arcade); letter-spacing: 1px; }
-.is-hero .cab__panel { padding: 7px 2px 9px; }
-.is-hero .cab__panel b { font-size: 16px; }
-.is-hero .cab__panel small { font-size: 15px; }
-.is-hero .cab__claw { height: 34%; width: 3px; }
-.is-hero .cab__claw i { left: -10px; width: 23px; height: 14px; border-width: 4px; border-bottom: 0; }
-.cab__spot.is-row0 { bottom: -3px; } .cab__spot.is-row1 { bottom: 28px; } .cab__spot.is-row2 { bottom: 59px; }
-.cab__ball { display: block; width: 36px; height: 36px; margin: 6px 5px 3px; border-radius: 50% !important; background: radial-gradient(circle at 34% 28%, #fff 0 14%, transparent 15%), linear-gradient(color-mix(in srgb, var(--b) 35%, #fff) 50%, #150d3a 50% 57%, var(--b) 57%); box-shadow: 0 0 12px var(--b); }
 
 /* ---------- ticket machines ---------- */
 .fun__tickets { flex: none; margin: 0; font-size: 14.5px; text-align: center; color: var(--gold); font-weight: 700; }

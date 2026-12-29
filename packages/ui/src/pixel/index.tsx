@@ -2,7 +2,9 @@ import { painted, SCALE } from './paint';
 import { GROUND_SIZE, groundPiece, site, SPRITES, upgrade } from './sprites';
 import { tile, TILE_SIZE, type Terrain, type Tint } from './terrain';
 import { person, PERSON, type Look } from './person';
-import { portrait, PORTRAIT, type PortraitPose } from './portrait';
+import { portrait, PORTRAIT, type PortraitPose, type Stride } from './portrait';
+import { Painter } from './paint';
+export * from './arcade';
 import { room, ROOM } from './room';
 import { sign, SIGN, wall, WALL, WORKS, type SignId } from './works';
 export type { SignId } from './works';
@@ -198,3 +200,23 @@ export function PixelSign({ id, size = 18 }: { id: SignId; size?: number }) {
 }
 
 export const PIXEL_SCALE = SCALE;
+
+const walkers = new Map<string, HTMLCanvasElement>();
+export const WALKER = { w: PORTRAIT.w, h: PORTRAIT.h, cx: PORTRAIT.cx } as const;
+/** The character for walking about, one art pixel to a canvas pixel. Feet on the last row, at `WALKER.cx`. */
+export function walker(look: Look, stride: Stride = {}, cheer = false): HTMLCanvasElement {
+  const key = `${lookKey(look)}:${stride.look ?? ''}${stride.foot ?? 0}${cheer ? 'c' : ''}`, had = walkers.get(key);
+  if (had) return had;
+  const big = document.createElement('canvas');
+  big.width = PORTRAIT.w * SCALE;
+  big.height = PORTRAIT.h * SCALE;
+  portrait(new Painter(big.getContext('2d')!), look, cheer ? 'cheer' : 'stand', false, stride);
+  const el = document.createElement('canvas');
+  el.width = PORTRAIT.w;
+  el.height = PORTRAIT.h;
+  const g = el.getContext('2d')!;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(big, 0, 0, el.width, el.height);
+  walkers.set(key, el);
+  return el;
+}
