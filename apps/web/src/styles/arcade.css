@@ -353,6 +353,30 @@
   stroke: #0b0726;
 }
 
+/* The globe is all land and sea with nothing marked at first, so its land is brighter. */
+:root[data-skin='pixel'][data-theme] .gl__land {
+  fill: #9384f5;
+  stroke-width: 0.7;
+}
+
+:root[data-skin='pixel'][data-theme] .gl__sea {
+  stroke: #6fe3ff;
+  stroke-width: 1.5;
+}
+
+:root[data-skin='pixel'][data-theme] .gl__grid {
+  stroke: rgba(255, 255, 255, 0.1);
+}
+
+/* Not yet: flat and grey, so it can't pass for a button that is waiting for a tap. */
+:root[data-skin='pixel'][data-theme] .k-btn:disabled {
+  opacity: 1;
+  background: #2b2456;
+  box-shadow: inset 0 0 0 2px #4d4580;
+  color: #a9a1cf;
+  text-shadow: none;
+}
+
 :root[data-skin='pixel'][data-theme] :is(.tr__land:not([class*='is-']), .bd__land:not([class*='is-'])) {
   fill: #4b3bb0;
 }

@@ -111,8 +111,18 @@ export function AccountForm({ start = 'up', askName = false, onDone, onError }: 
           {/* So the phone's password keeper files the password under the right name. */}
           {up && <input type="text" name="username" autoComplete="username" value={name} readOnly hidden />}
           <PasswordInput label="סיסמה" name="password" value={password} onChange={setPassword} autoComplete={up ? 'new-password' : 'current-password'} />
+          {up && password.length > 0 && password.length < 8 && (
+            <p className="fr-error" role="status">
+              {password.length === 7 ? 'חסר עוד תו אחד' : `חסרים עוד ${8 - password.length} תווים`}. סיסמה צריכה 8 לפחות.
+            </p>
+          )}
           {up && <PasswordInput label="ושוב, לוודא" name="password2" value={again} onChange={setAgain} autoComplete="new-password" />}
         </>
+      )}
+      {up && at === 'password' && password.length >= 8 && again.length >= password.length && again !== password && !error && (
+        <p className="fr-error" role="status">
+          שתי הסיסמאות לא זהות.
+        </p>
       )}
       {error && (
         <p className="fr-error" role="alert">

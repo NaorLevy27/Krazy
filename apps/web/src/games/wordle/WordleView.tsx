@@ -1,7 +1,7 @@
 import { keyboardMarks, type Mark, type WordleMove, type WordlePuzzle, type WordleState } from '@krazy/game-wordle';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
-import { displayLetter, normalize } from '@krazy/lexicon';
+import { displayLetter, displayWord, normalize } from '@krazy/lexicon';
 import { IconBulb } from '@krazy/ui';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
@@ -91,7 +91,7 @@ export function WordleView({ puzzle, state, onMove, disabled, solved: finished, 
                   return (
                     <Tile
                       key={i}
-                      letter={ch ? displayLetter(ch, i === LENGTH - 1) : hinted ? displayLetter(puzzle.answer[i]!, i === LENGTH - 1) : ''}
+                      letter={ch ? displayLetter(ch, i === LENGTH - 1, letters) : hinted ? displayLetter(puzzle.answer[i]!, i === LENGTH - 1, puzzle.answer) : ''}
                       mark={mark}
                       hinted={hinted}
                       filled={Boolean(ch)}
@@ -106,11 +106,11 @@ export function WordleView({ puzzle, state, onMove, disabled, solved: finished, 
         </div>
         {lost && (
           // Out of guesses: the answer turns over under the board before anything else happens.
-          <div className={`wdl-answer ${revealRow >= 0 ? 'is-late' : ''}`} aria-label={`המילה הייתה ${displayWordFor(puzzle.answer)}`}>
+          <div className={`wdl-answer ${revealRow >= 0 ? 'is-late' : ''}`} aria-label={`המילה הייתה ${displayWord(puzzle.answer)}`}>
             <span className="wdl-answer__label">המילה הייתה</span>
             <div className="wdl-row" role="row">
               {[...puzzle.answer].map((ch, i) => (
-                <Tile key={i} letter={displayLetter(ch, i === LENGTH - 1)} mark="correct" hinted={false} filled reveal index={i} />
+                <Tile key={i} letter={displayLetter(ch, i === LENGTH - 1, puzzle.answer)} mark="correct" hinted={false} filled reveal index={i} />
               ))}
             </div>
           </div>
@@ -154,10 +154,6 @@ export function WordleView({ puzzle, state, onMove, disabled, solved: finished, 
       )}
     </div>
   );
-}
-
-function displayWordFor(answer: string): string {
-  return [...answer].map((ch, i) => displayLetter(ch, i === answer.length - 1)).join('');
 }
 
 const MARK_NAME: Record<Mark, string> = { correct: 'במקום הנכון', present: 'במילה, במקום אחר', absent: 'לא במילה' };

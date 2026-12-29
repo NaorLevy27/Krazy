@@ -7,7 +7,6 @@
 }
 
 .wq__grid {
-  --u: min(76px, calc((100dvh - var(--kb, 0px) - 560px) / var(--n, 3)), calc((100vw - 80px) / var(--n, 3)));
   display: grid;
   grid-template-columns: repeat(var(--n, 3), var(--u));
   grid-template-rows: repeat(var(--n, 3), var(--u));
@@ -54,6 +53,14 @@
   color: var(--ink-2);
 }
 
+/* Rows beside columns, so the list is half as tall and the board stays whole. */
+.wq__list.is-both {
+  display: grid;
+  grid-template: repeat(var(--n, 3), auto) / 1fr 1fr;
+  grid-auto-flow: column;
+  column-gap: 8px;
+}
+
 .wq__list li {
   border-radius: 8px;
 }
@@ -85,12 +92,9 @@
 
 /* Short screens: the clue bar alone, so the grid keeps its size. */
 @media (max-height: 800px) {
-  .wq__list {
+  .wq__list,
+  .wq__list.is-both {
     display: none;
-  }
-
-  .wq__grid {
-    --u: min(76px, calc((100dvh - var(--kb, 0px) - 390px) / var(--n, 3)), calc((100vw - 80px) / var(--n, 3)));
   }
 }
 

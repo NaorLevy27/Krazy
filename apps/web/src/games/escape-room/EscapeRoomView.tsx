@@ -16,12 +16,23 @@ const DIGIT_KEYS: string[][] = [
   ['6', '7', '8', '9', '0', 'back'],
 ];
 
+/** Closed and open differ in shape and colour, also at this size. */
+const Padlock = ({ open }: { open: boolean }) => (
+  <svg viewBox="0 0 20 22" width="20" height="22" aria-hidden="true">
+    <path d={open ? 'M5 10V6a4.5 4.5 0 0 1 8.6-1.8' : 'M5.5 10V6.5a4.5 4.5 0 0 1 9 0V10'} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+    <rect x="2" y="10" width="16" height="11" rx="2" fill="currentColor" />
+    {open ? <path d="m6.5 15.5 2.5 2.5 4.5-4.8" fill="none" stroke="#0b0726" strokeWidth="2.2" /> : <rect x="8.8" y="13.4" width="2.4" height="4.4" rx="1" fill="#0b0726" />}
+  </svg>
+);
+
 export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<EscapePuzzle, EscapeState, EscapeMove>) {
   const device = useDeviceKeyboard();
   const lock = puzzle.locks[state.at];
   const [typed, setTyped] = useState('');
   const [opened, setOpened] = useState(false);
   const [shake, setShake] = useState(false);
+  /** The last answer was wrong, and nothing was typed since. */
+  const [missed, setMissed] = useState(false);
 
   // A lock just opened: clear the input and show it unlocking for a moment.
   useEffect(() => {
@@ -33,7 +44,8 @@ export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, contro
   }, [state.at]);
 
   useEffect(() => {
-    if (!state.wrong) return;
+    if (!state.wrong) return setMissed(false);
+    setMissed(true);
     setShake(true);
     const t = window.setTimeout(() => setShake(false), 450);
     return () => window.clearTimeout(t);
@@ -42,6 +54,7 @@ export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, contro
   const press = useCallback(
     (key: string) => {
       if (disabled || !lock) return;
+      setMissed(false);
       if (key === 'back') return setTyped((t) => t.slice(0, -1));
       setTyped((t) => (t.length < 12 ? t + key : t));
     },
@@ -67,7 +80,7 @@ export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, contro
         <div className="er__locks" aria-label={`נפתחו ${state.at} מתוך ${puzzle.locks.length}`}>
           {puzzle.locks.map((_, i) => (
             <span key={i} className={`er__lock ${i < state.at ? 'is-open' : i === state.at ? 'is-now' : ''}`}>
-              {i < state.at ? '🔓' : '🔒'}
+              <Padlock open={i < state.at} />
             </span>
           ))}
         </div>
@@ -98,7 +111,10 @@ export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, contro
 
       {lock && !solved && (
         <>
-          <div className="er__answer" dir="ltr">
+          <p className="er__missed" role="status">
+            {missed && 'לא זה הקוד. אפשר לתקן ולנסות שוב.'}
+          </p>
+          <div className={`er__answer ${missed ? 'is-missed' : ''}`} dir="ltr">
             <span className="er__typed">{typed || <i>התשובה…</i>}</span>
             <button className="k-btn k-btn--primary er__go" onClick={() => onMove({ kind: 'answer', text: typed })} disabled={!typed || disabled}>
               לפתוח

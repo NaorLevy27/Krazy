@@ -10,6 +10,8 @@ describe('lexicon', () => {
   it('shows the last letter in final form', () => {
     expect(displayWord('שלומ')).toBe('שלום');
     expect(displayWord('ממתינ')).toBe('ממתין');
+    // A hard P keeps its shape at the end; an ordinary one doesn't.
+    expect([displayWord('קטשופ'), displayWord('טיפ'), displayWord('חורפ')]).toEqual(['קטשופ', 'טיפ', 'חורף']);
   });
 
   it('unpacks five-letter answers built only from regular letters', () => {

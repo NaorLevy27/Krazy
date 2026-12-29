@@ -5,7 +5,7 @@
  * Prints one JSON object. Deterministic: the same bank gives the same numbers.
  */
 import { createRng, type Difficulty } from '@krazy/game-sdk';
-import { crossword, setRecentAnswers } from '../src/index';
+import { crossword } from '../src/index';
 import { cluesByAnswer, editorial, mixError, TIERS, type Tier } from '../src/editorial';
 import { LIBRARY } from '../src/library';
 
@@ -30,14 +30,13 @@ const totalSlots = [...slots.values()].reduce((s, n) => s + n, 0);
 const slotsWith = (ok: (t: Tier) => boolean) => [...slots].filter(([a]) => (by.get(a) ?? []).some((c) => ok(c.tier))).reduce((s, [, n]) => s + n, 0);
 const libSingle = [...slots.keys()].filter((a) => (by.get(a)?.length ?? 0) === 1).length;
 
-// Puzzles as dealt: N per level, each one steering clear of the last few, like the app does.
+// Puzzles as dealt: the first N stages' worth of boards at each level.
 const FILLERS = new Set([...slots].filter(([a]) => a.length === 2).sort((x, y) => y[1] - x[1]).slice(0, 20).map(([a]) => a));
 const levels: Record<string, unknown> = {};
 for (const level of [1, 2, 3, 4, 5] as Difficulty[]) {
   let err = 0, mean = 0, hard = 0, entries = 0, fillers = 0, repeatsA = 0, repeatsC = 0, verified = 0;
   const lastA: string[][] = [], lastC: string[][] = [];
   for (let i = 0; i < N; i++) {
-    setRecentAnswers(lastA.slice(-3).flat());
     const p = crossword.generate(createRng(`metrics:${level}:${i}`), level);
     const ts = p.entries.map((e) => e.tier!);
     err += mixError(ts, level) / ts.length;
@@ -51,7 +50,6 @@ for (const level of [1, 2, 3, 4, 5] as Difficulty[]) {
     if (i) (repeatsA += a.filter((x) => prevA.has(x)).length / a.length), (repeatsC += c.filter((x) => prevC.has(x)).length / c.length);
     lastA.push(a), lastC.push(c);
   }
-  setRecentAnswers([]);
   levels[level] = {
     mixErrorPerEntry: +(err / N).toFixed(3),
     meanTier: +(mean / N).toFixed(2),

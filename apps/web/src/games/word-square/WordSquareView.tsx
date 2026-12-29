@@ -5,6 +5,7 @@ import { displayLetter } from '@krazy/lexicon';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
+import { useFit } from '../shared/useFit';
 import '../crossword/crossword.css';
 import './word-square.css';
 
@@ -14,6 +15,7 @@ const KEYS = keyRows();
 export function WordSquareView({ puzzle, state, onMove, disabled, solved, controls }: GameViewProps<WordSquarePuzzle, WordSquareState, WordSquareMove>) {
   const device = useDeviceKeyboard();
   const n = sizeOf(puzzle);
+  const fit = useFit<HTMLDivElement>(n, n, 76, 6);
   const lineNos = Array.from({ length: n }, (_, k) => k);
   const open = (i: number) => !puzzle.givens.includes(i) && !state.revealed.includes(i);
   const [sel, setSel] = useState(() => Math.max(0, state.letters.findIndex((ch, i) => open(i) && !ch)));
@@ -75,8 +77,8 @@ export function WordSquareView({ puzzle, state, onMove, disabled, solved, contro
         </p>
         <span />
       </div>
-      <div className="pz__stage">
-        <div className={`wq__grid ${solved ? 'is-solved' : ''}`} dir="rtl" style={{ '--n': n } as CSSProperties}>
+      <div className="pz__stage wq__stage" ref={fit.ref}>
+        <div className={`wq__grid ${solved ? 'is-solved' : ''}`} dir="rtl" style={{ '--n': n, '--u': `${fit.u}px` } as CSSProperties}>
           {state.letters.map((ch, i) => (
             <button
               key={i}
@@ -90,7 +92,7 @@ export function WordSquareView({ puzzle, state, onMove, disabled, solved, contro
           ))}
         </div>
       </div>
-      <ol className="wq__list">
+      <ol className={`wq__list ${puzzle.symmetric ? '' : 'is-both'}`} style={{ '--n': n } as CSSProperties}>
         {(puzzle.symmetric ? (['row'] as const) : (['row', 'col'] as const)).flatMap((kind) =>
           lineNos.map((k) => (
             <li key={`${kind}${k}`} className={dir === kind && activeK === k ? 'is-on' : ''}>

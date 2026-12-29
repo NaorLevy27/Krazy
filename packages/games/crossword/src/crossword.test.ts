@@ -1,7 +1,7 @@
 import { createRng, DIFFICULTIES, setDealSeed } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { crossword, editorial, lockedCells, mixError, puzzleProblems, subjectSpread } from './index';
-import { clueProblems, cluesByAnswer, contentProblems, meanOf, MIX_BY_LEVEL, parseBank, targetMix, TIERS } from './editorial';
+import { clueProblems, cluesByAnswer, contentProblems, isReligious, meanOf, MIX_BY_LEVEL, parseBank, targetMix, TIERS, type Clue } from './editorial';
 import { allWords } from './arrow';
 import { LIBRARY } from './library';
 
@@ -192,7 +192,7 @@ describe('editorial engine', () => {
       let sum = 0,
         hard = 0,
         all = 0;
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 120; i++) {
         const p = crossword.generate(createRng(`lvl${d}-${i}`), d);
         for (const e of p.entries) {
           sum += e.tier!;
@@ -255,6 +255,19 @@ describe('editorial engine', () => {
     const p = crossword.generate(createRng('order'), 4);
     const rank = { nw: 0, w: 1, es: 2, ws: 3, sw: 4, s: 5 };
     for (const c of p.clueCells) if (c.entries.length === 2) expect(rank[p.entries[c.entries[0]!]!.arrow]).toBeLessThanOrEqual(rank[p.entries[c.entries[1]!]!.arrow]);
+  });
+});
+
+describe('clues that lean on the Bible', () => {
+  const held = (clue: string) => isReligious({ clue, subject: 'gen' } as Clue);
+  it('are told by whole words, never by a piece of one', () => {
+    for (const c of ['ממרח פירות', 'עיר האורות', 'שורות ועמודות', 'דוד שמש יושב עליו', 'מיילל בלילה במדבר', 'הסופר יעקב', 'מחבר דברים', 'הכוח שהקים יצחק שדה', 'זוחל נהרות']) expect(held(c), c).toBe(false);
+    for (const c of ['כעס, בלשון המקרא', 'רכוש, בספר משלי', 'ים בגבול הארץ, בבמדבר', 'חרוצה ממשלי', 'שבחו, בתהילים', 'חכם משנה', 'של הגויים, בישעיהו', 'עץ שנטע אברהם', 'חבצלתו בשיר השירים', 'עמוד בגמרא']) expect(held(c), c).toBe(true);
+  });
+  it('no ready-made grid is shut out for want of a plain clue', () => {
+    const by = cluesByAnswer();
+    const shut = Object.values(LIBRARY.mixed).flatMap((l) => l.grids).filter((g) => !g.every(([w]) => by.get(w)?.some((c) => c.tier <= 3 && !isReligious(c))));
+    expect(shut).toHaveLength(0);
   });
 });
 
