@@ -53,6 +53,9 @@ describe('a gift', () => {
   it('goes only between friends, and only a Krazyk', async () => {
     await expect(give(A, C, 's1:1')).rejects.toThrow('not_friends');
     await expect(give(A, B, 's1:7')).rejects.toThrow('bad_krazyk');
+    // The seventh is an epic like any other: refused only for want of a double.
+    await expect(give(A, B, 's1:6')).rejects.toThrow('no_double');
+
     await expect(give(A, B, "x'; drop")).rejects.toThrow('bad_krazyk');
   });
   it('is told to both, each from their own side', async () => {
@@ -61,6 +64,11 @@ describe('a gift', () => {
     expect(mine[0]).toMatchObject({ mine: true, krazyk: 's1:1' });
     expect(theirs[0]).toMatchObject({ mine: false, name: 'aaa', id: mine[0].id });
     expect(await as(C, 'select public.kz_gifts() r')).toEqual([]);
+  });
+  it('the seventh of a family may be given too', async () => {
+    await keep(B, 'krazyk:s9:6', 'krazyk:s9:6');
+    expect(await give(B, A, 's9:6')).toBeTruthy();
+    await expect(give(B, A, 's9:6')).rejects.toThrow('no_double');
   });
   it('ten a day at most', async () => {
     await keep(A, ...Array.from({ length: 14 }, () => 'krazyk:s3:0'));

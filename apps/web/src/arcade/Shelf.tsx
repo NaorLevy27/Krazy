@@ -182,7 +182,7 @@ function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: s
           </button>
           {extra > 0 && (
             <div className="kcard__row">
-              <button className="k-btn k-btn--ghost" disabled={i > 5} onClick={() => setGiving(!giving)}>
+              <button className="k-btn k-btn--ghost" disabled={i > 6} onClick={() => setGiving(!giving)}>
                 🎁 מתנה ({extra})
               </button>
               <button className="k-btn k-btn--ghost" onClick={() => void wallet.melt(series, i).then((ok) => ok && (sfx.melt(), setNote(`+${POWDER[r]} אבקת צ׳ילי`)))}>

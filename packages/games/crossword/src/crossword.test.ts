@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRng, DIFFICULTIES, setDealSeed } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
-import { crossword, editorial, lockedCells, mixError, puzzleProblems, subjectSpread } from './index';
+import { crossword, editorial, lockedCells, mixError, puzzleProblems, subjectSpread, type CrosswordPuzzle } from './index';
 import { clueProblems, cluesByAnswer, contentProblems, isReligious, meanOf, MIX_BY_LEVEL, parseBank, targetMix, TIERS, type Clue } from './editorial';
 import { allWords } from './arrow';
 import { LIBRARY } from './library';
@@ -382,5 +382,27 @@ describe('what the 10x10 shelf promises', () => {
     for (const w of ['עוגיה', 'עגבניה', 'מטריה', 'פינגוינ', 'לוויתנ', 'חניה']) expect(answers.has(w), w).toBe(false);
     const inside = editorial().clues.filter((c) => c.answer.length > 2 && plain(c.clue).split(/[\s,־״"׳'()]+/).includes(c.answer) && !/ר״ת|בקיצור/.test(c.clue));
     expect(inside.map((c) => `${c.answer}: ${c.clue}`)).toEqual([]);
+  });
+
+  it('stages in a row hardly share an answer, and almost never a clue', () => {
+    let words = 0, clues = 0, stages = 0;
+    for (const d of [1, 2, 3, 4, 5] as const) {
+      let prev: CrosswordPuzzle | null = null;
+      for (let i = 0; i < 30; i++) {
+        const seed = `stage:crossword:${(d - 1) * 30 + i + 1}`;
+        setDealSeed(seed);
+        const p = crossword.generate(createRng(seed), d);
+        if (prev) {
+          const was = new Set(prev.entries.map((e) => e.answer)), said = new Set(prev.entries.map((e) => e.short));
+          const shared = p.entries.filter((e) => e.answer.length > 2 && was.has(e.answer)).length;
+          expect(shared).toBeLessThanOrEqual(4);
+          (words += shared), (clues += p.entries.filter((e) => said.has(e.short)).length), stages++;
+        }
+        prev = p;
+      }
+    }
+    setDealSeed('');
+    expect(words / stages).toBeLessThan(0.75);
+    expect(clues / stages).toBeLessThan(0.12);
   });
 });
