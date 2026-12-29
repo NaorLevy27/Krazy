@@ -3,10 +3,11 @@
 .heat-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(to left, #ffb02e, #ff4d3d); transform-origin: right; transition: transform 900ms var(--ease); }
 
 /* On the home screen, under the stars. */
-.hm__purse { display: grid; justify-self: end; justify-items: stretch; gap: 4px; }
-.heat-chip { display: grid; gap: 3px; min-height: 34px; padding: 4px 8px 5px; border: 2px solid var(--line, #5b45c9); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
-.heat-chip span:first-child { display: grid; justify-items: center; }
-.heat-chip b { color: #ffb02e; }
+/* It keeps to its own column, so the longest title is cut before it could reach the logo. */
+.hm__purse { display: grid; grid-template-columns: minmax(0, auto); justify-self: end; justify-items: end; gap: 4px; min-width: 0; max-width: 100%; }
+.heat-chip { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; gap: 3px; min-height: 34px; padding: 4px 8px 5px; border: 2px solid var(--line, #5b45c9); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.heat-chip span:first-child { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.heat-chip b { max-width: 100%; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: normal; color: #ffb02e; }
 .heat-chip .heat-bar { height: 5px; }
 
 /* After a game. */

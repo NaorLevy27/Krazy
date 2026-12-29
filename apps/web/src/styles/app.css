@@ -2780,7 +2780,7 @@ body::before {
 /* Home header: the logo big in the middle, help and stars at its sides, the greeting under it. */
 .hm__top {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   row-gap: 2px;
 }
