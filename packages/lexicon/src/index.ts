@@ -96,3 +96,4 @@ export function ladderLexicon(): LadderLexicon {
 }
 
 export { WORDLE_EASY, WORDLE_HARD, WORDLE_MEDIUM, WORDLE_RARE } from './wordleWords';
+export * from './kinds';

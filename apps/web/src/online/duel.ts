@@ -7,6 +7,7 @@ import { playPath } from '../session/challenge';
 import { generatePuzzle } from '../worker/client';
 import { callPush, noteTime, online, rpc, serverNow, useOnline, type Duel } from './account';
 import { drawGames } from './draw';
+import { tableOf } from './table';
 import { isRight, pointsOf, prize, roundOf, roundsWon, timeOf, type Outcome, type Round } from './score';
 
 /* ---------- kinds of match ---------- */
@@ -48,9 +49,11 @@ export function picksOf(d: Kind): readonly number[] {
 }
 /** The game of every round. */
 export const gamesOf = (d: Kind): readonly string[] => picksOf(d).map((i) => offered(d)[i]!);
-export const canPlay = (d: Pick<Duel, 'games' | 'gameId'>) => offered(d).every((g) => registry.has(g));
+export const canPlay = (d: Pick<Duel, 'games' | 'gameId'>) => Boolean(tableOf(d)) || offered(d).every((g) => registry.has(g));
 /** "זיפ", or "זיפ, וורדל ועוד 3" for a mix. */
 export function gamesLine(d: Kind & Pick<Duel, 'status'>): string {
+  const table = tableOf(d);
+  if (table) return table.name;
   if (pickOf(d) !== 'choose' && d.status !== 'done') return d.draw ? 'מבטלים ומגרילים' : 'משחקונים בהגרלה';
   const names = [...new Set(gamesOf(d))].map((g) => registry.get(g).meta.name);
   return names.length <= 2 ? names.join(' ו') : `${names.slice(0, 2).join(', ')} ועוד ${names.length - 2}`;
@@ -83,7 +86,7 @@ export const spread = (chosen: readonly string[], n: number): string[] => Array.
 
 export const duelSeed = (id: string) => `duel:${id}`;
 export const duelId = (seed: string | null) => (seed?.startsWith('duel:') ? seed.slice(5) : null);
-export const duelPath = (d: Pick<Duel, 'id' | 'gameId' | 'games' | 'difficulty'>) => playPath(offered(d)[0]!, duelSeed(d.id), d.difficulty);
+export const duelPath = (d: Pick<Duel, 'id' | 'gameId' | 'games' | 'difficulty'>) => (tableOf(d) ? `/table/${d.id}` : playPath(offered(d)[0]!, duelSeed(d.id), d.difficulty));
 export const boardSeed = (id: string, i: number) => (i ? `${duelSeed(id)}~${i}` : duelSeed(id));
 
 /**
@@ -141,6 +144,15 @@ export async function answerDuel(id: string, accept: boolean): Promise<void> {
 
 /** Out of the room: a match offered in it is answered with a no. */
 export const leaveRoom = (id: string) => rpc<void>('kz_duel_leave', { p_duel: id });
+
+/** Played to the end, one way or the other. Matches from before points have no rounds, and paid their boards one by one. */
+export const isPlayed = (d: Duel) => d.status === 'done' && canPlay(d) && (Boolean(tableOf(d)) || Object.values(d.players).some((p) => p.rounds));
+/** The kind of game a table counts as, for the heat of each category. */
+const LIKE = { pairs: 'pairs', places: 'connections', hangman: 'hangman' } as const;
+export const heatGames = (d: Duel): readonly string[] => {
+  const table = tableOf(d);
+  return table ? [LIKE[table.kind]] : gamesOf(d);
+};
 
 /** How a finished match came out for a player, and the stars it pays each side. */
 export function outcomeOf(d: Duel, me: string): { mine: Outcome; stars: number; rivalStars: number; won: readonly [number, number] } {

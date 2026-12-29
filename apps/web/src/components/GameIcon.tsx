@@ -44,6 +44,16 @@ const ART: Record<GameId, ReactNode> = {
       <Line d="M20 10c4-3 9-2 12 3m0-5v5h-5" w={2.2} c={rose} />
     </>
   ),
+  hangman: (
+    <>
+      <circle cx="17" cy="14" r="6" fill={rose} />
+      <circle cx="30" cy="12" r="6" fill={gold} />
+      <Line d="M17 20l7 8M30 18l-6 10" w={1.4} />
+      <circle cx="24" cy="31" r="3.4" fill={paper} />
+      <Line d="M24 34v5" w={2.6} c={sky} />
+      <Line d="M11 42h6M21 42h6M31 42h6" w={2.6} />
+    </>
+  ),
   connections: (
     <>
       {[gold, sage, sky, lilac].map((c, r) => (

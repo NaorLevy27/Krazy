@@ -5,7 +5,9 @@ import { DIFFICULTY_LABEL } from '../app/labels';
 import { useWallet } from '../app/wallet';
 import { LevelUpCard } from '../components/Heat';
 import { beforeLeave, calledBack, onProgressTaken, refreshSocial, rpc, ringing, setTotals, syncNow, useOnline, type Duel } from './account';
-import { RING_MS, answerDuel, canPlay, duelPath, duelSeed, formatOf, gamesLine, gamesOf, outcomeOf, resultPair } from './duel';
+import { RING_MS, answerDuel, canPlay, duelPath, duelSeed, formatOf, gamesLine, heatGames, isPlayed, outcomeOf, resultPair } from './duel';
+import { iso } from './names';
+import { tableOf } from './table';
 import { useCountdown, Versus } from './DuelStage';
 import { changePlayer } from './city';
 import { keepOn, turnOff } from './push';
@@ -47,8 +49,8 @@ export function OnlineRuntime() {
     };
   }, [signedIn]);
 
-  const busy = pathname.startsWith('/play');
-  const near = pathname === '/friends' || pathname === '/games/battle';
+  const busy = pathname.startsWith('/play') || pathname.startsWith('/table');
+  const near = pathname === '/friends' || pathname === '/games/battle' || pathname === '/games/versus';
   useEffect(() => {
     if (!signedIn) return;
     const ask = () => document.visibilityState === 'visible' && void refreshSocial().catch(() => undefined);
@@ -98,12 +100,12 @@ export function OnlineRuntime() {
   const paid = useRef(new Set<string>());
   const [news, setNews] = useState<readonly Duel[]>([]);
   const { claim, bonusIds, ready, heat, heatDuels } = wallet;
-  const watching = decodeURIComponent(search);
+  // The room that is open: a match's board, or a table.
+  const watching = `${decodeURIComponent(search)} ${pathname.startsWith('/table/') ? duelSeed(pathname.slice(7)) : ''}`;
   useEffect(() => {
     if (!ready || !social) return;
     for (const d of social.duels) {
-      // Matches from before points have no rounds, and paid their boards one by one.
-      if (d.status !== 'done' || !canPlay(d) || !Object.values(d.players).some((p) => p.rounds)) continue;
+      if (!isPlayed(d)) continue;
       const id = `duel:${d.id}`;
       if (bonusIds.has(id) || paid.current.has(id)) continue;
       paid.current.add(id);
@@ -117,14 +119,14 @@ export function OnlineRuntime() {
   useEffect(() => {
     if (!ready || !social) return;
     const have = new Set(heat.events.map((e) => e.id));
-    const fresh = social.duels.filter((d) => d.status === 'done' && canPlay(d) && Object.values(d.players).some((p) => p.rounds) && !have.has(`duel:${d.id}`) && !heated.current.has(d.id));
+    const fresh = social.duels.filter((d) => isPlayed(d) && !have.has(`duel:${d.id}`) && !heated.current.has(d.id));
     if (!fresh.length) return;
     fresh.forEach((d) => heated.current.add(d.id));
     void heatDuels(
       fresh.map((d) => {
         const at = new Date(d.endedAt ?? d.startAt ?? d.createdAt).getTime();
         const rival = social.friends.find((f) => f.id === d.rival.id);
-        return { id: `duel:${d.id}`, at, difficulty: d.difficulty, outcome: outcomeOf(d, social.me.id).mine, quit: d.players[social.me.id]?.gaveUp ?? false, rival: d.rival.id, games: gamesOf(d), rivalHeat: Date.now() - at < 600_000 ? (rival?.heat ?? null) : null };
+        return { id: `duel:${d.id}`, at, difficulty: d.difficulty, outcome: outcomeOf(d, social.me.id).mine, quit: d.players[social.me.id]?.gaveUp ?? false, rival: d.rival.id, games: heatGames(d), rivalHeat: Date.now() - at < 600_000 ? (rival?.heat ?? null) : null };
       }),
     ).then(() => syncNow());
   }, [ready, social, heat, heatDuels]);
@@ -136,9 +138,9 @@ export function OnlineRuntime() {
     return (
       <div className="invite" role="alertdialog" aria-label="תוצאת תחרות">
         <p>
-          <b>{o.mine === 'won' ? `ניצחת את ${told.rival.name}! 🏆` : o.mine === 'lost' ? `הפעם הניצחון של ${told.rival.name}` : `תיקו מול ${told.rival.name}`}</b>
+          <b>{o.mine === 'won' ? `ניצחת את ${iso(told.rival.name)}! 🏆` : o.mine === 'lost' ? `הפעם הניצחון של ${iso(told.rival.name)}` : `תיקו מול ${iso(told.rival.name)}`}</b>
           <br />
-          {formatOf(told).name} · אני {resultPair(told, social.me.id)[0]}, {told.rival.name} {resultPair(told, social.me.id)[1]} · <bdi dir="ltr">+{o.stars} ★</bdi> לך
+          {tableOf(told) ? tableOf(told)!.name : `${formatOf(told).name} · אני ${resultPair(told, social.me.id)[0]}, ${iso(told.rival.name)} ${resultPair(told, social.me.id)[1]}`} · <bdi dir="ltr">+{o.stars} ★</bdi> לך
         </p>
         <div>
           <button className="k-btn k-btn--primary" onClick={() => (close(), navigate(duelPath(told)))}>
@@ -188,12 +190,12 @@ function Ringing({ d, onYes }: { d: Duel; onYes(): void }) {
   };
   if (left === 0) return null;
   return (
-    <div className="ring" role="alertdialog" aria-modal="true" aria-label={d.mine ? `${d.rival.name} בחדר` : `הזמנה למשחק מ${d.rival.name}`}>
+    <div className="ring" role="alertdialog" aria-modal="true" aria-label={d.mine ? `${iso(d.rival.name)} בחדר` : `הזמנה למשחק מ${iso(d.rival.name)}`}>
       <div className="ring__card">
         <Versus rival={d.rival} />
-        <h2>{d.mine ? `${d.rival.name} כבר בחדר!` : `${d.rival.name} מחכה לך!`}</h2>
+        <h2>{d.mine ? `${iso(d.rival.name)} כבר בחדר!` : `${iso(d.rival.name)} מחכה לך!`}</h2>
         <p>
-          {formatOf(d).icon} {formatOf(d).name} · {gamesLine(d)} · {DIFFICULTY_LABEL[d.difficulty]}
+          {tableOf(d) ? `${tableOf(d)!.icon} ${tableOf(d)!.name} · אחד על אחד` : `${formatOf(d).icon} ${formatOf(d).name} · ${gamesLine(d)} · ${DIFFICULTY_LABEL[d.difficulty]}`}
         </p>
         <button className="k-btn k-btn--primary" disabled={busy} onClick={() => void answer(true)}>
           לשחק עכשיו

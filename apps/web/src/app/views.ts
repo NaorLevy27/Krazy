@@ -9,6 +9,7 @@ import { EscapeRoomView } from '../games/escape-room/EscapeRoomView';
 import { FlowView } from '../games/flow/FlowView';
 import { GlanceView } from '../games/glance/GlanceView';
 import { GlobleView } from '../games/globle/GlobleView';
+import { HangmanView } from '../games/hangman/HangmanView';
 import { PairsView } from '../games/pairs/PairsView';
 import { SequenceView } from '../games/sequence/SequenceView';
 import { TriviaView } from '../games/trivia/TriviaView';
@@ -80,6 +81,7 @@ export const views: Record<GameId, AnyView> = {
   nachshir: NachshirView,
   'nachshir-en': NachshirView,
   travle: TravleView,
+  hangman: HangmanView,
 };
 
 /**
@@ -88,6 +90,8 @@ export const views: Record<GameId, AnyView> = {
  */
 export const ENDING_MS: Partial<Record<GameId, { win: number; loss: number }>> = {
   wordle: { win: 2700, loss: 4300 },
+  // The splash, and the word turning over.
+  hangman: { win: 1300, loss: 2600 },
   // The last answer stays marked a moment before the summary.
   trivia: { win: 1800, loss: 1800 },
 };

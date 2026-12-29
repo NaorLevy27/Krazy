@@ -59,6 +59,9 @@ importers:
       '@krazy/game-globle':
         specifier: workspace:*
         version: link:../../packages/games/globle
+      '@krazy/game-hangman':
+        specifier: workspace:*
+        version: link:../../packages/games/hangman
       '@krazy/game-loops':
         specifier: workspace:*
         version: link:../../packages/games/loops
@@ -240,6 +243,15 @@ importers:
       '@krazy/geo':
         specifier: workspace:*
         version: link:../../geo
+
+  packages/games/hangman:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/lexicon':
+        specifier: workspace:*
+        version: link:../../lexicon
 
   packages/games/loops:
     dependencies:
