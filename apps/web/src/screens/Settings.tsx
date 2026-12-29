@@ -385,7 +385,7 @@ function Notifications() {
         התראה יומית
         <small>כל יום ב־10:00. הזמנות מגיעות תמיד.</small>
       </h2>
-      <Toggle on={daily} onChange={flip} label="התראה על המשחקונים היומיים" />
+      <Toggle on={daily} onChange={flip} label="התראה על המשחקים היומיים" />
     </section>
   );
 }

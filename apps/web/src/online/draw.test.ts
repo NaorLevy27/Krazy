@@ -3,8 +3,9 @@ import { createRng } from '@krazy/game-sdk';
 import { dailyGames } from '../app/daily';
 import { registry } from '../app/games';
 import { drawGames, type Drawable } from './draw';
+import { SHARED } from './duel';
 
-const all: Drawable[] = registry.list().map((g) => ({ id: g.meta.id, category: g.meta.category, minutes: g.meta.minutes }));
+const all: Drawable[] = registry.list().filter((g) => SHARED(g.meta.id)).map((g) => ({ id: g.meta.id, category: g.meta.category, minutes: g.meta.minutes }));
 const inDraw = all.filter((g) => !g.id.includes('crossword'));
 
 /** Matches in a row, each game drawn counted as met. */

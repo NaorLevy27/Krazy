@@ -3,7 +3,7 @@ import { krazyBoxUrl } from '@krazy/ui';
 import { saveAvatar, useAvatar } from '../app/avatar';
 import { AvatarArt } from '../world/AvatarArt';
 import { BOX_COLORS, CAPSULE_COLOR } from './colors';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { buzz } from '../app/haptics';
 import { sfx } from '../app/sound';
@@ -18,7 +18,7 @@ type Stage = 'closed' | 'crack' | 'open';
  * A box opens. Closed, it tells nothing. A tap, and light comes through the crack; the lid flies
  * off, the whole screen glows in the colour of the rarity, and there it stands.
  */
-export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; action?: { label: string; go(): void } }) {
+export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; action?: { label: ReactNode; go(): void } }) {
   const { melt, shelf } = useWallet();
   const [melted, setMelted] = useState(false);
   const avatar = useAvatar();

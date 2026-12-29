@@ -87,7 +87,7 @@ export function OnlineRuntime() {
   }, [signedIn]);
 
   const busy = pathname.startsWith('/play') || pathname.startsWith('/table');
-  const near = pathname === '/friends' || pathname === '/games/battle' || pathname === '/games/versus';
+  const near = pathname === '/friends' || pathname === '/games/friends';
   useEffect(() => {
     if (!signedIn) return;
     const ask = () => document.visibilityState === 'visible' && void refreshSocial().catch(() => undefined);
@@ -126,7 +126,7 @@ export function OnlineRuntime() {
       .catch(() => {
         if (!alive) return;
         setClosed(true);
-        navigate('/games/battle', { replace: true });
+        navigate('/games/friends', { replace: true });
       });
     return () => {
       alive = false;
@@ -256,7 +256,7 @@ function Ringing({ d, onYes }: { d: Duel; onYes(): void }) {
         <Versus rival={d.rival} />
         <h2>{d.mine ? `${iso(d.rival.name)} כבר בחדר!` : `${iso(d.rival.name)} מחכה לך!`}</h2>
         <p>
-          {tableOf(d) ? `${tableOf(d)!.icon} ${tableOf(d)!.name} · אחד על אחד` : `${formatOf(d).icon} ${formatOf(d).name} · ${gamesLine(d)} · ${DIFFICULTY_LABEL[d.difficulty]}`}
+          {tableOf(d) ? `${tableOf(d)!.icon} ${tableOf(d)!.name}` : `${formatOf(d).icon} ${formatOf(d).name} · ${gamesLine(d)} · ${DIFFICULTY_LABEL[d.difficulty]}`}
         </p>
         <button className="k-btn k-btn--primary" disabled={busy} onClick={() => void answer(true)}>
           לשחק עכשיו

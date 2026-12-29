@@ -128,6 +128,16 @@ describe('crossword', () => {
     expect(s.done!.length).toBe(p.entries.length);
   });
 
+  it('accepts the other spelling of an answer that has two', () => {
+    const p = { rows: 1, cols: 8, difficulty: 3, solution: ['', ...'נייטרונ'], clueCells: [{ cell: 0, entries: [0] }], entries: [{ number: 1, dir: 'across', cells: [1, 2, 3, 4, 5, 6, 7], answer: 'נייטרונ', clue: 'x', short: 'x', clueCell: 0, arrow: 'w' }] } as never;
+    let s = crossword.createState(p);
+    [...'ניוטרון'].forEach((letter, i) => (s = crossword.applyMove(p, s, { kind: 'type', cell: i + 1, letter })));
+    expect(crossword.isSolved(p, s)).toBe(true);
+    expect(s.mistakes).toBe(0);
+    let g = crossword.createState(p);
+    [...'ניוטרון'].forEach((letter, i) => (g = crossword.applyMove(p, g, { kind: 'guess', cell: i + 1, letter })));
+    expect(crossword.isSolved(p, g) && g.mistakes === 0).toBe(true);
+  });
   it('accepts a final letter for its regular form', () => {
     const p = crossword.generate(createRng('final'), 3);
     const cell = p.solution.findIndex((ch) => 'כמנפצ'.includes(ch) && ch !== '');

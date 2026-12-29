@@ -48,7 +48,7 @@ export function DuelLobby({ view }: { view: DuelView }) {
   const [mineToCancel, setMineToCancel] = useState(false);
   const waiting = d?.status === 'invited';
   const ringLeft = useCountdown(d && waiting ? new Date(d.acceptedAt ?? d.createdAt).getTime() + RING_MS : null);
-  const out = () => navigate('/games/battle', { replace: true });
+  const out = () => navigate('/games/friends', { replace: true });
   if (view.failed && !d) return <Notice title="התחרות לא נטענה" text="כדאי לבדוק את החיבור לאינטרנט, או להזמין מחדש." onOut={out} />;
   if (!d || !view.boardReady) return <Notice title="מכינים את החדר…" />;
   if (d.status === 'declined') return <Notice title="הפעם לא" text={`ל${iso(d.rival.name)} לא מתאים עכשיו. אפשר להזמין שוב אחר כך.`} onOut={out} />;
@@ -66,7 +66,7 @@ export function DuelLobby({ view }: { view: DuelView }) {
           {f.icon} {f.name}
         </p>
         <Versus rival={d.rival} away={!d.players[d.rival.id]?.here} />
-        <h2>{coming ? `${iso(d.rival.name)} בדרך לחדר` : `מצלצלים ל${iso(d.rival.name)}…`}</h2>
+        <h2>{coming ? `${iso(d.rival.name)} בדרך לחדר` : `מצלצלים ל־${iso(d.rival.name)}…`}</h2>
         <p>{coming ? 'מתחילים ברגע ששניכם כאן.' : 'כשתגיע תשובה, מתחילים יחד. כדאי להישאר כאן.'}</p>
         <p className="duel-lobby__ring" aria-hidden="true">
           {formatClock(ringLeft * 1000)}
@@ -406,7 +406,7 @@ function Another({ view, d, lost }: { view: DuelView; d: Duel; lost: boolean }) 
   };
   const ask = () => act(() => challenge(d.rival.id, pickOf(d), gamesOf(d), d.difficulty, d.format === 'best' ? (d.total ?? 3) : 3, d.id).then((n) => !n.againOf && navigate(duelPath(n), { replace: true })));
   const name = iso(d.rival.name);
-  const out = () => navigate('/games/battle', { replace: true });
+  const out = () => navigate('/games/friends', { replace: true });
 
   return (
     <div className="another" aria-live="polite">
@@ -496,7 +496,7 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
   return (
     <div className={`duel-end ${o.mine === 'won' && decided ? 'is-won' : ''}`} role="dialog" aria-label="תוצאת התחרות">
       <div className="duel-end__card">
-        <button className="duel-end__x" aria-label="לצאת מהחדר" onClick={() => navigate('/games/battle', { replace: true })}>
+        <button className="duel-end__x" aria-label="לצאת מהחדר" onClick={() => navigate('/games/friends', { replace: true })}>
           ✕
         </button>
         <Versus rival={d.rival} cheer={!decided ? null : o.mine === 'won' ? 'me' : o.mine === 'lost' ? 'rival' : null} />

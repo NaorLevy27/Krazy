@@ -30,6 +30,7 @@
     "@krazy/game-magnitudle": "workspace:*",
     "@krazy/game-nachshir": "workspace:*",
     "@krazy/game-nonogram": "workspace:*",
+    "@krazy/game-places": "workspace:*",
     "@krazy/game-pairs": "workspace:*",
     "@krazy/game-sdk": "workspace:*",
     "@krazy/game-sequence": "workspace:*",

@@ -1,4 +1,4 @@
-import { achievementStars, heatLevel, type AchievementStatus, HEAT_ICON, wardrobe, COINS_PER_STAR, DAILY_BONUS } from '@krazy/economy';
+import { heatLevel, type AchievementStatus, HEAT_ICON, wardrobe, COINS_PER_STAR, DAILY_BONUS } from '@krazy/economy';
 import { localDay, type AnyGameModule } from '@krazy/game-sdk';
 import { streak, type SavedGame } from '@krazy/storage';
 import { loadAchievements, nextAchievement } from '../app/achievements';
@@ -10,15 +10,15 @@ import { registry } from '../app/games';
 import { DIFFICULTY_LABEL, hebrewDate } from '../app/labels';
 import { dailyPick, useDailyLevel, type DailyPick } from '../app/dailyLevel';
 import { greeting } from '../app/personal';
-import { gx, isBirthday, useSettings } from '../app/settings';
-import { useOnline } from '../online/account';
+import { isBirthday, useSettings } from '../app/settings';
+import { calledBack, ringing, useOnline, waitingFor } from '../online/account';
 import { useAvatar } from '../app/avatar';
 import { AvatarArt } from '../world/AvatarArt';
 import { Packs } from '../components/Packs';
-import { ArcadeTeaser } from '../arcade/Teaser';
 import { Opening } from '../arcade/Opening';
 import { Coins } from '../components/Coin';
 import { WalletCoins } from '../components/WalletCoins';
+import { What } from '../components/What';
 import { HeatBar } from '../components/Heat';
 import { Confetti } from '../components/Confetti';
 import { Tour } from '../components/Tour';
@@ -45,8 +45,8 @@ function statusOf(saved: SavedGame | undefined): DailyStatus {
 
 
 /**
- * One screen, never scrolled, with two clear doors: play (the game left half way, or the day's
- * next one) and compete. Below them, the dailies and the doll nearest to being caught.
+ * One screen, never scrolled, in three blocks: the one thing to play now, today's games with the
+ * days in a row, and friends. Under them, three small named doors.
  */
 export function Home() {
   const navigate = useNavigate();
@@ -58,7 +58,10 @@ export function Home() {
   const [picks, setPicks] = useState<Record<string, DailyPick>>({});
   const openDaily = (g: AnyGameModule) => void dailyPick(g.meta.id, dateOf(today), dayLevel).then((p) => navigate(p.path));
   const [unfinished, setUnfinished] = useState<SavedGame | null>(null);
-  const here = useOnline().social?.friends.find((f) => f.online);
+  const { social } = useOnline();
+  const here = social?.friends.find((f) => f.online);
+  const call = social?.duels.find((d) => ringing(d) || calledBack(d));
+  const waiting = waitingFor(social);
   const settings = useSettings();
   const name = settings.name.trim();
   const bday = isBirthday(settings.birthday);
@@ -132,14 +135,6 @@ export function Home() {
         <div className="hm__lift">
         <div className="hm__chips">
           <VersionChip />
-          <button className="hm__gift" onClick={() => setPacks(true)} aria-label="חבילות הפתעה לדמות">
-            👗
-          </button>
-          {wallet.freePulls > 0 && (
-            <button className="hm__gift" onClick={() => navigate('/arcade')} aria-label="משיכת מנוף חינם">
-              🎁
-            </button>
-          )}
         </div>
         <button className="hm__perch" onClick={() => navigate('/profile')} aria-label="הפרופיל שלי">
           <svg viewBox="-36 -80 72 86" aria-hidden="true">
@@ -180,23 +175,12 @@ export function Home() {
         </div>
       </section>
 
-      <button className="hm__versus" onClick={() => navigate('/games/battle')}>
-        <span aria-hidden="true">⚔️</span>
-        <span>
-          <b>קרב נגד חברים</b>
-          <small>{here ? `🟢 ${here.name} באפליקציה עכשיו` : 'מול חבר או חברה, באותו רגע'}</small>
-        </span>
-        <i aria-hidden="true">‹</i>
-      </button>
-
       <section className="hm__daily" aria-label="משחקים יומיים">
         <div className="hm__daily-head">
           <h2>
-            האתגר היומי <small>{solved}/{games.length} · על כולם <Coins n={DAILY_BONUS * COINS_PER_STAR} sign="+" size={12} /></small>
+            היום <small>{solved}/{games.length} · על כולם <Coins n={DAILY_BONUS * COINS_PER_STAR} sign="+" size={12} /></small>
           </h2>
-          <button onClick={() => navigate('/daily')} aria-label="לכל המשחקים של היום">
-            הכול ←
-          </button>
+          <What id="streak">{days ? (days === 1 ? 'יום ברצף' : `${days} ימים ברצף`) : 'להתחיל רצף'}{playedToday && ' ✓'}</What>
         </div>
         <div className="hm__daily-list">
           {games.map((g) => {
@@ -212,34 +196,32 @@ export function Home() {
         </div>
       </section>
 
-      {/* Two small reasons to come back: the days in a row, and the achievement that is nearly there. */}
-      <section className="hm__road" aria-label="ההתקדמות שלך">
-        <button onClick={() => navigate('/profile')}>
-          <span aria-hidden="true">📅</span>
-          <span>
-            <b>{days ? (days === 1 ? 'יום ברצף' : `${days} ימים ברצף`) : 'רצף ימים'}</b>
-            <small>{playedToday ? 'היום כבר נספר' : days ? 'לשחק גם היום' : 'מתחיל היום'}</small>
-          </span>
-        </button>
-        {goal && (
-          <button onClick={() => navigate('/achievements')} aria-label={`ההישג הבא: ${gx(goal.achievement.description)}, ${goal.value} מתוך ${goal.achievement.goal}`}>
-            <span aria-hidden="true">{goal.achievement.icon}</span>
-            <span>
-              <b>{gx(goal.achievement.description)}</b>
-              <span className="hm__goal">
-                <i>
-                  <i style={{ width: `${(goal.value / goal.achievement.goal) * 100}%` }} />
-                </i>
-                <small>
-                  {goal.value}/{goal.achievement.goal} · <Coins n={achievementStars(goal.achievement.id) * COINS_PER_STAR} sign="+" size={11} />
-                </small>
-              </span>
-            </span>
-          </button>
-        )}
-      </section>
+      <button className="hm__versus" onClick={() => navigate('/games/friends')}>
+        <span aria-hidden="true">⚔️</span>
+        <span>
+          <b>עם חברים</b>
+          <small>{call ? <><bdi>{call.rival.name}</bdi> מחכה לך עכשיו</> : here ? <>🟢 <bdi>{here.name}</bdi> באפליקציה עכשיו</> : 'סדרה או משחק יחיד, באותו רגע'}</small>
+        </span>
+        {waiting > 0 ? <em aria-label={`${waiting} מחכים לך`}>{waiting}</em> : <i aria-hidden="true">‹</i>}
+      </button>
 
-      <ArcadeTeaser />
+      <nav className="hm__more" aria-label="עוד">
+        <button className={wallet.freePulls > 0 ? 'is-ready' : ''} onClick={() => navigate(wallet.freePulls > 0 ? '/arcade/claw' : '/arcade')}>
+          <span aria-hidden="true">🕹️</span>
+          <b>המנוף</b>
+          <small>{wallet.freePulls > 0 ? 'משיכה חינם!' : wallet.shelf.count.size ? `${wallet.shelf.count.size} קרייזיקים` : 'תופסים קרייזיקים'}</small>
+        </button>
+        <button onClick={() => setPacks(true)}>
+          <span aria-hidden="true">🎁</span>
+          <b>חבילות</b>
+          <small>בגדים לדמות</small>
+        </button>
+        <button onClick={() => navigate('/achievements')}>
+          <span aria-hidden="true">🏆</span>
+          <b>הישגים</b>
+          <small>{goal ? `הבא: ${goal.value}/${goal.achievement.goal}` : 'הכול הושג'}</small>
+        </button>
+      </nav>
 
       {bday && <Confetti pieces={28} balloons={3} />}
       <Sheet open={packs} onClose={() => setPacks(false)} label="חבילות הפתעה">

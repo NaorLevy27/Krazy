@@ -116,6 +116,15 @@ export function lockedCells(p: CrosswordPuzzle, s: CrosswordState): Set<number> 
   return locked;
 }
 
+/** Answers with a second accepted spelling of the same length. */
+const ALSO: Readonly<Record<string, readonly string[]>> = { נייטרונ: ['ניוטרונ'] };
+/** True when that letter there is how a word through the square is also spelled. */
+export const alsoFits = (p: CrosswordPuzzle, cell: number, letter: string) => p.entries.some((e) => e.cells.includes(cell) && ALSO[e.answer]?.some((w) => w[e.cells.indexOf(cell)] === letter));
+/** A word written in full in its other spelling is right, and the grid keeps the one its crossings need. */
+function settle(p: CrosswordPuzzle, letters: string[], cell: number): void {
+  for (const e of p.entries) if (e.cells.includes(cell) && ALSO[e.answer]?.includes(e.cells.map((c) => letters[c]).join(''))) e.cells.forEach((c, k) => (letters[c] = e.answer[k]!));
+}
+
 /**
  * Checks every word through a cell once it is written in full. A correct word is ticked and
  * locked; a wrong one is marked as a whole (never which of its letters are off, which would
@@ -157,6 +166,7 @@ function applyMove(p: CrosswordPuzzle, s: CrosswordState, move: CrosswordMove): 
     case 'type': {
       if (p.solution[move.cell] === '' || locked.has(move.cell)) return s;
       letters[move.cell] = normalize(move.letter);
+      settle(p, letters, move.cell);
       const next = {
         ...s,
         letters,
@@ -169,6 +179,7 @@ function applyMove(p: CrosswordPuzzle, s: CrosswordState, move: CrosswordMove): 
     case 'guess': {
       if (p.solution[move.cell] === '' || locked.has(move.cell)) return s;
       letters[move.cell] = normalize(move.letter);
+      if (alsoFits(p, move.cell, letters[move.cell]!)) letters[move.cell] = p.solution[move.cell]!;
       const rest = s.wrong.filter((c) => c !== move.cell);
       if (letters[move.cell] !== p.solution[move.cell]) return { ...s, letters, wrong: [...rest, move.cell], moves: s.moves + 1, mistakes: s.mistakes + 1 };
       const next = { ...s, letters, wrong: rest, confirmed: [...(s.confirmed ?? []), move.cell], moves: s.moves + 1 };

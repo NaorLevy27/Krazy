@@ -1,3 +1,4 @@
+import { What } from '../components/What';
 import { IconGear } from '@krazy/ui';
 import { COINS_PER_STAR, heatLevel, HEAT_ICON } from '@krazy/economy';
 import { streak } from '@krazy/storage';
@@ -75,7 +76,7 @@ export function Profile() {
         </button>
         <div className="prof__who">
           <h2>{name || gx('[השחקנית|השחקן] שלנו')}</h2>
-          <p className="prof__title">{HEAT_ICON} {level.title}</p>
+          <What id="heat" className="prof__title">{HEAT_ICON} {level.title}</What>
           <div className="prof__level">
             <span>
               רמה {level.level}

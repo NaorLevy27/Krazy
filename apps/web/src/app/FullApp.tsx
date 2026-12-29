@@ -1,11 +1,10 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Home } from '../screens/Home';
 import { Achievements } from '../screens/Achievements';
 import { Daily } from '../screens/Daily';
 import { Games } from '../screens/Games';
-import { Battle } from '../screens/Battle';
 import { Table } from '../screens/Table';
-import { VersusTables } from '../screens/Versus';
+import { Together } from '../screens/Together';
 import { Library } from '../screens/Library';
 import { Stages } from '../screens/Stages';
 import { Play } from '../screens/Play';
@@ -35,6 +34,8 @@ import { UpdatePrompt } from '../components/UpdatePrompt';
 
 // The machine brings a physics engine with it: fetched only when someone walks up to one.
 const ClawMachine = lazy(() => import('../arcade/ClawMachine').then((m) => ({ default: m.ClawMachine })));
+/** An address from before: links in old notifications and shared messages still arrive, with what they carry. */
+const Moved = ({ to }: { to: string }) => <Navigate to={to + useLocation().search} replace />;
 
 /**
  * All of Krazy. Hash routing: works on any static host and inside the installed PWA without
@@ -79,9 +80,11 @@ export function FullApp() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<Games />} />
-        <Route path="/games/casual" element={<Library />} />
-        <Route path="/games/battle" element={<Battle />} />
-        <Route path="/games/versus" element={<VersusTables />} />
+        <Route path="/games/alone" element={<Library />} />
+        <Route path="/games/casual" element={<Moved to="/games/alone" />} />
+        <Route path="/games/friends" element={<Together />} />
+        <Route path="/games/battle" element={<Moved to="/games/friends" />} />
+        <Route path="/games/versus" element={<Moved to="/games/friends" />} />
         <Route path="/table/:id" element={<Table />} />
         <Route path="/friends" element={<Friends />} />
         <Route path="/daily" element={<Daily />} />

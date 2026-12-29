@@ -44,3 +44,28 @@
 
 /* A sheet covers everything, an open hint included. */
 body:has(.sheet.is-open) .nudge { visibility: hidden; }
+/* A count that says what it is when tapped. */
+.what { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: inherit; font: inherit; }
+.what > i { display: inline-grid; flex: none; place-items: center; width: 18px; height: 18px; background: var(--line); color: var(--ink-2); font: 700 12px/1 var(--font-digits); font-style: normal; }
+.what__card { display: grid; gap: 10px; justify-items: center; padding: 4px var(--gutter) 8px; text-align: center; }
+.what__card > span { font-size: 52px; line-height: 1; }
+.what__card :is(h2, p) { margin: 0; }
+.what__card p { max-width: 34ch; color: var(--ink-2); font-size: 16px; line-height: 1.45; }
+.what__card p b { color: var(--ink-strong); }
+.what__card .k-btn { width: 100%; }
+/* Home: today, friends, and three small named doors. */
+.hm__daily-head .what { min-height: 32px; font-size: 13px; }
+.hm__more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hm__more button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 74px; padding: 6px 4px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); color: var(--ink-strong); }
+.hm__more button > span { font-size: 26px; line-height: 1; }
+.hm__more b { font-size: 14px; }
+.hm__more small { color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+.hm__more .is-ready { box-shadow: inset 0 0 0 2px var(--gold); }
+.hm__more .is-ready small { color: var(--gold); font-weight: 700; }
+.hm__versus > em { display: grid; place-items: center; min-width: 26px; height: 26px; background: #d1268b; color: #fff; font: 700 15px/1 var(--font-digits); font-style: normal; }
+/* The odds are on the pack itself. */
+.pack__odds { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 3px; font-size: 12px; color: var(--ink-2); }
+.pl__rows .is-right { box-shadow: inset 0 0 0 2px #5fd38d; }
+.pl__rows .pl__ok { color: #5fd38d !important; font-size: 19px !important; }
+.pl.is-solo .pl__rows li > button { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+@media (max-height: 720px) { .hm__more button { min-height: 50px; gap: 1px; } .hm__more button > span { font-size: 19px; } .hm__more small { display: none; } }

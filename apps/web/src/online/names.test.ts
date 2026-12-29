@@ -10,7 +10,7 @@ describe('names inside Hebrew sentences', () => {
   });
 
   it('no battle screen puts a rival’s name in a sentence without it', () => {
-    for (const file of ['./DuelStage.tsx', '../screens/Battle.tsx']) {
+    for (const file of ['./DuelStage.tsx', '../screens/Together.tsx']) {
       const text = readFileSync(new URL(file, import.meta.url), 'utf8');
       expect(text.match(/\{(?:d|running)\.rival\.name\}/g) ?? [], file).toEqual([]);
     }

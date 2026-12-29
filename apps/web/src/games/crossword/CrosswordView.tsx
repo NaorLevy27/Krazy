@@ -1,4 +1,4 @@
-import { endsAllWords, lockedCells, wordNudge, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
+import { alsoFits, endsAllWords, lockedCells, wordNudge, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
 import { displayLetter } from '@krazy/lexicon';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
@@ -7,7 +7,8 @@ import type { GameViewProps } from '../../app/views';
 import { GameTools, ToolButton } from '../shared/GameTools';
 import { useFit } from '../shared/useFit';
 import { updateSettings, useSettings } from '../../app/settings';
-import { ClueFlag } from './ClueFlag';
+import { ClueReport, useHold } from './ClueFlag';
+import { useOnline } from '../../online/account';
 import { useClueLog } from './useClueLog';
 import './crossword.css';
 
@@ -56,6 +57,11 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
   const breaksOf = (e: Entry) => new Set((e.parts ?? []).slice(0, -1).map((_, i, a) => a.slice(0, i + 1).reduce((s, n) => s + n, 0) - 1));
   /** Where to start writing in a word: its first empty cell, else its first one you can change. */
   const startOf = useCallback((e: Entry) => e.cells.find((c) => !state.letters[c] && !locked.has(c)) ?? e.cells.find((c) => !locked.has(c)) ?? e.cells[0]!, [locked, state.letters]);
+
+  const { session } = useOnline();
+  /** The clue the player says is off: a long press on it, or the line under a finished grid. */
+  const [reported, setReported] = useState<Entry | null>(null);
+  const hold = useHold(() => setReported(active));
 
   const tap = (cell: number) => {
     if (disabled || !puzzle.solution[cell]) return;
@@ -134,7 +140,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
       if (target === undefined) return;
       onMove({ kind: byLetter ? 'guess' : 'type', cell: target, letter: key });
       // A wrong letter waits where it is, marked, to be written over.
-      if (byLetter && normalizeKey(key) !== puzzle.solution[target]) return setCursor({ cell: target, dir: active.dir });
+      if (byLetter && normalizeKey(key) !== puzzle.solution[target] && !alsoFits(puzzle, target, normalizeKey(key))) return setCursor({ cell: target, dir: active.dir });
       const t = cells.indexOf(target);
       const after = state.letters.slice();
       after[target] = normalizeKey(key);
@@ -181,7 +187,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
         <button className="cw__nav" onClick={() => goEntry(-1)} aria-label="ההגדרה הקודמת">
           ‹
         </button>
-        <p className="cw__text">
+        <p className="cw__text" {...hold}>
           <span className="cw__num">{tiny ? `${active.number} · ` : ''}{DIR_LABEL[active.dir]} {active.dir === 'across' ? '←' : '↓'}</span>
           {active.short}{' '}
           {active.parts ? (
@@ -193,7 +199,6 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
             <span className="cw__len">({active.cells.length})</span>
           )}
         </p>
-        <ClueFlag entry={active} />
         <button className="cw__nav" onClick={() => goEntry(1)} aria-label="ההגדרה הבאה">
           ›
         </button>
@@ -256,7 +261,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
             ].join(' ');
             return (
               <button key={cell} className={cls} onClick={() => tap(cell)} aria-label={`שורה ${Math.floor(cell / cols) + 1}, טור ${(cell % cols) + 1}: ${letter || 'ריק'}${wrong.has(cell) ? ', לא מתאים' : ''}`}>
-                {letter ? displayLetter(letter, endsAllWords(puzzle, cell), puzzle.entries.find((e) => e.cells[e.cells.length - 1] === cell)?.answer) : ''}
+                {letter ? displayLetter(letter, inActive.has(cell) ? active.cells[active.cells.length - 1] === cell : endsAllWords(puzzle, cell), puzzle.entries.find((e) => e.cells[e.cells.length - 1] === cell)?.answer) : ''}
               </button>
             );
           })}
@@ -264,6 +269,12 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
         </div>
       </div>
 
+      {solved && session && (
+        <button className="cw__tell" onClick={() => setReported(active)}>
+          ההגדרה ״{active.short}״ לא טובה? לדווח
+        </button>
+      )}
+      <ClueReport entry={reported} onClose={() => setReported(null)} />
       {!solved && device && <NativeKeys />}
       {!solved && !device && (
         <div className="cw__keys" dir="ltr">

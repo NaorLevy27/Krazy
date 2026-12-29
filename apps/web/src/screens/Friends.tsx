@@ -148,8 +148,8 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
                     </span>
                   </button>
                   {f && (
-                    <button className="k-btn k-btn--primary friends__go" onClick={() => navigate(`/games/battle?friend=${f.id}`)} aria-label={`להזמין את ${p.name} לקרב`}>
-                      ⚔️ לקרב
+                    <button className="k-btn k-btn--primary friends__go" onClick={() => navigate(`/games/friends?friend=${f.id}`)} aria-label={`לשחק עם ${p.name}`}>
+                      ⚔️ לשחק
                     </button>
                   )}
                 </li>
@@ -164,7 +164,7 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
             <div className="fr-vs">
               <Face avatar={open.avatar} />
               <div>
-                <h2 className="levels__title">{open.name}</h2>
+                <h2 className="levels__title"><bdi>{open.name}</bdi></h2>
                 <p className="levels__sub">
                   {titleOf(open)} · {heatNumber(total(open))} {HEAT_ICON}
                 </p>
@@ -173,13 +173,13 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
                 </p>
                 {open.wins + open.losses > 0 && (
                   <p className="levels__sub">
-                    קרבות: אני {open.wins}, <bdi>{open.name}</bdi> {open.losses}
+                    המאזן: אני {open.wins}, <bdi>{open.name}</bdi> {open.losses}
                   </p>
                 )}
               </div>
             </div>
-            <button className="k-btn k-btn--primary" onClick={() => navigate(`/games/battle?friend=${open.id}`)}>
-              ⚔️ להזמין לקרב
+            <button className="k-btn k-btn--primary" onClick={() => navigate(`/games/friends?friend=${open.id}`)}>
+              ⚔️ לשחק
             </button>
             <button className="k-btn k-btn--ghost" onClick={() => navigate(`/arcade/shelf?friend=${open.id}`)}>
               👾 המדף: מי יש ומי חסר
