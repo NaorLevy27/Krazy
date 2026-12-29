@@ -327,7 +327,9 @@ function makeShelf(mode: ClueMode, difficulty: Difficulty) {
     if (place < 2) grids = easy.slice(place * size, (place + 1) * size);
     else {
       const rest = easy.slice(2 * size).sort((a, b) => playful(b, clues) - playful(a, clues));
-      grids = place === 4 ? rest.slice(0, size) : rest.slice(size).filter((_, i) => i % 2 === place - 2);
+      // One board per stage for the last level: more would only thin out its wordplay.
+      const last = Math.min(size, STAGES_PER_LEVEL);
+      grids = place === 4 ? rest.slice(0, last) : rest.slice(last).filter((_, i) => i % 2 === place - 2);
     }
   }
   return { rows, cols, grids };
