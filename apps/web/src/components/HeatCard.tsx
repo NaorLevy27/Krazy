@@ -58,14 +58,9 @@ export function HeatCard({ open, onClose }: { open: boolean; onClose(): void }) 
             ‹
           </button>
           <HeatRadar events={heat.events} />
-          <div className="hc__go">
-            <button className="k-btn k-btn--primary" onClick={go('/trail')}>
-              קרייזי פס
-            </button>
-            <button className="k-btn k-btn--secondary" onClick={go('/trail?t=levels')}>
-              שביל הרמות
-            </button>
-          </div>
+          <button className="k-btn k-btn--primary" onClick={go('/levels')}>
+            שביל הרמות
+          </button>
         </div>
       )}
     </Sheet>

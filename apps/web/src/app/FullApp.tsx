@@ -28,7 +28,7 @@ import { useClockSynced } from '../countdown/useClock';
 import { CountdownApp } from '../countdown/CountdownApp';
 import { Shop } from '../screens/Shop';
 import { Story } from '../screens/Story';
-import { Trail } from '../screens/Trail';
+import { LevelsScreen, PassScreen } from '../screens/Trail';
 import { Friends } from '../screens/Friends';
 import { OnlineRuntime } from '../online/OnlineProvider';
 import { WalletProvider } from './wallet';
@@ -88,7 +88,8 @@ export function FullApp() {
         <Route path="/games/alone" element={<Moved to="/games" />} />
         <Route path="/shop" element={<Shop />} />
         <Route path="/story" element={<Story />} />
-        <Route path="/trail" element={<Trail />} />
+        <Route path="/trail" element={<PassScreen />} />
+        <Route path="/levels" element={<LevelsScreen />} />
         <Route path="/together" element={<Together />} />
         <Route path="/games/friends" element={<Moved to="/together" />} />
         <Route path="/games/battle" element={<Moved to="/together" />} />

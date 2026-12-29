@@ -3,7 +3,7 @@ import { localDay } from '@krazy/game-sdk';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { KrazykPic } from '../arcade/KrazykPic';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
@@ -63,29 +63,29 @@ const weeklyLine = ({ kind, times }: WeeklyTask): string =>
 /** In games while it is a few; once the day is full and each adds little, in points. */
 export const howFar = ({ games: n, left }: { games: number; left: number }) => (n === 1 ? 'עוד משחק אחד' : n <= 4 ? `עוד ${n} משחקים` : `עוד ${left} נקודות`);
 
-/** The month's pass, and the levels: the two ways up, each on one screen. */
-export function Trail() {
+/** Two things apart, each a screen of its own: the month's pass, and the levels of heat. */
+export const PassScreen = () => (
+  <Way title="קרייזי פס">
+    <Pass />
+  </Way>
+);
+export const LevelsScreen = () => (
+  <Way title="שביל הרמות">
+    <Road />
+  </Way>
+);
+function Way({ title, children }: { title: string; children: React.ReactNode }) {
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const levels = params.get('t') === 'levels';
   return (
     <div className="page trail">
       <header className="mach__top">
         <button className="icon-btn" onClick={() => navigate('/')} aria-label="חזרה">
           <IconBack />
         </button>
-        <h1>{levels ? 'הרמות' : 'קרייזי פס'}</h1>
+        <h1>{title}</h1>
         <WalletCoins />
       </header>
-      <div className="fr-tabs trail__months" role="tablist" aria-label="קרייזי פס והרמות">
-        <button role="tab" aria-selected={!levels} className={levels ? '' : 'is-on'} onClick={() => setParams({}, { replace: true })}>
-          קרייזי פס
-        </button>
-        <button role="tab" aria-selected={levels} className={levels ? 'is-on' : ''} onClick={() => setParams({ t: 'levels' }, { replace: true })}>
-          הרמות
-        </button>
-      </div>
-      {levels ? <Road /> : <Pass />}
+      {children}
     </div>
   );
 }
