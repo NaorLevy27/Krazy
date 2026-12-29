@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { wearById } from './avatar';
 import { poolOf, SEASONS, WAVES } from './claw';
 import { HEAT_PLAYERS, type HeatPlayer } from './heatSim';
-import { krazykAt, readKrazyk, SERIES, tourers } from './krazyks';
+import { krazykAt, readKrazyk, SERIES, storytellers, tourers } from './krazyks';
 import * as T from './tour';
 
 const none: T.TourInput = { results: [], duels: [], swaps: new Set() };
@@ -30,8 +30,8 @@ describe('the month’s journey', () => {
     expect(new Set(MONTHS.slice(0, 6).map(T.tourerOf)).size).toBe(tourers.length);
   });
   it('its Krazyks are like no other, and never in the machine', () => {
-    const others = SERIES.flatMap((s) => s.krazyks);
-    for (const k of tourers) expect(others.some((o) => o.name === k.name || o.line === k.line || (o.body === k.body && o.eyes === k.eyes && o.mouth === k.mouth && o.top === k.top)), k.name).toBe(false);
+    const all = [...SERIES.flatMap((s) => s.krazyks), ...tourers, ...storytellers];
+    for (const k of [...tourers, ...storytellers]) expect(all.some((o) => o !== k && (o.name === k.name || o.line === k.line || (o.body === k.body && o.eyes === k.eyes && o.mouth === k.mouth && o.top === k.top))), k.name).toBe(false);
     expect(poolOf([...WAVES.flatMap((w) => w.families), ...SEASONS]).some((k) => k.startsWith('tour'))).toBe(false);
     expect(readKrazyk('tour:3')).toBeNull();
   });

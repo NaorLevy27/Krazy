@@ -31,6 +31,8 @@ interface Props {
   onAgain(): void;
   /** Button text for onAgain, e.g. the next stage. */
   againLabel?: string;
+  /** A station of the journey: what it asked for, and whether it was done. */
+  goal?: { readonly line: string; readonly met: boolean };
   /** Play a new board of a stage already solved. */
   onReplay?(): void;
   onBack(): void;
@@ -38,7 +40,7 @@ interface Props {
   onClose(): void;
 }
 
-export function CompletionSheet({ open, game, seed, difficulty, result, reward, paid, balance, puzzle, rival, onAgain, againLabel, onReplay, onBack, backLabel, onClose }: Props) {
+export function CompletionSheet({ open, game, seed, difficulty, result, reward, paid, balance, puzzle, rival, onAgain, againLabel, goal, onReplay, onBack, backLabel, onClose }: Props) {
   const { heat, shelf, badges, badgesTold } = useWallet();
   useEffect(() => () => badgesTold(), [badgesTold]);
   const navigate = useNavigate();
@@ -108,6 +110,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
             ))}
           </div>
         )}
+        {goal && <p className={`done__badge ${goal.met ? '' : 'is-missed'}`}>{goal.met ? '💡 התחנה עברה, עוד נורה נדלקה!' : `היעד היה: ${goal.line}. יש עוד ניסיון, על לוח חדש`}</p>}
         {badges.map((b) => (
           <p key={b.game + b.step.id} className="done__badge">
             {b.step.icon} תג {b.step.name} ב{registry.get(b.game).meta.name}! <Coins n={b.step.coins} sign="+" size={16} />

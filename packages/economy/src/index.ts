@@ -25,6 +25,7 @@ export * from './claw';
 export * from './krazyks';
 export * from './tickets';
 export * from './tour';
+export * from './story';
 export * from './drops';
 export * from './days';
 export * from './shop';

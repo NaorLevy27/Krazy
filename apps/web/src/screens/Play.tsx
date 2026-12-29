@@ -23,6 +23,7 @@ import { gameTour, quickTour } from '../app/tours';
 import { offerAccount } from './Onboarding';
 import { decodeResult, playPath } from '../session/challenge';
 import { backFrom, stagePath } from '../session/stages';
+import { storyOf } from '../session/story';
 import { freshSeed } from '../worker/client';
 import { useGameSession } from '../session/useGameSession';
 import { useWallet } from '../app/wallet';
@@ -146,6 +147,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const back = backFrom(game.meta.id, seed);
   const rival = useMemo(() => decodeResult(vs), [vs]);
   const stage = stageOf(seed);
+  const tale = useMemo(() => storyOf(seed, game.meta.id), [seed, game.meta.id]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [shown, setShown] = useState(false);
   const View = views[game.meta.id]!;
@@ -273,7 +275,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
         </span>
         <div className="playbar__title">
           <span className="playbar__name">{game.meta.name}</span>
-          <span className="playbar__level">{duel && duel.total > 1 ? `סבב ${duel.at + 1} מתוך ${duel.total}` : stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
+          <span className="playbar__level">{duel && duel.total > 1 ? `סבב ${duel.at + 1} מתוך ${duel.total}` : tale ? `המסע, תחנה ${tale.station + 1} · ${tale.line}` : stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
         </div>
         <div className="playbar__end">
           <span className="playbar__clock" aria-label="זמן">
@@ -406,11 +408,14 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           rival={rival}
           onClose={() => setSheetOpen(false)}
           onBack={() => (navigate(back, { replace: true }), offerAccount())}
-          backLabel={stage !== null ? 'לכל השלבים' : seed.startsWith('daily:') ? 'לאתגר היומי' : 'למשחקים'}
+          backLabel={tale ? 'למסע' : stage !== null ? 'לכל השלבים' : seed.startsWith('daily:') ? 'לאתגר היומי' : 'למשחקים'}
           onReplay={stage !== null && session.result.solved ? () => void stagePath(game.meta.id, stage, true).then((to) => navigate(to, { replace: true })) : undefined}
-          againLabel={stage === null ? 'עוד אחד' : session.result.solved ? (stage < STAGE_COUNT ? `לשלב ${stage + 1}` : 'לכל השלבים') : 'לנסות שוב'}
+          goal={tale && session.reward ? { line: tale.line, met: tale.met({ rating: session.reward.rating, result: session.result }) } : undefined}
+          againLabel={tale ? 'להמשיך במסע' : stage === null ? 'עוד אחד' : session.result.solved ? (stage < STAGE_COUNT ? `לשלב ${stage + 1}` : 'לכל השלבים') : 'לנסות שוב'}
           onAgain={() => {
             offerAccount();
+            // On the journey it leads to the map: the next station, or the same one again.
+            if (tale) return navigate('/story', { replace: true });
             // From a stage, "again" is the next stage once this one is solved.
             if (stage !== null) {
               // After a loss it's the same stage with a new board.

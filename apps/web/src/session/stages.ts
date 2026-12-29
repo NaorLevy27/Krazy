@@ -33,6 +33,7 @@ export async function stagePath(gameId: GameId, stage: number, replay = false): 
 /** Where "back" goes from a puzzle: to the screen it belongs to. */
 export function backFrom(gameId: GameId, seed: string): string {
   if (stageOf(seed) !== null) return `/stages/${gameId}`;
+  if (seed.startsWith('story:')) return '/story';
   if (seed.startsWith('daily:')) return '/daily';
   if (seed.startsWith('duel:')) return '/together';
   return '/games';

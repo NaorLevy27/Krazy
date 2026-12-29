@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAY_CAP, EVERY, EVERY_TICKETS, HEAT_BASE, HEAT_TITLES, ODDS, PALETTES, POWDER, PULL_PRICE, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN, BANK_COINS, BANK_POINTS, DAILY_POINTS, FINISHED, FREEZES, FULL_A_DAY, GAME_DUST, LAST_WEEK, PAST_FULL, SOLVED, TOUR_STEP, TOUR_STEPS, tourers, WEEKLY_POINTS } from '@krazy/economy';
+import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAY_CAP, EVERY, EVERY_TICKETS, HEAT_BASE, HEAT_TITLES, ODDS, PALETTES, POWDER, PULL_PRICE, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN, BANK_COINS, BANK_POINTS, DAILY_POINTS, FINISHED, FREEZES, FULL_A_DAY, GAME_DUST, LAST_WEEK, PAST_FULL, SOLVED, TOUR_STEP, TOUR_STEPS, GUESTS, STORY, SKIP_PRICE, TRIES, WEEKLY_POINTS } from '@krazy/economy';
 import { coinsText } from '../components/Coin';
 import { gx } from '../app/settings';
 import { IconBack } from '@krazy/ui';
@@ -80,6 +80,17 @@ const PARTS: readonly Part[] = [
     ],
   },
   {
+    id: 'story',
+    icon: '🗺️',
+    title: 'המסע',
+    lines: [
+      `סיפור ב־${STORY.length} פרקים, 10 תחנות בכל פרק. תחנה היא משחק אחד עם יעד: לפתור, לפתור בלי רמז, או להגיע למספר כוכבים.`,
+      `פרק נפתח ברמת חריפות: ${STORY.map((c) => `${c.name} (${c.heat})`).join(', ')}. החריפות באה מכל משחק, גם מהמסע עצמו.`,
+      `לא הלך? מנסים שוב על לוח חדש. אחרי ${TRIES} ניסיונות אפשר גם לדלג ב־${coinsText(SKIP_PRICE)} מטבעות, בלי הפרס של התחנה.`,
+      'בסוף כל פרק מצטרף למדף הקרייזיק שסיפר אותו.',
+    ],
+  },
+  {
     id: 'pass',
     icon: '🎁',
     title: 'קרייזי פס',
@@ -125,7 +136,7 @@ const PARTS: readonly Part[] = [
     icon: '👾',
     title: 'קרייזיקים',
     lines: [
-      `מפלצות קטנות שגרות באולם. יש ${SERIES.reduce((n, m) => n + m.krazyks.length, tourers.length)}, ולכל אחד שם, אופי וטריק. כולם באותה ערמה, ומי בקופסה מתגלה רק כשפותחים.`,
+      `מפלצות קטנות שגרות באולם. יש ${SERIES.reduce((n, m) => n + m.krazyks.length, GUESTS.length)}, ולכל אחד שם, אופי וטריק. כולם באותה ערמה, ומי בקופסה מתגלה רק כשפותחים.`,
       `כל ${EVERY} קרייזיקים שונים על המדף נותנים ${EVERY_TICKETS} כרטיסים לדלפק.`,
       `כפילות נשארת על המדף: נותנים אותה במתנה לחבר, או ממיסים לאבקת צ׳ילי (${(['common', 'rare', 'epic', 'wonderful'] as const).map((r) => `${RARITY_LABEL[r]} ${POWDER[r]}`).join(', ')}). באבקה מבשלים אחד שחסר. גם כל משחק נותן אבקה: ${GAME_DUST.solved} על פתרון, עד ${GAME_DUST.aDay} ביום.`,
       `האגדי עומד מאחורי הזכוכית. כל יום שמושכים בו נותן ניצוץ, ועם תפיסה שניים. ${SPARKS_FOR_NIGHT} ניצוצות פותחים את ליל האגדי.`,
@@ -149,7 +160,8 @@ const PARTS: readonly Part[] = [
     icon: '🙂',
     title: '״אני״ והניווט',
     lines: [
-      'בסרגל למטה: בית, משחקים, האולם, חברים ו״אני״. לאתגר היומי מגיעים ממסך הבית.',
+      'בסרגל למטה: לשחק, ארקייד, בית, יחד ו״אני״. לאתגר היומי מגיעים ממסך הבית.',
+      'נגיעה בריבוע עם הדמות, למעלה בבית, פותחת את כרטיס החריפות: הרמה, המקום בין החברים והפרק הבא במסע.',
       '״אני״ הוא עלייך: הדמות והתואר, כמה פתרת, מה שיחקת לאחרונה, הישגים והקרייזיקים שלך. ההגדרות בגלגל השיניים.',
       'עם חשבון (הגדרות ← חשבון) ההתקדמות נשמרת גם בענן, ומחכה בכל טלפון שמתחברים בו. בלי חשבון היא שמורה רק על המכשיר.',
       'סימן השאלה בכל מסך ובכל משחק מפעיל סיור קצר על המסך.',
