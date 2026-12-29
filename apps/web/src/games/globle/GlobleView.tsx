@@ -10,11 +10,11 @@ import './globle.css';
 
 const SIZE = 300;
 
-/** Pale for far, deep for touching. */
+/** Pale yellow for far, hot red for touching: both stand out from the land and the sea. */
 function heat(km: number): string {
   const t = Math.max(0, Math.min(1, 1 - km / 5000)) ** 1.6;
   const mix = (a: number, b: number) => Math.round(a + (b - a) * t);
-  return `rgb(${mix(246, 110)}, ${mix(222, 34)}, ${mix(208, 40)})`;
+  return `rgb(${mix(255, 232)}, ${mix(238, 26)}, ${mix(176, 58)})`;
 }
 
 const fmtKm = (km: number) => (km === 0 ? 'שכנה!' : `${km.toLocaleString('he-IL')} ק״מ`);

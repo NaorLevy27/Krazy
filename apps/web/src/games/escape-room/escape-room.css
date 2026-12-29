@@ -16,21 +16,24 @@
 
 .er__locks {
   display: flex;
-  gap: 2px;
+  gap: 5px;
   direction: rtl;
 }
 
 .er__lock {
-  font-size: 17px;
-  opacity: 0.35;
+  display: grid;
+  color: var(--ink-2);
+  opacity: 0.5;
   transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 
 .er__lock.is-open {
+  color: var(--success);
   opacity: 1;
 }
 
 .er__lock.is-now {
+  color: var(--gold);
   opacity: 1;
   transform: scale(1.2);
 }
@@ -176,6 +179,19 @@
   font-weight: 400;
   letter-spacing: 0;
   color: var(--ink-2);
+}
+
+.er__missed {
+  min-height: 18px;
+  margin: -2px 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--danger, #b3403a);
+}
+
+.er .er__answer.is-missed .er__typed {
+  box-shadow: inset 0 0 0 2.5px var(--danger, #b3403a);
 }
 
 .er__go {

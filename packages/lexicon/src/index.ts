@@ -13,14 +13,18 @@ export function normalize(word: string): string {
   return [...word].map((ch) => TO_REGULAR[ch] ?? ch).join('');
 }
 
-/** How a letter is shown: the last letter of a word takes its final form. */
-export function displayLetter(letter: string, isLast: boolean): string {
+/** Borrowed words that end in a hard P: it is written פ there too, never ף. */
+const HARD_P = new Set(['קטשופ', 'טיפ', 'קיקלופ', 'טלסקופ', 'מיקרוסקופ', 'סטטוסקופ', 'הורוסקופ', 'איזוטופ', 'טראמפ', 'פיליפ', 'קליפ', 'ציפ', 'גיפ', 'סטופ', 'סקופ', 'מייקאפ', 'קרפ', 'רמפ', 'פופ', 'היפ', 'טופ', 'סירופ', 'קולאפ', 'סטארטאפ', 'גולאפ']);
+
+/** How a letter is shown: the last letter of a word takes its final form. `word` is the whole word, for the few that don't. */
+export function displayLetter(letter: string, isLast: boolean, word?: string): string {
+  if (letter === 'פ' && word && HARD_P.has(normalize(word))) return letter;
   return isLast ? (TO_FINAL[letter] ?? letter) : letter;
 }
 
 export function displayWord(word: string): string {
   const chars = [...word];
-  return chars.map((ch, i) => displayLetter(ch, i === chars.length - 1)).join('');
+  return chars.map((ch, i) => displayLetter(ch, i === chars.length - 1, word)).join('');
 }
 
 function unpack(packed: string, length: number): string[] {

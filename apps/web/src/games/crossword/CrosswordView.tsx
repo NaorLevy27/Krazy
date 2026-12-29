@@ -205,7 +205,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
             {active.cells.map((c, k) => (
               <span key={c} className="cw__slot-wrap">
                 <span className={`cw__slot ${state.letters[c] ? 'is-filled' : ''} ${c === (pin ?? cursor.cell) ? 'is-here' : ''} ${wrong.has(c) ? 'is-wrong' : ''}`}>
-                  {state.letters[c] ? displayLetter(state.letters[c]!, k === active.cells.length - 1) : '_'}
+                  {state.letters[c] ? displayLetter(state.letters[c]!, k === active.cells.length - 1, active.answer) : '_'}
                 </span>
                 {breaksOf(active).has(k) && <span className="cw__gap" aria-label="רווח בין מילים" />}
               </span>
@@ -273,7 +273,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
             ].join(' ');
             return (
               <button key={cell} className={cls} onClick={() => tap(cell)} aria-label={`שורה ${Math.floor(cell / cols) + 1}, טור ${(cell % cols) + 1}: ${letter || 'ריק'}${wrong.has(cell) ? ', לא מתאים' : ''}`}>
-                {letter ? displayLetter(letter, endsAllWords(puzzle, cell)) : ''}
+                {letter ? displayLetter(letter, endsAllWords(puzzle, cell), puzzle.entries.find((e) => e.cells[e.cells.length - 1] === cell)?.answer) : ''}
                 {cell === pin && <LockMark />}
               </button>
             );

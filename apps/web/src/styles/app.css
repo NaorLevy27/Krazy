@@ -44,6 +44,17 @@
   color: var(--ink);
 }
 
+/* Under the clock and the camera of the phone nothing is readable: what scrolls up there goes behind this. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 4;
+  height: env(safe-area-inset-top);
+  background: var(--bg);
+  pointer-events: none;
+}
+
 /* ---------- home ---------- */
 
 .home {

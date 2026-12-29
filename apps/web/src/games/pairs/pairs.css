@@ -52,6 +52,17 @@
   font-size: calc(var(--u) * 0.5);
 }
 
+/* Besides being turned away, a covered card's picture is not there at all. */
+.pr__card .pr__face {
+  visibility: hidden;
+  transition: visibility 0s 160ms;
+}
+
+.pr__card.is-up .pr__face {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
 .pr__card.is-matched .pr__face {
   background: var(--beige);
   box-shadow: none;

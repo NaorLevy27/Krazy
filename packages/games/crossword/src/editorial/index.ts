@@ -275,7 +275,16 @@ export function cluesByAnswer(): Map<string, Clue[]> {
   return (index = out);
 }
 
-const RELIGIOUS = /תנ״ך|בתורה|במקרא|מקרא|איוב|ישעיה|ירמיה|יחזקאל|תהלים|תהילים|משלי|בראשית|שמות|ויקרא|במדבר|דברים|נביא|לוט|דוד|שאול|יהושע|שופטים|מלכים|ארמית|תלמוד|משנה|גמרא|חז״ל|תנא|אמורא|קהלת|רות|אסתר|שיר השירים|פיוט|יעקב|אברהם|משה|יצחק|רחל/;
+/*
+ * Whole words only, after an opening ו, ה, ש, ב, ל, כ or מ: "רות" is not in "פירות", nor "אור" in "אורות".
+ * Words that are also everyday ones ("דברים", "במדבר", "שמות") count only as a book: "בספר ויקרא", "בבמדבר".
+ */
+const BOOKISH = /^[והשבלכמ]{0,2}(תנ״ך|מקרא|מקראי|מקראית|מקראיים|תורה|תלמוד|גמרא|חז״ל|אמורא|אמוראים|ארמית|נביא|נביאים|פיוט|איוב|ישעיהו|ירמיהו|יחזקאל|תהלים|תהילים|יהושע|קהלת|איכה|שמואל|אברהם|משה|רחל)$/;
+const BOOKS = /(ספר |^ב|[ ,]ב|[ ,]מ|^מ)(בראשית|שמות|ויקרא|במדבר|דברים|שופטים|מלכים|משלי|רות|אסתר|משנה)(?=$|[ ,])/;
+const TELLING = /שיר השירים|חכם משנה|(בלשון|לפי) המשנה|קינת דוד|המלך דוד|דוד המלך|בן יעקב|^יעקב|בת שאול/;
+/** Everyday readings of the words above. */
+const EVERYDAY = /נביא המקדש/;
+const RELIGIOUS = { test: (clue: string) => !EVERYDAY.test(clue) && (BOOKS.test(clue) || TELLING.test(clue) || clue.split(/[\s,()־]+/).some((w) => BOOKISH.test(w))) };
 /** A clue that leans on the Bible or religious study: a grid gets a couple, never a crowd. */
 export const isReligious = (c: Clue) => c.subject === 'bible' || c.subject === 'jewish' || RELIGIOUS.test(c.clue);
 
