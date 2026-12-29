@@ -1,7 +1,10 @@
-import { HEAT_ICON, heatLevel, STORY } from '@krazy/economy';
+import { COINS_PER_STAR, HEAT_ICON, heatLevel, levelStars } from '@krazy/economy';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
-import { useOnline } from '../online/account';
+import { rpc, useOnline } from '../online/account';
+import { STOPS } from '../screens/Trail';
+import { Coins } from './Coin';
 import { HeatBar, heatNumber, HeatRadar } from './Heat';
 import { Sheet } from './Sheet';
 import '../styles/story.css';
@@ -9,11 +12,17 @@ import '../styles/story.css';
 /** Behind the square at the corner of home: how hot, what is next, and where one stands among friends. */
 export function HeatCard({ open, onClose }: { open: boolean; onClose(): void }) {
   const navigate = useNavigate();
-  const { heat, story } = useWallet(), { social } = useOnline();
+  const { heat } = useWallet(), { social, session } = useOnline();
   const l = heatLevel(heat.total);
   const friends = social?.friends ?? [], place = friends.filter((f) => (f.heat ?? 0) > heat.total).length + 1;
   const above = friends.filter((f) => (f.heat ?? 0) > heat.total).sort((a, b) => (a.heat ?? 0) - (b.heat ?? 0))[0];
-  const next = STORY.findIndex((c, i) => c.heat > l.level && story.passed[i] === 0);
+  const [all, setAll] = useState<{ place: number; of: number } | null>(null);
+  // Among everyone: only the two numbers come from the server.
+  useEffect(() => {
+    if (open && session) void rpc<{ place: number; of: number }>('kz_place').then(setAll, () => undefined);
+  }, [open, session]);
+  // The next level that opens something, and what it opens.
+  const stop = Object.keys(STOPS).map(Number).filter((n) => n > l.level).sort((a, b) => a - b)[0];
   const go = (to: string) => () => (onClose(), navigate(to));
   return (
     <Sheet open={open} onClose={onClose} label="החריפות שלי">
@@ -25,7 +34,7 @@ export function HeatCard({ open, onClose }: { open: boolean; onClose(): void }) 
               <h2>
                 {HEAT_ICON} {l.title}
               </h2>
-              <small>{l.to === null ? 'הרמה הכי גבוהה שיש' : `עוד ${heatNumber(l.to - heat.total)} חריפות לרמה ${l.level + 1}`}</small>
+              <small>{l.to === null ? 'הרמה הכי גבוהה שיש' : <>עוד {heatNumber(l.to - heat.total)} לרמה {l.level + 1}, ושם <Coins n={levelStars(l.level + 1) * COINS_PER_STAR} sign="+" size={13} /></>}</small>
             </span>
             <em>{heatNumber(heat.total)}</em>
           </header>
@@ -38,7 +47,7 @@ export function HeatCard({ open, onClose }: { open: boolean; onClose(): void }) 
                   <b>
                     מקום {place} מתוך {friends.length + 1} בין החברים
                   </b>
-                  <small>{above ? <>עוד {heatNumber((above.heat ?? 0) - heat.total + 1)} ועוברים את <bdi>{above.name}</bdi></> : 'אף אחד לא חריף יותר'}</small>
+                  <small>{above ? <>עוד {heatNumber((above.heat ?? 0) - heat.total + 1)} ועוברים את <bdi>{above.name}</bdi></> : 'אף אחד לא חריף יותר'}{all && all.of > friends.length + 1 && ` · ${all.place} מתוך ${all.of} בכל Krazy`}</small>
                 </>
               ) : (
                 <>
@@ -49,17 +58,19 @@ export function HeatCard({ open, onClose }: { open: boolean; onClose(): void }) 
             </span>
             ‹
           </button>
-          <button className="hc__row" onClick={go('/story')}>
-            <i aria-hidden="true">🗺️</i>
-            <span>
-              <b>{next < 0 ? 'כל פרקי המסע פתוחים' : `״${STORY[next]!.name}״, פרק ${next + 1} במסע`}</b>
-              <small>{next < 0 ? 'ממשיכים מהתחנה שלך' : `נפתח ברמה ${STORY[next]!.heat}`}</small>
-            </span>
-            ‹
-          </button>
+          {stop !== undefined && (
+            <button className="hc__row" onClick={go('/levels')}>
+              <i aria-hidden="true">🔓</i>
+              <span>
+                <b>מה נפתח ברמה {stop}</b>
+                <small>{STOPS[stop]}</small>
+              </span>
+              ‹
+            </button>
+          )}
           <HeatRadar events={heat.events} />
-          <button className="k-btn k-btn--primary" onClick={go('/levels')}>
-            שביל הרמות
+          <button className="k-btn k-btn--primary" onClick={go('/profile')}>
+            הפרופיל שלי
           </button>
         </div>
       )}

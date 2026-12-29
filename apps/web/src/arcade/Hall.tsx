@@ -24,7 +24,7 @@ import '../styles/world.css';
 const S = 2;
 /** Tiles a second: a brisk walk across the hall takes about three. */
 const SPEED = 7.5, RUN = 13;
-const ROUTE: Partial<Record<SpotId, string>> = { claw: '/arcade/claw', wheel: '/arcade/wheel', shoot: '/arcade/shoot', pins: '/arcade/pins', prizes: '/arcade/prizes', shelf: '/arcade/shelf', packs: '/shop' };
+const ROUTE: Partial<Record<SpotId, string>> = { claw: '/arcade/claw', wheel: '/arcade/wheel', shoot: '/arcade/shoot', pins: '/arcade/pins', prizes: '/arcade/prizes', shelf: '/shelf', packs: '/shop' };
 const HELLO = ['יאללה, למנוף!', 'היום זה היום של הקופסה הטובה', 'ראית את הקפסולה הזהובה?', 'עוד משיכה אחת ודי. אולי שתיים', 'מי שמייצב את המנוף, מנצח'];
 const calm = () => document.documentElement.dataset.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Where the player went from here: back from a machine, they stand by it. */
@@ -462,7 +462,7 @@ export function Hall() {
             <button className="k-btn k-btn--primary" onClick={() => navigate(`/together?friend=${met.id}`)}>
               ⚔️ לשחק
             </button>
-            <button className="k-btn k-btn--ghost" onClick={() => navigate(`/arcade/shelf?friend=${met.id}`)}>
+            <button className="k-btn k-btn--ghost" onClick={() => navigate(`/shelf?friend=${met.id}`)}>
               👾 המדף: מי יש ומי חסר
             </button>
           </div>

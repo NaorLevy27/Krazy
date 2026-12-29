@@ -168,7 +168,7 @@ function Machine() {
   const from = useRef<{ x: number; y: number } | null>(null);
   const after = () => {
     setWon(null);
-    if (night) navigate('/arcade/shelf', { replace: true });
+    if (night) navigate('/shelf', { replace: true });
   };
   return (
     <div className={`page mach ${night ? 'is-night' : ''}`} style={{ '--claw': night ? '#ffc21a' : COLOR } as React.CSSProperties}>
@@ -232,7 +232,7 @@ function Machine() {
         </button>
       </div>
       {!can && !busy && (
-        <button className="mach__play" onClick={() => navigate('/games')}>
+        <button className="mach__play" onClick={() => navigate('/games/free')}>
           לשחק ולהרוויח מטבעות ←
         </button>
       )}

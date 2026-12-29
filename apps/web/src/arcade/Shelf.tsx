@@ -1,5 +1,6 @@
 import { What } from '../components/What';
-import { allDoubles, BREW, doublesOf, EVERY, EVERY_TICKETS, hasKrazyk, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, RARITY_ORDER, rarityOf, readKrazyk, SERIES, shelfOf, TOURER_SERIES, GUESTS, isGuest, STORY, STORY_SERIES, TOURER_FROM, SHINE, SPARKS_FOR_NIGHT, TRICK_LINE, trickOf, WAVES, type DollRarity, type Shelf } from '@krazy/economy';
+import { SECOND_AT, secondTrick, type KTrick, bondOf, TREAT_PRICE, treatItem, allDoubles, BREW, doublesOf, EVERY, EVERY_TICKETS, hasKrazyk, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, RARITY_ORDER, rarityOf, readKrazyk, SERIES, shelfOf, TOURER_SERIES, GUESTS, isGuest, STORY, STORY_SERIES, TOURER_FROM, SHINE, SPARKS_FOR_NIGHT, TRICK_LINE, trickOf, WAVES, type DollRarity, type Shelf } from '@krazy/economy';
+import { localDay } from '@krazy/game-sdk';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -12,6 +13,7 @@ import { Sheet } from '../components/Sheet';
 import { useRail } from '../components/useRail';
 import { useOnline } from '../online/account';
 import { friendShelf, giveKrazyk } from '../online/gifts';
+import { TabBar } from '../components/TabBar';
 import { Blank } from './Blank';
 import { shareKrazyk } from './shareCard';
 import { KrazykPic } from './KrazykPic';
@@ -65,12 +67,16 @@ export function ShelfScreen() {
   const has = (k: One) => shelf !== null && hasKrazyk(shelf, k.series, k.i);
   const met = EVERYONE.filter(has).length;
   return (
-    <div className="page shf">
+    <div className="page shf has-tabs">
       <header className="mach__top">
-        <button className="icon-btn" onClick={() => navigate(-1)} aria-label="חזרה">
-          <IconBack />
-        </button>
-        <h1>{friend ? `המדף של ${who?.name ?? '…'}` : 'המדף שלי'}</h1>
+        {friend ? (
+          <button className="icon-btn" onClick={() => navigate(-1)} aria-label="חזרה">
+            <IconBack />
+          </button>
+        ) : (
+          <span />
+        )}
+        <h1>{friend ? `המדף של ${who?.name ?? '…'}` : 'המדף'}</h1>
         <span className="shf__sum">
           {met}/{ALL_KRAZYKS}
         </span>
@@ -119,6 +125,7 @@ export function ShelfScreen() {
         {open !== null && shelf && <Card key={open} series={readKrazyk(open)!.series} i={readKrazyk(open)!.i} shelf={shelf} friend={friend ? { id: friend, name: who?.name ?? '' } : null} onGiven={() => setOpen(null)} onBox={(c) => (setOpen(null), setBox(c))} onTrick={(x) => (x === 'dj' || x === 'lights') && setParty(x)} />}
       </Sheet>
       {box && <Reveal c={box} onClose={() => setBox(null)} />}
+      <TabBar />
     </div>
   );
 }
@@ -134,9 +141,11 @@ function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: s
   const [giving, setGiving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [hop, setHop] = useState(0);
-  const perform = () => {
+  const [act, setAct] = useState<KTrick | undefined>(undefined);
+  const perform = (other?: KTrick) => {
+    setAct(other);
     setHop(hop + 1);
-    if (has) onTrick(trickOf(series, i));
+    if (has) onTrick(other ?? trickOf(series, i));
   };
   const shines = wallet.shelf.shining.has(key), mine = avatar.buddy === key;
   const give = async (to: string, name: string) => {
@@ -153,17 +162,23 @@ function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: s
     setBusy(false);
   };
   const price = prizeFor(i);
+  const bond = bondOf(wallet.purchases, key), fed = wallet.purchases.some((p) => p.itemId === treatItem(key, localDay()));
   return (
     <div className={`kcard is-${r}`}>
       <button className="kcard__pic" onClick={() => (perform(), buzz(8))} aria-label={has ? k.name : 'עוד לא נתפס'}>
-        {has ? <Performer machine={series} i={i} how={shelf.shining.has(key) ? 'shine' : ''} size={140} turn={hop} /> : <Blank rarity={r} size={110} />}
+        {has ? <Performer machine={series} i={i} how={shelf.shining.has(key) ? 'shine' : ''} size={140} turn={hop} act={act} /> : <Blank rarity={r} size={110} />}
       </button>
       <h2>{has ? k.name : 'עוד לא נתפס'}</h2>
       <p className="kcard__rarity">{RARITY_LABEL[r]}</p>
       {has && <p className="kcard__line">{k.line}</p>}
       {has && (
-        <button className="kcard__trick" onClick={perform}>
+        <button className="kcard__trick" onClick={() => perform()}>
           🎩 הטריק: {TRICK_LINE[trickOf(series, i)]}
+        </button>
+      )}
+      {has && !friend && (
+        <button className="kcard__trick" disabled={bond.rank < SECOND_AT} onClick={() => perform(secondTrick(series, i))}>
+          {bond.rank < SECOND_AT ? '🔒 טריק שני, כשתהיו חברים 🎀' : `🎩 ועוד אחד: ${TRICK_LINE[secondTrick(series, i)]}`}
         </button>
       )}
       {!has && i === LEGEND && <p className="kcard__line">יוצא רק בליל האגדי, אחרי {SPARKS_FOR_NIGHT} ניצוצות.</p>}
@@ -180,6 +195,19 @@ function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: s
         )
       ) : has ? (
         <div className="kcard__acts">
+          <div className="kcard__bond">
+            <span>
+              <b>{bond.now ? `${bond.now.icon} ${bond.now.name}` : 'עוד לא מכירים'}</b>
+              <small>{bond.next ? `${bond.next.name} ${bond.next.icon} בעוד ${bond.next.at - bond.treats === 1 ? 'יום משחק או פינוק אחד' : `${bond.next.at - bond.treats} ימי משחק יחד, או פינוקים`}` : 'אין קרוב מזה'}</small>
+            </span>
+            <button
+              className="k-btn k-btn--secondary"
+              disabled={fed || wallet.coins < TREAT_PRICE}
+              onClick={() => void wallet.treat(key).then((ok) => ok && (sfx.win(), setHop((h) => h + 1)))}
+            >
+              {fed ? 'מחר שוב' : <>לפנק <Coins n={TREAT_PRICE} size={13} /></>}
+            </button>
+          </div>
           <button className={`k-btn ${mine ? 'k-btn--ghost' : 'k-btn--primary'} k-btn--block`} onClick={() => (saveAvatar({ ...avatar, buddy: mine ? null : key }), setNote(mine ? null : `${k.name} בא איתך למשחקים`))}>
             {mine ? '✓ המלווה שלך · להוריד' : 'לקחת כמלווה למשחקים'}
           </button>
@@ -202,7 +230,7 @@ function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: s
             </button>
           )}
         </div>
-      ) : i !== LEGEND ? (
+      ) : i < LEGEND ? (
         <div className="kcard__acts">
           {wallet.families.includes(series) && (
             <button className="k-btn k-btn--primary k-btn--block" onClick={() => navigate('/arcade/claw')}>

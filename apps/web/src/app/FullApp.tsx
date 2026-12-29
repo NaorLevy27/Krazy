@@ -27,6 +27,8 @@ import { giftOpen } from '../countdown/plan';
 import { useClockSynced } from '../countdown/useClock';
 import { CountdownApp } from '../countdown/CountdownApp';
 import { Shop } from '../screens/Shop';
+import { Local } from '../screens/Local';
+import { PlayMenu } from '../screens/PlayMenu';
 import { Story } from '../screens/Story';
 import { LevelsScreen, PassScreen } from '../screens/Trail';
 import { Friends } from '../screens/Friends';
@@ -83,9 +85,10 @@ export function FullApp() {
       <OnlineRuntime />
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/games" element={<Library />} />
-        <Route path="/games/casual" element={<Moved to="/games" />} />
-        <Route path="/games/alone" element={<Moved to="/games" />} />
+        <Route path="/games" element={<PlayMenu />} />
+        <Route path="/games/free" element={<Library />} />
+        <Route path="/games/casual" element={<Moved to="/games/free" />} />
+        <Route path="/games/alone" element={<Moved to="/games/free" />} />
         <Route path="/shop" element={<Shop />} />
         <Route path="/story" element={<Story />} />
         <Route path="/trail" element={<PassScreen />} />
@@ -101,7 +104,9 @@ export function FullApp() {
         <Route path="/achievements" element={<Achievements />} />
         <Route path="/play/:gameId" element={<Play />} />
         <Route path="/arcade" element={<Hall />} />
-        <Route path="/arcade/shelf" element={<ShelfScreen />} />
+        <Route path="/shelf" element={<ShelfScreen />} />
+        <Route path="/arcade/shelf" element={<Moved to="/shelf" />} />
+        <Route path="/local" element={<Local />} />
         <Route path="/arcade/prizes" element={<Prizes />} />
         <Route path="/arcade/wheel" element={<LightWheel />} />
         <Route path="/arcade/shoot" element={<Shoot />} />

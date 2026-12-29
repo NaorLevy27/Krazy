@@ -1,4 +1,3 @@
-import { BetLine } from '../components/BetLine';
 import { COINS_PER_STAR } from '@krazy/economy';
 import { Coins } from '../components/Coin';
 import { IconBack } from '@krazy/ui';
@@ -160,7 +159,6 @@ function Result({ d, me, mine, theirs, onLook, onOut }: { d: TableDuel; me: stri
         </button>
         <Versus rival={d.rival} cheer={o.mine === 'won' ? 'me' : o.mine === 'lost' ? 'rival' : null} />
         <h2>{o.mine === 'won' ? 'ניצחת! 🏆' : o.mine === 'lost' ? 'הפסדת הפעם' : 'תיקו!'}</h2>
-        <BetLine duel={d.id} outcome={o.mine} />
         {left ? <p>פרישה של {rival} באמצע, והניצחון שלך.</p> : mine !== null && <p className="tb__final">אני {mine} · {rival} {theirs}</p>}
         <p className="duel-end__stars">
           <b>

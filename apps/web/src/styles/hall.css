@@ -302,3 +302,10 @@
 
 @media (prefers-reduced-motion: reduce) { .is-bob, .cab__claw, .hall__star, .hall__lamps, .hall__top h1, .reveal__rays, .hall__buddy .kzk, .opening__cast .kzk, .done__claw .kzk { animation: none !important; } .reveal__rays { opacity: 0.35; } }
 :root[data-motion='reduce'] :is(.is-bob, .cab__claw, .hall__star, .hall__lamps, .hall__top h1, .hall__buddy .kzk, .opening__cast .kzk, .done__claw .kzk) { animation: none; }
+
+.bond-mark { position: absolute; top: -5px; inset-inline-start: -5px; font-size: 14px; font-style: normal; line-height: 1; pointer-events: none; }
+.buddy__body { position: relative; }
+.kcard__bond { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; background: var(--surface-2); text-align: start; }
+.kcard__bond b { display: block; font-size: 15px; }
+.kcard__bond small { color: var(--ink-2); font-size: 13px; }
+.kcard__bond .k-btn { width: auto; min-height: 44px; padding: 0 12px; }

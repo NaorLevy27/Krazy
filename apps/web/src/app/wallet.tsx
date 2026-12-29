@@ -105,6 +105,9 @@ import {
   type HeatEvent,
   type Pull,
   type Shelf,
+  TREAT_PRICE,
+  treatItem,
+  withItem,
   type Target,
   type WearItem,
 } from '@krazy/economy';
@@ -115,7 +118,6 @@ import { grantAchievementStars } from './achievements';
 import { countsForDay, DAILY_COUNT } from './daily';
 import { registry } from './games';
 import { isBirthday } from './settings';
-import { betItem } from '../online/bets';
 import { step } from '../online/measure';
 import { store } from './store';
 
@@ -157,6 +159,10 @@ interface Wallet {
   prize(machine: string, i: number): Promise<boolean>;
   /** Doubles into powder: `n` of them, never the last one. */
   melt(machine: string, i: number, n?: number): Promise<boolean>;
+  /** A treat for a Krazyk, once a day. */
+  treat(key: string): Promise<boolean>;
+  /** They played together today. */
+  playedWith(key: string): void;
   /** Writes down a gift, given or got; the gift's id makes it count once. */
   gift(way: 'gave' | 'got', key: string, id: string): Promise<void>;
   /** Pays for a go on a ticket machine. */
@@ -202,8 +208,6 @@ interface Wallet {
   /** Badges just reached, until told. */
   badges: readonly { readonly game: string; readonly step: MasteryStep }[];
   badgesTold(): void;
-  /** A bet that was agreed, once its match is over. Each side writes its own. */
-  settleBet(duel: string, amount: number, won: boolean): Promise<void>;
   /** Drops of heat that wait to be opened. */
   drops: readonly string[];
   openDrop(id: string): Promise<(Gift & { readonly rarity: DropRarity }) | null>;
@@ -452,6 +456,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     },
     [add],
   );
+  const treat = useCallback(async (key: string) => (await buyOnce(treatItem(key, localDay()), TREAT_PRICE)).ok, [buyOnce]);
+  const playedWith = useCallback((key: string) => void buyOnce(withItem(key, localDay()), 0), [buyOnce]);
   const shine = useCallback((machine: string, i: number) => buyOnce(shineItem(machine, i), SHINE[rarityOf(i)]), [buyOnce]);
   const palettes = useMemo(() => new Set(['rose', ...purchases.filter((p) => p.itemId.startsWith(PALETTE_PREFIX)).map((p) => p.itemId.slice(PALETTE_PREFIX.length))]), [purchases]);
   const buyPalette = useCallback(
@@ -617,18 +623,6 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       void give(id, 'refund', { coins: p.coins, wear: [] });
     }
   }, [ready, purchases, taken, give]);
-  const settleBet = useCallback(
-    async (duel: string, amount: number, won: boolean) => {
-      const id = betItem(duel);
-      if (giving.current.has(id) || taken.has(id) || list.current.some((p) => p.itemId === id)) return;
-      giving.current.add(id);
-      if (won) await give(id, 'bet', { coins: amount, wear: [] });
-      // Never below nothing, whatever was spent since.
-      else await add(thing(id, Math.min(amount, Math.max(0, live.current)), Date.now(), id));
-    },
-    [taken, give, add],
-  );
-
   /* ---------- mastery ---------- */
 
   const mastery = useMemo(() => masteries(results), [results]);
@@ -702,8 +696,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [ready, city.founder, purchases, add]);
 
   const value = useMemo(
-    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, settleBet, mastery, badges, badgesTold, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
-    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, settleBet, mastery, badges, badgesTold, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
+    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, treat, playedWith, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
+    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, treat, playedWith, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

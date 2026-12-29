@@ -1,6 +1,6 @@
 import { randomSeed, type AnyGameModule, type GameCategory } from '@krazy/game-sdk';
 import { freshSeed } from '../worker/client';
-import { Heart } from '@krazy/ui';
+import { Heart, IconBack } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
@@ -10,7 +10,6 @@ import { store } from '../app/store';
 import { DifficultySheet } from '../components/DifficultySheet';
 import { useRail } from '../components/useRail';
 import { MasteryMark } from '../components/Mastery';
-import { Modes } from '../components/Modes';
 import { TabBar } from '../components/TabBar';
 import { Purse } from '../components/Purse';
 import { playPath } from '../session/challenge';
@@ -65,11 +64,15 @@ export function Library() {
   return (
     <div className="page page--tabs lib">
       <header className="guide__top">
-        <h1 className="page__title">לשחק</h1>
+        <span className="sub__back">
+          <button className="icon-btn" onClick={() => navigate('/games')} aria-label="חזרה">
+            <IconBack />
+          </button>
+          <h1 className="page__title">פריסטייל</h1>
+        </span>
         <Purse />
       </header>
 
-      <Modes at="free" />
       <div className="lib__find">
         <span aria-hidden="true">🔍</span>
         <input type="text" inputMode="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="לחפש משחק" aria-label="לחפש משחק" autoComplete="off" autoCorrect="off" enterKeyHint="search" />

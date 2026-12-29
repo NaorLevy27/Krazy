@@ -21,8 +21,8 @@ const BITS: Partial<Record<KTrick, number>> = { doze: 3, sneeze: 12, dj: 1, bubb
 const SOUND: Partial<Record<KTrick, () => void>> = { sneeze: () => window.setTimeout(sfx.pop, 650), dj: () => sfx.reveal('rare'), bubbles: sfx.melt, fire: () => window.setTimeout(sfx.slip, 300), lights: () => sfx.reveal('wonderful'), king: () => sfx.reveal('legendary') };
 
 /** A Krazyk that can do its trick. Each change of `turn` plays it once. */
-export function Performer({ machine, i, size, how = '', turn, face = '', onDone }: { machine: string; i: number; size: number; how?: KrazykLight; turn: number; face?: KrazykFace; onDone?: () => void }) {
-  const trick = trickOf(machine, i);
+export function Performer({ machine, i, size, how = '', turn, face = '', act, onDone }: { machine: string; i: number; size: number; how?: KrazykLight; turn: number; face?: KrazykFace; /** Another trick than its own. */ act?: KTrick; onDone?: () => void }) {
+  const trick = act ?? trickOf(machine, i);
   const [now, setNow] = useState<{ face: KrazykFace; on: boolean }>({ face: '', on: false });
   const done = useRef(onDone);
   done.current = onDone;
@@ -33,7 +33,8 @@ export function Performer({ machine, i, size, how = '', turn, face = '', onDone 
     SOUND[trick]?.();
     acts.forEach(([, until], n) => timers.push(window.setTimeout(() => (acts[n + 1] ? setNow({ face: acts[n + 1]![0], on: true }) : (setNow({ face: '', on: false }), done.current?.())), until)));
     return () => timers.forEach(window.clearTimeout);
-  }, [turn, trick]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turn]);
   return (
     <span className={`perf ${now.on ? `is-${trick}` : ''}`} style={{ '--s': `${size}px` } as React.CSSProperties}>
       <span className="perf__body" key={turn}>

@@ -36,19 +36,19 @@ export interface Settings {
   readonly check?: 'word' | 'letter';
   /** The level picked for the day's games; by progress when unset. */
   readonly dailyLevel?: 2 | 3;
-  /** Friendly bets of coins with friends: offered and shown only when this is on. */
-  readonly bets?: boolean;
   /** Prizes from the arcade's counter in use: how a win ends, how things sound, what the companion does. */
   readonly finish: string;
   readonly sounds: string;
   readonly trick: string;
+  /** The view behind a board, bought in the shop. */
+  readonly scene: string;
 }
 
 const KEY = 'krazy.settings';
-const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, haptics: true, textSize: 'normal', contrast: 'normal', motion: 'system', keyboard: 'app', finish: '', sounds: '', trick: '' };
+const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, haptics: true, textSize: 'normal', contrast: 'normal', motion: 'system', keyboard: 'app', finish: '', sounds: '', trick: '', scene: '' };
 
 /** Settings with no default of their own, and what each may be. */
-const UNSET: Readonly<Record<string, readonly unknown[]>> = { check: ['word', 'letter'], dailyLevel: [2, 3], bets: [true, false] };
+const UNSET: Readonly<Record<string, readonly unknown[]>> = { check: ['word', 'letter'], dailyLevel: [2, 3] };
 
 function read(): Settings {
   try {

@@ -3,16 +3,13 @@ import { DIFFICULTIES, type Difficulty } from '@krazy/game-sdk';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
-import { useSettings } from '../app/settings';
-import { useWallet } from '../app/wallet';
-import { BETS, offerBet } from '../online/bets';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { AccountForm } from '../components/AccountForm';
 import { Coins } from '../components/Coin';
 import { GameIcon } from '../components/GameIcon';
 import { Sheet } from '../components/Sheet';
 import { Purse } from '../components/Purse';
-import { TogetherTabs } from '../components/TogetherTabs';
+import { IconBack } from '@krazy/ui';
 import { TabBar } from '../components/TabBar';
 import { calledBack, refreshSocial, ringing, sayError, useOnline, type Duel, type Social } from '../online/account';
 import { answerDuel, challenge, duelPath, formatOf, FORMATS, gamesLine, outcomeOf, resultPair, SHARED, type GamePick } from '../online/duel';
@@ -59,6 +56,7 @@ function lastChoice(): Choice {
 
 /** Everything that is played with a friend, in one place: what waits, a new game, and what was. */
 export function Together() {
+  const navigate = useNavigate();
   const { session, social } = useOnline();
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
@@ -66,16 +64,20 @@ export function Together() {
   return (
     <div className="page page--tabs together">
       <header className="guide__top">
-        <h1 className="page__title">יחד</h1>
-        <Purse />
-      </header>
-      <TogetherTabs at="play">
-        {social && social.duels.some((d) => stateOf(d, social.me.id, Date.parse(social.now)).past) && (
+        <span className="sub__back">
+          <button className="icon-btn" onClick={() => navigate('/games')} aria-label="חזרה">
+            <IconBack />
+          </button>
+          <h1 className="page__title">יחד</h1>
+        </span>
+        {social && social.duels.some((d) => stateOf(d, social.me.id, Date.parse(social.now)).past) ? (
           <button className="tg__past" onClick={() => setHistory(true)}>
             היסטוריה
           </button>
+        ) : (
+          <Purse />
         )}
-      </TogetherTabs>
+      </header>
       {!session ? (
         <Peek />
       ) : !social ? (
@@ -94,6 +96,14 @@ export function Together() {
           </Sheet>
         </>
       )}
+      <button className="tg__local" onClick={() => navigate('/local')}>
+        <span aria-hidden="true">📱</span>
+        <span>
+          <b>על אותו טלפון</b>
+          <small>שניים, טלפון אחד, בלי חשבון</small>
+        </span>
+        <i aria-hidden="true">‹</i>
+      </button>
       <TabBar />
     </div>
   );
@@ -152,7 +162,7 @@ function NoFriends() {
 }
 
 /** What is open now, each with the one thing to do about it. */
-function Live({ social, onError }: { social: Social; onError(e: string): void }) {
+export function Live({ social, onError }: { social: Social; onError(e: string): void }) {
   const navigate = useNavigate();
   const now = Date.parse(social.now);
   const open = social.duels.filter((d) => stateOf(d, social.me.id, now).open);
@@ -196,8 +206,6 @@ function NewGame({ social }: { social: Social }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const push = usePush();
-  const settings = useSettings(), { coins } = useWallet();
-  const [bet, setBet] = useState(0);
   const [picked, setPicked] = useState<string | null>(params.get('friend'));
   const [choice, setChoice] = useState(lastChoice);
   const [sheet, setSheet] = useState<'series' | 'single' | null>(null);
@@ -219,14 +227,11 @@ function NewGame({ social }: { social: Social }) {
     setError(null);
     try {
       localStorage.setItem(LAST, JSON.stringify({ ...choice, games }));
-      const stake = settings.bets && coins >= bet ? bet : 0;
       const d = series
         ? await challenge(friend.id, choice.pick === 'choose' && !games.length ? 'draw' : choice.pick, games, choice.level, choice.rounds)
         : table
           ? await inviteToTable(friend.id, table.kind, choice.level)
           : await challenge(friend.id, 'choose', [single.id], choice.level, 1);
-      // The match stands also if the bet could not be added.
-      if (stake) await offerBet(d.id, stake).catch(() => undefined);
       navigate(duelPath(d));
     } catch (e) {
       setError(sayError(e));
@@ -288,16 +293,6 @@ function NewGame({ social }: { social: Social }) {
           {DIFFICULTIES.map((d) => (
             <button key={d} role="radio" aria-checked={choice.level === d} className={choice.level === d ? 'is-on' : ''} onClick={() => set({ level: d })}>
               {DIFFICULTY_LABEL[d]}
-            </button>
-          ))}
-        </div>
-      )}
-      {settings.bets && (
-        <div className="tg__bet" role="radiogroup" aria-label="הימור ידידותי במטבעות">
-          <span>🤝 הימור</span>
-          {[0, ...BETS].map((n) => (
-            <button key={n} role="radio" aria-checked={bet === n} className={bet === n ? 'is-on' : ''} disabled={n > coins} onClick={() => setBet(n)}>
-              {n ? n.toLocaleString('en-US') : 'בלי'}
             </button>
           ))}
         </div>

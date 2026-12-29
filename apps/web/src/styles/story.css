@@ -1,14 +1,23 @@
 /* The ways to play, the journey, and the card of heat. */
-.modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 var(--gutter); }
-.modes button { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 72px; padding: 5px 2px; border: 0; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); color: #fff; font: inherit; line-height: 1.15; }
-.modes i { font-size: 22px; font-style: normal; line-height: 1.1; }
-.modes b { font-size: 14.5px; }
-.modes small { color: #cfc6f7; font-size: 11.5px; white-space: nowrap; }
-.modes .is-on { background: #d1268b; box-shadow: inset 0 0 0 2px #ff9ccd; }
-.modes .is-on small { color: #ffe3f1; }
-.modes button:disabled { background: transparent; opacity: 1; }
-.modes button:disabled :is(i, b) { opacity: 0.55; }
-.modes button:disabled small { color: var(--gold); }
+.page.ways { display: grid; grid-template-rows: auto repeat(3, minmax(0, 1fr)) minmax(0, 0.7fr); gap: 11px; height: 100dvh; }
+.pmode { position: relative; display: flex; align-items: center; gap: 16px; min-height: 0; margin-inline: var(--gutter); padding: 10px 18px; overflow: hidden; border: 0; color: #fff; font: inherit; text-align: start; }
+.pmode:active { transform: translateY(3px); }
+.pmode > i { font-size: clamp(44px, 8.5dvh, 74px); font-style: normal; line-height: 1; }
+.pmode b { display: block; font: 400 clamp(28px, 4.8dvh, 40px)/1.05 var(--font-arcade); }
+.pmode small { display: block; margin-top: 4px; font-size: 15.5px; line-height: 1.3; opacity: 0.95; }
+.pmode.is-free { background: linear-gradient(120deg, #e8319f, #9c1a86); box-shadow: inset 0 0 0 3px #ff9ccd; }
+.pmode.is-story { background: linear-gradient(120deg, #b86a00, #7a2f10); box-shadow: inset 0 0 0 3px #ffd23f; }
+.pmode.is-together { background: linear-gradient(120deg, #1479b8, #123a86); box-shadow: inset 0 0 0 3px #7fd8ff; }
+.pmode.is-online { background: var(--surface); box-shadow: inset 0 0 0 3px var(--line); }
+.pmode:disabled { opacity: 1; }
+.pmode:disabled > :is(i, span) { opacity: 0.55; }
+.pmode em { margin-inline-start: auto; padding: 5px 10px; background: var(--gold); color: #1c124d; font-size: 14px; font-style: normal; font-weight: 700; }
+.sub__back { display: inline-flex; flex: none; align-items: center; gap: 8px; }
+.sub__back .page__title { font-size: 27px; white-space: nowrap; }
+.tg__local { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; min-height: 58px; margin: 0 var(--gutter); padding: 6px 14px; border: 0; background: linear-gradient(90deg, #4b2bb8, #2a1a78); color: #fff; font: inherit; text-align: start; }
+.tg__local > span:first-child { font-size: 26px; }
+.tg__local b { display: block; font-size: 16px; }
+.tg__local small { color: #d8d0ff; font-size: 13.5px; }
 
 .page.st { display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; }
 .st > :is(.st__head, .st__say, .st__way, .st__now, .st__lock, .st__pass, .k-btn) { margin-inline: var(--gutter); }
@@ -44,7 +53,6 @@
 .st__now .k-btn { width: auto; min-width: 96px; padding-inline: 14px; }
 .st__now > .st__skip { grid-column: 1 / -1; width: 100%; }
 .st__prize { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: var(--gold); font-size: 13.5px; font-weight: 700; }
-.modes + .lib__find { margin-top: 10px; }
 .st__skip { min-height: 44px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 14px; }
 .st__skip:disabled { opacity: 0.5; }
 .st__lock { display: grid; gap: 7px; padding: 12px; background: #160d45; box-shadow: inset 0 0 0 2px #5a42c8; text-align: center; }
@@ -53,7 +61,7 @@
 .st__pass { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; background: linear-gradient(90deg, #4b2bb8, #2a1a78); color: #fff; font: inherit; font-size: 14.5px; text-align: start; }
 .st__pass span { margin-inline-start: auto; }
 .st__pass.is-hot { background: linear-gradient(90deg, #b86a00, #7a3b00); box-shadow: inset 0 0 0 2px var(--gold); }
-@media (max-height: 720px) { .page.st { gap: 6px; padding-top: calc(env(safe-area-inset-top) + 8px); } .modes button { min-height: 54px; } .modes button:not(:disabled) small { display: none; } .st__way { grid-auto-rows: 66px; padding-top: 8px; } .st__way button { width: 48px; height: 48px; } .st__say { grid-template-columns: 48px 1fr; } .st__say .kzk { width: 48px; height: 48px; } .st__say p { padding: 6px 10px; font-size: 13px; } .st__now { padding: 8px 10px; gap: 5px 10px; } .st__head h2 { font-size: 19px; } }
+@media (max-height: 720px) { .page.st { gap: 6px; padding-top: calc(env(safe-area-inset-top) + 8px); } .st__way { grid-auto-rows: 66px; padding-top: 8px; } .st__way button { width: 48px; height: 48px; } .st__say { grid-template-columns: 48px 1fr; } .st__say .kzk { width: 48px; height: 48px; } .st__say p { padding: 6px 10px; font-size: 13px; } .st__now { padding: 8px 10px; gap: 5px 10px; } .st__head h2 { font-size: 19px; } }
 
 .hc { display: grid; gap: 10px; padding: 4px var(--gutter) 12px; }
 .hc header { display: grid; grid-template-columns: 60px 1fr auto; align-items: center; gap: 12px; padding-inline-end: 44px; }
@@ -68,3 +76,7 @@
 .hc__row b { display: block; font-size: 15px; line-height: 1.2; }
 .hc .heat-radar { margin: 0; padding: 6px; }
 .hc .heat-radar__map { width: min(100%, 270px); }
+.page.shf.has-tabs { padding-bottom: calc(env(safe-area-inset-bottom) + 88px); }
+.lc__how { margin: 0 var(--gutter); color: var(--ink-2); font-size: 15.5px; line-height: 1.4; }
+.lc__names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 var(--gutter); }
+.lc__names input { min-width: 0; height: 50px; padding: 0 12px; border: 0; background: var(--surface-2); color: var(--ink-strong); font: inherit; font-size: 17px; font-weight: 700; text-align: center; }

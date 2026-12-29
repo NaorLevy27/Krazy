@@ -7,6 +7,7 @@ import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
 import { Coins } from '../components/Coin';
 import { Opening, PackArt } from '../components/Packs';
+import { ScenesSheet } from '../components/Scenes';
 import { Sheet } from '../components/Sheet';
 import { WalletCoins } from '../components/WalletCoins';
 import { AvatarArt } from '../world/AvatarArt';
@@ -31,6 +32,7 @@ export function Shop() {
   const [pack, setPack] = useState<Pack | null>(null);
   const [opening, setOpening] = useState<{ pack: Pack; found: readonly Found[] } | null>(null);
   const [item, setItem] = useState<{ w: WearItem; price: number | null } | null>(null);
+  const [views, setViews] = useState(false);
   const [kitchen, setKitchen] = useState(false);
   const [busy, setBusy] = useState(false);
   const wished = wish && !owned.has(wish) ? wearById(wish) : undefined;
@@ -109,12 +111,17 @@ export function Shop() {
         <button onClick={() => setKitchen(true)}>
           <span aria-hidden="true">⭐</span>
           <b>{wished ? wished.name : 'המשאלה שלי'}</b>
-          <small>{wished ? 'יוצא לך יותר בחבילות' : 'לבחור פריט אחד'}</small>
+          <small>{wished ? 'יוצא יותר בחבילות' : 'לבחור פריט'}</small>
         </button>
         <button onClick={() => setKitchen(true)}>
           <span aria-hidden="true">🍲</span>
           <b>המטבח</b>
-          <small>{wallet.shelf.powder} ✨ אבקת צ׳ילי</small>
+          <small>{wallet.shelf.powder} ✨</small>
+        </button>
+        <button onClick={() => setViews(true)}>
+          <span aria-hidden="true">🌌</span>
+          <b>נופים</b>
+          <small>רקע למשחקים</small>
         </button>
         <button onClick={() => navigate('/me')}>
           <span aria-hidden="true">👗</span>
@@ -123,6 +130,7 @@ export function Shop() {
         </button>
       </section>
 
+      <ScenesSheet open={views} onClose={() => setViews(false)} />
       <Sheet open={pack !== null} onClose={() => setPack(null)} label="חבילה">
         {pack && (
           <div className="packs__open">

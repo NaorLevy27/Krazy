@@ -27,6 +27,7 @@ import { storyOf } from '../session/story';
 import { freshSeed } from '../worker/client';
 import { useGameSession } from '../session/useGameSession';
 import { useWallet } from '../app/wallet';
+import { SceneBack } from '../components/Scenes';
 import { frameHue, useFrame } from '../app/frames';
 import '../styles/season.css';
 import { useOnline } from '../online/account';
@@ -223,6 +224,12 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
     };
   }, [game.meta.id, loaded, racing]);
 
+  // A game finished together brings the two closer.
+  const pal = buddy ? `${buddy.series}:${buddy.i}` : null, { playedWith } = wallet, finished = session.phase === 'solved' && session.fresh;
+  useEffect(() => {
+    if (finished && pal) playedWith(pal);
+  }, [finished, pal, playedWith]);
+
   // The balance the moment this game ends, before its stars land: the sheet counts up from it.
   const [balanceBefore, setBalanceBefore] = useState<number | null>(null);
   useEffect(() => {
@@ -258,6 +265,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
 
   return (
     <div className={`page page--play ${held ? 'is-held' : ''}`} ref={pageRef}>
+      <SceneBack />
       {frame && <i className={`board-frame is-${frame}`} style={{ '--hue': frameHue(game.meta.id) } as React.CSSProperties} aria-hidden="true" />}
       <header className="playbar">
         <span className="playbar__start">

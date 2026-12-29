@@ -1,5 +1,6 @@
-import { BetLine } from '../components/BetLine';
-import { cleanAvatar, RARITIES, RARITY_NAME, wearById, type WearItem } from '@krazy/economy';
+import { Finish } from '../arcade/Finish';
+import { useBuddy } from '../arcade/Buddy';
+import { cleanAvatar, RARITIES, RARITY_NAME, rarityOf, wearById, WIN_FINISH, type WearItem } from '@krazy/economy';
 import { createPortal } from 'react-dom';
 import { Sheet } from '../components/Sheet';
 import { badgeLine, bestBadge } from './badge';
@@ -12,7 +13,7 @@ import { formatClock } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DIFFICULTY_LABEL } from '../app/labels';
-import { gx } from '../app/settings';
+import { gx, useSettings } from '../app/settings';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { GameIcon } from '../components/GameIcon';
@@ -72,7 +73,6 @@ export function DuelLobby({ view }: { view: DuelView }) {
           {f.icon} {f.name}
         </p>
         <Versus rival={d.rival} away={!d.players[d.rival.id]?.here} />
-        <BetLine duel={d.id} />
         <h2>{coming ? `${iso(d.rival.name)} בדרך לחדר` : `מצלצלים ל־${iso(d.rival.name)}…`}</h2>
         <p>{coming ? 'מתחילים ברגע ששניכם כאן.' : 'כשתגיע תשובה, מתחילים יחד. כדאי להישאר כאן.'}</p>
         <p className="duel-lobby__ring" aria-hidden="true">
@@ -306,6 +306,12 @@ export function DuelBar({ view }: { view: DuelView }) {
       {best
         ? row(d.rival.name, theyEnded ? 1 : (rival?.progress ?? 0), 'is-rival', pips(lost), lost > won)
         : row(d.rival.name, theirPoints / full, 'is-rival', String(theirPoints), theirPoints > view.points)}
+      {/* Gone for a moment, or for good: the server ends it fairly after three quarters of a minute. */}
+      {d.status === 'playing' && !view.through && rival?.here === false && (
+        <p className="duel-bar__last" role="status">
+          {iso(d.rival.name)} לא מחובר כרגע. אם זה יימשך, הניצחון שלך
+        </p>
+      )}
       {view.left !== null && (
         <p className="duel-bar__last" role="status">
           {iso(d.rival.name)} כבר בסוף הסבב! נשארו לך {Math.ceil(view.left / 1000)} שניות
@@ -493,8 +499,11 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
   useEffect(() => {
     if (decided) void refreshSocial().catch(() => undefined);
   }, [decided]);
+  const buddy = useBuddy(), wallet = useWallet(), { finish } = useSettings();
   if (!d) return null;
   const mine = d.players[view.me], theirs = d.players[d.rival.id];
+  // A match won ends with a show: the one from the counter, or the companion's own.
+  const show = finish && wallet.perks.has(finish) ? finish : buddy ? WIN_FINISH[rarityOf(buddy.i)] : '';
   const best = d.format === 'best';
   const f = formatOf(d), games = gamesOf(d);
   const o = outcomeOf(d, view.me);
@@ -525,6 +534,7 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
   const shown = Array.from({ length: view.total }, (_, i) => i).filter((i) => view.rounds[i] || (decided && theirs?.rounds?.[i]));
   return (
     <div className={`duel-end ${o.mine === 'won' && decided ? 'is-won' : ''}`} role="dialog" aria-label="תוצאת התחרות">
+      {decided && o.mine === 'won' && show && <Finish kind={show} mine={[...wallet.shelf.count.keys()]} />}
       <div className="duel-end__card">
         <button className="duel-end__x" aria-label="לצאת מהחדר" onClick={() => navigate('/together', { replace: true })}>
           ✕
@@ -555,7 +565,6 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
           </p>
         )}
         <DropChip />
-        <BetLine duel={d.id} outcome={o.mine} />
         <table className="duel-end__rounds">
           <caption>
             {f.name} · {DIFFICULTY_LABEL[d.difficulty]}
