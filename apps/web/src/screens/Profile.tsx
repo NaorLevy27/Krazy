@@ -10,7 +10,7 @@ import { HeatBar, heatNumber, HeatRadar } from '../components/Heat';
 import { TabBar } from '../components/TabBar';
 import { VersionChip } from '../components/VersionChip';
 import { Sheet } from '../components/Sheet';
-import { Coins, coinsText } from '../components/Coin';
+import { Coins } from '../components/Coin';
 import { KrazykPic } from '../arcade/KrazykPic';
 import { Purse } from '../components/Purse';
 import { AvatarArt } from '../world/AvatarArt';
@@ -26,6 +26,7 @@ export function Profile() {
   const wallet = useWallet();
   const level = heatLevel(wallet.heat.total);
   const [history, setHistory] = useState(false);
+  const [money, setMoney] = useState(false);
   const [ach, setAch] = useState<{ done: number; all: number } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -48,8 +49,6 @@ export function Profile() {
     { to: '/arcade/shelf', emoji: '👾', title: 'האוסף', meta: dolls ? `${dolls} מתוך ${ALL_KRAZYKS}` : 'עוד ריק' },
     { to: '/settings', emoji: '⚙️', title: 'הגדרות', meta: 'חשבון, צליל, מראה' },
   ];
-
-
 
   return (
     <div className="page prof">
@@ -87,20 +86,14 @@ export function Profile() {
           <b>{solved}</b>
           <span>פאזלים נפתרו{recent.length > 0 && ' ‹'}</span>
         </button>
-        <div>
+        <button onClick={() => setMoney(true)} disabled={!wallet.lifetime}>
           <b>{heatNumber(wallet.lifetime)}</b>
-          <span>מטבעות שהרווחת</span>
-        </div>
+          <span>מטבעות שהרווחת{wallet.lifetime > 0 && ' ‹'}</span>
+        </button>
         <div>
           <b>{days}</b>
           <span>ימים ברצף</span>
         </div>
-        {/* The same coins as the counter above: where they came from, and where they went. */}
-        {wallet.lifetime > 0 && (
-          <p className="prof__sum">
-            {coinsText(fromGames)} ממשחקים + {coinsText(wallet.lifetime - fromGames)} מבונוסים − {coinsText(wallet.lifetime - wallet.coins)} שהוצאת = <b>{coinsText(wallet.coins)} בארנק</b>
-          </p>
-        )}
       </section>
 
       <section className="prof__grid">
@@ -127,6 +120,20 @@ export function Profile() {
                 <span>{registry.get(r.gameId)?.meta.name ?? r.gameId}</span>
                 <b>{r.stars ? <Coins n={r.stars * COINS_PER_STAR} sign="+" /> : r.result.solved ? '✓' : '—'}</b>
                 <time>{ago(r.finishedAt)}</time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </Sheet>
+      <Sheet open={money} onClose={() => setMoney(false)} label="המטבעות שלי">
+        {/* The same coins as the counter: where they came from, and where they went. */}
+        <section className="prof__recent">
+          <h2 className="store-sheet__title">המטבעות שלי</h2>
+          <ul>
+            {([['ממשחקים', <Coins n={fromGames} sign="+" />], ['מבונוסים ומתנות', <Coins n={wallet.lifetime - fromGames} sign="+" />], ['הוצאת', <Coins n={wallet.lifetime - wallet.coins} sign="−" />], ['בארנק עכשיו', <Coins n={wallet.coins} />]] as const).map(([what, n]) => (
+              <li key={what}>
+                <span>{what}</span>
+                <b>{n}</b>
               </li>
             ))}
           </ul>

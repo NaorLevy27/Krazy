@@ -40,7 +40,7 @@
 .mst small { color: var(--ink-2); font-size: 12.5px; }
 .mst > button { flex: none; min-height: 44px; padding: 0 8px; background: var(--surface-2); color: var(--ink-strong); font-size: 12.5px; font-weight: 700; }
 .mst > button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--gold); }
-.mst-mark { position: absolute; bottom: 3px; inset-inline-end: 4px; font-size: 15px; font-style: normal; line-height: 1; }
+.mst-mark { position: absolute; top: 3px; inset-inline-end: 4px; font-size: 15px; font-style: normal; line-height: 1; }
 .board-frame { position: fixed; inset: 0; z-index: 3; border: 5px solid #ffc928; border-image: linear-gradient(160deg, #fff3a6, #ffc928 30%, hsl(var(--hue) 90% 62%) 55%, #ffc928 80%, #c98f12) 1; pointer-events: none; }
 .board-frame.is-crazy { border-width: 7px; border-image: repeating-linear-gradient(45deg, hsl(var(--hue) 95% 62%) 0 12px, #ffd23f 12px 24px, hsl(calc(var(--hue) + 140) 90% 66%) 24px 36px) 1; box-shadow: inset 0 0 26px hsl(var(--hue) 95% 62% / 0.5); }
 .board-frame::before, .board-frame::after { content: '👑'; position: absolute; top: calc(env(safe-area-inset-top) - 2px); font-size: 17px; line-height: 1; }

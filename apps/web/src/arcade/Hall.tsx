@@ -83,6 +83,7 @@ export function Hall() {
   const guests = useRef(new Map<string, Walker & { rest: number }>());
   const tags = useRef(new Map<string, HTMLButtonElement>());
   const cam = useRef<{ x: number; y: number } | null>(null);
+  const signs = useRef<HTMLElement[]>([]);
   const goal = useRef<{ id: SpotId | null; run: boolean }>({ id: null, run: false });
   const leaving = useRef(false);
   const cheer = useRef(0);
@@ -328,7 +329,16 @@ export function Hall() {
       list.sort((a, b) => a.foot - b.foot).forEach((t) => t.draw());
 
       const move = `translate3d(${-cx * S}px, ${-cy * S}px, 0)`;
-      if (world.current) world.current.style.transform = move;
+      if (world.current) {
+        world.current.style.transform = move;
+        // A sign stays whole at the edge of the screen; a machine that is mostly outside has none.
+        if (!signs.current.length) signs.current = [...world.current.querySelectorAll<HTMLElement>('.hw__spot > span')];
+        for (const el of signs.current) {
+          const box = el.parentElement!, mid = box.offsetLeft + box.offsetWidth / 2 - cx * S, half = el.offsetWidth / 2 + 4;
+          el.style.translate = `${Math.round(Math.max(half, Math.min(W * S - half, mid)) - mid)}px 0`;
+          el.style.visibility = mid < 0 || mid > W * S ? 'hidden' : '';
+        }
+      }
       if (bubble.current) bubble.current.style.transform = `translate(-50%, -100%) translate(${(cx + Math.max(56, Math.min(W - 56, px - cx))) * S}px, ${(py - 44) * S}px)`;
       for (const [id, f] of guests.current) {
         const el = tags.current.get(id), [x, y] = feetAt(f);
