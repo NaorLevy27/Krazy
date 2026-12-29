@@ -472,7 +472,7 @@
 
 /* Panels drawn with a fixed rounding of their own become arcade frames like the rest. */
 :root[data-skin='pixel'][data-theme]
-  :is(.k-nav__bar, .city-menu, .prog__level, .prog__goal, .prog__stat, .prog__road li, .prof__card, .prof__tile, .prof__stats > div, .quest, .museum__card, .col-card, .house__item, .howto__item, .asks__item, .today__item, .npc-line, .rec-row, .records li, .toast, .nudge, .k-nav__item, .venue__row, .cols > *, .cols__pieces > *, .trophy, .museum__wall > *, .shot, .city-menu button, .wheel__prize, .city-dock__bar, .city-dock__bar button, .city-dock__view, .tour__bubble, .tour__spot, .hm__proj-art) {
+  :is(.k-nav__bar, .city-menu, .prog__level, .prog__goal, .prog__stat, .prog__road li, .prof__card, .prof__tile, .prof__stats > div, .prof__stats > button, .quest, .museum__card, .col-card, .house__item, .howto__item, .asks__item, .today__item, .npc-line, .rec-row, .records li, .toast, .nudge, .k-nav__item, .venue__row, .cols > *, .cols__pieces > *, .trophy, .museum__wall > *, .shot, .city-menu button, .wheel__prize, .city-dock__bar, .city-dock__bar button, .city-dock__view, .tour__bubble, .tour__spot, .hm__proj-art) {
   border-radius: 0;
 }
 

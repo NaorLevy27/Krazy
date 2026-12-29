@@ -17,15 +17,18 @@
 .heat-gain__how { font-size: 12.5px; color: var(--ink-2); }
 
 .heat-radar { display: grid; justify-items: center; margin: 0 var(--gutter); padding: 8px 8px 12px; border-radius: 16px; background: var(--surface); }
-.heat-radar svg { width: min(100%, 340px); }
+.heat-radar__map { position: relative; width: min(100%, 340px); aspect-ratio: 276 / 176; }
+.heat-radar svg { display: block; width: 100%; height: 100%; }
 .heat-radar p { margin: 0; font-size: 14px; color: var(--ink-2); }
 .heat-radar p b { color: #ffb02e; }
 .heat-radar__ring { fill: none; stroke: rgba(255, 255, 255, 0.18); stroke-width: 1; }
 .heat-radar__shape { fill: rgba(255, 92, 61, 0.45); stroke: #ffb02e; stroke-width: 2; stroke-linejoin: round; }
-.heat-radar text { font-size: 11.5px; font-weight: 700; fill: var(--ink); }
-.heat-radar text.is-best { fill: #ffb02e; }
-.heat-radar .heat-radar__n { font-size: 10.5px; font-weight: 400; fill: var(--ink-2); }
-.heat-radar .is-best .heat-radar__n { fill: #ffb02e; }
+.heat-radar__label { position: absolute; display: grid; width: max-content; line-height: 1.15; text-align: center; white-space: nowrap; transform: translate(-50%, -50%); }
+.heat-radar__label.is-right { transform: translate(0, -50%); }
+.heat-radar__label.is-left { transform: translate(-100%, -50%); }
+.heat-radar__label b { font-size: 13.5px; color: var(--ink); }
+.heat-radar__label small { font-size: 12px; color: var(--ink-2); }
+.heat-radar__label.is-best :is(b, small) { color: #ffb02e; }
 
 .heat-up { position: fixed; inset: 0; z-index: 1120; display: grid; place-items: center; padding: 20px; background: rgba(8, 4, 32, 0.86); }
 .heat-up__card { display: grid; justify-items: center; gap: 10px; width: min(100%, 340px); padding: 22px 20px 20px; border: 3px solid #ffb02e; border-radius: 18px; background: var(--surface); text-align: center; }
