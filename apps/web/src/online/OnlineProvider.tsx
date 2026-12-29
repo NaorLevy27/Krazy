@@ -87,7 +87,7 @@ export function OnlineRuntime() {
   }, [signedIn]);
 
   const busy = pathname.startsWith('/play') || pathname.startsWith('/table');
-  const near = pathname === '/friends' || pathname === '/games/friends';
+  const near = pathname === '/friends' || pathname === '/together';
   useEffect(() => {
     if (!signedIn) return;
     const ask = () => document.visibilityState === 'visible' && void refreshSocial().catch(() => undefined);
@@ -126,7 +126,7 @@ export function OnlineRuntime() {
       .catch(() => {
         if (!alive) return;
         setClosed(true);
-        navigate('/games/friends', { replace: true });
+        navigate('/together', { replace: true });
       });
     return () => {
       alive = false;

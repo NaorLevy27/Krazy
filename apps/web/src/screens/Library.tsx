@@ -1,6 +1,6 @@
 import { randomSeed, type AnyGameModule, type GameCategory } from '@krazy/game-sdk';
 import { freshSeed } from '../worker/client';
-import { Heart, IconBack } from '@krazy/ui';
+import { Heart } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
@@ -10,10 +10,7 @@ import { store } from '../app/store';
 import { DifficultySheet } from '../components/DifficultySheet';
 import { useRail } from '../components/useRail';
 import { TabBar } from '../components/TabBar';
-import { Tour } from '../components/Tour';
-import { HelpButton } from '../components/HelpButton';
-import { LIBRARY_TOUR } from '../app/tours';
-import { useTour } from '../app/useTour';
+import { Purse } from '../components/Purse';
 import { playPath } from '../session/challenge';
 import { GameIcon } from '../components/GameIcon';
 
@@ -22,9 +19,10 @@ const ORDER: GameCategory[] = ['challenges', 'logic', 'spatial', 'words', 'numbe
 const PICK = 'travle';
 type Filter = 'all' | 'favorites' | GameCategory;
 
+let kept: { filter: Filter; find: string } = { filter: 'all', find: '' };
+
 export function Library() {
   const navigate = useNavigate();
-  const tour = useTour('library');
   const [dayLevel] = useDailyLevel();
   const [picking, setPicking] = useState<AnyGameModule | null>(null);
   // A category chosen on the home screen arrives as ?cat=.
@@ -34,8 +32,10 @@ export function Library() {
     const id = params.get('open');
     if (id && registry.has(id)) setPicking(registry.get(id));
   }, [params]);
-  const [filter, setFilter] = useState<Filter>(() => (params.get('cat') as Filter | null) ?? 'all');
-  const [find, setFind] = useState('');
+  const [filter, setFilter] = useState<Filter>(() => (params.get('cat') as Filter | null) ?? kept.filter);
+  const [find, setFind] = useState(kept.find);
+  // Left for another tab and back: the list is as it was.
+  useEffect(() => void (kept = { filter, find }), [filter, find]);
   const [favorites, setFavorites] = useState<string[]>([]);
 
   useEffect(() => {
@@ -63,11 +63,8 @@ export function Library() {
   return (
     <div className="page page--tabs lib">
       <header className="guide__top">
-        <button className="icon-btn" onClick={() => navigate('/games')} aria-label="חזרה">
-          <IconBack />
-        </button>
-        <h1 className="guide__title">לבד</h1>
-        <HelpButton onClick={tour.start} />
+        <h1 className="page__title">משחקים</h1>
+        <Purse />
       </header>
 
       <div className="lib__find">
@@ -130,7 +127,6 @@ export function Library() {
         }}
       />
       <TabBar />
-      <Tour open={tour.open} steps={LIBRARY_TOUR} onClose={tour.close} />
     </div>
   );
 }

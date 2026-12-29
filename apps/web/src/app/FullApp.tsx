@@ -2,7 +2,6 @@ import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-d
 import { Home } from '../screens/Home';
 import { Achievements } from '../screens/Achievements';
 import { Daily } from '../screens/Daily';
-import { Games } from '../screens/Games';
 import { Table } from '../screens/Table';
 import { Together } from '../screens/Together';
 import { Library } from '../screens/Library';
@@ -22,6 +21,7 @@ import { Shoot } from '../arcade/Shoot';
 import { PinsGame } from '../arcade/PinsGame';
 import { Me } from '../screens/Me';
 import { Profile } from '../screens/Profile';
+import { startAtHome } from './places';
 import { useSettings } from './settings';
 import { giftOpen } from '../countdown/plan';
 import { useClockSynced } from '../countdown/useClock';
@@ -44,6 +44,7 @@ const Moved = ({ to }: { to: string }) => <Navigate to={to + useLocation().searc
  * rewrites. Never part of the countdown build (see the countdown gate in vite.config.ts).
  */
 export function FullApp() {
+  useState(startAtHome);
   const { welcomed } = useSettings();
   useClockSynced();
   // Someone who played before there were accounts is offered one, once.
@@ -81,14 +82,15 @@ export function FullApp() {
       <OnlineRuntime />
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/games" element={<Games />} />
-        <Route path="/games/alone" element={<Library />} />
-        <Route path="/games/casual" element={<Moved to="/games/alone" />} />
+        <Route path="/games" element={<Library />} />
+        <Route path="/games/casual" element={<Moved to="/games" />} />
+        <Route path="/games/alone" element={<Moved to="/games" />} />
         <Route path="/shop" element={<Shop />} />
         <Route path="/trail" element={<Trail />} />
-        <Route path="/games/friends" element={<Together />} />
-        <Route path="/games/battle" element={<Moved to="/games/friends" />} />
-        <Route path="/games/versus" element={<Moved to="/games/friends" />} />
+        <Route path="/together" element={<Together />} />
+        <Route path="/games/friends" element={<Moved to="/together" />} />
+        <Route path="/games/battle" element={<Moved to="/together" />} />
+        <Route path="/games/versus" element={<Moved to="/together" />} />
         <Route path="/table/:id" element={<Table />} />
         <Route path="/friends" element={<Friends />} />
         <Route path="/daily" element={<Daily />} />
@@ -107,7 +109,7 @@ export function FullApp() {
         <Route path="/me" element={<Me />} />
         <Route path="/profile" element={<Profile />} />
         {/* The city is closed: every old door leads to the arcade. */}
-        {['/world/*', '/shop', '/wheel', '/house', '/museum', '/progress', '/quests'].map((p) => (
+        {['/world/*', '/wheel', '/house', '/museum', '/progress', '/quests'].map((p) => (
           <Route key={p} path={p} element={<Navigate to="/arcade" replace />} />
         ))}
         <Route path="*" element={<Navigate to="/" replace />} />

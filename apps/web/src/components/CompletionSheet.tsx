@@ -1,4 +1,3 @@
-import { DropChip } from './Drop';
 import { effectiveTime, type AnyGameModule, type Difficulty, type GameResult, type Seed } from '@krazy/game-sdk';
 import { formatClock, formatDuration, Heart, IconShare, IconStar, krazyBoxUrl, Sparkle } from '@krazy/ui';
 import type { Reward } from '../app/rewards';
@@ -42,6 +41,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
   const navigate = useNavigate();
   const earned = heat.events.find((e) => e.id === seed);
   const [copied, setCopied] = useState(false);
+  const [more, setMore] = useState(false);
   const gainRef = useRef<HTMLParagraphElement>(null);
   const verdict = rival ? game.competition.compare(result, rival) : null;
   const byAttempts = result.attempts !== undefined;
@@ -106,7 +106,6 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
           </div>
         )}
         {earned && <HeatGain event={earned} total={heat.total} open={open} />}
-        <DropChip />
         <p className="done__eyebrow">{verdictTitle(verdict, result.solved, seed.startsWith('daily:'))}</p>
         {byAttempts ? (
           <p className="done__time">
@@ -143,6 +142,31 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
           </p>
         )}
 
+
+        <div className="done__actions">
+          {result.solved && shelf.pulls === 0 && (
+            <button className="done__claw" onClick={() => navigate('/arcade/claw')}>
+              <img className="kzk" src={krazyBoxUrl('#ff5ca8')} width={52} height={52} alt="" />
+              <span>
+                <b>מחכה לך קופסה ראשונה!</b>
+                <small>משיכה חינם במכונת המנוף, ובטוח תופסת</small>
+              </span>
+            </button>
+          )}
+          {/* One thing next. The first box ever is it, for whoever has not opened one. */}
+          {!(result.solved && shelf.pulls === 0) && (
+            <button className="k-btn k-btn--accent k-btn--block done__next" onClick={onAgain}>
+              {againLabel ?? 'עוד אחד'}
+            </button>
+          )}
+          <div className="done__quiet">
+            <button onClick={onBack}>{backLabel}</button>
+            <button aria-expanded={more} onClick={() => setMore(!more)}>
+              {more ? 'פחות' : 'פרטים ושיתוף'}
+            </button>
+          </div>
+          {more && (
+            <>
         <dl className="done__stats">
           {byAttempts ? (
             <div>
@@ -164,36 +188,26 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
             <dd>{byAttempts ? result.mistakes : result.moves}</dd>
           </div>
         </dl>
-
-        <div className="done__actions">
-          {result.solved && shelf.pulls === 0 && (
-            <button className="done__claw" onClick={() => navigate('/arcade/claw')}>
-              <img className="kzk" src={krazyBoxUrl('#ff5ca8')} width={52} height={52} alt="" />
-              <span>
-                <b>מחכה לך קופסה ראשונה!</b>
-                <small>משיכה חינם במכונת המנוף, ובטוח תופסת</small>
-              </span>
-            </button>
+              <div className="done__row">
+                {result.solved && (
+                  <button className="k-btn k-btn--ghost" onClick={share}>
+                    <IconShare size={18} />
+                    {copied ? 'הקישור הועתק' : 'שליחת אתגר'}
+                  </button>
+                )}
+                {onReplay && (
+                  <button className="k-btn k-btn--ghost" onClick={onReplay}>
+                    לשחק שוב
+                  </button>
+                )}
+                {result.solved && shelf.pulls === 0 && (
+                  <button className="k-btn k-btn--ghost" onClick={onAgain}>
+                    {againLabel ?? 'עוד אחד'}
+                  </button>
+                )}
+              </div>
+            </>
           )}
-          <button className="k-btn k-btn--accent k-btn--block" onClick={onAgain}>
-            {againLabel ?? 'עוד אחד'}
-          </button>
-          <div className="done__row">
-            {result.solved && (
-              <button className="k-btn k-btn--ghost" onClick={share}>
-                <IconShare size={18} />
-                {copied ? 'הקישור הועתק' : 'שליחת אתגר'}
-              </button>
-            )}
-            {onReplay && (
-              <button className="k-btn k-btn--ghost" onClick={onReplay}>
-                לשחק שוב
-              </button>
-            )}
-            <button className="k-btn k-btn--ghost" onClick={onBack}>
-              {backLabel}
-            </button>
-          </div>
         </div>
       </div>
     </Sheet>

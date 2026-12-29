@@ -1,6 +1,6 @@
 /* The hall one walks in: a canvas of pixels, and over it a sheet of real buttons that moves along. */
 .page.hall { gap: 8px; }
-.hw { position: relative; flex: 1; min-height: 0; margin-inline: -12px; overflow: hidden; background: #0b0626; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.hw { position: relative; flex: 1; min-height: 0; margin-inline: -12px; overflow: hidden; overflow: clip; background: #0b0626; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
 .hw__stage { position: absolute; inset: 0; direction: ltr; }
 .hw canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 .hw__world { position: absolute; left: 0; top: 0; will-change: transform; }

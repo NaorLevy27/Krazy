@@ -1,6 +1,5 @@
 import { COINS_PER_STAR } from '@krazy/economy';
 import { DIFFICULTIES, type Difficulty } from '@krazy/game-sdk';
-import { IconBack } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
@@ -9,6 +8,8 @@ import { AccountForm } from '../components/AccountForm';
 import { Coins } from '../components/Coin';
 import { GameIcon } from '../components/GameIcon';
 import { Sheet } from '../components/Sheet';
+import { Purse } from '../components/Purse';
+import { TogetherTabs } from '../components/TogetherTabs';
 import { TabBar } from '../components/TabBar';
 import { calledBack, refreshSocial, ringing, sayError, useOnline, type Duel, type Social } from '../online/account';
 import { answerDuel, challenge, duelPath, formatOf, FORMATS, gamesLine, outcomeOf, resultPair, SHARED, type GamePick } from '../online/duel';
@@ -55,7 +56,6 @@ function lastChoice(): Choice {
 
 /** Everything that is played with a friend, in one place: what waits, a new game, and what was. */
 export function Together() {
-  const navigate = useNavigate();
   const { session, social } = useOnline();
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
@@ -63,16 +63,16 @@ export function Together() {
   return (
     <div className="page page--tabs together">
       <header className="guide__top">
-        <button className="icon-btn" onClick={() => navigate('/games')} aria-label="חזרה">
-          <IconBack />
-        </button>
-        <h1 className="guide__title">עם חברים</h1>
+        <h1 className="page__title">יחד</h1>
+        <Purse />
+      </header>
+      <TogetherTabs at="play">
         {social && social.duels.some((d) => stateOf(d, social.me.id, Date.parse(social.now)).past) && (
           <button className="tg__past" onClick={() => setHistory(true)}>
             היסטוריה
           </button>
         )}
-      </header>
+      </TogetherTabs>
       {!session ? (
         <Peek />
       ) : !social ? (

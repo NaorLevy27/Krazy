@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { mayOpen } from './places';
 import { store } from './store';
 
 /** Open state for a screen's tour. With `auto`, it opens by itself the first time the screen is seen. */
@@ -13,8 +14,13 @@ export function useTour(key: string, auto = false) {
     void store.seen(id).then((seen) => {
       if (!live || seen) return;
       // A beat, so the screen is drawn before it is dimmed.
-      window.setTimeout(() => live && (setFirst(true), setOpen(true)), 600);
-      void store.markSeen(id);
+      window.setTimeout(() => {
+        // One window by itself in a visit: another day, then.
+        if (!live || !mayOpen()) return;
+        setFirst(true);
+        setOpen(true);
+        void store.markSeen(id);
+      }, 600);
     });
     return () => {
       live = false;

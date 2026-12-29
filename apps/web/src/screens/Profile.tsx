@@ -1,5 +1,4 @@
 import { What } from '../components/What';
-import { IconGear } from '@krazy/ui';
 import { COINS_PER_STAR, heatLevel, HEAT_ICON } from '@krazy/economy';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -9,14 +8,11 @@ import { gx, useSettings } from '../app/settings';
 import { ALL_KRAZYKS, useWallet } from '../app/wallet';
 import { HeatBar, heatNumber, HeatRadar } from '../components/Heat';
 import { TabBar } from '../components/TabBar';
-import { HelpButton } from '../components/HelpButton';
+import { VersionChip } from '../components/VersionChip';
 import { Sheet } from '../components/Sheet';
-import { Tour } from '../components/Tour';
-import { FIRST, PROFILE_TOUR } from '../app/tours';
-import { useTour } from '../app/useTour';
 import { Coins, coinsText } from '../components/Coin';
 import { KrazykPic } from '../arcade/KrazykPic';
-import { WalletCoins } from '../components/WalletCoins';
+import { Purse } from '../components/Purse';
 import { AvatarArt } from '../world/AvatarArt';
 import { registry } from '../app/games';
 
@@ -29,7 +25,6 @@ export function Profile() {
   const avatar = useAvatar();
   const wallet = useWallet();
   const level = heatLevel(wallet.heat.total);
-  const tour = useTour('profile', true);
   const [history, setHistory] = useState(false);
   const [ach, setAch] = useState<{ done: number; all: number } | null>(null);
   useEffect(() => {
@@ -48,8 +43,10 @@ export function Profile() {
   const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 12);
 
   const tiles: Tile[] = [
+    { to: '/me', emoji: '👗', title: 'המלתחה', meta: 'הדמות והבגדים' },
     { to: '/achievements', emoji: '🏆', title: 'הישגים', meta: ach ? `${ach.done} מתוך ${ach.all}` : '…' },
-    { to: '/arcade/shelf', emoji: '👾', title: 'הקרייזיקים שלי', meta: dolls ? `${dolls} מתוך ${ALL_KRAZYKS}` : 'עוד ריק' },
+    { to: '/arcade/shelf', emoji: '👾', title: 'האוסף', meta: dolls ? `${dolls} מתוך ${ALL_KRAZYKS}` : 'עוד ריק' },
+    { to: '/settings', emoji: '⚙️', title: 'הגדרות', meta: 'חשבון, צליל, מראה' },
   ];
 
 
@@ -59,11 +56,7 @@ export function Profile() {
       <header className="shop__head">
         <h1 className="shop__title">אני</h1>
         <span className="head-end">
-          <WalletCoins />
-          <button className="icon-btn" onClick={() => navigate('/settings')} aria-label="הגדרות">
-            <IconGear size={20} />
-          </button>
-          <HelpButton onClick={tour.start} />
+          <Purse />
         </span>
       </header>
 
@@ -110,8 +103,6 @@ export function Profile() {
         )}
       </section>
 
-      <HeatRadar events={wallet.heat.events} />
-
       <section className="prof__grid">
         {tiles.map((t) => (
           <button key={t.to} className="prof__tile" onClick={() => navigate(t.to)}>
@@ -126,6 +117,7 @@ export function Profile() {
           </button>
         ))}
       </section>
+      <HeatRadar events={wallet.heat.events} />
       <Sheet open={history} onClose={() => setHistory(false)} label="לאחרונה">
         <section className="prof__recent">
           <h2 className="store-sheet__title">לאחרונה</h2>
@@ -140,8 +132,11 @@ export function Profile() {
           </ul>
         </section>
       </Sheet>
+      <footer className="prof__foot">
+        <button onClick={() => navigate('/guide')}>📖 איך משחקים</button>
+        <VersionChip />
+      </footer>
       <TabBar />
-      <Tour steps={tour.first ? FIRST.profile : PROFILE_TOUR} open={tour.open} onClose={tour.close} />
     </div>
   );
 }

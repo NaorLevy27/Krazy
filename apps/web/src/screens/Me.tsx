@@ -133,7 +133,7 @@ export function Me() {
               לקנות <Coins n={trying.price} />
             </button>
           ) : (
-            <button onClick={() => navigate('/games/alone')}>
+            <button onClick={() => navigate('/games')}>
               חסרים <Coins n={trying.price - wallet.coins} /> · לשחק
             </button>
           )}
