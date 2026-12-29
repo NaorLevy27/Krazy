@@ -30,7 +30,12 @@ function stamp(p: Pen, x: number, y: number, rows: readonly string[], key: Reado
   rows.forEach((row, j) => [...row].forEach((ch, i) => key[ch] && p.px(x + i, y + j, key[ch]!)));
 }
 
-export function portrait(base: Painter, o: Look, pose: PortraitPose, sit = false) {
+/** For walking about: which way it looks, and which foot is up. */
+export interface Stride {
+  readonly look?: 'back' | 'left' | 'right';
+  readonly foot?: 0 | 1 | 2;
+}
+export function portrait(base: Painter, o: Look, pose: PortraitPose, sit = false, { look, foot = 0 }: Stride = {}) {
   const oy = PORTRAIT.head;
   const p: Pen = { px: (x, y, c) => base.px(x, y + oy, c), rect: (x, y, w, h, c) => base.rect(x, y + oy, w, h, c) };
   const skin = o.skin, skinD = shade(skin, 0.86), skinL = shade(skin, 1.05);
@@ -44,8 +49,17 @@ export function portrait(base: Painter, o: Look, pose: PortraitPose, sit = false
   if (x) behind(p, x);
   hairBack(p, o);
 
-  legs(p, bot, skin, skinD, sit, top.s);
-  feet(p, shoes, sit);
+  if (!foot) {
+    legs(p, bot, skin, skinD, sit, top.s);
+    feet(p, shoes, sit);
+  } else {
+    // The half with the raised foot is drawn two rows higher, under the body's edge.
+    const half = (left: boolean): Pen => {
+      const up = left === (foot === 1) ? 2 : 0;
+      return { px: (x, y, c) => x < 20 === left && p.px(x, y - up, c), rect: (x, y, w, h, c) => { const x0 = left ? x : Math.max(x, 20), x1 = left ? Math.min(x + w, 20) : x + w; if (x1 > x0) p.rect(x0, y - up, x1 - x0, h, c); } };
+    };
+    for (const left of [true, false]) legs(half(left), bot, skin, skinD, sit, top.s), feet(half(left), shoes, sit);
+  }
 
   // Arms, under the body's edge.
   const bare = top.s === 'tee' || top.s === 'dress' || top.s === 'overalls';
@@ -69,12 +83,13 @@ export function portrait(base: Painter, o: Look, pose: PortraitPose, sit = false
   else { arm(13, false); raised(27, true, pose === 'wave-b' ? 2 : 0); }
 
   body(p, top, tc, tD, tL, t2, skin, skinD);
-  if (x) front(p, x);
+  if (x && look !== 'back') front(p, x);
   if (o.mayor) sash(p);
 
-  head(p, o, skin, skinD, skinL, pose);
+  head(p, o, skin, skinD, skinL, pose, look);
   hairFront(p, o);
-  if (o.glassesArt) glasses(p, o.glassesArt);
+  if (look === 'back' && o.style !== 'bald') { p.rect(13, 3, 14, 9, o.hair); p.rect(14, 12, 12, 1, o.hair); p.rect(25, 3, 2, 9, shade(o.hair, 0.75)); p.rect(16, 5, 1, 6, shade(o.hair, 0.85)); p.rect(21, 4, 1, 7, shade(o.hair, 0.85)); }
+  if (o.glassesArt && look !== 'back') glasses(look ? turned(p, look) : p, o.glassesArt);
   if (o.hatArt) hat(p, o.hatArt);
   if (x?.s === 'flower') { for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]] as const) p.rect(12 + dx * 2, 3 + dy * 2, 2, 2, x.c!); p.rect(12, 3, 2, 2, x.d ?? C.pink2); }
   if (o.pet) pet(p, o.pet);
@@ -164,11 +179,19 @@ function sash(p: Pen) {
 
 /* ---------------- head ---------------- */
 
-function head(p: Pen, o: Look, skin: string, skinD: string, skinL: string, pose: PortraitPose) {
+/** The features move toward the side one looks at. */
+const turned = (p: Pen, look: 'left' | 'right'): Pen => {
+  const d = look === 'left' ? -2 : 2;
+  return { px: (x, y, c) => p.px(x + d, y, c), rect: (x, y, w, h, c) => p.rect(x + d, y, w, h, c) };
+};
+
+function head(p: Pen, o: Look, skin: string, skinD: string, skinL: string, pose: PortraitPose, look?: Stride['look']) {
   p.rect(14, 2, 12, 12, skin); p.rect(13, 3, 14, 10, skin);
   p.rect(26, 3, 1, 10, skinD); p.rect(14, 13, 12, 1, skinD); p.rect(25, 12, 1, 1, skinD);
   p.rect(12, 7, 1, 3, skin); p.rect(27, 7, 1, 3, skinD);
   p.rect(14, 4, 2, 1, skinL);
+  if (look === 'back') return;
+  if (look) p = turned(p, look);
   const e = o.eyeColor ?? INK, w = '#ffffff';
   const eye = (x: number, right: boolean) => {
     switch (o.eyes) {
