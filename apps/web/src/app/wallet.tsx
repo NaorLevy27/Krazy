@@ -55,8 +55,25 @@ import {
   SPARKS_FOR_NIGHT,
   STOCK_ID,
   wardrobe,
+  wearById,
   wearId,
+  dayRow,
+  DROP_PRIZE,
+  dropsWaiting,
+  exclusiveOf,
+  FREEZE,
+  FREEZE_PRICE,
+  FREEZES,
+  MEND_PREFIX,
+  mendPrice,
+  rollDrop,
+  STATION_COINS,
+  stationId,
+  trailState,
+  type DayRow,
+  type DropRarity,
   type HeatDuel,
+  type TrailState,
   type FunId,
   type HeatEvent,
   type Pull,
@@ -64,6 +81,7 @@ import {
   type Target,
   type WearItem,
 } from '@krazy/economy';
+import { createRng, localDay } from '@krazy/game-sdk';
 import type { Bonus, Purchase, ResultRecord } from '@krazy/storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { grantAchievementStars } from './achievements';
@@ -128,6 +146,18 @@ interface Wallet {
   buyOnce(itemId: string, price: number): Promise<BuyCheck>;
   /** Opens a pack for its price: the pieces found are owned at once. Null when it can't be bought. */
   openPack(packId: string): Promise<readonly WearItem[] | null>;
+  /** Days in a row, with what covers a missed one. */
+  row: DayRow;
+  buyFreeze(): Promise<boolean>;
+  /** Mends a row that just broke. */
+  mend(): Promise<boolean>;
+  /** Where the player is on a month's trail. */
+  trail(id: string): TrailState;
+  /** Takes the prize of the open station, once its tasks are done. */
+  takeStation(id: string): Promise<Gift | null>;
+  /** Drops of heat that wait to be opened. */
+  drops: readonly string[];
+  openDrop(id: string): Promise<(Gift & { readonly rarity: DropRarity }) | null>;
   /** Ids of every bonus already paid. */
   bonusIds: ReadonlySet<string>;
   /** Pays a one-time bonus, in the stars it was reckoned in: a hundred coins each. */
@@ -146,6 +176,15 @@ interface Wallet {
   /** What came back from the city: coins from buildings, from wood and stone, and the founder's jacket. */
   city: { readonly coins: number; readonly stock: number; readonly founder: boolean };
 }
+
+/** What a station or a drop gave. */
+export interface Gift {
+  readonly coins: number;
+  readonly tickets?: number;
+  readonly wear: readonly WearItem[];
+}
+/** Instead of a piece, for whoever has them all. */
+const ALL_OWNED = 2_000, LAST_STATION = 3_000;
 
 export interface LevelUp {
   readonly level: number;
@@ -389,6 +428,74 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [bonusIds],
   );
 
+  /* ---------- the day: a row, a trail, a drop ---------- */
+
+  const row = useMemo(() => dayRow(results.filter((r) => r.result.solved).map((r) => r.finishedAt), purchases), [results, purchases]);
+  const buyFreeze = useCallback(async () => {
+    if (row.freezes >= FREEZES || live.current < FREEZE_PRICE) return false;
+    await add(thing(FREEZE, FREEZE_PRICE));
+    return true;
+  }, [add, row]);
+  const mend = useCallback(async () => {
+    const m = row.mend;
+    if (!m || live.current < mendPrice(m.missed.length)) return false;
+    // By the day itself: the same day is never mended twice.
+    await add(...m.missed.map((day) => thing(MEND_PREFIX + day, mendPrice(1), Date.now(), MEND_PREFIX + day)));
+    return true;
+  }, [add, row]);
+  /** A gift of coins, and with it pieces and tickets; the id makes it count once. */
+  const give = useCallback(
+    async (id: string, reason: string, g: Gift) => {
+      const at = Date.now(), bonus: Bonus = { id, stars: 0, coins: g.coins, at, reason };
+      // What came first, the mark that it was taken last: a phone that dies half way only gives again.
+      const extra = [...g.wear.map((w) => thing(wearId(w.id), 0, at, wearId(w.id))), ...(g.tickets ? [thing(`won:drop:${g.tickets}`, 0, at, `${id}:t`)] : [])];
+      if (extra.length) await add(...extra);
+      setBonuses((bs) => [...bs, bonus]);
+      live.current += g.coins;
+      await store.addBonus(bonus);
+      return g;
+    },
+    [add],
+  );
+  const duelTimes = useMemo(() => heatEvents.filter((e) => e.id.startsWith('duel:') && e.base > 0).map((e) => e.at), [heatEvents]);
+  const taken = useMemo(() => new Map(bonuses.map((b) => [b.id, b.at])), [bonuses]);
+  const trail = useCallback((id: string) => trailState(id, taken, { results, duels: duelTimes, counts: countsForDay }), [taken, results, duelTimes]);
+  const giving = useRef(new Set<string>());
+  const takeStation = useCallback(
+    async (id: string): Promise<Gift | null> => {
+      const t = trail(id), s = t.stations[t.passed];
+      if (!t.ready || !s) return null;
+      const key = stationId(id, s.n);
+      if (giving.current.has(key)) return null;
+      giving.current.add(key);
+      const owned = wardrobe(list.current), rand = createRng(`${key}:${results[0]?.seed ?? ''}`);
+      const wear =
+        s.prize === 'exclusive' ? [wearById(exclusiveOf(id))!].filter((w) => !owned.has(w.id)) : s.prize === 'pack' ? drawPack(PACKS[1]!, owned, () => rand.next()) : s.prize === 'capsule' ? [openCapsule('epic', owned, () => rand.next())].filter((w) => w !== null) : [];
+      return give(key, 'trail', { coins: STATION_COINS + (s.prize === 'exclusive' ? LAST_STATION : 0) + (s.prize !== 'coins' && !wear.length ? ALL_OWNED : 0), wear });
+    },
+    [trail, give, results],
+  );
+  const drops = useMemo(() => {
+    const days = new Map<string, Set<string>>();
+    for (const r of results) {
+      const [kind, day] = r.seed.split(':');
+      if (kind === 'daily' && r.result.solved && countsForDay(day!, r.gameId)) days.set(day!, (days.get(day!) ?? new Set()).add(r.gameId));
+    }
+    return dropsWaiting([...days].filter(([, g]) => g.size >= DAILY_COUNT).map(([d]) => d), duelTimes.map((at) => localDay(new Date(at))), new Set(taken.keys()), Date.now());
+  }, [results, duelTimes, taken]);
+  const openDrop = useCallback(
+    async (id: string) => {
+      if (!drops.includes(id) || giving.current.has(id)) return null;
+      giving.current.add(id);
+      const rng = createRng(`${id}:${results[0]?.seed ?? ''}`), rand = () => rng.next();
+      const rarity = rollDrop(rand), prize = DROP_PRIZE[rarity];
+      const w = prize.wear ? openCapsule(prize.wear, wardrobe(list.current), rand) : null;
+      const g = await give(id, 'drop', { coins: prize.coins + (prize.wear && !w ? ALL_OWNED : 0), ...(prize.tickets ? { tickets: prize.tickets } : {}), wear: w ? [w] : [] });
+      return { ...g, rarity };
+    },
+    [drops, give, results],
+  );
+
   const heat = useMemo(() => ({ events: heatEvents, total: heatTotal(heatEvents) }), [heatEvents]);
   const heatDuels = useCallback<Wallet['heatDuels']>(
     async (duels) => {
@@ -420,8 +527,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [ready, city.founder, purchases, add]);
 
   const value = useMemo(
-    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
-    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
+    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, row, buyFreeze, mend, trail, takeStation, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
+    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, row, buyFreeze, mend, trail, takeStation, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

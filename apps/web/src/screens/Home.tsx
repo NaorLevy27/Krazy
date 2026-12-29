@@ -1,7 +1,6 @@
-import { heatLevel, type AchievementStatus, HEAT_ICON, wardrobe, COINS_PER_STAR, DAILY_BONUS } from '@krazy/economy';
-import { localDay, type AnyGameModule } from '@krazy/game-sdk';
-import { streak, type SavedGame } from '@krazy/storage';
-import { loadAchievements, nextAchievement } from '../app/achievements';
+import { heatLevel, HEAT_ICON, wardrobe, COINS_PER_STAR, DAILY_BONUS } from '@krazy/economy';
+import type { AnyGameModule } from '@krazy/game-sdk';
+import type { SavedGame } from '@krazy/storage';
 import { formatClock, Heart, IconCheck, IconPlay, PrimaryButton, IconGear } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -18,7 +17,9 @@ import { Packs } from '../components/Packs';
 import { Opening } from '../arcade/Opening';
 import { Coins } from '../components/Coin';
 import { WalletCoins } from '../components/WalletCoins';
-import { What } from '../components/What';
+import { Days } from '../components/Days';
+import { DropChip } from '../components/Drop';
+import { useTrailLine } from './Trail';
 import { HeatBar } from '../components/Heat';
 import { Confetti } from '../components/Confetti';
 import { Tour } from '../components/Tour';
@@ -91,16 +92,7 @@ export function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [games, dayLevel]);
 
-  const days = streak(wallet.results);
-  const playedToday = wallet.results.some((r) => r.result.solved && localDay(new Date(r.finishedAt)) === today);
-  const [goal, setGoal] = useState<AchievementStatus | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void loadAchievements().then((all) => alive && setGoal(nextAchievement(all)));
-    return () => {
-      alive = false;
-    };
-  }, [wallet.results]);
+  const trail = useTrailLine();
 
   const status = (g: AnyGameModule): DailyStatus => statusOf(picks[g.meta.id]?.saved);
   const solved = games.filter((g) => status(g).kind === 'solved').length;
@@ -135,6 +127,7 @@ export function Home() {
         <div className="hm__lift">
         <div className="hm__chips">
           <VersionChip />
+          <DropChip />
         </div>
         <button className="hm__perch" onClick={() => navigate('/profile')} aria-label="הפרופיל שלי">
           <svg viewBox="-36 -80 72 86" aria-hidden="true">
@@ -142,7 +135,7 @@ export function Home() {
           </svg>
         </button>
         <p className="hm__hi" aria-live="polite">
-          {hello}
+          {wallet.drops.length ? `היי${name ? `, ${name}` : "" } 👋` : hello}
         </p>
         {resume && unfinished ? (
           <HeroCard
@@ -180,7 +173,7 @@ export function Home() {
           <h2>
             היום <small>{solved}/{games.length} · על כולם <Coins n={DAILY_BONUS * COINS_PER_STAR} sign="+" size={12} /></small>
           </h2>
-          <What id="streak">{days ? (days === 1 ? 'יום ברצף' : `${days} ימים ברצף`) : 'להתחיל רצף'}{playedToday && ' ✓'}</What>
+          <Days />
         </div>
         <div className="hm__daily-list">
           {games.map((g) => {
@@ -211,15 +204,15 @@ export function Home() {
           <b>המנוף</b>
           <small>{wallet.freePulls > 0 ? 'משיכה חינם!' : wallet.shelf.count.size ? `${wallet.shelf.count.size} קרייזיקים` : 'תופסים קרייזיקים'}</small>
         </button>
+        <button className={trail.ready ? 'is-ready' : ''} onClick={() => navigate('/trail')}>
+          <span aria-hidden="true">🗺️</span>
+          <b>השביל</b>
+          <small>{trail.line}</small>
+        </button>
         <button onClick={() => setPacks(true)}>
           <span aria-hidden="true">🎁</span>
           <b>חבילות</b>
           <small>בגדים לדמות</small>
-        </button>
-        <button onClick={() => navigate('/achievements')}>
-          <span aria-hidden="true">🏆</span>
-          <b>הישגים</b>
-          <small>{goal ? `הבא: ${goal.value}/${goal.achievement.goal}` : 'הכול הושג'}</small>
         </button>
       </nav>
 

@@ -1,3 +1,4 @@
+import { DropChip } from './Drop';
 import { effectiveTime, type AnyGameModule, type Difficulty, type GameResult, type Seed } from '@krazy/game-sdk';
 import { formatClock, formatDuration, Heart, IconShare, IconStar, krazyBoxUrl, Sparkle } from '@krazy/ui';
 import type { Reward } from '../app/rewards';
@@ -105,6 +106,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
           </div>
         )}
         {earned && <HeatGain event={earned} total={heat.total} open={open} />}
+        <DropChip />
         <p className="done__eyebrow">{verdictTitle(verdict, result.solved, seed.startsWith('daily:'))}</p>
         {byAttempts ? (
           <p className="done__time">

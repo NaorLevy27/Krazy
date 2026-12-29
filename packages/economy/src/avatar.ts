@@ -139,6 +139,13 @@ export const WEAR: readonly WearItem[] = [
   packed('hat', 'royal', 'כתר מלכותי', 'legendary', { s: 'crown', c: '#FFE27A', d: '#2FD9FF', m: 'tall' }),
   // For whoever built much of the city, before it became the arcade.
   { id: 'founder', slot: 'top', name: 'ז׳קט מייסד האולם', price: 0, rarity: 'legendary', art: { s: 'jacket', c: '#1B1B26', d: '#FFC928' }, arcade: true },
+  // One at the end of each month's trail, and nowhere else.
+  { id: 'ice-crown', slot: 'hat', name: 'כתר קרח', price: 0, rarity: 'legendary', art: { s: 'ice', c: '#9BE8FF', d: '#FFFFFF' }, arcade: true },
+  { id: 'chili-hat', slot: 'hat', name: 'כובע צ׳ילי', price: 0, rarity: 'legendary', art: { s: 'chili', c: '#E0303A', d: '#4FB04A' }, arcade: true },
+  { id: 'jester', slot: 'hat', name: 'כובע ליצן', price: 0, rarity: 'legendary', art: { s: 'jester', c: '#8A5BE0', d: '#FFC928' }, arcade: true },
+  { id: 'wreath', slot: 'hat', name: 'זר פריחה', price: 0, rarity: 'legendary', art: { s: 'wreath', c: '#5FB86A', d: '#FF9CC8' }, arcade: true },
+  { id: 'ufo', slot: 'hat', name: 'עב״ם פרטי', price: 0, rarity: 'legendary', art: { s: 'ufo', c: '#B8C4D8', d: '#35E08A' }, arcade: true },
+  { id: 'octopus', slot: 'hat', name: 'תמנון', price: 0, rarity: 'legendary', art: { s: 'octopus', c: '#FF7A59', d: '#C2402A' }, arcade: true },
   { id: 'headphones', slot: 'hat', name: 'אוזניות', price: 0, rarity: 'rare', art: { s: 'headphones', c: '#E8319F' }, arcade: true },
 
   sold('glasses', 'round', 'משקפיים עגולים', 6, { s: 'round', c: '#4A3530' }),

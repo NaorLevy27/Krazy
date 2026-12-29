@@ -1,3 +1,4 @@
+import { DropChip } from '../components/Drop';
 import { COINS_PER_STAR } from '@krazy/economy';
 import { Coins } from '../components/Coin';
 import { iso } from './names';
@@ -524,6 +525,7 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
             </small>
           </p>
         )}
+        <DropChip />
         <table className="duel-end__rounds">
           <caption>
             {f.name} · {DIFFICULTY_LABEL[d.difficulty]}
