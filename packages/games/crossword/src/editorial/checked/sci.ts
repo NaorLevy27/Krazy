@@ -38,7 +38,7 @@ export const SCI = `
 כימיה|מדע החומרים|1|def|editorial||
 וקטור|גודל עם כיוון|2|def|editorial||
 פרבולה|עקומה מתמטית|2|def|editorial||
-מעוין|מרובע שווה צלעות|2|def|editorial||
+מעוין|ריבוע שנמעך הצידה|2|def|editorial||
 משולש|צורה בת שלוש צלעות|1|def|editorial||
 פאי|יחס ההיקף לקוטר|2|def|editorial||
 אינסוף|ללא גבול|1|def|editorial||
@@ -131,7 +131,7 @@ export const SCI = `
 אסטרונאוט|טס לחלל|1|def|editorial||
 רקטה|טיל לחלל|1|def|editorial||
 לוויין|מקיף את כדור הארץ|1|def|editorial||
-ריבוע|ארבע צלעות שוות|1|def|editorial||
+ריבוע|משבצת בתשחץ, בצורתה|1|def|editorial||
 מעגל|עיגול|1|def|editorial||
 אפס|כלום|1|def|editorial||
 חיבור|פלוס|1|def|editorial||

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createRng, DIFFICULTIES, setDealSeed } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { crossword, editorial, lockedCells, mixError, puzzleProblems, subjectSpread } from './index';
@@ -314,5 +315,62 @@ describe('clue quality gate', () => {
     expect(rejected).toEqual([]);
     expect(clues[0]).toMatchObject({ answer: 'דונקישוט', written: 'דון קישוט', parts: [3, 5] });
     expect(parseBank('# lit\nדון  קישוט|האביר מלמנצ׳ה|3').rejected.length).toBe(1);
+  });
+});
+
+describe('what the 10x10 shelf promises', () => {
+  const plain = (w: string) => w.replace(/[ךםןףץ]/g, (c) => ({ ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' })[c]!);
+  const mixed = LIBRARY.mixed['10x10']!.grids.map((g) => g.map(([w]) => w));
+
+  it('every level has thirty grids of its own, in both kinds', () => {
+    for (const kind of ['mixed', 'english'] as const) expect(LIBRARY[kind]['10x10']!.grids.length).toBeGreaterThanOrEqual(150);
+  });
+
+  it('no grid holds two answers of nearly the same meaning', () => {
+    const groups = readFileSync(new URL('../scripts/close.txt', import.meta.url), 'utf8').split('\n').map((l) => l.trim().split(/\s+/).map(plain)).filter((g) => g.length > 1);
+    expect(groups.length).toBeGreaterThan(100);
+    const bad: string[] = [];
+    for (const g of mixed) for (const group of groups) {
+      const met = [...new Set(g.filter((w) => group.includes(w)))];
+      if (met.length > 1) bad.push(met.join('+'));
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('two-letter answers stay under 22%, and a grid holds at most three names', () => {
+    const all = mixed.flat();
+    expect(all.filter((w) => w.length === 2).length / all.length).toBeLessThan(0.22);
+    const by = cluesByAnswer();
+    const isName = (w: string) => by.get(w)!.filter((c) => !isReligious(c)).every((c) => ['world', 'il', 'myth'].includes(c.subject));
+    for (const g of mixed) expect(g.filter(isName).length).toBeLessThanOrEqual(3);
+  });
+
+  it('over a level’s stages a clue comes up less than twice on average, and the top level is hard', () => {
+    for (const d of DIFFICULTIES) {
+      const seen = new Map<string, number>();
+      const tiers: number[] = [];
+      for (let i = 1; i <= 30; i++) {
+        const seed = `stage:crossword:${(d - 1) * 30 + i}`;
+        setDealSeed(seed);
+        for (const e of crossword.generate(createRng(seed), d).entries) {
+          seen.set(`${e.answer}|${e.clue}`, (seen.get(`${e.answer}|${e.clue}`) ?? 0) + 1);
+          tiers.push(e.tier!);
+        }
+      }
+      setDealSeed('');
+      expect(tiers.length / seen.size, `level ${d}`).toBeLessThan(1.7);
+      expect(Math.max(...seen.values()), `level ${d}`).toBeLessThanOrEqual(8);
+      if (d === 5) {
+        expect(tiers.filter((t) => t === 1).length / tiers.length).toBeLessThan(0.05);
+        expect(tiers.filter((t) => t === 5).length / tiers.length).toBeGreaterThan(0.1);
+      }
+    }
+  });
+
+  it('an answer has one spelling, and its clue doesn’t repeat it', () => {
+    const answers = new Set(cluesByAnswer().keys());
+    for (const w of ['עוגיה', 'עגבניה', 'מטריה', 'פינגוינ', 'לוויתנ', 'חניה']) expect(answers.has(w), w).toBe(false);
+    const inside = editorial().clues.filter((c) => c.answer.length > 2 && plain(c.clue).split(/[\s,־״"׳'()]+/).includes(c.answer) && !/ר״ת|בקיצור/.test(c.clue));
+    expect(inside.map((c) => `${c.answer}: ${c.clue}`)).toEqual([]);
   });
 });

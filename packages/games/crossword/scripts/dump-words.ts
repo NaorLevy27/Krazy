@@ -1,0 +1,13 @@
+import { writeFileSync } from 'node:fs';
+import { allWords } from '../src/arrow';
+import { friendlyAnswers, cluesByAnswer, isReligious } from '../src/editorial';
+const L='אבגדהוזחטיכלמנסעפצקרשת';
+const enc=(w:string)=>[...w].map(c=>String.fromCharCode(97+L.indexOf(c))).join('');
+const ok=(w:string)=>[...w].every(c=>L.includes(c))&&w.length>=2&&w.length<=10;
+const en=allWords().filter(w=>w.english);
+const plain=(a:string)=>(cluesByAnswer().get(a)??[]).some(c=>c.tier<=3&&!isReligious(c));
+const mixed=[...friendlyAnswers()].filter(w=>ok(w)&&plain(w));
+writeFileSync('mixed.txt',mixed.map(enc).join('\n')+'\n');writeFileSync('english.txt',en.map(w=>w.word).filter(ok).map(enc).join('\n')+'\n');
+const info=Object.fromEntries(mixed.map(w=>[w,cluesByAnswer().get(w)!.filter(c=>!isReligious(c)).map(c=>[c.tier,c.clue.length])]));
+writeFileSync('info.json',JSON.stringify({mixed:info,english:Object.fromEntries(en.map(w=>[w.word,[[1,w.english!.length]]]))}));
+const h=(ws:string[])=>ws.reduce((m:any,w)=>(m[w.length]=(m[w.length]??0)+1,m),{});console.log(mixed.length,h(mixed),en.length,h(en.map(w=>w.word)));

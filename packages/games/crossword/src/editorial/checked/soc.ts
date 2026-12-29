@@ -1,14 +1,13 @@
 export const SOC = `
 # soc
 כנסת|בית המחוקקים|1|def|editorial||
-חוק|דבר המחוקק|1|def|editorial||
+חוק|הכנסת מעבירה אותו|1|def|editorial||
 נשיא|ראש המדינה|1|def|editorial||
 שר|חבר ממשלה|1|def|editorial||
 ממשלה|הרשות המבצעת|1|def|editorial||
 סיעה|מפלגה בכנסת|2|def|editorial||
 קואליציה|הרוב שתומך בממשלה|2|def|editorial||
 קלפי|תיבת הצבעה|1|def|editorial||
-מס|היטל|1|syn|editorial||
 מכס|מס יבוא|2|def|editorial||
 אינפלציה|עליית מחירים|2|def|editorial||
 מניה|נייר ערך|1|def|editorial||

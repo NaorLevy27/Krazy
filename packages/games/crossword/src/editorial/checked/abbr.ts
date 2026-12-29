@@ -15,7 +15,7 @@ export const ABBR = `
 בגצ|בית משפט גבוה לצדק (ר״ת)|2|abbr|editorial||
 אגח|איגרת חוב (ר״ת)|2|abbr|editorial||
 נאטו|הברית הצפון־אטלנטית|2|fact|verified|wp:נאט"ו|
-אום|האומות המאוחדות (ר״ת)|2|abbr|editorial||
+אום|ארגון שמטהו בניו יורק|2|abbr|editorial||
 רמטכל|ראש המטה הכללי (ר״ת)|1|abbr|editorial||
 נאסא|סוכנות החלל האמריקאית|2|fact|verified|wp:נאס"א|
 פיפא|התאחדות הכדורגל העולמית|2|fact|verified|wp:פיפ"א|

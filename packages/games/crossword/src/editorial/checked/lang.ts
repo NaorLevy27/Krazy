@@ -103,8 +103,8 @@ export const LANG = `
 דור|בני תקופה אחת|1|def|editorial||
 נצח|תמיד|1|syn|editorial||
 אמש|אתמול בערב|2|def|editorial||
-שחר|עלות השחר|1|def|editorial||
-ליל|לילה, בלשון גבוהה|2|def|editorial||
+שחר|האור שלפני הזריחה|1|def|editorial||
+ליל|הסדר בא אחריו, בפסח|2|def|editorial||
 צהריים|אמצע היום|1|def|editorial||
 ים|מערבה, בלשון המקרא|4|def|editorial||משלב מקראי
 נגב|דרום, בלשון המקרא|4|def|editorial||משלב מקראי
@@ -155,7 +155,6 @@ export const LANG = `
 דק|רזה|1|syn|editorial||
 הד|קול חוזר|1|def|editorial||
 הן|כן, בלשון גבוהה|2|def|editorial||
-זז|נע|1|syn|editorial||
 זן|סוג|1|syn|editorial||
 חי|שמונה עשרה בגימטריה|2|gem|editorial||
 חך|קרום הפה העליון|2|def|editorial||
@@ -181,9 +180,7 @@ export const LANG = `
 מת|נפטר|1|syn|editorial||
 נא|בבקשה|1|syn|editorial||
 נא|לא מבושל|2|def|editorial||
-נד|נודד|2|syn|editorial||
 נו|ובכן|1|syn|editorial||
-נע|זז|1|syn|editorial||
 נר|שעווה ופתיל|1|def|editorial||
 סב|סבא|1|syn|editorial||
 סב|הסתובב|2|syn|editorial||
@@ -297,7 +294,7 @@ export const LANG = `
 דגן|תבואה|1|syn|editorial||
 דוב|טורף שחורף|1|def|editorial||
 דין|משפט|1|syn|editorial||
-דשא|מדשאה|1|syn|editorial||
+דשא|שטיח ירוק שמכסחים|1|def|editorial||
 הגה|צליל קל|3|def|editorial||
 הוא|כינוי גוף|1|def|editorial||
 זאב|טורף מיילל|1|def|editorial||
@@ -370,7 +367,6 @@ export const LANG = `
 רעב|כפן|2|syn|editorial||
 שאר|יתר|1|syn|editorial||
 שוא|שקר, בלשון המקרא|4|def|editorial||משלב מקראי
-שיח|שיחה|2|syn|editorial||
 שיח|צמח נמוך|1|def|editorial||
 שמן|זית כתית|2|def|editorial||
 תוך|קרב|2|syn|editorial||
@@ -431,7 +427,7 @@ export const LANG = `
 שר|זמר|2|syn|editorial||
 אם|אמא|1|syn|editorial||
 נח|נינוח|2|syn|editorial||
-מס|תשלום לרשויות|1|def|editorial||
+מס|על הכנסה, למשל|2|def|editorial||
 מט|הפסד בשחמט|2|def|editorial||
 סל|סלסלה|1|syn|editorial||
 אש|שריפה|1|syn|editorial||
@@ -574,7 +570,7 @@ export const LANG = `
 חולצה|בגד עליון|1|def|editorial||
 מכנסיים|בגד לרגליים|1|def|editorial||
 שמלה|בגד נשים|1|def|editorial||
-נעל|הנעלה|1|syn|editorial||
+נעל|הולכת על הרגל, בזוג|1|def|editorial||
 גרב|לובשים בתוך נעל|1|def|editorial||
 כפפה|כיסוי יד|1|def|editorial||
 צעיף|כרוך על הצוואר|1|def|editorial||
@@ -644,7 +640,7 @@ export const LANG = `
 מלון|פרי קיץ, וגם אכסניה|2|double|editorial||
 ספר|גוזר שיער|2|def|editorial||
 סופר|כותב, וגם מרכול|2|double|editorial||
-קצב|מקצב, וגם בעל אטליז|2|double|editorial||
+קצב|מתופף שומר עליו|2|def|editorial||
 אחות|מטפלת, וגם בת למשפחה|1|double|editorial||
 מלח|ימאי, וגם תבלין|2|double|editorial||
 שפה|לשון, וגם קצה|2|double|editorial||
@@ -735,7 +731,7 @@ export const LANG = `
 כלה|רעיה טרייה|1|def|editorial||
 חתן|בעל טרי|1|def|editorial||
 מלך|יושב על כס|1|def|editorial||
-מלכה|אשת המלך|1|def|editorial||
+מלכה|אליזבת, למשל|1|def|editorial||
 נסיך|בן המלך|1|def|editorial||
 נסיכה|בת המלך|1|def|editorial||
 אביר|לוחם על סוס|1|def|editorial||
@@ -819,7 +815,7 @@ export const LANG = `
 עליז|שמח|1|syn|editorial||
 מבולבל|נבוך|1|syn|editorial||
 סקרן|רוצה לדעת|1|def|editorial||
-קנאי|מקנא|2|syn|editorial||
+קנאי|חושד בבן הזוג|2|def|editorial||
 אוהד|תומך בקבוצה|1|def|editorial||
 יריב|מתחרה|1|syn|editorial||
 אויב|שונא|1|syn|editorial||
@@ -881,7 +877,6 @@ export const LANG = `
 נץ|הזריחה, בלשון ההלכה|4|def|editorial||לשון חז״ל
 תו|סימן על המצח, ביחזקאל|4|fact|verified|tanakh:Ezekiel 9:4|פרט נבואי
 אמה|שפחה, בלשון המקרא|3|def|editorial||
-להב|שלהבת, בלשון גבוהה|3|def|editorial||
 צי|ספינה, בלשון המקרא|4|fact|verified|tanakh:Isaiah 33:21|משמעות נדירה
 דל|דלת, בספר תהילים|5|fact|verified|tanakh:Psalms 141:3|מילה מקראית נדירה מאוד
 מת|איש, בלשון המקרא|4|def|editorial||משלב מקראי
@@ -896,7 +891,6 @@ export const LANG = `
 הורה|לימד והדריך|3|def|editorial||
 נד|ערימה, בשירת הים|4|fact|verified|tanakh:Exodus 15:8|מילה מקראית נדירה
 משנה|כפול, בלשון המקרא|3|def|editorial||
-יתר|מיתר הקשת, בתהילים|4|fact|verified|tanakh:Psalms 11:2|משמעות נדירה
 בנק|ספסל, במקורו האיטלקי|4|fact|verified|wp:בנק|מקור המילה
 פרו|מצווה ראשונה, עם ״ורבו״|2|fact|verified|tanakh:Genesis 1:28|
 יום|יחידה בסיפור הבריאה|3|fact|verified|tanakh:Genesis 1:5|
@@ -953,7 +947,6 @@ export const LANG = `
 דן|שפט, או שבט|3|double|editorial||
 צו|פקודה, או פרשה|3|double|editorial||
 כן|ישר, או בסיס|3|double|editorial||
-נד|נודד, או ערימה|4|double|editorial||משמעות כפולה
 את|כלי חפירה, או מילית|3|double|editorial||
 עז|אמיצה, או בעלת זקן|3|double|editorial||
 עד|מעיד, או לנצח|3|double|editorial||

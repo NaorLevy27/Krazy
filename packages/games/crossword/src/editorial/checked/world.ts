@@ -119,7 +119,7 @@ export const WORLD = `
 כווית|מדינה שפלש אליה סדאם|2|fact|verified|wp:מלחמת המפרץ|
 עדן|עיר נמל בתימן|3|fact|verified|wp:עדן (עיר)|
 אסיה|היבשת הגדולה|1|fact|verified|wp:אסיה|
-הודו|תת־יבשת|1|fact|verified|wp:תת-היבשת ההודית|
+הודו|ארץ הטאג׳ מהאל|1|fact|verified|wp:טאג' מהאל|
 סין|ארץ החומה הגדולה|1|fact|verified|wp:החומה הסינית|
 יפן|ארץ השמש העולה|1|fact|verified|wp:יפן|
 מצרים|ארץ הפירמידות|1|fact|verified|wp:הפירמידות של גיזה|

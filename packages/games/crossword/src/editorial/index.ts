@@ -340,41 +340,35 @@ export function mixError(tiers: readonly Tier[], level: Difficulty = 3): number 
 
 /**
  * Picks one clue per answer so the puzzle lands as close to the level's mix as the
- * answers allow. Answers with a single clue are fixed; the rest fill whichever tier is short.
+ * answers allow. Answers with a single rating are fixed; the rest fill whichever tier is short.
+ * A clue counted in `used` gives way to one that was seen less, even at some cost to the mix.
  */
-export function assignClues(options: readonly (readonly Clue[])[], pick: (n: number) => number, level: Difficulty = 3): Clue[] {
+export function assignClues(options: readonly (readonly Clue[])[], pick: (n: number) => number, level: Difficulty = 3, used?: ReadonlyMap<Clue, number>): Clue[] {
   const want = targetMix(options.length, level);
   const have = zero();
-  const chosen: (Clue | undefined)[] = options.map((o) => {
-    if (new Set(o.map((c) => c.tier)).size !== 1) return undefined;
-    const of = preferChecked(o, pick);
-    return of[pick(of.length)];
-  });
+  const times = (c: Clue) => used?.get(c) ?? 0;
+  const least = (of: readonly Clue[]) => {
+    const min = Math.min(...of.map(times));
+    const fresh = of.filter((c) => times(c) === min);
+    return fresh[pick(fresh.length)]!;
+  };
+  const chosen: (Clue | undefined)[] = options.map((o) => (new Set(o.map((c) => c.tier)).size === 1 ? least(o) : undefined));
   for (const c of chosen) if (c) have[c.tier]++;
   // The answers with fewest choices go first, so the flexible ones are left for the end.
   const open = options.map((o, i) => i).filter((i) => !chosen[i]);
   open.sort((a, b) => options[a]!.length - options[b]!.length);
   for (const i of open) {
-    const o = options[i]!;
-    // The rating furthest short of its target; between equals, the harder one.
-    const tiers = [...new Set(o.map((c) => c.tier))];
-    const best = tiers.sort((a, b) => want[b] - have[b] - (want[a] - have[a]) || b - a)[0]!;
-    const of = preferChecked(o.filter((c) => c.tier === best), pick);
-    const c = of[pick(of.length)]!;
+    // The least seen clue of each rating; of those, the rating furthest short of its target, then the harder.
+    const best = TIERS.map((t) => options[i]!.filter((c) => c.tier === t)).filter((l) => l.length).map(least);
+    const score = (c: Clue) => want[c.tier] - have[c.tier] - WORN * times(c);
+    const c = best.sort((a, b) => score(b) - score(a) || b.tier - a.tier)[0]!;
     chosen[i] = c;
     have[c.tier]++;
   }
   return chosen as Clue[];
 }
-
-/**
- * Among clues of the same rating, the ones written to the newer standard (checked against a
- * source, or read for wording) come up two times in three; the older ones still turn up.
- */
-function preferChecked(of: readonly Clue[], pick: (n: number) => number): readonly Clue[] {
-  const checked = of.filter((c) => c.status !== 'legacy');
-  return checked.length && checked.length < of.length && pick(3) < 2 ? checked : of;
-}
+/** What each earlier appearance of a clue costs, in places short of the mix. */
+const WORN = 3;
 
 /** Largest share any one subject may take in a puzzle. */
 export const SUBJECT_CAP = 0.3;

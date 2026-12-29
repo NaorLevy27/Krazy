@@ -52,7 +52,7 @@ export const SPORT = `
 כדורסל|סל ושלשות|1|def|editorial||
 שער|רשת בכדורגל|1|def|editorial||
 שופט|שורק במגרש|1|def|editorial||
-שוער|שומר השער|1|def|editorial||
+שוער|עוצר כדורים, עם כפפות|1|def|editorial||
 חלוץ|כובש שערים|2|def|editorial||
 מאמן|מדריך קבוצה|1|def|editorial||
 אוהדים|קהל הקבוצה|1|def|editorial||

@@ -43,7 +43,7 @@ export const HIST = `
 עלייה|הגירה לארץ|1|def|editorial||
 חלוץ|מראשוני המתיישבים|1|def|editorial||
 מעפיל|עולה בלתי לגאלי|2|def|editorial||
-קיסרית|אשת הקיסר|2|def|editorial||
+קיסרית|סיסי, באוסטריה|2|def|editorial||
 שושלת|בית מלוכה|2|def|editorial||
 גטו|רובע סגור ליהודים|2|def|editorial||
 ספרטה|יריבת אתונה|2|fact|verified|wp:ספרטה|
@@ -68,7 +68,7 @@ export const HIST = `
 דרייפוס|הקצין שהואשם בבגידה|2|fact|verified|wp:פרשת דרייפוס|
 אלנבי|גנרל שכבש את ירושלים|3|fact|verified|wp:אדמונד אלנבי|
 בלפור|מחבר ההצהרה|1|fact|verified|wp:הצהרת בלפור|
-וינגייט|מפקד הפלוגות הלילה|3|fact|verified|wp:אורד וינגייט|
+וינגייט|מפקד פלוגות הלילה|3|fact|verified|wp:אורד וינגייט|
 נילי|מחתרת בימי הטורקים|2|fact|verified|wp:ניל"י|
 נילי|נצח ישראל לא ישקר (ר״ת)|4|abbr|verified|wp:ניל"י|ראשי תיבות של פסוק
 טרומפלדור|גיבור תל חי|2|fact|verified|wp:יוסף טרומפלדור|
