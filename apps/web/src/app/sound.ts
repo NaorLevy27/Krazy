@@ -4,9 +4,13 @@
  */
 
 let ctx: AudioContext | null = null;
+/** The sound pack in use, from the arcade's counter. */
+let pack = '';
 const on = () => {
   try {
-    return (JSON.parse(localStorage.getItem('krazy.settings') ?? '{}') as { sound?: boolean }).sound !== false;
+    const s = JSON.parse(localStorage.getItem('krazy.settings') ?? '{}') as { sound?: boolean; sounds?: string };
+    pack = s.sounds ?? '';
+    return s.sound !== false;
   } catch {
     return true;
   }
@@ -14,6 +18,12 @@ const on = () => {
 
 function tone(freq: number, ms: number, type: OscillatorType = 'sine', gain = 0.06, at = 0) {
   if (!on()) return;
+  if (pack === 'chip') return note(freq, ms, 'square', gain * 0.5, at);
+  if (pack === 'xylo') return note(freq * 2, Math.min(260, ms + 80), 'sine', gain, at), note(freq * 8, 60, 'sine', gain * 0.35, at);
+  if (pack === 'space') return [0, 0.17, 0.34].forEach((d, i) => note(freq * (1 - i * 0.004), ms + 60, 'triangle', gain / (1 + i * 1.6), at + d));
+  note(freq, ms, type, gain, at);
+}
+function note(freq: number, ms: number, type: OscillatorType, gain: number, at: number) {
   try {
     ctx ??= new AudioContext();
     const t = ctx.currentTime + at;
@@ -31,7 +41,102 @@ function tone(freq: number, ms: number, type: OscillatorType = 'sine', gain = 0.
   }
 }
 
+/** A tone that slides from one pitch to another. */
+function slide(from: number, to: number, ms: number, type: OscillatorType, gain: number, at = 0) {
+  if (!on()) return;
+  try {
+    ctx ??= new AudioContext();
+    const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(to, t + ms / 1000);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
+    o.connect(g).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + ms / 1000);
+  } catch {
+    // Silence is fine.
+  }
+}
+/** A short burst of noise: a thud, a click, a shake. */
+function noise(ms: number, freq: number, gain: number, at = 0) {
+  if (!on()) return;
+  try {
+    ctx ??= new AudioContext();
+    const n = Math.floor((ctx.sampleRate * ms) / 1000), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = buf;
+    f.type = 'lowpass';
+    f.frequency.value = freq;
+    g.gain.value = gain;
+    s.connect(f).connect(g).connect(ctx.destination);
+    s.start(ctx.currentTime + at);
+  } catch {
+    // Silence is fine.
+  }
+}
+
+/** The motor of the claw: hums while it moves, higher when it lifts. */
+let hum: { o: OscillatorType; osc: OscillatorNode; gain: GainNode } | null = null;
+export function motor(freq: number | null): void {
+  try {
+    if (freq === null || !on()) {
+      if (!hum || !ctx) return;
+      hum.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
+      hum.osc.stop(ctx.currentTime + 0.3);
+      hum = null;
+      return;
+    }
+    ctx ??= new AudioContext();
+    if (!hum) {
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), f = ctx.createBiquadFilter();
+      osc.type = 'sawtooth';
+      f.type = 'lowpass';
+      f.frequency.value = 480;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.setTargetAtTime(0.028, ctx.currentTime, 0.06);
+      osc.frequency.value = freq;
+      osc.connect(f).connect(gain).connect(ctx.destination);
+      osc.start();
+      hum = { o: 'sawtooth', osc, gain };
+    }
+    hum.osc.frequency.setTargetAtTime(freq, ctx.currentTime, 0.08);
+  } catch {
+    // Silence is fine.
+  }
+}
+
+const FANFARE: Readonly<Record<string, readonly number[]>> = {
+  common: [659, 784],
+  rare: [587, 740, 880],
+  epic: [523, 659, 784, 1047],
+  wonderful: [523, 659, 784, 1047, 1319, 1568],
+  legendary: [392, 523, 659, 784, 1047, 1319, 1568, 2093],
+};
+
 export const sfx = {
+  /** The claw machine, step by step. */
+  coinIn: () => (tone(1319, 60, 'square', 0.03), tone(1760, 160, 'square', 0.03, 0.06), noise(50, 5000, 0.05, 0.12)),
+  bump: () => (noise(130, 420, 0.22), tone(92, 130, 'sine', 0.12)),
+  clamp: () => (noise(45, 3800, 0.12), tone(330, 60, 'square', 0.03), tone(247, 90, 'square', 0.03, 0.05)),
+  near: () => [0, 0.09, 0.18, 0.27, 0.36].forEach((t, i) => tone(520 + i * 70, 70, 'triangle', 0.045, t)),
+  slip: () => (slide(900, 130, 520, 'triangle', 0.08), noise(160, 380, 0.2, 0.5)),
+  /** The lid of a box. */
+  pop: () => (slide(180, 720, 110, 'square', 0.06), noise(110, 2600, 0.14)),
+  tick: () => tone(1180, 22, 'square', 0.018),
+  fall: () => slide(500, 1200, 260, 'triangle', 0.05),
+  /** Before a doll or a piece is shown: longer and higher the rarer it is. */
+  riser: (ms: number) => (slide(140, 1100, ms, 'sawtooth', 0.025), slide(280, 2200, ms, 'triangle', 0.03)),
+  reveal: (rarity: string) => {
+    const notes = FANFARE[rarity] ?? FANFARE.common!;
+    notes.forEach((f, i) => (tone(f, 220, 'triangle', 0.07, i * 0.085), tone(f / 2, 200, 'square', 0.018, i * 0.085)));
+    if (rarity === 'wonderful' || rarity === 'legendary') [1047, 1319, 1568].forEach((f) => tone(f, 900, 'triangle', 0.045, notes.length * 0.085));
+    if (rarity === 'legendary') (noise(500, 900, 0.16), tone(65, 700, 'sine', 0.16));
+  },
+  melt: () => [1568, 1319, 1175, 988, 880].forEach((f, i) => tone(f, 90, 'sine', 0.035, i * 0.06)),
+  lights: () => (slide(420, 60, 700, 'sawtooth', 0.05), tone(55, 900, 'sine', 0.14, 0.5)),
   /** Each pad of Sequence has its own note. */
   pad: (i: number) => tone([262, 330, 392, 523, 587, 659, 784, 880, 988][i % 9]!, 240, 'triangle', 0.07),
   tap: () => tone(660, 70, 'triangle'),

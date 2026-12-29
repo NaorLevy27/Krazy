@@ -1,3 +1,5 @@
+import { COINS_PER_STAR } from '@krazy/economy';
+import { Coins } from '../components/Coin';
 import type { AchievementStatus } from '@krazy/economy';
 import { achievementStars } from '@krazy/economy';
 import { IconBack, ProgressBar } from '@krazy/ui';
@@ -48,7 +50,7 @@ export function Achievements() {
             <strong>{gx(a.name)}</strong>
             <span className="ach__desc">{a.description}</span>
             {!on && a.goal > 1 && <ProgressBar value={value / a.goal} label={`${value} מתוך ${a.goal}`} />}
-            <span className={`ach__stars ${on ? 'is-paid' : ''}`}>{!achievementStars(a.id) ? 'הישג של העיר' : on ? `קיבלת ${achievementStars(a.id)} ★` : `+${achievementStars(a.id)} ★`}</span>
+            <span className={`ach__stars ${on ? 'is-paid' : ''}`}>{!achievementStars(a.id) ? 'הישג של העיר' : on ? <>קיבלת <Coins n={achievementStars(a.id) * COINS_PER_STAR} /></> : <Coins n={achievementStars(a.id) * COINS_PER_STAR} sign="+" />}</span>
           </div>
         ))}
       </div>

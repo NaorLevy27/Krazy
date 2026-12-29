@@ -1,4 +1,4 @@
-import { BottomNavigation, IconGrid, IconHome, IconWorld } from '@krazy/ui';
+import { BottomNavigation, IconGrid, IconHome } from '@krazy/ui';
 import { NavLink } from 'react-router-dom';
 import { useOnline, waitingFor } from '../online/account';
 
@@ -9,10 +9,16 @@ const IconFriends = () => (
   </svg>
 );
 
+const IconClaw = () => (
+  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 3h16M12 3v5M9 8h6v3H9zM9 11l-3.5 4 1.5 4M15 11l3.5 4-1.5 4M12 11v3" />
+  </svg>
+);
+
 const ITEMS = [
   { to: '/', label: 'בית', icon: <IconHome size={21} />, end: true },
   { to: '/games', label: 'משחקים', icon: <IconGrid size={21} /> },
-  { to: '/world', label: 'העיר', icon: <IconWorld size={21} /> },
+  { to: '/arcade', label: 'האולם', icon: <IconClaw /> },
   { to: '/friends', label: 'חברים', icon: <IconFriends /> },
 ];
 

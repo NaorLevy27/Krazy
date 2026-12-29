@@ -1,10 +1,11 @@
 /*
  * The claw machine. Where the claw comes down is skill, whether it holds is luck, and luck has
- * an end: every miss tightens the claw, and for each rarity there is a known number of tries
- * after which it can't slip. Chances and that number are shown on the machine.
+ * an end: every miss tightens the claw, and there is a known number of tries after which it
+ * can't slip. What comes up is a closed box, and who is in it is seen only when it opens: that
+ * too has odds that are shown, and an end that is known.
  *
- * The wonderful doll is the daily chase: one always lies in the pile. The legendary one is an
- * event. It stands behind glass until enough sparks are gathered, and sparks come from days, not
+ * The wonderful one is the daily chase. The legendary one is an event. It stands behind glass
+ * until enough sparks are gathered, and sparks come from days, not
  * from coins: the night it opens is about as near for someone who plays a little as for someone
  * who plays all day.
  */
@@ -17,31 +18,65 @@ export const SET: readonly DollRarity[] = ['common', 'common', 'rare', 'rare', '
 export const EXTRA = 6, LEGEND = 7;
 export const rarityOf = (i: number): DollRarity => (i === LEGEND ? 'legendary' : i === EXTRA ? 'epic' : SET[i]!);
 
-/** Chance to hold, right over the doll with a cold claw. */
-export const HOLD: Readonly<Record<DollRarity, number>> = { common: 0.55, rare: 0.36, epic: 0.18, wonderful: 0.05, legendary: 0.3 };
+/* ---------- the claw ---------- */
+
+/** Everyone in a machine is in a closed box. A box from the pile, or the golden one of the legendary night. */
+export type Box = 'box' | 'gold';
+/** Chance to hold, right over the box with a cold claw. */
+export const HOLD: Readonly<Record<Box, number>> = { box: 0.55, gold: 0.3 };
 /** On this try in a row without a catch, a well-aimed claw holds for certain. */
-export const SURE: Readonly<Record<DollRarity, number>> = { common: 3, rare: 6, epic: 12, wonderful: 30, legendary: 5 };
-/** From this aim up the claw is over the doll. */
+export const SURE: Readonly<Record<Box, number>> = { box: 4, gold: 5 };
+/** From this aim up the claw is over the box. */
 export const ON_TARGET = 0.35;
 
-/** `aim`: 1 right over the middle, 0 at the edge of the doll or past it. `misses`: in a row, before this try. */
-export function holdChance(rarity: DollRarity, aim: number, misses: number): number {
+/** `aim`: 1 right over the middle, 0 at the edge of the box or past it. `misses`: in a row, before this try. */
+export function holdChance(box: Box, aim: number, misses: number): number {
   if (aim < ON_TARGET) return 0;
-  if (misses + 1 >= SURE[rarity]) return 1;
+  if (misses + 1 >= SURE[box]) return 1;
   const skill = 0.5 + 0.5 * ((Math.min(1, aim) - ON_TARGET) / (1 - ON_TARGET));
   // Closer to the sure try, tighter: a straight line from the cold claw up.
-  const heat = misses / SURE[rarity];
-  return Math.min(1, HOLD[rarity] * skill + (1 - HOLD[rarity]) * heat * 0.5);
+  const heat = misses / SURE[box];
+  return Math.min(1, HOLD[box] * skill + (1 - HOLD[box]) * heat * 0.5);
 }
 export type Pull = 'hold' | 'slip' | 'air';
 /** 'slip': it was up in the air, and fell at the last moment. */
-export function pull(rarity: DollRarity, aim: number, misses: number, rand: () => number, first = false): Pull {
+export function pull(box: Box, aim: number, misses: number, rand: () => number, first = false): Pull {
   if (first) return 'hold';
   if (aim < ON_TARGET) return 'air';
-  return rand() < holdChance(rarity, aim, misses) ? 'hold' : 'slip';
+  return rand() < holdChance(box, aim, misses) ? 'hold' : 'slip';
 }
-/** Tries left until this rarity holds for certain. */
-export const untilSure = (rarity: DollRarity, misses: number) => Math.max(1, SURE[rarity] - misses);
+/** Tries left until the claw holds for certain. */
+export const untilSure = (box: Box, misses: number) => Math.max(1, SURE[box] - misses);
+
+/* ---------- what is in a box ---------- */
+
+export type Boxed = Exclude<DollRarity, 'legendary'>;
+/** Out of a hundred boxes. Shown on the machine. */
+export const ODDS: Readonly<Record<Boxed, number>> = { common: 52, rare: 32, epic: 12, wonderful: 4 };
+/** A box this many after the last wonderful one, in the same series, is a wonderful one for certain. */
+export const WONDERFUL_IN = 10;
+/** The first boxes of a series are never doubles. */
+export const NO_DOUBLES = 3;
+/**
+ * Opens a box. `dry`: boxes since the last wonderful one; `mine`: who is on the shelf already.
+ * Among the two of a rarity, one still missing comes first.
+ */
+export function openBox(mine: ReadonlySet<number>, dry: number, rand: () => number): number {
+  const of = (r: DollRarity) => SET.flatMap((x, i) => (x === r ? [i] : []));
+  if (dry + 1 >= WONDERFUL_IN) return SET.indexOf('wonderful');
+  const early = mine.size < NO_DOUBLES;
+  for (;;) {
+    let roll = rand() * 100;
+    const r = (['common', 'rare', 'epic', 'wonderful'] as const).find((x) => (roll -= ODDS[x]) < 0) ?? 'common';
+    const list = of(r), fresh = list.filter((i) => !mine.has(i));
+    if (early && !fresh.length) continue;
+    const from = fresh.length ? fresh : list;
+    return from[Math.floor(rand() * from.length)]!;
+  }
+}
+export const untilWonderful = (dry: number) => Math.max(1, WONDERFUL_IN - dry);
+/** Boxes lying in a machine. */
+export const PILE_SIZE = 9;
 
 /* ---------- the legendary night ---------- */
 
@@ -57,23 +92,6 @@ export const BREW: Readonly<Record<DollRarity, number>> = { common: 20, rare: 50
 /** Coins to make a doll shine on the shelf, once. */
 export const SHINE: Readonly<Record<DollRarity, number>> = { common: 1_500, rare: 3_000, epic: 6_000, wonderful: 12_000, legendary: 25_000 };
 
-/* ---------- the pile ---------- */
-
-const PILE: Readonly<Record<Exclude<DollRarity, 'legendary'>, number>> = { common: 50, rare: 33, epic: 17, wonderful: 0 };
-export const PILE_SIZE = 9;
-/** What lies in the machine: one wonderful doll, and the rest by luck. */
-export function dealPile(rand: () => number): number[] {
-  const of = (r: DollRarity) => SET.flatMap((x, i) => (x === r ? [i] : []));
-  const out = [SET.indexOf('wonderful')];
-  while (out.length < PILE_SIZE) {
-    let roll = rand() * 100;
-    const r = (['common', 'rare', 'epic'] as const).find((x) => (roll -= PILE[x]) < 0) ?? 'common';
-    const list = of(r);
-    out.push(list[Math.floor(rand() * list.length)]!);
-  }
-  return out;
-}
-
 /* ---------- halls and machines ---------- */
 
 export interface Hall {
@@ -86,9 +104,9 @@ export interface Hall {
   readonly machines: readonly string[];
 }
 export const HALLS: readonly Hall[] = [
-  { id: 'small', name: 'האולם הקטן', level: 1, price: 400, machines: ['words', 'logic', 'numbers'] },
-  { id: 'neon', name: 'אולם הניאון', level: 18, price: 1_300, machines: ['geography', 'memory', 'spatial'] },
-  { id: 'gold', name: 'אולם הזהב', level: 60, price: 3_500, machines: ['challenges', 'krazy'] },
+  { id: 'small', name: 'האולם הקטן', level: 1, price: 400, machines: ['s1', 's2', 's3'] },
+  { id: 'neon', name: 'אולם הניאון', level: 18, price: 1_300, machines: ['s4', 's5', 's6'] },
+  { id: 'gold', name: 'אולם הזהב', level: 60, price: 3_500, machines: ['s7', 's8'] },
 ];
 /** The season's machine stands in the first hall, for everyone, for six weeks. Each comes back half a year later. */
 export const SEASONS = ['winter', 'carnival', 'spring', 'summer'] as const;

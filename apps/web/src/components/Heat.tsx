@@ -1,9 +1,9 @@
-import { heatByCategory, heatLevel, HEAT_ICON, HEAT_TITLES, type HeatEvent } from '@krazy/economy';
+import { COINS_PER_STAR, heatByCategory, heatLevel, HEAT_ICON, HEAT_TITLES, type HeatEvent } from '@krazy/economy';
 import type { GameCategory } from '@krazy/game-sdk';
-import { IconStar } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { CATEGORY_LABEL } from '../app/labels';
 import { useWallet } from '../app/wallet';
+import { Coins } from './Coin';
 import { Confetti } from './Confetti';
 
 export const heatNumber = (n: number) => n.toLocaleString('he-IL');
@@ -112,7 +112,7 @@ export function LevelUpCard() {
         <h2>{l.title}!</h2>
         <p>{levelUp.past ? `כל מה ששיחקת עד היום כבר נספר: ${heatNumber(heat.total)} חריפות, רמה ${l.level}. היא רק עולה, ולא מוציאים אותה.` : `${heatNumber(heat.total)} חריפות.${next ? ` התואר הבא, ״${next.title}״, ברמה ${next.level}.` : ' אין גבוה מזה.'}`}</p>
         <p className="heat-up__gift">
-          מתנה: <bdi dir="ltr">+{levelUp.stars}</bdi> <IconStar size={16} filled />
+          מתנה: <Coins n={levelUp.stars * COINS_PER_STAR} sign="+" size={18} />
         </p>
         <button className="k-btn k-btn--primary" onClick={celebrated} autoFocus>
           יאללה, ממשיכים

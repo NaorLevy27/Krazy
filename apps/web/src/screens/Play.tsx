@@ -1,3 +1,7 @@
+import { COINS_PER_STAR } from '@krazy/economy';
+import { Buddy } from '../arcade/Buddy';
+import { Finish } from '../arcade/Finish';
+import { Coins } from '../components/Coin';
 import { randomSeed, stageDifficulty, stageOf, STAGE_COUNT, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
 import { formatClock, IconBack } from '@krazy/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,7 +17,7 @@ import { newlyUnlocked } from '../app/achievements';
 import { store } from '../app/store';
 import { Tour } from '../components/Tour';
 import { usePhoneKeyboard } from '../app/phoneKeyboard';
-import { gx } from '../app/settings';
+import { gx, useSettings } from '../app/settings';
 import { HelpButton } from '../components/HelpButton';
 import { gameTour, quickTour } from '../app/tours';
 import { offerAccount } from './Onboarding';
@@ -143,6 +147,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const [shown, setShown] = useState(false);
   const View = views[game.meta.id]!;
 
+  const { finish } = useSettings();
   const pageRef = useRef<HTMLDivElement>(null);
   const racing = duel !== undefined;
   const loadedOnce = session.phase === 'playing' || session.phase === 'solved';
@@ -213,8 +218,8 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   // The balance the moment this game ends, before its stars land: the sheet counts up from it.
   const [balanceBefore, setBalanceBefore] = useState<number | null>(null);
   useEffect(() => {
-    if (session.phase === 'solved' && session.fresh && balanceBefore === null) setBalanceBefore(wallet.stars);
-  }, [session.phase, session.fresh, balanceBefore, wallet.stars]);
+    if (session.phase === 'solved' && session.fresh && balanceBefore === null) setBalanceBefore(wallet.coins);
+  }, [session.phase, session.fresh, balanceBefore, wallet.coins]);
 
   useEffect(() => {
     if (session.phase !== 'solved') return;
@@ -246,9 +251,19 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   return (
     <div className={`page page--play ${held ? 'is-held' : ''}`} ref={pageRef}>
       <header className="playbar">
-        <button className="icon-btn" onClick={() => void leaving()} aria-label="חזרה">
-          <IconBack />
-        </button>
+        <span className="playbar__start">
+          <button className="icon-btn" onClick={() => void leaving()} aria-label="חזרה">
+            <IconBack />
+          </button>
+          {loaded && (
+            <Buddy
+              mistakes={session.puzzle && session.state ? game.competition.result(session.puzzle, session.state, 0).mistakes : 0}
+              progress={session.progress}
+              hinted={!!session.nudgeText}
+              won={duel ? (decided ? !!session.result?.solved : null) : session.phase === 'solved' && session.fresh ? !!session.result?.solved : null}
+            />
+          )}
+        </span>
         <div className="playbar__title">
           <span className="playbar__name">{game.meta.name}</span>
           <span className="playbar__level">{duel && duel.total > 1 ? `סבב ${duel.at + 1} מתוך ${duel.total}` : stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
@@ -336,7 +351,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           <b aria-hidden="true">{unlocked.icon}</b>
           <span>
             הישג חדש: <strong>{unlocked.name}</strong>
-            {unlocked.more > 0 && ` ועוד ${unlocked.more}`} · +{unlocked.stars} ★
+            {unlocked.more > 0 && ` ועוד ${unlocked.more}`} · <Coins n={unlocked.stars * COINS_PER_STAR} sign="+" />
           </span>
         </div>
       )}
@@ -364,6 +379,8 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
         </div>
       )}
 
+      {finish && wallet.perks.has(finish) && session.phase === 'solved' && session.fresh && session.result?.solved && !racing && <Finish kind={finish} mine={[...wallet.shelf.count.keys()]} />}
+
       {celebrate && <LevelUpCard />}
 
       <Tour key={quick ? 'quick' : 'full'} open={rulesOpen} steps={tour} onClose={() => setRulesOpen(false)} start={quick ? 'מתחילים' : undefined} finish={quick ? { label: 'עוד הסבר', onClick: () => (setQuick(false), setRulesOpen(true)) } : undefined} />
@@ -377,7 +394,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           result={session.result}
           reward={session.reward}
           paid={session.paid}
-          balance={balanceBefore !== null && session.paid ? { from: balanceBefore, to: balanceBefore + session.paid } : null}
+          balance={balanceBefore !== null && session.paid ? { from: balanceBefore, to: balanceBefore + session.paid * COINS_PER_STAR } : null}
           puzzle={session.puzzle}
           rival={rival}
           onClose={() => setSheetOpen(false)}

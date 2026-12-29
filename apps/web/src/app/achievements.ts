@@ -5,7 +5,8 @@ import { store } from './store';
 
 export async function loadAchievements(): Promise<AchievementStatus[]> {
   const [results, purchases] = await Promise.all([store.results(), store.purchases()]);
-  return achievementStatus({ results, purchases, gameCount: registry.list().length, streak: streak(results) });
+  // The closed city's own stay with whoever has them, and are nobody's goal any more.
+  return achievementStatus({ results, purchases, gameCount: registry.list().length, streak: streak(results) }).filter((a) => a.done || achievementStars(a.achievement.id) > 0);
 }
 
 /** The one closest to being reached, counted in steps: the next small goal. */

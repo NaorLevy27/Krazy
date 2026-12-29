@@ -1,3 +1,5 @@
+import { COINS_PER_STAR } from '@krazy/economy';
+import { Coins } from '../components/Coin';
 import { iso } from '../online/names';
 import { DIFFICULTIES, type Difficulty } from '@krazy/game-sdk';
 import { heatLevel } from '@krazy/economy';
@@ -209,7 +211,7 @@ export function Battle() {
                       אני {my}, {iso(d.rival.name)} {their}
                     </b>
                     <small>
-                      {formatOf(d).name} · {gamesLine(d)} · <bdi dir="ltr">+{o.stars} ★</bdi>
+                      {formatOf(d).name} · {gamesLine(d)} · <Coins n={o.stars * COINS_PER_STAR} sign="+" />
                     </small>
                   </span>
                 </button>

@@ -1,7 +1,10 @@
 import { effectiveTime, type AnyGameModule, type Difficulty, type GameResult, type Seed } from '@krazy/game-sdk';
-import { formatClock, formatDuration, Heart, IconShare, IconStar, Sparkle } from '@krazy/ui';
+import { formatClock, formatDuration, Heart, IconShare, IconStar, krazyBoxUrl, Sparkle } from '@krazy/ui';
 import type { Reward } from '../app/rewards';
 import { useRef, useState } from 'react';
+import { COINS_PER_STAR } from '@krazy/economy';
+import { useNavigate } from 'react-router-dom';
+import { Coins } from './Coin';
 import { StarMeter } from './StarMeter';
 import { challengeUrl } from '../session/challenge';
 import { DIFFICULTY_LABEL } from '../app/labels';
@@ -34,7 +37,8 @@ interface Props {
 }
 
 export function CompletionSheet({ open, game, seed, difficulty, result, reward, paid, balance, puzzle, rival, onAgain, againLabel, onReplay, onBack, backLabel, onClose }: Props) {
-  const { heat } = useWallet();
+  const { heat, shelf } = useWallet();
+  const navigate = useNavigate();
   const earned = heat.events.find((e) => e.id === seed);
   const [copied, setCopied] = useState(false);
   const gainRef = useRef<HTMLParagraphElement>(null);
@@ -65,12 +69,12 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
       <div className="done">
         {balance && (
           <div className="done__meter">
-            <span>הכוכבים שלך</span>
+            <span>המטבעות שלך</span>
             <StarMeter from={balance.from} to={balance.to} source={gainRef} start={open} />
           </div>
         )}
         {reward && reward.rating > 0 && (
-          <div className="done__reward" aria-label={`${reward.rating} מתוך 3 כוכבים, ${reward.stars} כוכבים נוספו`}>
+          <div className="done__reward" aria-label={`${reward.rating} מתוך 3 כוכבים, ${reward.stars * COINS_PER_STAR} מטבעות נוספו`}>
             <Sparkle size={12} className="done__spark done__spark--a" />
             <Heart size={12} filled color="var(--blush)" className="done__spark done__spark--b" />
             <div className="done__stars">
@@ -89,7 +93,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
               <span className="done__times">=</span>
             </p>
             <p className="done__gain" ref={gainRef}>
-              {paid === 0 ? 'אותה תוצאה כמו קודם' : (paid ?? reward.stars) === 1 ? '+ כוכב אחד' : `+${paid ?? reward.stars} כוכבים`}
+              {paid === 0 ? 'אותה תוצאה כמו קודם' : <Coins n={(paid ?? reward.stars) * COINS_PER_STAR} sign="+" size={20} />}
             </p>
             {paid !== null && paid !== undefined && paid < reward.stars && <p className="done__par">על שלב שכבר נפתר מקבלים רק את ההפרש מהתוצאה הקודמת</p>}
             {reward.parMs && <p className="done__par">זמן יעד לשלושה כוכבים: {formatClock(reward.parMs)}</p>}
@@ -160,6 +164,15 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
         </dl>
 
         <div className="done__actions">
+          {result.solved && shelf.pulls === 0 && (
+            <button className="done__claw" onClick={() => navigate('/arcade/s1')}>
+              <img className="kzk" src={krazyBoxUrl('#ff5ca8')} width={52} height={52} alt="" />
+              <span>
+                <b>מחכה לך קופסה ראשונה!</b>
+                <small>משיכה חינם במכונת המנוף, ובטוח תופסת</small>
+              </span>
+            </button>
+          )}
           <button className="k-btn k-btn--accent k-btn--block" onClick={onAgain}>
             {againLabel ?? 'עוד אחד'}
           </button>

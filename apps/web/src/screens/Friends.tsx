@@ -1,3 +1,5 @@
+import { COINS_PER_STAR } from '@krazy/economy';
+import { Coins } from '../components/Coin';
 import { heatLevel, HEAT_ICON, weekOf } from '@krazy/economy';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -167,7 +169,7 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
                   {titleOf(open)} · {heatNumber(total(open))} {HEAT_ICON}
                 </p>
                 <p className="levels__sub">
-                  {open.stars} ★ · {open.solved} פאזלים · {open.streak} ימים ברצף
+                  <Coins n={open.stars * COINS_PER_STAR} /> · {open.solved} פאזלים · {open.streak} ימים ברצף
                 </p>
                 {open.wins + open.losses > 0 && (
                   <p className="levels__sub">
@@ -178,6 +180,9 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
             </div>
             <button className="k-btn k-btn--primary" onClick={() => navigate(`/games/battle?friend=${open.id}`)}>
               ⚔️ להזמין לקרב
+            </button>
+            <button className="k-btn k-btn--ghost" onClick={() => navigate(`/arcade/shelf?friend=${open.id}`)}>
+              👾 המדף: מי יש ומי חסר
             </button>
             <button
               className="fr-remove"

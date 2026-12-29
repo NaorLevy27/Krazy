@@ -1,3 +1,5 @@
+import { COINS_PER_STAR } from '@krazy/economy';
+import { Coins } from '../components/Coin';
 import { iso } from './names';
 import type { AnyGameModule } from '@krazy/game-sdk';
 import { formatClock } from '@krazy/ui';
@@ -504,11 +506,11 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
         {decided && (
           <p className="duel-end__stars">
             <b>
-              <bdi dir="ltr">+{o.stars} ★</bdi> לך
+              <Coins n={o.stars * COINS_PER_STAR} sign="+" /> לך
             </b>
             {o.mine === 'won' && o.stars > 0 && <small> (כפול, על הניצחון)</small>}
             <span>
-              {iso(d.rival.name)}: <bdi dir="ltr">+{o.rivalStars} ★</bdi>
+              {iso(d.rival.name)}: <Coins n={o.rivalStars * COINS_PER_STAR} sign="+" />
             </span>
           </p>
         )}

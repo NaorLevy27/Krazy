@@ -1,3 +1,5 @@
+import { COINS_PER_STAR } from '@krazy/economy';
+import { coinsText } from '../components/Coin';
 import { localDay, type AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { dateOf, useToday } from '../app/useToday';
@@ -109,10 +111,10 @@ export function Daily() {
         <h2 className="section__title">שלושת המשחקים של היום</h2>
         <p className="daily__explain">
           {done === main.length
-            ? `סיימת את שלושתם! קיבלת בונוס של ${DAILY_BONUS} ★. מחר יש שלושה חדשים`
+            ? `סיימת את שלושתם! קיבלת בונוס של ${coinsText(DAILY_BONUS * COINS_PER_STAR)} 🪙. מחר יש שלושה חדשים`
             : lost
-              ? 'אחד מהשלושה לא הסתדר היום, אז אין בונוס. הכוכבים על כל פתרון נשארים, ומחר יש שלושה חדשים'
-              : `שלושה משחקים, אותם לכולם היום. פותרים את שלושתם ומקבלים בונוס של ${DAILY_BONUS} ★`}
+              ? 'אחד מהשלושה לא הסתדר היום, אז אין בונוס. המטבעות על כל פתרון נשארים, ומחר יש שלושה חדשים'
+              : `שלושה משחקים, אותם לכולם היום. פותרים את שלושתם ומקבלים בונוס של ${coinsText(DAILY_BONUS * COINS_PER_STAR)} 🪙`}
         </p>
         {done < main.length && (
           <div className="fr-tabs daily__levels" role="radiogroup" aria-label="רמת המשחקים של היום">
@@ -134,7 +136,7 @@ export function Daily() {
             </span>
           </button>
         </h2>
-        <p className="daily__explain">לכל משחק יש גם פאזל יומי משלו. הם לא חלק מהאתגר, אבל נותנים כוכבים כרגיל</p>
+        <p className="daily__explain">לכל משחק יש גם פאזל יומי משלו. הם לא חלק מהאתגר, אבל נותנים מטבעות כרגיל</p>
         {more && (
           <div id="daily-extras" className="daily__extras">
             {extras.map(row)}

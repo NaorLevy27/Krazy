@@ -4,6 +4,8 @@
  * (`art`): a shape the pixel painter knows, and its colours. A new piece is one line here.
  */
 
+import { readKrazyk } from './krazyks';
+
 export type WearSlot = 'top' | 'bottom' | 'shoes' | 'hat' | 'glasses' | 'extra' | 'pet' | 'aura';
 export type Rarity4 = 'common' | 'rare' | 'epic' | 'legendary';
 
@@ -24,6 +26,8 @@ export interface Avatar {
   readonly extra: string | null;
   readonly pet?: string | null;
   readonly aura?: string | null;
+  /** The Krazyk that comes along: "s1:3". */
+  readonly buddy?: string | null;
 }
 
 export interface Choice {
@@ -133,6 +137,8 @@ export const WEAR: readonly WearItem[] = [
   packed('hat', 'wizard', 'כובע קוסם', 'epic', { s: 'wizard', c: '#4B2E9E', d: '#FFC928' }),
   packed('hat', 'halo', 'הילה', 'legendary', { s: 'halo', c: '#FFF3A6' }),
   packed('hat', 'royal', 'כתר מלכותי', 'legendary', { s: 'crown', c: '#FFE27A', d: '#2FD9FF', m: 'tall' }),
+  // For whoever built much of the city, before it became the arcade.
+  { id: 'founder', slot: 'top', name: 'ז׳קט מייסד האולם', price: 0, rarity: 'legendary', art: { s: 'jacket', c: '#1B1B26', d: '#FFC928' }, arcade: true },
   { id: 'headphones', slot: 'hat', name: 'אוזניות', price: 0, rarity: 'rare', art: { s: 'headphones', c: '#E8319F' }, arcade: true },
 
   sold('glasses', 'round', 'משקפיים עגולים', 6, { s: 'round', c: '#4A3530' }),
@@ -213,5 +219,6 @@ export function cleanAvatar(raw: Partial<Avatar> | null | undefined, owned: Read
     extra: ok(a.extra, 'extra'),
     pet: ok(a.pet, 'pet'),
     aura: ok(a.aura, 'aura'),
+    ...(readKrazyk(a.buddy) ? { buddy: a.buddy } : {}),
   };
 }

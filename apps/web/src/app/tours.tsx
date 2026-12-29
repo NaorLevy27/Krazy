@@ -1,4 +1,4 @@
-import { DAILY_BONUS } from '@krazy/economy';
+import { COINS_PER_STAR, DAILY_BONUS } from '@krazy/economy';
 import type { GameMeta } from '@krazy/game-sdk';
 import type { TourStep } from '../components/Tour';
 
@@ -7,13 +7,13 @@ import type { TourStep } from '../components/Tour';
 const NAV: TourStep = {
   target: '.k-nav',
   title: 'הניווט',
-  text: 'בית, משחקים (לבד או קרב), העיר והחברים. הסרגל תמיד כאן למטה. ל״אני״ מגיעים בנגיעה בדמות שלך בבית.',
+  text: 'בית, משחקים (לבד או קרב), האולם והחברים. הסרגל תמיד כאן למטה. ל״אני״ מגיעים בנגיעה בדמות שלך בבית.',
   optional: true,
 };
 
 export const HOME_TOUR: readonly TourStep[] = [
   { title: 'ברוכים הבאים ל־Krazy', text: 'סיור קצר במסך הבית. "הבא" או נגיעה בכל מקום ממשיכים, ו"דילוג" סוגר.' },
-  { target: '.hm__perch', title: 'ראש העיר', text: 'הדמות שלך, ראש העיר, יושבת על הכרטיס ואומרת שלום. נגיעה בה פותחת את הפרופיל.', optional: true },
+  { target: '.hm__perch', title: 'זה אני', text: 'הדמות שלך יושבת על הכרטיס ואומרת שלום. נגיעה בה פותחת את הפרופיל.', optional: true },
   {
     target: '.hm__hero',
     title: 'המשחק הראשי',
@@ -22,12 +22,12 @@ export const HOME_TOUR: readonly TourStep[] = [
   {
     target: '.hm__daily',
     title: 'האתגר היומי',
-    text: `שלושה משחקים ליום, אותם לכולם. פותרים את שלושתם ומקבלים בונוס של ${DAILY_BONUS} ★. "לכל המשחקים של היום" מוביל לפאזל יומי בכל משחק.`,
+    text: `שלושה משחקים ליום, אותם לכולם. פותרים את שלושתם ומקבלים בונוס של ${DAILY_BONUS * COINS_PER_STAR} מטבעות. "לכל המשחקים של היום" מוביל לפאזל יומי בכל משחק.`,
   },
   {
     target: '.hm__wallet',
-    title: 'הכוכבים שלך',
-    text: 'כל פאזל שנפתר מוסיף כוכבים, וגם הישגים. נגיעה כאן מובילה לעולם, ושם בונים בהם עיר.',
+    title: 'המטבעות שלך',
+    text: 'כל פאזל שנפתר מוסיף מטבעות, וגם הישגים. נגיעה כאן מובילה לאולם הארקייד, ושם משחקים איתם.',
   },
   {
     target: '.heat-chip',
@@ -48,38 +48,24 @@ export const HOME_TOUR: readonly TourStep[] = [
   },
 ];
 
-export const WORLD_TOUR: readonly TourStep[] = [
-  { title: 'העיר שלך', text: 'הכוכבים מהמשחקים בונים כאן עיר, והעיר עובדת גם כשלא כאן. ארבעה דברים, וזהו.' },
-  { target: '.res', title: 'כוכבים, עץ ואבן', text: 'כוכבים מרוויחים במשחקים. עץ ואבן מגיעים מהמנסרה ומהמחצבה, גם כשהאפליקציה סגורה.' },
-  { target: '.goal', title: 'הצעד הבא', text: 'תמיד יש מה לבנות. נגיעה כאן מראה מה, כמה זה עולה וכמה זמן זה לוקח.' },
-  { title: 'בועה מעל מבנה', text: 'משהו מחכה לאיסוף. נגיעה, וזה במחסן. ככל שהמבנה מלא יותר, הבונוס גדול יותר.' },
-  { target: '.cbig.is-build', title: 'בנייה', text: 'כל מבני העיר: מה אפשר לבנות עכשיו ומה לשדרג. נגיעה במבנה על המפה פותחת את הכפתורים שלו.' },
-  { target: '.city-dock__bar', title: 'כל השאר', text: 'משימות, קישוטים וחומות, ומקומות לבקר בהם. מספר על כפתור אומר שמשהו מחכה שם.' },
-];
-
-export const SHOP_TOUR: readonly TourStep[] = [
-  { target: '.shop__head .wallet-stars', title: 'כמה יש לך', text: 'המחיר יורד מכאן ברגע הקנייה.' },
-  { target: '.shop-tabs', title: 'פרקים', text: 'כל פרק בעיר הוא חנות משלו. נוגעים בפרק, או מחליקים הצידה, כדי לדפדף. המנעול בסוף הוא מה שיפתח בהמשך.' },
-  { target: '.shop-item', title: 'פריט', text: 'נגיעה בפריט קונה אותו ומציבה בעיר. שבילים ופרחים מונחים על משבצות, אחד אחרי השני.' },
-
-];
-
-export const WHEEL_TOUR: readonly TourStep[] = [
-  { target: '.wheel__stage', title: 'הסיבוב היומי', text: 'מתנה קטנה פעם ביום, חינם. אין מה לשלם ואין סיבובים נוספים.' },
-  { target: '.wheel__go', title: 'לסובב', text: 'הגלגל עוצר על עץ, על אבן, או על 🎁: קישוט מיוחד לעיר.' },
-  { target: '.wheel__prizes', title: 'קישוטים מיוחדים', text: 'אפשר לזכות בהם כאן, או לקנות אותם בחנות בלשונית "מיוחדים". מה שזוכים בו מחכה בארגז הקישוטים.' },
+export const ARCADE_TOUR: readonly TourStep[] = [
+  { title: 'אולם הארקייד', text: 'המטבעות מהמשחקים שווים כאן משחק במכונות. שום דבר כאן לא עולה כסף אמיתי.' },
+  { target: '.hall__star', title: 'מכונת המנוף', text: 'מכוונים מעל קופסה ומורידים. כל החמצה מחזקת את המנוף עד שהוא בטוח תופס. מי בפנים? רואים רק כשפותחים.' },
+  { target: '.hall__row', title: 'מכונות נוספות', text: 'כל מכונה היא סדרה של קרייזיקים: מפלצות קטנות משלנו. סדרה שלמה מביאה אחד בלעדי. עם רמות החריפות נפתחים עוד אולמות.', optional: true },
+  { target: '.hall__fun', title: 'משחקי כרטיסים', text: 'גלגל, קליעה ודוחפת מטבעות נותנים 🎟️ לפי כמה טוב שיחקת.', optional: true },
+  { target: '.hall__doors', title: 'מדף ודלפק', text: 'במדף עומדים הקרייזיקים שלך. בדלפק מחליפים 🎟️ בפרס שבוחרים, בלי מזל.', optional: true },
 ];
 
 export const PROFILE_TOUR: readonly TourStep[] = [
   { target: '.prof__card', title: 'זה הפרופיל שלך', text: 'הדמות, והרמה שלך בחריפות 🌶️: היא עולה עם כל משחק שמסיימים, ואף פעם לא יורדת. נגיעה בדמות פותחת את הארון.' },
   { target: '.heat-radar', title: 'הצד החזק שלך', text: 'החריפות לפי סוגי המשחקים. ככל שהצורה עגולה יותר, כך יש איזון בין כולם.', optional: true },
-  { target: '.prof__grid', title: 'הישגים ואוספים', text: 'מה שהשגת. הבית, הארון והמוזיאון נמצאים בעיר, בכפתור ״מקומות״. ההגדרות בגלגל השיניים למעלה.' },
+  { target: '.prof__grid', title: 'הישגים וקרייזיקים', text: 'מה שהשגת ומה שתפסת. ההגדרות בגלגל השיניים למעלה.' },
 ];
 
 export const DAILY_TOUR: readonly TourStep[] = [
-  { target: '.daily__count', title: 'כמה נפתרו היום', text: `שלושת המשחקים של האתגר. כולם פתורים, ${DAILY_BONUS} ★ בונוס.` },
+  { target: '.daily__count', title: 'כמה נפתרו היום', text: `שלושת המשחקים של האתגר. כולם פתורים, ${DAILY_BONUS * COINS_PER_STAR} מטבעות בונוס.` },
   { target: '.daily__list', title: 'שלושת המשחקים של היום', text: 'אותם משחקים לכולם, וכל יום מתחלפים. יום אחרי יום נספר כרצף.' },
-  { target: '.daily__extra', title: 'רשות', text: 'נגיעה פותחת את כולם. לכל שאר המשחקים יש גם פאזל יומי. נותנים כוכבים כרגיל, אבל לא חלק מהאתגר.', optional: true },
+  { target: '.daily__extra', title: 'רשות', text: 'נגיעה פותחת את כולם. לכל שאר המשחקים יש גם פאזל יומי. נותנים מטבעות כרגיל, אבל לא חלק מהאתגר.', optional: true },
   NAV,
 ];
 
@@ -91,11 +77,11 @@ export const LIBRARY_TOUR: readonly TourStep[] = [
 
 export const ACHIEVEMENTS_TOUR: readonly TourStep[] = [
   { target: '.daily__count', title: 'כמה כבר נפתחו', text: 'הישגים נפתחים לבד תוך כדי משחק.' },
-  { target: '.ach__item', title: 'הישג', text: 'כל הישג נותן כוכבים, ברגע שהוא נפתח. המספר כתוב על הכרטיס.' },
+  { target: '.ach__item', title: 'הישג', text: 'כל הישג נותן מטבעות, ברגע שהוא נפתח. המספר כתוב על הכרטיס.' },
 ];
 
 export const STAGES_TOUR: readonly TourStep[] = [
-  { target: '.stages__level', title: 'רמות', text: 'השלבים מסודרים מהקל לקשה. כל רמה שווה יותר כוכבים.', optional: true },
+  { target: '.stages__level', title: 'רמות', text: 'השלבים מסודרים מהקל לקשה. כל רמה שווה יותר מטבעות.', optional: true },
   { target: '.stage', title: 'שלב', text: 'נגיעה בשלב פותחת אותו. הכוכבים מתחת מראים איך הלך. אפשר לחזור ולשחק לוח חדש של אותו שלב כדי לשפר.' },
 ];
 
@@ -159,9 +145,8 @@ export const quickTour = (meta: GameMeta): readonly TourStep[] => [{ target: BOA
 /** The first visit to a screen: one card. The question mark walks over the rest. */
 export const FIRST = {
   home: [{ target: '.hm__hero', title: 'ברוכים הבאים ל־Krazy', text: 'כאן תמיד מחכה המשחק הבא. סימן השאלה למעלה מסביר את כל השאר.' }],
-  city: [{ target: '.goal', title: 'העיר שלך', text: 'הכוכבים מהמשחקים בונים כאן עיר. זה הצעד הבא: נוגעים, ומתחילים לבנות.' }],
+  arcade: [{ target: '.hall__star', title: 'אולם הארקייד', text: 'המשיכה הראשונה חינם, והיא בטוח תופסת. נוגעים במכונה, ומתחילים.' }],
   profile: [{ target: '.prof__card', title: 'זה הפרופיל שלך', text: 'הדמות והרמה שלך. היא עולה עם כל משחק שמסיימים 🌶️' }],
-  wheel: [{ title: 'גלגל המזל', text: 'סיבוב אחד במתנה בכל יום.' }],
 } satisfies Record<string, readonly TourStep[]>;
 
 /** A game's tour: its rules, each over the part of the screen it is about, then the controls. */

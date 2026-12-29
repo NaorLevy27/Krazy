@@ -1,7 +1,7 @@
 import { createRng } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { ARCADE_PLAYERS, simulateArcade, type ArcadeRun } from './arcadeSim';
-import { dealPile, HALLS, holdChance, ON_TARGET, pull, RARITY_ORDER, seasonAt, SEASONS, SET, SURE, untilSure } from './claw';
+import { HALLS, holdChance, NO_DOUBLES, ON_TARGET, openBox, pull, seasonAt, SEASONS, SET, SURE, untilSure, WONDERFUL_IN } from './claw';
 import { cityStars, coinsForPuzzle, coinsSpent, inCoins, stockCoins } from './coins';
 
 describe('coins', () => {
@@ -27,7 +27,7 @@ describe('coins', () => {
 
 describe('the claw', () => {
   it('better aim and more misses never make it worse, and it always holds in the end', () => {
-    for (const r of RARITY_ORDER) {
+    for (const r of ['box', 'gold'] as const) {
       for (let m = 0; m < SURE[r]; m++) {
         expect(holdChance(r, 1, m)).toBeGreaterThanOrEqual(holdChance(r, 0.5, m));
         expect(holdChance(r, 0.8, m + 1)).toBeGreaterThanOrEqual(holdChance(r, 0.8, m));
@@ -36,16 +36,23 @@ describe('the claw', () => {
       expect(untilSure(r, SURE[r] - 1)).toBe(1);
     }
   });
-  it('beside the doll it closes on air, and a first try of a new player always holds', () => {
-    expect(pull('common', 0.1, 99, () => 0)).toBe('air');
-    expect(pull('wonderful', 0.4, 0, () => 0.999, true)).toBe('hold');
+  it('beside the box it closes on air, and a first try of a new player always holds', () => {
+    expect(pull('box', 0.1, 99, () => 0)).toBe('air');
+    expect(pull('box', 0.4, 0, () => 0.999, true)).toBe('hold');
   });
-  it('a wonderful doll is always in sight, and a legendary one never in the pile', () => {
-    const rng = createRng('pile');
-    for (let i = 0; i < 100; i++) {
-      const pile = dealPile(() => rng.next());
-      expect(pile).toContain(SET.indexOf('wonderful'));
-      expect(Math.max(...pile)).toBeLessThan(SET.length);
+  it('a box never holds the legendary, the first ones are never doubles, and a wonderful one comes in time', () => {
+    const rng = createRng('box'), best = SET.indexOf('wonderful');
+    for (let run = 0; run < 200; run++) {
+      const mine = new Set<number>();
+      let dry = 0;
+      for (let n = 0; n < 40; n++) {
+        const i = openBox(mine, dry, () => rng.next());
+        expect(i).toBeLessThan(SET.length);
+        if (mine.size < NO_DOUBLES) expect(mine.has(i)).toBe(false);
+        mine.add(i);
+        dry = i === best ? 0 : dry + 1;
+        expect(dry).toBeLessThan(WONDERFUL_IN);
+      }
     }
   });
   it('the season’s machine changes every six weeks, and comes back half a year later', () => {
