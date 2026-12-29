@@ -339,6 +339,8 @@ export async function refreshSocial(): Promise<void> {
 
 /** An invitation that rings here now. */
 export const ringing = (d: Duel) => d.status === 'invited' && !d.mine && !d.acceptedAt;
+/** They said yes to my invitation while I was elsewhere, and wait in the room. */
+export const calledBack = (d: Duel) => d.status === 'invited' && d.mine && !!d.acceptedAt;
 /** How many things wait for this player: invitations and friend requests. */
 export const waitingFor = (s: Social | null) =>
   s ? s.asking.filter((a) => !a.mine).length + s.duels.filter(ringing).length : 0;
