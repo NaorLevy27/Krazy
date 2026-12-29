@@ -1,5 +1,5 @@
 import { What } from '../components/What';
-import { allDoubles, BREW, doublesOf, EVERY, EVERY_TICKETS, hasKrazyk, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, RARITY_ORDER, rarityOf, readKrazyk, SERIES, shelfOf, SHINE, SPARKS_FOR_NIGHT, TRICK_LINE, trickOf, WAVES, type DollRarity, type Shelf } from '@krazy/economy';
+import { allDoubles, BREW, doublesOf, EVERY, EVERY_TICKETS, hasKrazyk, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, RARITY_ORDER, rarityOf, readKrazyk, SERIES, shelfOf, TOURER_FROM, TOURER_SERIES, tourers, SHINE, SPARKS_FOR_NIGHT, TRICK_LINE, trickOf, WAVES, type DollRarity, type Shelf } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -25,7 +25,7 @@ interface One {
   readonly i: number;
   readonly r: DollRarity;
 }
-const EVERYONE: readonly One[] = SERIES.flatMap((s) => s.krazyks.map((_, i) => ({ series: s.id, i, r: rarityOf(i) })));
+const EVERYONE: readonly One[] = [...SERIES.flatMap((s) => s.krazyks.map((_, i) => ({ series: s.id, i, r: rarityOf(i) }))), ...tourers.map((_, n) => ({ series: TOURER_SERIES, i: TOURER_FROM + n, r: rarityOf(TOURER_FROM + n) }))];
 
 /** One collection, by how rare; or a friend's, with what they are missing. */
 export function ShelfScreen() {
@@ -167,7 +167,8 @@ function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: s
         </button>
       )}
       {!has && i === LEGEND && <p className="kcard__line">יוצא רק בליל האגדי, אחרי {SPARKS_FOR_NIGHT} ניצוצות.</p>}
-      {!has && !friend && !wallet.families.includes(series) && <p className="kcard__line">{isSeason(series) ? `אורח עונתי. חוזר למכונה ${WHEN[series]}` : `מצטרף למכונה ברמת חריפות ${WAVES.find((w) => w.families.includes(series))?.level} 🌶️`}</p>}
+      {!has && series === TOURER_SERIES && <p className="kcard__line">מחכה בסוף המסע החודשי. בכל חודש מגיע מישהו אחר.</p>}
+      {!has && !friend && series !== TOURER_SERIES && !wallet.families.includes(series) && <p className="kcard__line">{isSeason(series) ? `אורח עונתי. חוזר למכונה ${WHEN[series]}` : `מצטרף למכונה ברמת חריפות ${WAVES.find((w) => w.families.includes(series))?.level} 🌶️`}</p>}
       {friend ? (
         !has && extra > 0 ? (
           <button className="k-btn k-btn--primary k-btn--block" disabled={busy} onClick={() => void give(friend.id, friend.name)}>

@@ -1,14 +1,16 @@
 import { localDay } from '@krazy/game-sdk';
 
 /*
- * Days in a row, forgivingly. A freeze is bought ahead and covers a missed day by itself. A row
- * that broke in the last two days can be mended, for more. Both are ordinary purchases, and the
- * row is worked out from them, the same on every phone.
+ * Days in a row, forgivingly. Two freezes come with every month, and each covers a missed day by
+ * itself. A row that broke in the last two days can be mended, for coins. The row is worked out
+ * from what was played and bought, the same on every phone.
  */
+/** They were sold for a day; what was paid went back. */
 export const FREEZE = 'freeze';
-export const FREEZE_PRICE = 800;
-/** At most this many are kept. */
+/** With every month, and at most this many are kept. */
 export const FREEZES = 2;
+/** The first ones came on this day. */
+const GIVEN_FROM = '2026-12-29';
 export const MEND_PREFIX = 'mend:';
 export const MEND_PRICE = 1_500;
 /** Shorter rows are quicker to play again than to mend. */
@@ -47,6 +49,7 @@ export function dayRow(playedAt: readonly number[], purchases: readonly { readon
   let next = 0;
   // Bounded: a clock that jumps can't make this run for ever.
   for (let day = first ?? today, i = 0; day <= today && i < 20_000; day = dayPlus(day, 1), i++) {
+    if (day === GIVEN_FROM || (day > GIVEN_FROM && (day.endsWith('-01') || i === 0))) freezes = FREEZES;
     if (played.has(day)) days++;
     else if (covered.has(day)) {
       // Mended: the row holds, the day itself adds nothing.

@@ -3,7 +3,8 @@ import { formatClock, formatDuration, Heart, IconShare, IconStar, krazyBoxUrl, S
 import type { Reward } from '../app/rewards';
 import { useEffect, useRef, useState } from 'react';
 import { registry } from '../app/games';
-import { COINS_PER_STAR } from '@krazy/economy';
+import { COINS_PER_STAR, GAME_DUST } from '@krazy/economy';
+import { howFar, usePass } from '../screens/Trail';
 import { useNavigate } from 'react-router-dom';
 import { Coins } from './Coin';
 import { StarMeter } from './StarMeter';
@@ -113,6 +114,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
           </p>
         ))}
         {earned && <HeatGain event={earned} total={heat.total} open={open} />}
+        <PassGain seed={seed} solved={result.solved} />
         <p className="done__eyebrow">{verdictTitle(verdict, result.solved, seed.startsWith('daily:'))}</p>
         {byAttempts ? (
           <p className="done__time">
@@ -218,6 +220,21 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
         </div>
       </div>
     </Sheet>
+  );
+}
+
+/** The same game, everywhere it counts: the pass and the shelf, in one line. */
+function PassGain({ seed, solved }: { seed: Seed; solved: boolean }) {
+  const { results } = useWallet();
+  const pass = usePass();
+  if (seed.startsWith('duel:') || !results.some((r) => r.seed === seed)) return null;
+  return (
+    <p className="done__pass">
+      <b>קרייזי פס:</b> {pass.waits ? 'פרס מחכה לך!' : `${howFar(pass)} לפרס הבא`}
+      <small>
+        <bdi dir="ltr">+{solved ? GAME_DUST.solved : GAME_DUST.finished}</bdi> ✨ אבקת צ׳ילי לאוסף
+      </small>
+    </p>
   );
 }
 

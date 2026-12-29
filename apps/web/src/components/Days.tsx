@@ -1,4 +1,4 @@
-import { dayPlus, FREEZE_PRICE, FREEZES, MEND_FROM, mendPrice } from '@krazy/economy';
+import { dayPlus, FREEZES, MEND_FROM, mendPrice } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -10,9 +10,9 @@ import '../styles/trail.css';
 
 const LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
 
-/** Days in a row: the count, and under it the last week, a freeze for a day off, and a mend for one that was missed. */
+/** Days in a row: the count, and under it the last week, the month's freezes, and a mend for one that was missed. */
 export function Days() {
-  const { row, coins, buyFreeze, mend } = useWallet();
+  const { row, coins, mend } = useWallet();
   const [open, setOpen] = useState(false);
   const today = localDay();
   const week = Array.from({ length: 7 }, (_, i) => dayPlus(today, i - 6));
@@ -48,11 +48,8 @@ export function Days() {
                 <b>
                   הקפאה · {row.freezes}/{FREEZES}
                 </b>
-                <small>יום שלא שיחקת בו לא ישבור את הרצף. נכנסת לפעולה לבד.</small>
+                <small>יום בלי משחק לא שובר את הרצף. שתיים מתנה בתחילת כל חודש, והן נכנסות לפעולה לבד.</small>
               </span>
-              <button className="k-btn k-btn--secondary" disabled={row.freezes >= FREEZES || coins < FREEZE_PRICE} onClick={() => void buyFreeze().then((ok) => ok && sfx.coin())}>
-                {row.freezes >= FREEZES ? 'מלא' : <Coins n={FREEZE_PRICE} />}
-              </button>
             </div>
             <small className="days__note">
               יש לך <Coins n={coins} />. רצף של {MEND_FROM} ימים ומעלה אפשר גם לתקן, עד יומיים אחרי.
