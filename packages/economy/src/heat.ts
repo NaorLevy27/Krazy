@@ -8,44 +8,48 @@ import { localDay, stageOf, type Difficulty, type GameCategory } from '@krazy/ga
 
 export const HEAT_ICON = '🌶️';
 
-/** Where each level starts, and what it is called. */
-export const HEAT_LEVELS: readonly { readonly from: number; readonly title: string }[] = [
-  { from: 0, title: 'מתון' },
-  { from: 100, title: 'עם נגיעה' },
-  { from: 200, title: 'פיקנטי' },
-  { from: 500, title: 'חריף' },
-  { from: 900, title: 'חריף אש' },
-  { from: 1_400, title: 'שורף' },
-  { from: 2_100, title: 'לוהט' },
-  { from: 3_000, title: 'הר געש' },
-  { from: 4_200, title: 'לאבה' },
-  { from: 5_800, title: 'שמש' },
-  { from: 7_800, title: 'סופרנובה' },
-  { from: 11_000, title: 'חריפות קרייזי' },
+/** The titles, and the level each one begins at. */
+export const HEAT_TITLES: readonly { readonly level: number; readonly title: string }[] = [
+  { level: 1, title: 'מתון' },
+  { level: 5, title: 'עם נגיעה' },
+  { level: 10, title: 'פיקנטי' },
+  { level: 20, title: 'חריף' },
+  { level: 30, title: 'חריף אש' },
+  { level: 45, title: 'שורף' },
+  { level: 60, title: 'לוהט' },
+  { level: 80, title: 'הר געש' },
+  { level: 105, title: 'לאבה' },
+  { level: 135, title: 'שמש' },
+  { level: 180, title: 'סופרנובה' },
+  { level: 250, title: 'חריפות קרייזי' },
 ];
-/** Past the last title, one more level for every so many. */
-const BEYOND = 3_500;
+export const TOP_LEVEL = 250;
+
+/**
+ * The heat a level starts at. The first ones come a game or two apart, and each takes a little
+ * more than the one before: 20 for the second level, about 1,200 for the last.
+ */
+export const heatAt = (level: number) => Math.round((20 * (level - 1) + (4.65 * (level - 1) * (level - 2)) / 2) / 5) * 5;
 
 export interface HeatLevel {
   readonly level: number;
   readonly title: string;
-  /** The heat this level starts at, and the next one. */
+  /** The title's place, from 1. */
+  readonly rank: number;
+  /** The heat this level starts at, and the next one; null at the top. */
   readonly from: number;
-  readonly to: number;
+  readonly to: number | null;
 }
 
 export function heatLevel(heat: number): HeatLevel {
-  const last = HEAT_LEVELS[HEAT_LEVELS.length - 1]!;
-  if (heat >= last.from) {
-    const n = Math.floor((heat - last.from) / BEYOND);
-    const level = HEAT_LEVELS.length + n;
-    return { level, title: n ? `קרייזי ${level}` : last.title, from: last.from + n * BEYOND, to: last.from + (n + 1) * BEYOND };
-  }
-  const i = Math.max(0, HEAT_LEVELS.filter((l) => heat >= l.from).length - 1);
-  return { level: i + 1, title: HEAT_LEVELS[i]!.title, from: HEAT_LEVELS[i]!.from, to: HEAT_LEVELS[i + 1]!.from };
+  let level = 1;
+  while (level < TOP_LEVEL && heat >= heatAt(level + 1)) level++;
+  const rank = HEAT_TITLES.filter((t) => level >= t.level).length;
+  return { level, title: HEAT_TITLES[rank - 1]!.title, rank, from: heatAt(level), to: level < TOP_LEVEL ? heatAt(level + 1) : null };
 }
-/** Stars for reaching a level, once each: a small thank-you, no more than a hard puzzle or two. */
-export const LEVEL_STARS = 10;
+
+/** Stars for reaching a level, once each: a small thank-you, and a little more with a new title. */
+export const levelStars = (level: number) => (HEAT_TITLES.some((t) => t.level === level) ? 10 : 2);
 export const levelBonus = (level: number) => `heat:level:${level}`;
 
 /* ---------- one puzzle ---------- */
@@ -86,7 +90,7 @@ export interface HeatEvent {
   readonly capped?: boolean;
   /** For the days in a row, with the day's first puzzle. */
   readonly streak?: number;
-  /** A match: who against, and how many levels above me they were. */
+  /** A match: who against, and how many titles above me they were. */
   readonly rival?: string;
   readonly gap?: number;
 }
@@ -178,7 +182,7 @@ export interface HeatDuel {
   /** I walked out in the middle: nothing for taking part. */
   readonly quit: boolean;
   readonly rival: string;
-  /** Levels the rival is above me; 0 when it isn't known. */
+  /** Titles the rival is above me; 0 when it isn't known. */
   readonly gap: number;
   /** The games of its rounds. */
   readonly games: readonly string[];

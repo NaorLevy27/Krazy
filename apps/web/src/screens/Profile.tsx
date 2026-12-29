@@ -82,7 +82,8 @@ export function Profile() {
             </span>
             <HeatBar total={wallet.heat.total} />
             <small>
-              {heatNumber(wallet.heat.total)} מתוך {heatNumber(level.to)} {HEAT_ICON}
+              {heatNumber(wallet.heat.total)} {HEAT_ICON}
+              {level.to !== null && ` · עוד ${heatNumber(level.to - wallet.heat.total)} לרמה ${level.level + 1}`}
             </small>
           </div>
         </div>

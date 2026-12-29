@@ -16,7 +16,7 @@ import { grantBirthday } from '../app/birthday';
 import { Packs } from '../components/Packs';
 import { CityTeaser } from '../world/CityTeaser';
 import { plus } from '../world/cityText';
-import { HeatBar, heatNumber } from '../components/Heat';
+import { HeatBar } from '../components/Heat';
 import { Confetti } from '../components/Confetti';
 import { Tour } from '../components/Tour';
 import { HelpButton } from '../components/HelpButton';
@@ -109,10 +109,7 @@ export function Home() {
           </button>
           <button className="heat-chip" onClick={() => navigate('/profile')} aria-label={`${wallet.heat.total} חריפות, רמה ${level.level}: ${level.title}. לפרופיל`}>
             <span>
-              <b>{level.title}</b>
-              <bdi>
-                {heatNumber(wallet.heat.total)} {HEAT_ICON}
-              </bdi>
+              <b>{level.level}</b> {HEAT_ICON}
             </span>
             <HeatBar total={wallet.heat.total} />
           </button>
