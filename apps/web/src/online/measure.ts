@@ -10,7 +10,7 @@ import { callOpen } from './api';
 
 /** Under krazy.sync, so it stays on this phone and is never copied to another. */
 const DEVICE = 'krazy.sync.device';
-type Step = 'open' | 'play' | 'join';
+type Step = 'open' | 'play' | 'pull' | 'join';
 
 function device(): string | null {
   try {

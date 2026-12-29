@@ -31,14 +31,15 @@ export function ClawMachine() {
   const claw = seriesById(id);
   if (!wallet.ready) return null;
   if (!claw || !wallet.machines.includes(id)) return <Navigate to="/arcade" replace />;
-  return <Machine key={`${id}${wallet.shelf.night?.machine === id}`} id={id} />;
+  return <Machine key={id} id={id} />;
 }
 
 function Machine({ id }: { id: string }) {
   const navigate = useNavigate();
   const wallet = useWallet();
   const claw = seriesById(id)!;
-  const night = wallet.shelf.night?.machine === id;
+  // For the whole visit: the night ends the moment the box is caught, and its lights stay on until it opens.
+  const [night] = useState(() => wallet.shelf.night?.machine === id);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<Scene | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,7 +56,7 @@ function Machine({ id }: { id: string }) {
   mine.current = hasKrazyk(wallet.shelf, id, LEGEND);
   const pull = useRef(wallet.pull);
   pull.current = wallet.pull;
-  const misses = night ? wallet.shelf.night!.misses : (wallet.shelf.misses.get(id) ?? 0);
+  const misses = night ? (wallet.shelf.night?.misses ?? 0) : (wallet.shelf.misses.get(id) ?? 0);
   const price = night || wallet.freePulls ? 0 : pullPrice(id);
   const first = wallet.shelf.pulls === 0;
   const can = wallet.coins >= price;
@@ -175,10 +176,11 @@ function Machine({ id }: { id: string }) {
     const c = won!;
     setWon(null);
     const s = scene.current;
-    if (!s || night) return;
+    if (night) return navigate(`/arcade/shelf?series=${id}`, { replace: true });
+    if (!s) return;
     // Another box falls in.
     s.add(0);
-    if (c.full) navigate('/arcade/shelf');
+    if (c.full) navigate(`/arcade/shelf?series=${id}`);
   };
   const grip = night ? 'gold' : 'box';
   const left = untilSure(grip, misses);

@@ -65,6 +65,7 @@ import { grantAchievementStars } from './achievements';
 import { countsForDay, DAILY_COUNT } from './daily';
 import { registry } from './games';
 import { isBirthday } from './settings';
+import { step } from '../online/measure';
 import { store } from './store';
 
 export type BuyCheck = { readonly ok: true } | { readonly ok: false; readonly reason: 'owned' | 'unknown' } | { readonly ok: false; readonly reason: 'coins'; readonly missing: number };
@@ -245,6 +246,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const free = !night && s.freeUsed < freeADay;
       const price = night || free ? 0 : pullPrice(machine);
       if (live.current < price) return null;
+      step('pull');
       const at = Date.now(), first = !s.pulls && !night;
       const result = clawPull(night ? 'gold' : 'box', aim, night ? s.night!.misses : (s.misses.get(machine) ?? 0), Math.random, first);
       const caught = result === 'hold';

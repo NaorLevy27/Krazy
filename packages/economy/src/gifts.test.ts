@@ -77,3 +77,14 @@ describe('a friend’s shelf', () => {
     await expect(as(C, 'select public.kz_shelf($1) r', [A])).rejects.toThrow('not_friends');
   });
 });
+
+describe('the closed city', () => {
+  it('is only looked at, and founding one from an old phone leaves the arcade alone', async () => {
+    expect(await as(A, 'select public.kz_city_stock() r')).toBeNull();
+    const count = async () => (await db.query<{ n: number }>("select count(*)::int n from krazy.saves where user_id = $1 and value ->> 'itemId' ~ '^(krazyk|claw|wear):'", [A])).rows[0]!.n;
+    const before = await count();
+    await as(A, 'select public.kz_city() r');
+    expect(await count()).toBe(before);
+    expect(await as(A, 'select public.kz_city_stock() r')).toMatchObject({ levels: { hall: 1 } });
+  });
+});
