@@ -1,6 +1,6 @@
 import { createRng, type Difficulty } from '@krazy/game-sdk';
 import { WEAR } from './avatar';
-import { BREW, HALLS, openBox, pull, pullPrice, POWDER, rarityOf, SEASON_DAYS, SEASONS, SET, SHINE, SPARKS_FOR_NIGHT } from './claw';
+import { BREW, HALLS, openBox, pull, pullPrice, POWDER, rarityOf, SEASON_DAYS, SEASONS, SET, SHINE, SPARKS_FOR_NIGHT, STOCK_BOXES, WELCOME } from './claw';
 import { coinsForPuzzle } from './coins';
 import { heatLevel } from './heat';
 import { FUN, PERKS, prizeFor } from './tickets';
@@ -33,9 +33,11 @@ export interface ArcadeRun {
 }
 /** How well each aims, on average. */
 const HAND: Readonly<Record<string, number>> = { מזדמן: 0.62, קבוע: 0.72, פעיל: 0.8 };
+/** Fillings of the machine a player meets in a day, and how much of the tries go for a capsule. */
+const VISITS: Readonly<Record<string, number>> = { מזדמן: 1, קבוע: 2, פעיל: 3 }, FOR_CAPSULE = 0.22;
 
 /** Tickets from one go, for a fair player. */
-export const FUN_AVERAGE = { wheel: 4, shoot: 12, push: 12 } as const;
+export const FUN_AVERAGE = { wheel: 4, shoot: 12, pins: 12 } as const;
 
 export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0): ArcadeRun {
   const rng = createRng(`arcade:${p.name}:${seed}`), rand = () => rng.next();
@@ -79,24 +81,32 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
     heatSum += heat[day] ?? 0;
     const level = heatLevel(heatSum).level;
     const machines = [SEASONS[Math.floor(day / SEASON_DAYS) % SEASONS.length]!, ...HALLS.filter((h) => h.level <= level).flatMap((h) => h.machines)];
-    let free = n > 0 ? 1 : 0, today = 0, hit = false;
+    const stock = new Map(machines.map((x) => [x, STOCK_BOXES * (VISITS[p.name] ?? 2)]));
+    let free = n > 0 ? (pulls ? 1 : WELCOME) : 0, today = 0, hit = false;
     for (;;) {
       // With everything full, the free try still goes in, for the spark.
-      const m = machines.find((x) => SET.some((_, i) => !have.get(x)?.has(i))) ?? (free ? machines[0] : undefined);
+      const m = machines.find((x) => stock.get(x)! > 0 && SET.some((_, i) => !have.get(x)?.has(i))) ?? (free ? machines[0] : undefined);
       if (!m || (!free && claw < pullPrice(m))) break;
       if (free) free--;
       else (claw -= pullPrice(m)), (spent.claw += pullPrice(m));
       if (!today++) sparks++;
       const mine = have.get(m) ?? new Set<number>();
       have.set(m, mine);
-      const aim = Math.max(0, Math.min(1, (HAND[p.name] ?? 0.7) + (rand() - 0.5) * 0.6));
+      const capsule = packLeft > 0 && pulls > 0 && rand() < FOR_CAPSULE;
+      const aim = Math.max(0, Math.min(1, (HAND[p.name] ?? 0.7) + (rand() - 0.5) * 0.9));
       pulls++;
-      if (pull('box', aim, misses.get(m) ?? 0, rand, pulls === 1) !== 'hold') {
+      if (pull(capsule ? 'rare' : 'box', aim, misses.get(m) ?? 0, pulls === 1) !== 'hold') {
         misses.set(m, (misses.get(m) ?? 0) + 1);
         continue;
       }
       misses.set(m, 0);
       caught++;
+      if (capsule) {
+        packLeft--, wear++;
+        if (!hit) (hit = true), sparks++;
+        continue;
+      }
+      stock.set(m, stock.get(m)! - 1);
       const target = openBox(mine, dry.get(m) ?? 0, rand);
       dry.set(m, SET[target] === 'wonderful' ? 0 : (dry.get(m) ?? 0) + 1);
       if (!hit) (hit = true), sparks++;

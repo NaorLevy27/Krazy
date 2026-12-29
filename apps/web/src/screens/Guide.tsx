@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAY_CAP, HALLS, HEAT_BASE, HEAT_TITLES, ODDS, PALETTES, POWDER, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, SURE, TOP_LEVEL, WONDERFUL_IN } from '@krazy/economy';
+import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAY_CAP, HALLS, HEAT_BASE, HEAT_TITLES, ODDS, PALETTES, POWDER, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN } from '@krazy/economy';
 import { coinsText } from '../components/Coin';
 import { gx } from '../app/settings';
 import { IconBack } from '@krazy/ui';
@@ -99,12 +99,13 @@ const PARTS: readonly Part[] = [
     title: 'אולם הארקייד',
     lines: [
       'המטבעות מהמשחקים שווים משחק במכונות. הם באים רק ממשחקים, ואף פעם לא נמכרים בכסף.',
-      'במכונת המנוף מכוונים מעל קופסה ומורידים. ככל שהמנוף קרוב יותר למרכז, הסיכוי עולה.',
-      `כל החמצה מחזקת את המנוף, ובניסיון ה־${SURE.box} הוא בטוח תופס.`,
+      'במכונת המנוף מזיזים לצדדים ולעומק, מחכים שהנדנוד יירגע, ומורידים. הצל על הערמה מראה איפה המנוף ינחת.',
+      `האחיזה היא מיומנות, בלי הגרלה: כמה קרוב למרכז, כמה ישר מונחת הקופסה וכמה המנוף יציב. אחרי ${TIGHT_AFTER} החמצות ברצף הוא מתהדק ובטוח תופס.`,
+      `בכל ${STOCK_HOURS} שעות המכונה מתמלאת מחדש. יש בה גם קפסולות עם פריטים לדמות, והצבע אומר כמה הם נדירים.`,
       `מי בקופסה רואים רק כשפותחים אותה: ${(['common', 'rare', 'epic', 'wonderful'] as const).map((r) => `${RARITY_LABEL[r]} ${ODDS[r]}%`).join(', ')}. מופלא מובטח תוך ${WONDERFUL_IN} קופסאות באותה סדרה.`,
-      'משיכה אחת ביום חינם, והמשיכה הראשונה בכלל בטוח תופסת. ביום ההולדת יש שלוש.',
-      `שלושה אולמות: ${HALLS.map((h) => `${h.name} (רמה ${h.level}, ${coinsText(h.price)} למשיכה)`).join(', ')}. ובכל עונה מכונה מיוחדת שמתחלפת.`,
-      'מכונות הכרטיסים (גלגל, קליעה, דוחפת מטבעות) נותנות 🎟️ לפי ביצוע. בדלפק מחליפים אותם בפרס שבוחרים, בלי מזל. גם קרבות נותנים כרטיסים.',
+      'שלוש המשיכות הראשונות חינם, ואחר כך אחת בכל יום. הראשונה בכלל בטוח תופסת. ביום ההולדת יש שלוש.',
+      `הסדרות נפתחות עם רמת החריפות: ${HALLS.map((h) => `רמה ${h.level}, ${coinsText(h.price)} למשיכה`).join(' · ')}. ובכל עונה סדרה מיוחדת שמתחלפת.`,
+      'מכונות הכרטיסים (גלגל, קליעה, פצ׳ינקו) נותנות 🎟️ לפי ביצוע. בדלפק מחליפים אותם בפרס שבוחרים, בלי מזל. גם קרבות נותנים כרטיסים.',
     ],
   },
   {

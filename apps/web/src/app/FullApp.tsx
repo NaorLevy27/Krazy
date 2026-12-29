@@ -20,7 +20,7 @@ import { ShelfScreen } from '../arcade/Shelf';
 import { Prizes } from '../arcade/Prizes';
 import { LightWheel } from '../arcade/Wheel';
 import { Shoot } from '../arcade/Shoot';
-import { Push } from '../arcade/Push';
+import { PinsGame } from '../arcade/PinsGame';
 import { Me } from '../screens/Me';
 import { Profile } from '../screens/Profile';
 import { useSettings } from './settings';
@@ -93,7 +93,7 @@ export function FullApp() {
         <Route path="/arcade/prizes" element={<Prizes />} />
         <Route path="/arcade/wheel" element={<LightWheel />} />
         <Route path="/arcade/shoot" element={<Shoot />} />
-        <Route path="/arcade/push" element={<Push />} />
+        <Route path="/arcade/pins" element={<PinsGame />} />
         <Route path="/arcade/:id" element={<Suspense fallback={null}><ClawMachine /></Suspense>} />
         <Route path="/guide" element={<Guide />} />
         <Route path="/settings" element={<Settings />} />

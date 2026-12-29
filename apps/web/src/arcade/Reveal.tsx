@@ -1,5 +1,8 @@
-import { hasKrazyk, krazykAt, POWDER, RARITY_LABEL, RARITY_ORDER, rarityOf, seriesById } from '@krazy/economy';
+import { RARITY_NAME, hasKrazyk, krazykAt, POWDER, RARITY_LABEL, RARITY_ORDER, rarityOf, seriesById } from '@krazy/economy';
 import { krazyBoxUrl } from '@krazy/ui';
+import { saveAvatar, useAvatar } from '../app/avatar';
+import { AvatarArt } from '../world/AvatarArt';
+import { CAPSULE_COLOR } from './pitView';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { buzz } from '../app/haptics';
@@ -18,11 +21,13 @@ type Stage = 'closed' | 'crack' | 'open';
 export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; action?: { label: string; go(): void } }) {
   const { melt, shelf } = useWallet();
   const [melted, setMelted] = useState(false);
-  const rarity = rarityOf(c.doll), rank = RARITY_ORDER.indexOf(rarity);
+  const avatar = useAvatar();
+  const wear = c.wear ?? null, capsule = c.wear !== undefined;
+  const rarity = capsule ? (wear?.rarity ?? 'common') : rarityOf(c.doll), rank = RARITY_ORDER.indexOf(rarity);
   const [stage, setStage] = useState<Stage>('closed');
   const [set, setSet] = useState(false);
   const doll = set ? krazykAt(c.machine, 6) : krazykAt(c.machine, c.doll);
-  const color = rarity === 'legendary' ? '#ffc928' : seriesById(c.machine)!.color;
+  const color = capsule ? CAPSULE_COLOR[rarity]! : rarity === 'legendary' ? '#ffc928' : seriesById(c.machine)!.color;
   const timers = useRef<number[]>([]);
   const later = (f: () => void, ms: number) => timers.current.push(window.setTimeout(f, ms));
   const open = () => {
@@ -62,7 +67,7 @@ export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; acti
       className={`reveal is-at-${stage} is-${stage === 'closed' ? 'none' : set ? 'epic' : rarity}`}
       role="dialog"
       aria-modal="true"
-      aria-label={shown ? `${doll.name}, ${RARITY_LABEL[rarity]}` : 'קופסה סגורה'}
+      aria-label={shown ? `${wear?.name ?? doll.name}, ${RARITY_LABEL[rarity]}` : capsule ? 'קפסולה סגורה' : 'קופסה סגורה'}
       style={{ '--build': `${BUILD[rarity]}ms` } as React.CSSProperties}
       onClick={stage === 'closed' ? crack : stage === 'crack' ? open : undefined}
     >
@@ -74,32 +79,52 @@ export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; acti
           <i key={`${set}${i}`} className="reveal__bit" aria-hidden="true" style={{ '--a': `${(i * 137.5) % 360}deg`, '--far': `${110 + ((i * 53) % 150)}px`, '--late': `${(i % 6) * 40}ms` } as React.CSSProperties} />
         ))}
       <div className="reveal__card">
-        <p className="reveal__top">{!shown ? (stage === 'closed' ? 'מי בפנים?' : '\u00a0') : set ? 'הסדרה הושלמה! 🎉' : c.fresh ? 'קרייזיק חדש!' : 'כפילות'}</p>
+        <p className="reveal__top">{!shown ? (stage === 'closed' ? (capsule ? 'מה בקפסולה?' : 'מי בפנים?') : '\u00a0') : set ? 'הסדרה הושלמה! 🎉' : capsule ? (wear ? 'פריט חדש לדמות!' : 'כל הארון שלך!') : c.fresh ? 'קרייזיק חדש!' : 'כפילות'}</p>
         {shown ? (
           <div className={`reveal__doll ${melted ? 'is-melted' : ''}`} key={String(set)}>
-            <KrazykPic machine={c.machine} i={set ? 6 : c.doll} face="happy" size={196} />
+            {capsule ? (
+              <svg className="reveal__wear" viewBox="-42 -86 84 92" width={196} height={196} aria-hidden="true">
+                <AvatarArt a={wear ? { ...avatar, [wear.slot]: wear.id } : avatar} cheer />
+              </svg>
+            ) : (
+              <KrazykPic machine={c.machine} i={set ? 6 : c.doll} face="happy" size={196} />
+            )}
           </div>
         ) : null}
         {!set && (
-          <button className="reveal__box" onClick={(e) => (e.stopPropagation(), stage === 'closed' ? crack() : stage === 'crack' && open())} aria-label="לפתוח את הקופסה" tabIndex={shown ? -1 : 0} aria-hidden={shown}>
+          <button className={`reveal__box ${capsule ? 'is-ball' : ''}`} style={{ '--ball': color } as React.CSSProperties} onClick={(e) => (e.stopPropagation(), stage === 'closed' ? crack() : stage === 'crack' && open())} aria-label="לפתוח את הקופסה" tabIndex={shown ? -1 : 0} aria-hidden={shown}>
+            {capsule ? (
+              <>
+                <span className="ball__base" />
+                <span className="ball__top" />
+              </>
+            ) : (
+              <>
             <img className="reveal__base kzk" src={krazyBoxUrl(color, stage === 'closed' ? 'closed' : 'open')} width={196} height={196} alt="" />
             {stage !== 'closed' && <img className="reveal__lid kzk" src={krazyBoxUrl(color, 'lid')} width={196} height={196} alt="" />}
+              </>
+            )}
             {stage === 'crack' && <span className="reveal__crack" aria-hidden="true" />}
           </button>
         )}
         {stage === 'closed' && <p className="reveal__line">נגיעה לפתיחה</p>}
         {shown && (
           <>
-            <h2>{doll.name}</h2>
-            <p className="reveal__rarity">{set ? `הבלעדי של ${seriesById(c.machine)!.label}` : `${RARITY_LABEL[rarity]} · ${seriesById(c.machine)!.label}`}</p>
-            <p className="reveal__line">{doll.line}</p>
+            <h2>{capsule ? (wear?.name ?? 'אין מה להוסיף') : doll.name}</h2>
+            <p className="reveal__rarity">{capsule ? (wear ? RARITY_NAME[wear.rarity] : 'כל הפריטים אצלך') : set ? `הבלעדי של ${seriesById(c.machine)!.label}` : `${RARITY_LABEL[rarity]} · ${seriesById(c.machine)!.label}`}</p>
+            {!capsule && <p className="reveal__line">{doll.line}</p>}
+            {wear && (
+              <button className="reveal__powder" onClick={() => (saveAvatar({ ...avatar, [wear.slot]: wear.id }), onClose())}>
+                ללבוש עכשיו
+              </button>
+            )}
             {!c.fresh && !set && hasKrazyk(shelf, c.machine, c.doll) && c.doll < 6 && (
               <button className="reveal__powder" disabled={melted} onClick={() => void melt(c.machine, c.doll).then((ok) => ok && (setMelted(true), sfx.melt(), buzz([8, 20, 8, 20, 8])))}>
                 {melted ? `✨ +${POWDER[rarity]} אבקת צ׳ילי` : `להמיס ל־${POWDER[rarity]} ✨, או לשמור כמתנה לחבר`}
               </button>
             )}
             <button className="k-btn k-btn--primary" onClick={next} autoFocus>
-              {c.full && !set ? 'רגע, יש עוד משהו…' : 'למדף!'}
+              {c.full && !set ? 'רגע, יש עוד משהו…' : capsule ? 'לארון!' : 'למדף!'}
             </button>
             {action && !(c.full && !set) && (
               <button className="reveal__more" onClick={action.go}>

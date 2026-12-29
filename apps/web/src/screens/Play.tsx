@@ -1,5 +1,5 @@
-import { COINS_PER_STAR } from '@krazy/economy';
-import { Buddy } from '../arcade/Buddy';
+import { COINS_PER_STAR, trickOf } from '@krazy/economy';
+import { Buddy, useBuddy } from '../arcade/Buddy';
 import { Finish } from '../arcade/Finish';
 import { Coins } from '../components/Coin';
 import { randomSeed, stageDifficulty, stageOf, STAGE_COUNT, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
@@ -147,7 +147,10 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const [shown, setShown] = useState(false);
   const View = views[game.meta.id]!;
 
-  const { finish } = useSettings();
+  const { finish: bought } = useSettings();
+  const buddy = useBuddy();
+  // The king brings his own ending, unless another was picked at the counter.
+  const finish = bought && wallet.perks.has(bought) ? bought : buddy && trickOf(buddy.series, buddy.i) === 'king' ? 'gold' : '';
   const pageRef = useRef<HTMLDivElement>(null);
   const racing = duel !== undefined;
   const loadedOnce = session.phase === 'playing' || session.phase === 'solved';
@@ -379,7 +382,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
         </div>
       )}
 
-      {finish && wallet.perks.has(finish) && session.phase === 'solved' && session.fresh && session.result?.solved && !racing && <Finish kind={finish} mine={[...wallet.shelf.count.keys()]} />}
+      {finish && session.phase === 'solved' && session.fresh && session.result?.solved && !racing && <Finish kind={finish} mine={[...wallet.shelf.count.keys()]} />}
 
       {celebrate && <LevelUpCard />}
 

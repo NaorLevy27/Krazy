@@ -1,7 +1,8 @@
+import { createRng } from '@krazy/game-sdk';
+
 /*
- * The claw machine. Where the claw comes down is skill, whether it holds is luck, and luck has
- * an end: every miss tightens the claw, and there is a known number of tries after which it
- * can't slip. What comes up is a closed box, and who is in it is seen only when it opens: that
+ * The claw machine. Whether it holds is skill alone, and after three tries with nothing it holds
+ * whatever it touches. What comes up is a closed box, and who is in it is seen only when it opens: that
  * too has odds that are shown, and an end that is known.
  *
  * The wonderful one is the daily chase. The legendary one is an event. It stands behind glass
@@ -20,33 +21,45 @@ export const rarityOf = (i: number): DollRarity => (i === LEGEND ? 'legendary' :
 
 /* ---------- the claw ---------- */
 
-/** Everyone in a machine is in a closed box. A box from the pile, or the golden one of the legendary night. */
-export type Box = 'box' | 'gold';
-/** Chance to hold, right over the box with a cold claw. */
-export const HOLD: Readonly<Record<Box, number>> = { box: 0.55, gold: 0.3 };
-/** On this try in a row without a catch, a well-aimed claw holds for certain. */
-export const SURE: Readonly<Record<Box, number>> = { box: 4, gold: 5 };
-/** From this aim up the claw is over the box. */
-export const ON_TARGET = 0.35;
-
-/** `aim`: 1 right over the middle, 0 at the edge of the box or past it. `misses`: in a row, before this try. */
-export function holdChance(box: Box, aim: number, misses: number): number {
-  if (aim < ON_TARGET) return 0;
-  if (misses + 1 >= SURE[box]) return 1;
-  const skill = 0.5 + 0.5 * ((Math.min(1, aim) - ON_TARGET) / (1 - ON_TARGET));
-  // Closer to the sure try, tighter: a straight line from the cold claw up.
-  const heat = misses / SURE[box];
-  return Math.min(1, HOLD[box] * skill + (1 - HOLD[box]) * heat * 0.5);
-}
+/** What the claw may close on: a Krazyk's box, the golden box of the legendary night, or a capsule with something to wear. */
+export type CapsuleRarity = 'common' | 'rare' | 'epic' | 'legendary';
+export type Target = 'box' | 'gold' | CapsuleRarity;
+/**
+ * How good a grip each needs, from 0 to 1: rarer capsules are heavier. The grip itself is what the
+ * player did: how near the middle, how level, how still. There is no luck in it.
+ */
+export const NEED: Readonly<Record<Target, number>> = { box: 0.52, gold: 0.55, common: 0.52, rare: 0.62, epic: 0.7, legendary: 0.79 };
+/** After this many tries in a row with nothing, the claw is tight: whatever it touches, it holds. */
+export const TIGHT_AFTER = 3;
+export const isTight = (misses: number) => misses >= TIGHT_AFTER;
+export const needFor = (t: Target, misses: number) => (isTight(misses) ? 0.01 : NEED[t] * (1 - 0.12 * misses));
 export type Pull = 'hold' | 'slip' | 'air';
-/** 'slip': it was up in the air, and fell at the last moment. */
-export function pull(box: Box, aim: number, misses: number, rand: () => number, first = false): Pull {
-  if (first) return 'hold';
-  if (aim < ON_TARGET) return 'air';
-  return rand() < holdChance(box, aim, misses) ? 'hold' : 'slip';
+/** 'slip': it was up in the air, and the grip gave. `grip` 0: nothing between the prongs. */
+export function pull(t: Target, grip: number, misses: number, first = false): Pull {
+  if (grip <= 0) return 'air';
+  return first || grip >= needFor(t, misses) ? 'hold' : 'slip';
 }
-/** Tries left until the claw holds for certain. */
-export const untilSure = (box: Box, misses: number) => Math.max(1, SURE[box] - misses);
+/** Free tries for someone new, all at once; from then on one a day. */
+export const WELCOME = 3;
+
+/* ---------- the stock ---------- */
+
+/** Every three hours, by the clock, the machine is filled again and what is inside changes. */
+export const STOCK_HOURS = 3;
+export const STOCK_BOXES = 8, STOCK_CAPSULES = 3;
+const STOCK_MS = STOCK_HOURS * 3_600_000;
+export const stockRound = (now: number) => Math.floor(now / STOCK_MS);
+export const refillAt = (now: number) => (stockRound(now) + 1) * STOCK_MS;
+/** Of a hundred capsules. */
+export const CAPSULES: Readonly<Record<CapsuleRarity, number>> = { common: 52, rare: 30, epic: 14, legendary: 4 };
+/** The capsules of one filling: the same whoever looks, and however often. */
+export function capsulesOf(series: string, round: number): readonly CapsuleRarity[] {
+  const rng = createRng(`capsules:${series}:${round}`);
+  return Array.from({ length: STOCK_CAPSULES }, () => {
+    let roll = rng.next() * 100;
+    return (['common', 'rare', 'epic', 'legendary'] as const).find((r) => (roll -= CAPSULES[r]) < 0) ?? 'common';
+  });
+}
 
 /* ---------- what is in a box ---------- */
 
@@ -75,8 +88,6 @@ export function openBox(mine: ReadonlySet<number>, dry: number, rand: () => numb
   }
 }
 export const untilWonderful = (dry: number) => Math.max(1, WONDERFUL_IN - dry);
-/** Boxes lying in a machine. */
-export const PILE_SIZE = 9;
 
 /* ---------- the legendary night ---------- */
 
@@ -104,15 +115,15 @@ export interface Hall {
   readonly machines: readonly string[];
 }
 export const HALLS: readonly Hall[] = [
-  { id: 'small', name: 'האולם הקטן', level: 1, price: 400, machines: ['s1', 's2', 's3'] },
-  { id: 'neon', name: 'אולם הניאון', level: 18, price: 1_300, machines: ['s4', 's5', 's6'] },
-  { id: 'gold', name: 'אולם הזהב', level: 60, price: 3_500, machines: ['s7', 's8', 's9'] },
+  { id: 'small', name: 'האולם הקטן', level: 1, price: 600, machines: ['s1', 's2', 's3'] },
+  { id: 'neon', name: 'אולם הניאון', level: 18, price: 2_000, machines: ['s4', 's5', 's6'] },
+  { id: 'gold', name: 'אולם הזהב', level: 60, price: 5_500, machines: ['s7', 's8', 's9'] },
 ];
 /** The season's machine stands in the first hall, for everyone, for six weeks. Each comes back half a year later. */
 export const SEASONS = ['winter', 'carnival', 'spring', 'summer'] as const;
 export type Season = (typeof SEASONS)[number];
 export const SEASON_DAYS = 42;
-export const SEASON_PRICE = 700;
+export const SEASON_PRICE = 1_000;
 const SEASON_ONE = Date.UTC(2026, 11, 29);
 const DAY = 86_400_000;
 export function seasonAt(now: number): { readonly id: Season; readonly daysLeft: number; readonly round: number } {
