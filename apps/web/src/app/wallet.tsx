@@ -33,6 +33,9 @@ import {
   levelStars,
   nightItem,
   openBox,
+  openCapsule,
+  capsuleItem,
+  WELCOME,
   openPack as drawPack,
   PACK_PREFIX,
   PACKS,
@@ -57,6 +60,7 @@ import {
   type HeatEvent,
   type Pull,
   type Shelf,
+  type Target,
   type WearItem,
 } from '@krazy/economy';
 import type { Bonus, Purchase, ResultRecord } from '@krazy/storage';
@@ -69,7 +73,7 @@ import { step } from '../online/measure';
 import { store } from './store';
 
 export type BuyCheck = { readonly ok: true } | { readonly ok: false; readonly reason: 'owned' | 'unknown' } | { readonly ok: false; readonly reason: 'coins'; readonly missing: number };
-/** What came of a try at the claw. */
+/** What came of a try at the claw, or a box from the counter. */
 export interface Catch {
   readonly result: Pull;
   readonly machine: string;
@@ -78,6 +82,8 @@ export interface Catch {
   readonly fresh: boolean;
   /** This one filled the set. */
   readonly full: boolean;
+  /** It was a capsule, with this in it; null when there is nothing left to find, and powder came instead. */
+  readonly wear?: WearItem | null;
 }
 
 interface Wallet {
@@ -96,7 +102,7 @@ interface Wallet {
   /** Tickets for the prize counter. */
   tickets: number;
   /** One try: paid and written down before the claw is even up, so a closed app changes nothing. Null when it can't be paid. */
-  pull(machine: string, aim: number): Promise<Catch | null>;
+  pull(machine: string, target: Target, grip: number, slot?: number): Promise<Catch | null>;
   /** Spends the sparks: the lights go down, and the glass opens. */
   openNight(machine: string): Promise<boolean>;
   brew(machine: string, i: number): Promise<boolean>;
@@ -174,6 +180,9 @@ function settleHeat(more?: (have: readonly HeatEvent[]) => HeatEvent[]): Promise
   return (heatQueue = heatQueue.then(run, run));
 }
 
+/** The free tries of a newcomer, and then those of the day. */
+const freeLeft = (s: Shelf, aDay: number) => (s.freeEver < WELCOME ? WELCOME - s.freeEver : Math.max(0, aDay - s.freeUsed));
+
 const WalletContext = createContext<Wallet | null>(null);
 
 /** The hosted preview starts with coins so the arcade can be tried right away. Never in the real app. */
@@ -234,26 +243,32 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const level = heatLevel(heatTotal(heatEvents)).level;
   const machines = useMemo(() => [seasonAt(Date.now()).id, ...HALLS.filter((h) => h.level <= level).flatMap((h) => h.machines)], [level]);
   const freeADay = isBirthday() ? 3 : 1;
-  const freePulls = Math.max(0, freeADay - shelf.freeUsed);
+  const freePulls = freeLeft(shelf, freeADay);
   const tickets = useMemo(() => ticketsOf(purchases, heatEvents), [purchases, heatEvents]);
   const purse = useRef(0);
   purse.current = tickets;
 
   const pull = useCallback(
-    async (machine: string, aim: number): Promise<Catch | null> => {
+    async (machine: string, target: Target, grip: number, slot = 0): Promise<Catch | null> => {
       const s = shelfOf(list.current);
       const night = s.night?.machine === machine;
-      const free = !night && s.freeUsed < freeADay;
+      const free = !night && freeLeft(s, freeADay) > 0;
       const price = night || free ? 0 : pullPrice(machine);
       if (live.current < price) return null;
       step('pull');
       const at = Date.now(), first = !s.pulls && !night;
-      const result = clawPull(night ? 'gold' : 'box', aim, night ? s.night!.misses : (s.misses.get(machine) ?? 0), Math.random, first);
+      const result = clawPull(target, grip, night ? s.night!.misses : (s.misses.get(machine) ?? 0), first);
       const caught = result === 'hold';
+      const paid = thing(clawItem(machine, result, night ? 'night' : free ? 'free' : ''), price, at);
+      if (caught && target !== 'box' && target !== 'gold') {
+        const wear = openCapsule(target, wardrobe(list.current), Math.random);
+        await add(paid, thing(capsuleItem(machine, slot), 0, at + 1), ...(wear ? [thing(wearId(wear.id), 0, at + 2, wearId(wear.id))] : []));
+        return { result, machine, doll: 0, fresh: true, full: false, wear };
+      }
       // Who is in the box is settled now, and seen only when it opens.
       const mine = new Set(SET.flatMap((_, i) => (hasKrazyk(s, machine, i) ? [i] : [])));
       const doll = night ? LEGEND : openBox(mine, s.dry.get(machine) ?? 0, Math.random);
-      await add(thing(clawItem(machine, result, night ? 'night' : free ? 'free' : ''), price, at), ...(caught ? [thing(krazykItem(machine, doll), 0, at + 1)] : []));
+      await add(paid, ...(caught ? [thing(krazykItem(machine, doll), 0, at + 1)] : []));
       const after = shelfOf(list.current);
       return { result, machine, doll, fresh: caught && !hasKrazyk(s, machine, doll), full: caught && !hasKrazyk(s, machine, 6) && hasKrazyk(after, machine, 6) };
     },

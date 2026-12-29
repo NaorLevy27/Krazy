@@ -1,7 +1,8 @@
 import { createRng } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { ARCADE_PLAYERS, simulateArcade, type ArcadeRun } from './arcadeSim';
-import { HALLS, holdChance, NO_DOUBLES, ON_TARGET, openBox, pull, seasonAt, SEASONS, SET, SURE, untilSure, WONDERFUL_IN } from './claw';
+import { HALLS, NEED, needFor, NO_DOUBLES, openBox, pull, refillAt, seasonAt, SEASONS, SET, STOCK_BOXES, TIGHT_AFTER, WONDERFUL_IN, type Target } from './claw';
+import { capsuleItem, stockOf } from './krazyks';
 import { cityStars, coinsForPuzzle, coinsSpent, inCoins, stockCoins } from './coins';
 
 describe('coins', () => {
@@ -26,19 +27,26 @@ describe('coins', () => {
 });
 
 describe('the claw', () => {
-  it('better aim and more misses never make it worse, and it always holds in the end', () => {
-    for (const r of ['box', 'gold'] as const) {
-      for (let m = 0; m < SURE[r]; m++) {
-        expect(holdChance(r, 1, m)).toBeGreaterThanOrEqual(holdChance(r, 0.5, m));
-        expect(holdChance(r, 0.8, m + 1)).toBeGreaterThanOrEqual(holdChance(r, 0.8, m));
-      }
-      expect(holdChance(r, ON_TARGET, SURE[r] - 1)).toBe(1);
-      expect(untilSure(r, SURE[r] - 1)).toBe(1);
+  it('a better grip is never worse, and after three tries with nothing it holds whatever it touches', () => {
+    for (const t of Object.keys(NEED) as Target[]) {
+      expect(pull(t, 1, 0)).toBe('hold');
+      expect(pull(t, NEED[t] - 0.01, 0)).toBe('slip');
+      for (let m = 0; m < TIGHT_AFTER; m++) expect(needFor(t, m + 1)).toBeLessThan(needFor(t, m));
+      expect(pull(t, 0.05, TIGHT_AFTER)).toBe('hold');
+      expect(pull(t, 0, TIGHT_AFTER)).toBe('air');
     }
+    expect(pull('legendary', 0.05, 0, true)).toBe('hold');
   });
-  it('beside the box it closes on air, and a first try of a new player always holds', () => {
-    expect(pull('box', 0.1, 99, () => 0)).toBe('air');
-    expect(pull('box', 0.4, 0, () => 0.999, true)).toBe('hold');
+  it('the stock is the same for everyone, runs out, and is filled every three hours', () => {
+    const at = Date.UTC(2027, 0, 5, 9, 10), buy = (...ids: string[]) => ids.map((itemId, i) => ({ itemId, at: at + i }));
+    const full = stockOf([], 's1', at);
+    expect(full.boxes).toBe(STOCK_BOXES);
+    expect(stockOf([], 's1', at + 3_600_000)).toEqual(full);
+    const some = buy('claw:s1:hold', 'krazyk:s1:0', 'claw:s1:slip', 'claw:s1:hold:free', capsuleItem('s1', 1), 'claw:s2:hold', 'claw:s1:hold:night');
+    expect(stockOf(some, 's1', at).boxes).toBe(STOCK_BOXES - 1);
+    expect(stockOf(some, 's1', at).capsules.map((c) => c.slot)).toEqual([0, 2]);
+    expect(stockOf(some, 's1', refillAt(at)).boxes).toBe(STOCK_BOXES);
+    expect(refillAt(at) - at).toBeLessThanOrEqual(3 * 3_600_000);
   });
   it('a box never holds the legendary, the first ones are never doubles, and a wonderful one comes in time', () => {
     const rng = createRng('box'), best = SET.indexOf('wonderful');

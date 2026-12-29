@@ -1,4 +1,4 @@
-import { BREW, EXTRA, LEGEND, POWDER, rarityOf, SEASONS, SET, SPARKS_FOR_NIGHT, type DollRarity } from './claw';
+import { capsulesOf, STOCK_BOXES, stockRound, type CapsuleRarity, BREW, EXTRA, LEGEND, POWDER, rarityOf, SEASONS, SET, SPARKS_FOR_NIGHT, type DollRarity } from './claw';
 
 /*
  * The Krazyks: Krazy's own little monsters. Each has a body, a face, colours, a name and a
@@ -22,7 +22,7 @@ export const TRICK_LINE: Readonly<Record<KTrick, string>> = {
   doze: 'נרדם, ומתעורר בבהלה',
   sneeze: 'מתעטש ניצוצות',
   dj: 'מסובב תקליט, והמדף רוקד',
-  look: 'עוקב אחרי האצבע',
+  look: 'סורק את כל החדר בעין אחת',
   dance: 'רוקד',
   bubbles: 'מפריח בועות שמתפוצצות לקונפטי',
   fire: 'נושף אש',
@@ -201,6 +201,8 @@ export interface Bought {
 }
 /** claw:<series>:<hold|slip|air>[:free|:night] */
 export const clawItem = (series: string, result: string, kind: '' | 'free' | 'night') => `claw:${series}:${result}${kind ? `:${kind}` : ''}`;
+/** capsule:<series>:<place in the pile>, next to the piece of clothing that was in it. */
+export const capsuleItem = (series: string, slot: number) => `capsule:${series}:${slot}`;
 export const krazykItem = (series: string, i: number) => `krazyk:${series}:${i}`;
 export const brewItem = (series: string, i: number) => `brew:${series}:${i}`;
 export const prizeItemId = (series: string, i: number) => `prize:${series}:${i}`;
@@ -230,6 +232,8 @@ export interface Shelf {
   readonly dry: ReadonlyMap<string, number>;
   /** The free tries used today. */
   readonly freeUsed: number;
+  /** Free tries ever. */
+  readonly freeEver: number;
   readonly sparks: number;
   /** The series whose legendary night is open now, and the tries used in it. */
   readonly night: { readonly machine: string; readonly misses: number } | null;
@@ -241,7 +245,7 @@ const dayOf = (at: number) => {
 const MINE = /^(claw|krazyk|brew|prize|melt|gave|got|shine|night):/;
 export function shelfOf(purchases: readonly Bought[], now = Date.now()): Shelf {
   const count = new Map<string, number>(), ever = new Set<string>(), shining = new Set<string>(), misses = new Map<string, number>(), days = new Map<string, number>(), dry = new Map<string, number>(), once = new Set<string>();
-  let powder = 0, pulls = 0, nights = 0, freeUsed = 0;
+  let powder = 0, pulls = 0, nights = 0, freeUsed = 0, freeEver = 0;
   let night: { machine: string; misses: number } | null = null;
   const today = dayOf(now);
   const mine = purchases.filter((p) => MINE.test(p.itemId)).map((p, i) => ({ p, i })).sort((a, b) => a.p.at - b.p.at || a.i - b.i);
@@ -255,7 +259,7 @@ export function shelfOf(purchases: readonly Bought[], now = Date.now()): Shelf {
       }
       pulls++;
       const day = dayOf(p.at);
-      if (how === 'free' && day === today) freeUsed++;
+      if (how === 'free') freeEver++, day === today && freeUsed++;
       days.set(day, Math.max(days.get(day) ?? 0, what === 'hold' ? 2 : 1));
       misses.set(series, what === 'hold' ? 0 : (misses.get(series) ?? 0) + 1);
     } else if (kind === 'night') (night = { machine: series, misses: 0 }), nights++;
@@ -279,7 +283,20 @@ export function shelfOf(purchases: readonly Bought[], now = Date.now()): Shelf {
   for (const [k, n] of count) if (n <= 0) count.delete(k);
   for (const m of SERIES) if (SET.every((_, i) => ever.has(`${m.id}:${i}`))) count.set(`${m.id}:${EXTRA}`, 1);
   const sparks = [...days.values()].reduce((n, x) => n + x, 0) - nights * SPARKS_FOR_NIGHT;
-  return { count, shining, powder: Math.max(0, powder), pulls, misses, dry, freeUsed, sparks: Math.max(0, sparks), night };
+  return { count, shining, powder: Math.max(0, powder), pulls, misses, dry, freeUsed, freeEver, sparks: Math.max(0, sparks), night };
+}
+/** What is still in a machine in this filling. */
+export function stockOf(purchases: readonly Bought[], series: string, now = Date.now()): { readonly boxes: number; readonly capsules: readonly { readonly slot: number; readonly rarity: CapsuleRarity }[] } {
+  const round = stockRound(now), took = new Set<number>();
+  let caught = 0;
+  for (const p of purchases) {
+    if (stockRound(p.at) !== round) continue;
+    const [kind, s, what, how] = p.itemId.split(':');
+    if (s !== series) continue;
+    if (kind === 'claw' && what === 'hold' && how !== 'night') caught++;
+    if (kind === 'capsule') took.add(Number(what));
+  }
+  return { boxes: Math.max(0, STOCK_BOXES - (caught - took.size)), capsules: capsulesOf(series, round).flatMap((rarity, slot) => (took.has(slot) ? [] : [{ slot, rarity }])) };
 }
 export const hasKrazyk = (s: Shelf, series: string, i: number) => s.count.has(`${series}:${i}`);
 /** More than the one that stays: these may be melted or given. */

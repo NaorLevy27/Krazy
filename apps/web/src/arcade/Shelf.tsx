@@ -1,4 +1,4 @@
-import { BREW, doublesOf, EXTRA, hasKrazyk, inSet, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, rarityOf, seasonAt, SERIES, SET, SHINE, shelfOf, SPARKS_FOR_NIGHT, type Shelf } from '@krazy/economy';
+import { BREW, doublesOf, EXTRA, hasKrazyk, inSet, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, rarityOf, seasonAt, SERIES, SET, SHINE, shelfOf, trickOf, TRICK_LINE, SPARKS_FOR_NIGHT, type Shelf } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -11,7 +11,9 @@ import { Sheet } from '../components/Sheet';
 import { useRail } from '../components/useRail';
 import { useOnline } from '../online/account';
 import { friendShelf, giveKrazyk } from '../online/gifts';
+import { Blank } from './Blank';
 import { KrazykPic } from './KrazykPic';
+import { Performer } from './Performer';
 import { Reveal } from './Reveal';
 
 const WHEN: Readonly<Record<string, string>> = { winter: 'בחורף', carnival: 'בפורים', spring: 'באביב', summer: 'בקיץ' };
@@ -40,6 +42,13 @@ export function ShelfScreen() {
   });
   const [open, setOpen] = useState<number | null>(null);
   const [box, setBox] = useState<Catch | null>(null);
+  /** The whole shelf joins in for the tricks that say so. */
+  const [party, setParty] = useState<string | null>(null);
+  useEffect(() => {
+    if (!party) return;
+    const t = window.setTimeout(() => setParty(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [party]);
   const s = SERIES[at]!;
   const rail = useRail<HTMLElement>(at);
   const doubles = friend ? 0 : SERIES.reduce((n, m) => n + SET.reduce((k, _, i) => k + doublesOf(wallet.shelf, m.id, i), 0), 0);
@@ -56,13 +65,13 @@ export function ShelfScreen() {
       </header>
       {!friend && (
         <p className="shf__powder">
-          ✨ {wallet.shelf.powder} אבקת צ׳ילי{doubles > 0 && ` · ${doubles === 1 ? 'כפילות אחת' : `${doubles} כפילויות`}`}
+          ✨ {wallet.shelf.powder} אבקת צ׳ילי: ממיסים כפילות, ומבשלים את מי שחסר{doubles > 0 && ` · ${doubles === 1 ? 'כפילות אחת' : `${doubles} כפילויות`}`}
         </p>
       )}
       <nav {...rail} className="shop-tabs" role="tablist" aria-label="סדרות">
         {SERIES.map((x, i) => (
           <button key={x.id} role="tab" aria-selected={i === at} className={i === at ? 'is-on' : ''} onClick={() => setAt(i)}>
-            {x.label} {shelf && inSet(shelf, x.id) > 0 && <small>{inSet(shelf, x.id)}/6</small>}
+            {x.label} {shelf && inSet(shelf, x.id) > 0 && <small>{x.krazyks.filter((_, k) => hasKrazyk(shelf, x.id, k)).length}/8</small>}
           </button>
         ))}
       </nav>
@@ -75,14 +84,14 @@ export function ShelfScreen() {
       ) : !shelf ? (
         <p className="shf__empty">רגע…</p>
       ) : (
-        <div className="shf__grid">
+        <div className={`shf__grid ${party ? `is-party is-${party}` : ''}`}>
           {s.krazyks.map((k, i) => {
             const has = hasKrazyk(shelf, s.id, i), r = rarityOf(i), extra = friend ? 0 : doublesOf(shelf, s.id, i);
             const give = friend && !has && doublesOf(wallet.shelf, s.id, i) > 0;
             return (
               <button key={i} className={`shf__one is-${r} ${has ? 'is-mine' : ''} ${give ? 'is-give' : ''}`} onClick={() => setOpen(i)} aria-label={has ? k.name : `חסר: ${RARITY_LABEL[r]}`}>
-                <KrazykPic machine={s.id} i={i} how={!has ? 'shadow' : shelf.shining.has(krazykKey(s.id, i)) ? 'shine' : ''} size={76} mute />
-                <b>{has ? k.name : i === EXTRA ? 'הבלעדי' : i === LEGEND ? 'האגדי' : '???'}</b>
+                {has ? <KrazykPic machine={s.id} i={i} how={shelf.shining.has(krazykKey(s.id, i)) ? 'shine' : ''} size={76} mute /> : <Blank rarity={r} />}
+                <b>{has ? k.name : i === EXTRA ? 'הבלעדי' : i === LEGEND ? 'האגדי' : 'עוד בקופסה'}</b>
                 <small>{RARITY_LABEL[r]}</small>
                 {extra > 0 && <em dir="ltr">+{extra}</em>}
                 {give && <em>🎁</em>}
@@ -92,14 +101,14 @@ export function ShelfScreen() {
         </div>
       )}
       <Sheet open={open !== null} onClose={() => setOpen(null)} label="קרייזיק">
-        {open !== null && shelf && <Card key={`${s.id}${open}`} series={s.id} i={open} shelf={shelf} friend={friend ? { id: friend, name: who?.name ?? '' } : null} onGiven={() => setOpen(null)} onBox={(c) => (setOpen(null), setBox(c))} />}
+        {open !== null && shelf && <Card key={`${s.id}${open}`} series={s.id} i={open} shelf={shelf} friend={friend ? { id: friend, name: who?.name ?? '' } : null} onGiven={() => setOpen(null)} onBox={(c) => (setOpen(null), setBox(c))} onTrick={(x) => (x === 'dj' || x === 'lights') && setParty(x)} />}
       </Sheet>
       {box && <Reveal c={box} onClose={() => setBox(null)} />}
     </div>
   );
 }
 
-function Card({ series, i, shelf, friend, onGiven, onBox }: { series: string; i: number; shelf: Shelf; friend: { id: string; name: string } | null; onGiven(): void; onBox(c: Catch): void }) {
+function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: string; i: number; shelf: Shelf; friend: { id: string; name: string } | null; onGiven(): void; onBox(c: Catch): void; onTrick(trick: string): void }) {
   const wallet = useWallet();
   const avatar = useAvatar();
   const navigate = useNavigate();
@@ -110,6 +119,10 @@ function Card({ series, i, shelf, friend, onGiven, onBox }: { series: string; i:
   const [giving, setGiving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [hop, setHop] = useState(0);
+  const perform = () => {
+    setHop(hop + 1);
+    if (has) onTrick(trickOf(series, i));
+  };
   const shines = wallet.shelf.shining.has(key), mine = avatar.buddy === key;
   const give = async (to: string, name: string) => {
     if (busy) return;
@@ -127,14 +140,17 @@ function Card({ series, i, shelf, friend, onGiven, onBox }: { series: string; i:
   const price = prizeFor(series, i);
   return (
     <div className={`kcard is-${r}`}>
-      <button className="kcard__pic" onClick={() => (setHop(hop + 1), buzz(8))} aria-label={has ? k.name : 'עוד לא נתפס'}>
-        <span key={hop} className={hop ? 'is-hop' : ''}>
-          <KrazykPic machine={series} i={i} how={!has ? 'shadow' : shelf.shining.has(key) ? 'shine' : ''} face={hop % 2 ? 'happy' : ''} size={140} mute />
-        </span>
+      <button className="kcard__pic" onClick={() => (perform(), buzz(8))} aria-label={has ? k.name : 'עוד לא נתפס'}>
+        {has ? <Performer machine={series} i={i} how={shelf.shining.has(key) ? 'shine' : ''} size={140} turn={hop} /> : <Blank rarity={r} size={110} />}
       </button>
       <h2>{has ? k.name : 'עוד לא נתפס'}</h2>
       <p className="kcard__rarity">{RARITY_LABEL[r]}</p>
       {has && <p className="kcard__line">{k.line}</p>}
+      {has && (
+        <button className="kcard__trick" onClick={perform}>
+          🎩 הטריק: {TRICK_LINE[trickOf(series, i)]}
+        </button>
+      )}
       {!has && i === EXTRA && <p className="kcard__line">מגיע לבד למי שאוסף את כל השישה של הסדרה.</p>}
       {!has && i === LEGEND && <p className="kcard__line">יוצא רק בליל האגדי, אחרי {SPARKS_FOR_NIGHT} ניצוצות.</p>}
       {friend ? (

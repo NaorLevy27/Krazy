@@ -1,8 +1,8 @@
 import { pullPrice, seriesById, SET } from '@krazy/economy';
+import { krazyBoxUrl } from '@krazy/ui';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
 import { Coins } from '../components/Coin';
-import { KrazykPic } from './KrazykPic';
 import { nextMissing } from './next';
 
 /** The arcade from the home screen, in one line: the one nearest to being caught. */
@@ -16,7 +16,7 @@ export function ArcadeTeaser() {
   return (
     <button className={`hm__proj ${can ? 'is-ready' : ''}`} onClick={() => navigate(can ? `/arcade/${next.series}` : '/arcade')}>
       <span className="hm__proj-art" aria-hidden="true">
-        <KrazykPic machine={next.series} i={next.i} how="shadow" size={52} />
+        <img className="kzk" src={krazyBoxUrl(s.color)} width={50} height={50} alt="" />
       </span>
       <span className="hm__proj-body">
         <small>

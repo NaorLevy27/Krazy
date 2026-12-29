@@ -1,4 +1,4 @@
-import { pullPrice, rarityOf } from './claw';
+import { HALLS, pullPrice, rarityOf } from './claw';
 import { PRIZE, TICKETS } from './krazyks';
 
 /*
@@ -6,7 +6,7 @@ import { PRIZE, TICKETS } from './krazyks';
  * played: the easy one gives little, the hard one more. There is no daily limit. At the counter
  * tickets buy exactly what was chosen, with no luck in it.
  */
-export type FunId = 'wheel' | 'shoot' | 'push';
+export type FunId = 'wheel' | 'shoot' | 'pins';
 export interface Fun {
   readonly id: FunId;
   readonly name: string;
@@ -18,7 +18,7 @@ export interface Fun {
 export const FUN: readonly Fun[] = [
   { id: 'wheel', name: 'גלגל האורות', icon: '🎡', price: 100, hard: 'קל', line: 'לעצור את האור על המספר הגבוה' },
   { id: 'shoot', name: 'קליעה', icon: '🎯', price: 200, hard: 'בינוני', line: '20 שניות, 10 כדורים, מטרות בתנועה' },
-  { id: 'push', name: 'דוחפת מטבעות', icon: '🪙', price: 300, hard: 'קשה', line: 'להפיל מטבעות מהמדף, ברגע הנכון' },
+  { id: 'pins', name: 'פצ׳ינקו', icon: '📍', price: 300, hard: 'קשה', line: 'לשגר כדורים בכוח הנכון, אל הכיס שזז' },
 ];
 export const funById = (id: string) => FUN.find((f) => f.id === id);
 /** Tickets round the wheel of lights. */
@@ -26,8 +26,8 @@ export const LIGHTS: readonly number[] = [1, 3, 1, 5, 2, 3, 1, 8, 1, 3, 1, 5, 2,
 /** What a target is worth: the small and quick ones more. */
 export const TARGETS = { slow: 1, quick: 2, tiny: 3 } as const;
 export const SHOTS = 10, SHOOT_SECONDS = 20;
-/** The pusher: coins to drop, and tickets for what falls: a coin, or a bundle that lay on the shelf. */
-export const DROPS = 10, COIN_FALL = 1, BUNDLE_FALL = 5;
+/** The pins: balls to a go, and what the pockets give, from the wall in. The middle one moves. */
+export const BALLS = 6, POCKETS: readonly number[] = [1, 3, 0, 7, 0, 3, 1];
 
 /** `fun:<game>` when it is paid for, `won:<game>:<tickets>` when it ends. */
 export const funItem = (id: FunId) => `fun:${id}`;
@@ -36,7 +36,7 @@ export const wonItem = (id: FunId, tickets: number) => `won:${id}:${Math.max(0, 
 /** What a Krazyk costs at the counter: more in the halls where a try costs more. */
 export function prizeFor(series: string, i: number): number {
   const p = PRIZE[rarityOf(i)];
-  return Number.isFinite(p) ? Math.round((p * pullPrice(series)) / 400 / 5) * 5 : p;
+  return Number.isFinite(p) ? Math.round((p * pullPrice(series)) / HALLS[0]!.price / 5) * 5 : p;
 }
 
 /* ---------- prizes that do something ---------- */

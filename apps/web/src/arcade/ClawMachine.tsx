@@ -1,245 +1,273 @@
-import { hallOf, hasKrazyk, holdChance, inSet, isSeason, krazykAt, LEGEND, ODDS, PILE_SIZE, pullPrice, RARITY_LABEL, rarityOf, seriesById, SET, SURE, untilSure, untilWonderful, type Boxed } from '@krazy/economy';
-import { IconBack, krazyBox, krazyk } from '@krazy/ui';
-import { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { CAPSULES, HALLS, heatLevel, isSeason, isTight, NEED, needFor, ODDS, pullPrice, RARITY_LABEL, refillAt, seasonAt, SERIES, seriesById, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, untilWonderful, WONDERFUL_IN, type Boxed, type CapsuleRarity, type Target } from '@krazy/economy';
+import { IconBack } from '@krazy/ui';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { buzz } from '../app/haptics';
+import { useSettings } from '../app/settings';
 import { motor, sfx } from '../app/sound';
 import { useWallet, type Catch } from '../app/wallet';
 import { Coins } from '../components/Coin';
 import { Sheet } from '../components/Sheet';
+import { useRail } from '../components/useRail';
 import { WalletCoins } from '../components/WalletCoins';
-import { KrazykPic } from './KrazykPic';
+import { nextMissing } from './next';
+import { Pit, type Load } from './pit';
+import { PitView } from './pitView';
 import { Reveal } from './Reveal';
-import { CHUTE, FLOOR, H, RAIL, Scene, W, WALL, type Body } from './scene';
+import { Stick } from './Stick';
 
-const GLOW = { common: '#b9c4e8', rare: '#5ce1e6', epic: '#b06bff', wonderful: '#ff5ca8', legendary: '#ffd23f' } as const;
-const INK = '#150d3a';
-
-interface Bit {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  c: string;
-}
-
-/** One machine: steer, let the claw down, and hope. */
+/** The one machine. The series are what it is filled with, and the player picks which. */
 export function ClawMachine() {
   const { id = '' } = useParams();
   const wallet = useWallet();
-  const claw = seriesById(id);
+  const [picked, setPicked] = useState<string | null>(null);
   if (!wallet.ready) return null;
-  if (!claw || !wallet.machines.includes(id)) return <Navigate to="/arcade" replace />;
-  return <Machine key={id} id={id} />;
+  const night = wallet.shelf.night?.machine;
+  const at = picked ?? (wallet.machines.includes(id) ? id : (night ?? nextMissing(wallet.shelf, wallet.machines)?.series ?? wallet.machines[0]!));
+  return <Machine key={at} id={at} onPick={setPicked} />;
 }
 
-function Machine({ id }: { id: string }) {
+const clock = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+};
+const GRIP = [
+  [0.8, 'אחיזה מושלמת!'],
+  [0.62, 'אחיזה טובה'],
+  [0.4, 'אחיזה רופפת…'],
+  [0, 'בקושי נוגע…'],
+] as const;
+
+function Machine({ id, onPick }: { id: string; onPick(id: string): void }) {
   const navigate = useNavigate();
   const wallet = useWallet();
-  const claw = seriesById(id)!;
+  const { motion } = useSettings();
+  const series = seriesById(id)!;
   // For the whole visit: the night ends the moment the box is caught, and its lights stay on until it opens.
   const [night] = useState(() => wallet.shelf.night?.machine === id);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const scene = useRef<Scene | null>(null);
+  const pit = useRef<Pit | null>(null);
   const [busy, setBusy] = useState(false);
   const [say, setSay] = useState<string | null>(null);
   const [won, setWon] = useState<Catch | null>(null);
   const [odds, setOdds] = useState(false);
-  /** A box right below the claw, for the line under the glass. */
-  const [under, setUnder] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  // A refill waits for the claw to finish what it is doing.
+  const [round, setRound] = useState(() => stockRound(Date.now()));
+  useEffect(() => {
+    if (!busy && !won && stockRound(now) !== round) setRound(stockRound(now));
+  }, [now, busy, won, round]);
+  const stock = useMemo(() => stockOf(wallet.purchases, id, round * STOCK_HOURS * 3_600_000 + 1), [wallet.purchases, id, round]);
+  const left = night ? 1 : stock.boxes + stock.capsules.length;
   const caught = useRef<Catch | null>(null);
-  const bits = useRef<Bit[]>([]);
-  const shake = useRef(0);
-  /** The legendary is already home: its place at the back is empty. */
-  const mine = useRef(false);
-  mine.current = hasKrazyk(wallet.shelf, id, LEGEND);
-  const pull = useRef(wallet.pull);
-  pull.current = wallet.pull;
+  const live = useRef(wallet);
+  live.current = wallet;
   const misses = night ? (wallet.shelf.night?.misses ?? 0) : (wallet.shelf.misses.get(id) ?? 0);
   const price = night || wallet.freePulls ? 0 : pullPrice(id);
-  const first = wallet.shelf.pulls === 0;
   const can = wallet.coins >= price;
+  const dry = wallet.shelf.dry.get(id) ?? 0;
+  const [failed, setFailed] = useState(false);
 
+  // What is in the machine as it is walked up to, and again whenever it is refilled.
   useEffect(() => {
-    const el = canvas.current!, ctx = el.getContext('2d')!;
-    const ratio = Math.min(3, window.devicePixelRatio || 1);
-    el.width = W * ratio;
-    el.height = H * ratio;
-    const burst = (x: number, y: number, c: string, n: number, up = 160) => {
-      for (let i = 0; i < n; i++) bits.current.push({ x, y, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * up - 40, life: 0.6 + Math.random() * 0.6, c });
-    };
-    const pile = night ? [LEGEND] : Array.from({ length: PILE_SIZE }, () => 0);
-    const s = new Scene(
-      pile,
-      (e, body) => {
-        if (e === 'bump') (sfx.bump(), buzz(18), (shake.current = 5), burst(s.tip().x, s.tip().y + 18, '#ffffff', 8, 90));
+    const el = canvas.current!, box = el.parentElement!;
+    const s0 = stockOf(live.current.purchases, id, Date.now());
+    const load: Load[] = night ? [{ kind: 'gold' }] : [...Array.from({ length: s0.boxes }, () => ({ kind: 'box' }) as const), ...s0.capsules.map((c) => ({ kind: 'capsule', rarity: c.rarity, slot: c.slot }) as const)].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'capsule' ? 1 : -1));
+    // Capsules lie among the boxes, one always near the top.
+    if (!night) for (let i = 0; i < s0.capsules.length - 1; i++) load.splice(2 + i * 3, 0, load.pop()!);
+    const still = motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let view: PitView;
+    try {
+      view = new PitView(el, night ? '#ffc21a' : series.color, night, still);
+    } catch {
+      return setFailed(true);
+    }
+    const p = new Pit(
+      load,
+      (e, t) => {
         if (e === 'thud') sfx.thud();
-        if (e === 'closed') (sfx.clamp(), buzz(10));
-        if (e === 'near') (sfx.near(), buzz([8, 40, 8, 40, 8]), setSay('מחזיק… מחזיק…'));
-        if (e === 'slip' && body) (sfx.slip(), buzz([40, 30, 60]), (shake.current = 4), setSay('איי! ממש ברגע האחרון'), burst(body.m.position.x, body.m.position.y, '#ff8fb1', 10));
+        if (e === 'bump') sfx.bump(), buzz(18), view.knock(0.22), view.burst(p.hub(), '#ffffff', 8, 2);
+        if (e === 'closed') sfx.clamp(), buzz(10);
+        if (e === 'strain') sfx.near(), buzz([8, 40, 8, 40, 8]), setSay('מחליק… מחזיק…');
+        if (e === 'slip' && t) sfx.slip(), buzz([40, 30, 60]), view.knock(0.3), view.burst(t.body.position, '#ff8fb1', 12), setSay('איי! ברח מהצבתות');
         if (e === 'out' && caught.current) {
           const c = caught.current;
           caught.current = null;
           sfx.fall();
-          setSay('יש!!!');
-          burst(42, H - 30, '#ffffff', 34, 320);
           buzz([20, 30, 20]);
-          window.setTimeout(() => setWon(c), 320);
+          setSay('יש!!!');
+          view.burst({ x: -1.8, y: 0.4, z: 1.1 }, '#ffe14a', 30, 6);
+          window.setTimeout(() => setWon(c), 420);
         }
         if (e === 'ready') setBusy(false);
       },
-      (g) => {
+      ({ thing, grip }) => {
         // The claw is closing. What comes of it is settled and written down now.
-        if (!g.body) {
-          void pull.current(id, 0).then(() => (s.decide('air'), setSay('רק אוויר. לכוון מעל קופסה')));
-          return;
-        }
-        void pull.current(id, g.aim).then((c) => {
-          if (c?.result === 'hold') (caught.current = c), setSay('תפס! עולה… לא לנשום');
-          else if (c?.result === 'slip') setSay('תפס! עולה… לא לנשום');
-          else if (c?.result === 'air') setSay('קרוב! קצת יותר למרכז הקופסה');
-          s.decide(c?.result ?? 'air');
+        const w = live.current, tries = night ? (w.shelf.night?.misses ?? 0) : (w.shelf.misses.get(id) ?? 0);
+        const target: Target = !thing || thing.kind !== 'capsule' ? (night ? 'gold' : 'box') : (thing.rarity as CapsuleRarity);
+        setSay(thing ? (isTight(tries) ? 'המנוף מהודק: זה שלך!' : GRIP.find(([k]) => grip >= k)![1]) : 'רק אוויר. לכוון מעל קופסה');
+        void w.pull(id, target, thing ? grip : 0, thing?.slot).then((c) => {
+          if (c?.result === 'hold') caught.current = c;
+          p.decide(c?.result ?? 'air', w.shelf.pulls ? needFor(target, tries) : 0.01);
         });
       },
     );
-    scene.current = s;
-    if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('qa')) (window as unknown as { __claw: Scene }).__claw = s;
-
-    let raf = 0, last = performance.now(), told = false;
-    const frame = (now: number) => {
+    pit.current = p;
+    if (new URLSearchParams(window.location.search).has('qa')) (window as unknown as { __claw: Pit }).__claw = p;
+    const fit = () => view.size(box.clientWidth, box.clientHeight);
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(box);
+    let raf = 0, last = performance.now();
+    const frame = (t: number) => {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      s.step(dt);
-      motor(s.phase === 'lift' ? 96 + s.strain * 50 : s.phase === 'drop' ? 62 : s.phase === 'carry' || (s.phase === 'aim' && (s.dir || (s.want !== null && Math.abs(s.want - s.x) > 6))) ? 78 : null);
-      const below = s.phase === 'aim' ? s.under().aim > 0.05 : told;
-      if (below !== told) (told = below), setUnder(below);
-      for (const b of bits.current) (b.x += b.vx * dt), (b.y += b.vy * dt), (b.vy += 620 * dt), (b.life -= dt);
-      bits.current = bits.current.filter((b) => b.life > 0);
-      shake.current *= 1 - Math.min(1, dt * 9);
-      draw(ctx, s, id, claw.color, night, now / 1000, ratio, shake.current, bits.current, mine.current);
+      const dt = Math.min(0.05, (t - last) / 1000);
+      last = t;
+      p.step(dt);
+      const moving = Math.hypot(p.stick.x, p.stick.z) > 0.1;
+      motor(p.phase === 'lift' ? 96 + p.slide * 60 : p.phase === 'drop' ? 62 : p.phase === 'carry' || (p.phase === 'aim' && moving) ? 78 : null);
+      view.draw(p, dt, t / 1000);
     };
     raf = requestAnimationFrame(frame);
     if (night) sfx.lights();
     return () => {
       cancelAnimationFrame(raf);
+      watch.disconnect();
       motor(null);
-      scene.current = null;
+      view.dispose();
+      pit.current = null;
+      setBusy(false);
     };
-  }, [id, night, claw.color]);
+  }, [id, night, series.color, motion, round]);
 
   const drop = () => {
-    const s = scene.current;
-    if (!s || busy || !can || won) return;
-    if (!s.drop()) return;
+    const p = pit.current;
+    if (!p || busy || !can || won || !p.things.length || !p.drop()) return;
     setBusy(true);
     setSay(null);
     if (price) sfx.coinIn();
     buzz(14);
   };
-  // Arrow keys and space, on a computer.
   const act = useRef(drop);
   act.current = drop;
+  // Arrow keys and space, on a computer.
   useEffect(() => {
+    const held = new Set<string>();
+    const steer = () => {
+      if (pit.current) pit.current.stick = { x: Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft')), z: Number(held.has('ArrowDown')) - Number(held.has('ArrowUp')) };
+    };
     const down = (e: KeyboardEvent) => {
-      const s = scene.current;
-      if (!s) return;
-      if (e.key === 'ArrowLeft') s.dir = -1;
-      if (e.key === 'ArrowRight') s.dir = 1;
-      if (e.key === ' ' || e.key === 'ArrowDown') (e.preventDefault(), act.current());
+      if (e.key.startsWith('Arrow')) e.preventDefault(), held.add(e.key), steer();
+      if (e.key === ' ') e.preventDefault(), act.current();
     };
-    const up = (e: KeyboardEvent) => {
-      if (scene.current && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) scene.current.dir = 0;
-    };
+    const up = (e: KeyboardEvent) => held.delete(e.key) && steer();
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     return () => (window.removeEventListener('keydown', down), window.removeEventListener('keyup', up));
   }, []);
-
-  const hold = (dir: -1 | 1) => ({
-    onPointerDown: (e: React.PointerEvent) => {
-      e.currentTarget.setPointerCapture(e.pointerId);
-      if (scene.current) (scene.current.want = null), (scene.current.dir = dir);
-      buzz(6);
-    },
-    onPointerUp: () => scene.current && (scene.current.dir = 0),
-    onPointerCancel: () => scene.current && (scene.current.dir = 0),
-    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-  });
-  /** A finger on the glass leads the claw. */
-  const lead = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!scene.current || scene.current.phase !== 'aim' || !e.buttons) return;
-    const box = e.currentTarget.getBoundingClientRect();
-    scene.current.want = ((e.clientX - box.left) / box.width) * W;
+  const steer = (x: number, z: number) => {
+    if (pit.current?.phase === 'aim') pit.current.stick = { x, z };
   };
+  /** A finger on the glass works like the stick, from wherever it was put down. */
+  const from = useRef<{ x: number; y: number } | null>(null);
   const after = () => {
     const c = won!;
     setWon(null);
-    const s = scene.current;
-    if (night) return navigate(`/arcade/shelf?series=${id}`, { replace: true });
-    if (!s) return;
-    // Another box falls in.
-    s.add(0);
-    if (c.full) navigate(`/arcade/shelf?series=${id}`);
+    if (night || c.full) navigate(`/arcade/shelf?series=${id}`, { replace: night });
   };
-  const grip = night ? 'gold' : 'box';
-  const left = untilSure(grip, misses);
-  const wonder = untilWonderful(wallet.shelf.dry.get(id) ?? 0);
-
+  const level = heatLevel(wallet.heat.total).level;
+  const rail = useRail<HTMLElement>(id);
+  const wonder = untilWonderful(dry);
+  const season = seasonAt(now).id;
+  const list = SERIES.filter((s) => !isSeason(s.id) || s.id === season).sort((a, b) => Number(isSeason(b.id)) - Number(isSeason(a.id)));
   return (
-    <div className={`page mach ${night ? 'is-night' : ''}`} style={{ '--claw': claw.color } as React.CSSProperties}>
+    <div className={`page mach ${night ? 'is-night' : ''}`} style={{ '--claw': night ? '#ffc21a' : series.color } as React.CSSProperties}>
       <header className="mach__top">
         <button className="icon-btn" onClick={() => navigate('/arcade')} aria-label="חזרה לאולם">
           <IconBack />
         </button>
-        <h1>{night ? 'ליל האגדי' : `${claw.label} · ${claw.name}`}</h1>
+        <h1>{night ? '🌙 ליל האגדי' : 'מכונת המנוף'}</h1>
         <WalletCoins />
       </header>
-      <div className="mach__set" aria-label={`הסט: ${inSet(wallet.shelf, id)} מתוך ${SET.length}`}>
-        {[...SET.keys(), 6, LEGEND].map((i) => {
-          const mine = hasKrazyk(wallet.shelf, id, i);
-          return (
-            <span key={i} className={`is-${rarityOf(i)} ${mine ? 'is-mine' : ''}`} title={krazykAt(id, i).name}>
-              <KrazykPic machine={id} i={i} how={mine ? '' : 'shadow'} size={34} />
-            </span>
-          );
-        })}
+      {!night && (
+        <nav {...rail} className="mach__series" role="tablist" aria-label="איזו סדרה בתוך המכונה">
+          {list.map((s) => {
+            const open = wallet.machines.includes(s.id), at = HALLS.find((h) => h.machines.includes(s.id))?.level ?? 1;
+            return (
+              <button key={s.id} role="tab" aria-selected={s.id === id} className={s.id === id ? 'is-on' : ''} style={{ '--c': s.color } as React.CSSProperties} disabled={!open || busy} onClick={() => onPick(s.id)}>
+                <b>{s.label}</b>
+                <small>{open ? s.name : `🔒 רמה ${at} 🌶️ (עכשיו ${level})`}</small>
+              </button>
+            );
+          })}
+        </nav>
+      )}
+      <div className="mach__glass is-deep">
+        <canvas
+          ref={canvas}
+          role="img"
+          aria-label="המכונה. גוררים על הזכוכית או בג׳ויסטיק כדי להזיז את המנוף לצדדים ולעומק"
+          onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), (from.current = { x: e.clientX, y: e.clientY }))}
+          onPointerMove={(e) => {
+            if (!from.current) return;
+            const dx = (e.clientX - from.current.x) / 46, dy = (e.clientY - from.current.y) / 46, d = Math.max(1, Math.hypot(dx, dy));
+            steer(dx / d, dy / d);
+          }}
+          onPointerUp={() => ((from.current = null), steer(0, 0))}
+          onPointerCancel={() => ((from.current = null), steer(0, 0))}
+        />
+        {failed && <p className="mach__none">המכשיר לא הצליח להציג את המכונה. כדאי לסגור ולפתוח את האפליקציה.</p>}
+        {!left && !busy && !won && (
+          <div className="mach__none" role="status">
+            <b>רוקנת את המכונה!</b>
+            <span>מתמלאת מחדש בעוד</span>
+            <strong dir="ltr">{clock(refillAt(now) - now)}</strong>
+            {list.some((s) => s.id !== id && wallet.machines.includes(s.id)) && <span>סדרות אחרות מחכות למעלה</span>}
+          </div>
+        )}
       </div>
-      <div className="mach__glass">
-        <canvas ref={canvas} onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), lead(e))} onPointerMove={lead} role="img" aria-label="המכונה. גוררים או לוחצים על החיצים כדי לכוון את המנוף" />
-      </div>
-      <p className={`mach__say ${under && !busy ? 'is-on' : ''}`} role="status">
-        {busy ? (say ?? '\u00a0') : under ? (
-          <>
-            <b>מעל קופסה</b> · {first ? 'משיכה ראשונה: בטוח תופס!' : left === 1 ? 'עכשיו בטוח תופס!' : `בטוח תוך ${left}`}
-          </>
+      <p className="mach__say" role="status">
+        {busy ? (
+          (say ?? 'יורד…')
         ) : (
-          (say ?? 'לכוון מעל קופסה ולהוריד')
+          <>
+            {night ? 'האגדי בקופסה המוזהבת' : `נשארו ${stock.boxes} קופסאות ו־${stock.capsules.length} קפסולות`}
+            {!night && (
+              <>
+                {' '}
+                · <bdi dir="ltr">{clock(refillAt(now) - now)}</bdi>
+              </>
+            )}
+          </>
         )}
       </p>
-      <div className="mach__heat" role="meter" aria-label="חום המנוף" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((100 * misses) / SURE[grip])}>
-        <span>🌶️</span>
-        <i>
-          <i style={{ transform: `scaleX(${Math.min(1, misses / (SURE[grip] - 1))})` }} />
-        </i>
-        {!night && (
-          <small>
-            מופלא {wonder === 1 ? 'בקופסה הבאה!' : <>תוך <b>{wonder}</b> קופסאות</>}
-          </small>
+      <div className="mach__meter">
+        {night ? (
+          <span>אחרי {TIGHT_AFTER} החמצות המנוף מהודק ובטוח תופס</span>
+        ) : (
+          <>
+            <span className="mach__pips" role="meter" aria-label="קופסאות עד מופלא מובטח" aria-valuemin={0} aria-valuemax={WONDERFUL_IN} aria-valuenow={dry}>
+              {Array.from({ length: WONDERFUL_IN }, (_, i) => (
+                <i key={i} className={i < dry ? 'is-on' : ''} />
+              ))}
+            </span>
+            <span>{wonder === 1 ? 'הקופסה הבאה: מופלא!' : `מופלא תוך ${wonder} קופסאות`}</span>
+          </>
         )}
         <button onClick={() => setOdds(true)}>סיכויים</button>
       </div>
-      <div className="mach__pad" dir="ltr">
-        <button className="mach__dir" {...hold(-1)} aria-label="שמאלה">
-          ◀
-        </button>
-        <button className="mach__go" onClick={drop} disabled={busy || !can}>
+      <div className="mach__pad is-stick" dir="ltr">
+        <Stick onMove={steer} />
+        <button className={`mach__go ${isTight(misses) ? 'is-tight' : ''}`} onClick={drop} disabled={busy || !can || !left}>
           <b>להוריד</b>
-          <small>{night ? 'ליל האגדי' : price ? can ? <Coins n={price} /> : <>חסרים <Coins n={price - wallet.coins} /></> : 'משיכה חינם'}</small>
-        </button>
-        <button className="mach__dir" {...hold(1)} aria-label="ימינה">
-          ▶
+          <small dir="rtl">
+            {isTight(misses) && left ? 'המנוף מהודק! ' : ''}
+            {night ? 'ליל האגדי' : price ? can ? <Coins n={price} /> : <>חסרים <Coins n={price - wallet.coins} /></> : wallet.freePulls > 1 ? `${wallet.freePulls} משיכות חינם` : 'משיכה חינם'}
+          </small>
         </button>
       </div>
       {!can && !busy && (
@@ -252,7 +280,7 @@ function Machine({ id }: { id: string }) {
           <h2 className="store-sheet__title">הסיכויים, בלי סודות</h2>
           {!night && (
             <>
-              <h3>מה בקופסה</h3>
+              <h3>קופסה: מי בפנים</h3>
               <div className="odds__row">
                 {(Object.keys(ODDS) as Boxed[]).map((r) => (
                   <span key={r} className={`is-${r}`}>
@@ -261,165 +289,31 @@ function Machine({ id }: { id: string }) {
                   </span>
                 ))}
               </div>
-              <p>
-                מופלא מובטח תוך {wonder === 1 ? 'קופסה אחת' : `${wonder} קופסאות`}. שלוש הקופסאות הראשונות בסדרה אף פעם לא כפולות.
-              </p>
+              <p>מופלא מובטח תוך {WONDERFUL_IN} קופסאות שנפתחו באותה סדרה. החלקה לא נספרת, והמונה נשמר גם כשהמכונה מתמלאת. שלוש הראשונות בסדרה אף פעם לא כפולות.</p>
+              <h3>קפסולה: משהו לדמות, לפי הצבע</h3>
+              <div className="odds__row">
+                {(Object.keys(CAPSULES) as CapsuleRarity[]).map((r) => (
+                  <span key={r} className={`is-${r}`}>
+                    <b>{CAPSULES[r]}%</b>
+                    <small>{RARITY_LABEL[r]}</small>
+                  </span>
+                ))}
+              </div>
             </>
           )}
-          <h3>האחיזה של המנוף</h3>
-          <div className="odds__row">
-            <span>
-              <b>{Math.round(holdChance(grip, 1, misses) * 100)}%</b>
-              <small>עכשיו, בול במרכז</small>
-            </span>
-            <span>
-              <b>{Math.round(holdChance(grip, 0.36, misses) * 100)}%</b>
-              <small>עכשיו, בקצה</small>
-            </span>
-            <span>
-              <b>{left}</b>
-              <small>עד תפיסה בטוחה</small>
-            </span>
-          </div>
-          <p>כל החמצה מחזקת את המנוף, ותפיסה מאפסת אותו. {isSeason(id) ? 'המכונה העונתית' : hallOf(id).name} זוכרת הכול גם אם יוצאים.</p>
-          {!night && <p>האגדי עומד מאחור, על המדף המואר. הוא יוצא רק בליל האגדי.</p>}
+          <h3>האחיזה: רק מיומנות</h3>
+          <p>
+            אין הגרלה. האחיזה נקבעת לפי כמה קרוב למרכז ירדת, כמה ישר מונח מה שתפסת, וכמה המנוף היה יציב. לקופסה מספיקה אחיזה של {Math.round(NEED.box * 100)}%, ולקפסולה אגדית {Math.round(NEED.legendary * 100)}%, כי היא כבדה.
+          </p>
+          <p>אחרי {TIGHT_AFTER} החמצות ברצף המנוף מתהדק, ומה שנוגעים בו נתפס.</p>
+          {!night && (
+            <p>
+              בכל {STOCK_HOURS} שעות המכונה מתמלאת: {STOCK_BOXES} קופסאות ו־{STOCK_CAPSULES} קפסולות.
+            </p>
+          )}
         </div>
       </Sheet>
-      {won && <Reveal c={won} onClose={after} action={night ? undefined : { label: 'עוד משיכה', go: after }} />}
+      {won && <Reveal c={won} onClose={after} action={night || won.full ? undefined : { label: 'עוד משיכה', go: after }} />}
     </div>
   );
-}
-
-/* ---------- drawing ---------- */
-
-function draw(ctx: CanvasRenderingContext2D, s: Scene, id: string, color: string, night: boolean, t: number, ratio: number, shake: number, bits: readonly Bit[], home: boolean): void {
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  ctx.imageSmoothingEnabled = false;
-  const box = (x: number, y: number, w: number, h: number, c: string) => ((ctx.fillStyle = c), ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)));
-  // The back wall: a lit grid, and lamps that run round it.
-  const back = ctx.createLinearGradient(0, 0, 0, H);
-  back.addColorStop(0, night ? '#0a0620' : '#2c1c78');
-  back.addColorStop(1, night ? '#1c0f3d' : '#140b40');
-  ctx.fillStyle = back;
-  ctx.fillRect(0, 0, W, H);
-  ctx.globalAlpha = night ? 0.1 : 0.2;
-  for (let x = 20; x < W; x += 30) box(x, 30, 1, H, color);
-  for (let y = 60; y < H; y += 30) box(0, y, W, 1, color);
-  ctx.globalAlpha = 1;
-  ctx.save();
-  ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-  if (!night) {
-    // The legendary, on its own ledge behind a pane: in sight of everyone, out of the claw's reach.
-    const x = 236, y = 118;
-    box(x - 4, y - 4, 76, 78, INK);
-    const g = ctx.createRadialGradient(x + 34, y + 34, 4, x + 34, y + 34, 48);
-    g.addColorStop(0, `rgba(255,210,63,${0.62 + Math.sin(t * 2) * 0.14})`);
-    g.addColorStop(1, '#2a1670');
-    ctx.fillStyle = g;
-    ctx.fillRect(x, y, 68, 70);
-    if (!home) ctx.drawImage(krazyk(krazykAt(id, LEGEND), '', t % 5 < 0.15 ? 'blink' : ''), x + 6, y + 8 + Math.round(Math.sin(t * 2) * 1.5), 56, 56);
-    for (let i = 1; i < 4; i++) box(x + i * 17, y, 2, 70, '#ffffff30');
-    box(x - 4, y + 70, 76, 5, '#ffd23f');
-    for (let i = 0; i < 5; i++) box(x + i * 16, y - 4, 5, 3, (Math.floor(t * 3) + i) % 3 ? '#7a4a00' : '#fff3a6');
-  }
-  if (night) {
-    // One light on the one doll.
-    const it = s.bodies.find((b) => b.doll === LEGEND);
-    if (it) {
-      const { x, y } = it.m.position;
-      const g = ctx.createRadialGradient(x, y, 6, x, y, 120);
-      g.addColorStop(0, `rgba(255,210,63,${0.5 + Math.sin(t * 3) * 0.12})`);
-      g.addColorStop(1, 'rgba(255,210,63,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(255,240,170,.09)';
-      ctx.beginPath();
-      ctx.moveTo(x - 12, RAIL);
-      ctx.lineTo(x + 12, RAIL);
-      ctx.lineTo(x + 60, FLOOR);
-      ctx.lineTo(x - 60, FLOOR);
-      ctx.fill();
-    }
-  }
-  // Floor, chute and its wall.
-  box(CHUTE, FLOOR, W - CHUTE, H - FLOOR, '#3a2390');
-  for (let x = CHUTE; x < W; x += 16) box(x, FLOOR, 8, 5, color);
-  box(0, WALL, CHUTE, H - WALL, '#070418');
-  ctx.globalAlpha = 0.5 + Math.sin(t * 5) * 0.3;
-  for (let i = 0; i < 3; i++) (ctx.fillStyle = color), ctx.beginPath(), ctx.moveTo(30, WALL + 22 + i * 24), ctx.lineTo(54, WALL + 22 + i * 24), ctx.lineTo(42, WALL + 34 + i * 24), ctx.fill();
-  ctx.globalAlpha = 1;
-  box(CHUTE - 4, WALL, 6, H - WALL, '#cfe0ff');
-  box(CHUTE - 4, WALL, 2, H - WALL, '#ffffff');
-
-  const doll = (b: Body) => {
-    const { x, y } = b.m.position;
-    const r = rarityOf(b.doll);
-    ctx.save();
-    ctx.translate(x, y);
-    if (r === 'wonderful' || r === 'legendary') {
-      const g = ctx.createRadialGradient(0, 0, 8, 0, 0, 40);
-      g.addColorStop(0, `${GLOW[r]}${Math.round(110 + Math.sin(t * 4 + x) * 50).toString(16).padStart(2, '0')}`);
-      g.addColorStop(1, `${GLOW[r]}00`);
-      ctx.fillStyle = g;
-      ctx.fillRect(-40, -40, 80, 80);
-    }
-    ctx.rotate(b.m.angle);
-    ctx.drawImage(krazyBox(b.doll === LEGEND ? '#ffc928' : color), -25, -27, 50, 50);
-    ctx.restore();
-  };
-  for (const b of s.bodies) if (!b.held) doll(b);
-
-  // The rail, the trolley, the cable and the claw.
-  box(0, RAIL - 16, W, 6, '#8fa0d8');
-  box(0, RAIL - 16, W, 2, '#dfe6ff');
-  box(s.x - 17, RAIL - 20, 34, 15, INK);
-  box(s.x - 15, RAIL - 18, 30, 11, night ? '#ffd23f' : '#d1268b');
-  box(s.x - 15, RAIL - 18, 30, 3, '#ffffff66');
-  const tip = s.tip();
-  // Where it will come down.
-  if (s.phase === 'aim') {
-    ctx.globalAlpha = 0.35;
-    for (let y = tip.y + 34; y < FLOOR; y += 12) box(tip.x - 1, y, 2, 6, '#ffffff');
-    ctx.globalAlpha = 1;
-  }
-  ctx.strokeStyle = '#c8d3f5';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(s.x, RAIL - 6);
-  ctx.lineTo(tip.x, tip.y - 8);
-  ctx.stroke();
-  if (s.held?.held) doll(s.held);
-  ctx.save();
-  ctx.translate(tip.x, tip.y);
-  ctx.rotate(-s.swing);
-  const metal = night ? '#ffd23f' : '#e4eaff', dark = night ? '#b87900' : '#7d8cc4';
-  box(-9, -12, 18, 12, INK);
-  box(-7, -10, 14, 8, metal);
-  box(-7, -4, 14, 2, dark);
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.scale(side, 1);
-    ctx.translate(6, -2);
-    ctx.rotate(-(0.12 + s.open * 0.62));
-    box(-1, 0, 6, 20, INK), box(0, 0, 4, 19, metal), box(3, 0, 1, 19, dark);
-    ctx.translate(2, 18);
-    ctx.rotate(0.95);
-    box(-3, 0, 6, 16, INK), box(-2, 0, 4, 15, metal);
-    ctx.restore();
-  }
-  box(-2, -2, 4, 15, dark);
-  ctx.restore();
-
-  for (const b of bits) (ctx.globalAlpha = Math.min(1, b.life * 2)), box(b.x, b.y, 4, 4, b.c);
-  ctx.globalAlpha = 1;
-  ctx.restore();
-  // The glass: two streaks of light, and the lamps of the frame.
-  ctx.fillStyle = '#ffffff0f';
-  ctx.beginPath(), ctx.moveTo(210, 0), ctx.lineTo(262, 0), ctx.lineTo(120, H), ctx.lineTo(68, H), ctx.fill();
-  ctx.beginPath(), ctx.moveTo(280, 0), ctx.lineTo(292, 0), ctx.lineTo(150, H), ctx.lineTo(138, H), ctx.fill();
-  const lamps = 16;
-  for (let i = 0; i < lamps; i++) {
-    const lit = (Math.floor(t * (s.strain ? 14 : 5)) + i) % 4 === 0;
-    box(6 + (i * (W - 18)) / (lamps - 1), 4, 6, 6, lit ? '#fff3a6' : night ? '#4a3300' : '#5b2b8f');
-  }
 }

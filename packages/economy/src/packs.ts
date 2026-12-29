@@ -31,6 +31,16 @@ export const PACK_PREFIX = 'pack:';
 /** What packs can still hold for someone. */
 export const packPool = (owned: ReadonlySet<string>): WearItem[] => WEAR.filter((w) => !w.arcade && !owned.has(w.id));
 
+/** One piece of a rarity, for a capsule: nothing owned, and the nearest rarity when that one is all owned. Null when everything is. */
+export function openCapsule(rarity: WearItem['rarity'], owned: ReadonlySet<string>, rand: () => number): WearItem | null {
+  const left = packPool(owned), at = RARITIES.indexOf(rarity);
+  for (const d of [0, 1, -1, 2, -2, 3, -3]) {
+    const pool = left.filter((w) => w.rarity === RARITIES[at + d]);
+    if (pool.length) return pool[Math.floor(rand() * pool.length) % pool.length]!;
+  }
+  return null;
+}
+
 /**
  * What a pack holds: never something owned, never the same piece twice. A rarity with nothing
  * left gives way to the nearest one, the better one first. Empty when everything is owned.

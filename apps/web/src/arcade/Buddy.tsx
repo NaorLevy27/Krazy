@@ -5,7 +5,7 @@ import { useAvatar } from '../app/avatar';
 import { useSettings } from '../app/settings';
 import { useWallet } from '../app/wallet';
 import { LINES, type Moment } from './buddyLines';
-import { KrazykPic } from './KrazykPic';
+import { Performer } from './Performer';
 
 /** The Krazyk chosen to come along, if it is still on the shelf. */
 export function useBuddy() {
@@ -71,7 +71,7 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
   return (
     <span className="buddy">
       <button className={`buddy__body ${act}`} key={now?.at ?? 0} onClick={() => say('tap', true)} aria-label={`${krazykAt(k.series, k.i).name}, המלווה שלך`}>
-        <KrazykPic machine={k.series} i={k.i} face={now ? FACE[now.m] : blink ? 'blink' : ''} size={42} mute />
+        <Performer machine={k.series} i={k.i} face={now ? FACE[now.m] : blink ? 'blink' : ''} size={42} turn={now && (now.m === 'win' || now.m === 'tap') ? now.at : 0} />
       </button>
       {show === 'bubbles' && (now?.m === 'win' || now?.m === 'tap') && [0, 1, 2, 3, 4].map((i) => <i key={i} className="buddy__bubble" style={{ '--i': i } as React.CSSProperties} />)}
       {now?.line && (
