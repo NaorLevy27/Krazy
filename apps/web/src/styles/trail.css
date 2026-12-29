@@ -125,3 +125,4 @@
 .cp__also b { color: var(--gold); }
 @media (max-height: 720px) { .page.trail:has(.cp__way) { gap: 7px; } .cp__way { grid-auto-rows: minmax(46px, 1fr); } .cp__way button { width: 40px; height: 40px; } }
 @media (prefers-reduced-motion: reduce) { .cp__way .is-open button { animation: none; } }
+.road__how { margin: 0; padding: 9px 12px; background: #160d45; color: #d8d0ff; font-size: 14px; line-height: 1.4; }

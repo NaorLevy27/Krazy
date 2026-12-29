@@ -1,11 +1,12 @@
 import { What } from '../components/What';
 import { COINS_PER_STAR, heatLevel, HEAT_ICON } from '@krazy/economy';
 import { useEffect, useMemo, useState } from 'react';
+import { IconBack } from '@krazy/ui';
 import { useNavigate } from 'react-router-dom';
 import { loadAchievements } from '../app/achievements';
 import { useAvatar } from '../app/avatar';
 import { gx, useSettings } from '../app/settings';
-import { ALL_KRAZYKS, useWallet } from '../app/wallet';
+import { useWallet } from '../app/wallet';
 import { HeatBar, heatNumber, HeatRadar } from '../components/Heat';
 import { TabBar } from '../components/TabBar';
 import { VersionChip } from '../components/VersionChip';
@@ -40,20 +41,24 @@ export function Profile() {
   const solved = wallet.results.filter((r) => r.result.solved).length;
   const fromGames = wallet.results.reduce((s, r) => s + r.stars, 0) * COINS_PER_STAR;
   const days = wallet.row.days;
-  const dolls = wallet.shelf.count.size;
   const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 12);
 
   const tiles: Tile[] = [
     { to: '/me', emoji: '👗', title: 'המלתחה', meta: 'הדמות והבגדים' },
     { to: '/achievements', emoji: '🏆', title: 'הישגים', meta: ach ? `${ach.done} מתוך ${ach.all}` : '…' },
-    { to: '/arcade/shelf', emoji: '👾', title: 'האוסף', meta: dolls ? `${dolls} מתוך ${ALL_KRAZYKS}` : 'עוד ריק' },
+    { to: '/levels', emoji: '🌶️', title: 'שביל הרמות', meta: `רמה ${level.level}` },
     { to: '/settings', emoji: '⚙️', title: 'הגדרות', meta: 'חשבון, צליל, מראה' },
   ];
 
   return (
     <div className="page prof">
       <header className="shop__head">
-        <h1 className="shop__title">אני</h1>
+        <span className="sub__back">
+          <button className="icon-btn" onClick={() => navigate('/')} aria-label="חזרה">
+            <IconBack />
+          </button>
+          <h1 className="shop__title">אני</h1>
+        </span>
         <span className="head-end">
           <Purse />
         </span>

@@ -221,7 +221,6 @@ export function Settings() {
             </section>
             <section className="settings__card is-row">
               <h2>הימור ידידותי</h2>
-              <Toggle on={settings.bets === true} onChange={(bets) => updateSettings({ bets })} label="הימור ידידותי במטבעות מול חברים" />
               <p>במטבעות מהמשחקים בלבד, ורק אם שניכם הסכמתם לפני הקרב.</p>
             </section>
             <section className="settings__card">

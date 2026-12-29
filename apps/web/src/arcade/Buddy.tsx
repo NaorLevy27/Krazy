@@ -1,4 +1,4 @@
-import { hasKrazyk, krazykAt, readKrazyk } from '@krazy/economy';
+import { bondOf, hasKrazyk, krazykAt, readKrazyk } from '@krazy/economy';
 import type { KrazykFace } from '@krazy/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useAvatar } from '../app/avatar';
@@ -27,7 +27,7 @@ interface Props {
 export function Buddy({ mistakes, progress, hinted, won }: Props) {
   const k = useBuddy();
   const { trick } = useSettings();
-  const { perks } = useWallet();
+  const { perks, purchases } = useWallet();
   const [now, setNow] = useState<{ m: Moment; line: string; at: number } | null>(null);
   const [blink, setBlink] = useState(false);
   const spoke = useRef(0);
@@ -68,10 +68,13 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
   if (!k) return null;
   const show = trick && perks.has(trick) ? trick : '';
   const act = now?.m === 'tap' ? (show === 'flip' ? 'is-flip' : 'is-hop') : now?.m === 'win' ? (show === 'dance' ? 'is-dance' : 'is-hop') : now?.m === 'miss' || now?.m === 'lose' ? 'is-shake' : now ? 'is-hop' : '';
+  // The closer it is, the bigger it stands, and it wears what it got.
+  const bond = bondOf(purchases, id);
   return (
     <span className="buddy">
       <button className={`buddy__body ${act}`} key={now?.at ?? 0} onClick={() => say('tap', true)} aria-label={`${krazykAt(k.series, k.i).name}, המלווה שלך`}>
-        <Performer machine={k.series} i={k.i} face={now ? FACE[now.m] : blink ? 'blink' : ''} size={42} turn={now && (now.m === 'win' || now.m === 'tap') ? now.at : 0} />
+        <Performer machine={k.series} i={k.i} face={now ? FACE[now.m] : blink ? 'blink' : ''} size={42 + bond.rank} turn={now && (now.m === 'win' || now.m === 'tap') ? now.at : 0} />
+        {bond.now && <em className="bond-mark">{bond.now.icon}</em>}
       </button>
       {show === 'bubbles' && (now?.m === 'win' || now?.m === 'tap') && [0, 1, 2, 3, 4].map((i) => <i key={i} className="buddy__bubble" style={{ '--i': i } as React.CSSProperties} />)}
       {now?.line && (

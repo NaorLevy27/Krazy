@@ -1,4 +1,5 @@
 import { chapterFriend, HEAT_ICON, heatAt, heatLevel, krazykAt, readKrazyk, SKIP_PRICE, skipItem, STATIONS, STORY, storyPrizes, stationLevel, TRIES } from '@krazy/economy';
+import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -10,7 +11,6 @@ import { useWallet } from '../app/wallet';
 import { Coins } from '../components/Coin';
 import { GameIcon } from '../components/GameIcon';
 import { heatNumber } from '../components/Heat';
-import { Modes } from '../components/Modes';
 import { Purse } from '../components/Purse';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
@@ -42,11 +42,14 @@ export function Story() {
   return (
     <div className="page page--tabs st">
       <header className="guide__top">
-        <h1 className="page__title">לשחק</h1>
+        <span className="sub__back">
+          <button className="icon-btn" onClick={() => navigate('/games')} aria-label="חזרה">
+            <IconBack />
+          </button>
+          <h1 className="page__title">המסע</h1>
+        </span>
         <Purse />
       </header>
-      <Modes at="story" />
-
       <div className="st__head">
         <button onClick={() => setTurned(c - 1)} disabled={c === 0} aria-label="לפרק הקודם">
           ›
@@ -113,7 +116,7 @@ export function Story() {
           )}
         </section>
       ) : done ? (
-        <button className="k-btn k-btn--primary" onClick={() => (story.over ? navigate('/games') : setTurned(null))} disabled={!story.over && c === now}>
+        <button className="k-btn k-btn--primary" onClick={() => (story.over ? navigate('/games/free') : setTurned(null))} disabled={!story.over && c === now}>
           {story.over ? 'המסע הושלם! לפריסטייל' : 'להמשיך במסע'}
         </button>
       ) : (
@@ -125,7 +128,7 @@ export function Story() {
             {heatShort > 0 ? `יש לך רמה ${level}. עוד ${heatNumber(heatShort)} חריפות, וכל משחק מוסיף.` : `מסיימים קודם את ״${STORY[c - 1]!.name}״.`}
           </small>
           {heatShort > 0 && c === now ? (
-            <button className="k-btn k-btn--primary" onClick={() => navigate('/games')}>
+            <button className="k-btn k-btn--primary" onClick={() => navigate('/games/free')}>
               לצבור חריפות בפריסטייל
             </button>
           ) : (

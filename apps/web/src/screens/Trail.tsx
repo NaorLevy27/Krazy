@@ -1,4 +1,4 @@
-import { BANK_COINS, BANK_POINTS, BOX_HEAT, BOX_PRIZE, boxId, COINS_PER_STAR, FINISHED, groupOf, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, krazykAt, levelStars, nodeId, RARITY_LABEL, readKrazyk, shortcuts, SOLVED, TOP_LEVEL, TOUR_POINTS, TOUR_STEP, TOUR_STEPS, tourAt, tourDaysLeft, tourNode, WAVES, wearById, weekOf, type Skill, type TourPrize, type WeeklyTask } from '@krazy/economy';
+import { BANK_COINS, BANK_POINTS, BOX_HEAT, BOX_PRIZE, boxId, COINS_PER_STAR, FINISHED, groupOf, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, krazykAt, levelStars, nodeId, RARITY_LABEL, readKrazyk, shortcuts, SOLVED, STORY, TOP_LEVEL, TOUR_POINTS, TOUR_STEP, TOUR_STEPS, tourAt, tourDaysLeft, tourNode, WAVES, wearById, weekOf, type Skill, type TourPrize, type WeeklyTask } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -90,11 +90,11 @@ function Way({ title, children }: { title: string; children: React.ReactNode }) 
   );
 }
 
-/** What a level is worth stopping at, beside its coins. */
-const STOPS: Readonly<Record<number, string>> = {
-  1: 'ארקייד, יחד ומלתחה פתוחים',
-  [WAVES[1]!.level]: 'אגף הניאון, ו־21 קרייזיקים מצטרפים למנוף',
-  [WAVES[2]!.level]: 'אגף הזהב, ו־21 קרייזיקים מצטרפים למנוף',
+/** What a level opens, beside its coins. */
+export const STOPS: Readonly<Record<number, string>> = {
+  ...Object.fromEntries(STORY.map((c, i) => [c.heat, `🗺️ פרק ${i + 1} במסע: ${c.name}`])),
+  [WAVES[1]!.level]: '🕹️ אגף הניאון, ו־21 קרייזיקים מצטרפים למנוף',
+  [WAVES[2]!.level]: '🕹️ אגף הזהב, ו־21 קרייזיקים מצטרפים למנוף',
 };
 /** The way up, level by level: the next few one by one, and further on only what is worth waiting for. */
 function Road() {
@@ -106,6 +106,10 @@ function Road() {
   const big = new Set([...HEAT_TITLES.map((t) => t.level), ...Object.keys(STOPS).map(Number)]);
   const levels = Array.from({ length: TOP_LEVEL }, (_, i) => i + 1).filter((n) => big.has(n) || (n >= l.level - 1 && n <= l.level + 5));
   return (
+    <>
+    <p className="road__how">
+      {HEAT_ICON} מכל משחק שמסיימים מקבלים חריפות, ורמה קשה נותנת יותר. היא לא יורדת אף פעם, והפרס גדל עם הרמה.
+    </p>
     <ol className="road">
       {levels.reverse().map((n) => {
         const title = HEAT_TITLES.find((t) => t.level === n)?.title, done = n < l.level, now = n === l.level;
@@ -135,6 +139,7 @@ function Road() {
         );
       })}
     </ol>
+    </>
   );
 }
 
@@ -241,22 +246,22 @@ function Pass() {
             <h2>
               היום <small>10 נקודות לכל אחת</small>
             </h2>
-            <Task done={t.today.done[0]} icon="🎮" onClick={() => navigate('/games')}>
+            <Task done={t.today.done[0]} icon="🎮" onClick={() => navigate('/games/free')}>
               לשחק משחק, איזה שרוצים
             </Task>
-            <Task done={t.today.done[1]} icon="🎯" swap={t.today.swapped ? undefined : () => void wallet.swapTask('group')} onClick={() => navigate(`/games?open=${shortcuts(today, g)[0]}`)}>
+            <Task done={t.today.done[1]} icon="🎯" swap={t.today.swapped ? undefined : () => void wallet.swapTask('group')} onClick={() => navigate(`/games/free?open=${shortcuts(today, g)[0]}`)}>
               יום {g.name}
               {!t.today.done[1] && (
                 <span className="cp__short">
                   {shortcuts(today, g).map((x) => (
-                    <button key={x} onClick={() => navigate(`/games?open=${x}`)}>
+                    <button key={x} onClick={() => navigate(`/games/free?open=${x}`)}>
                       <GameIcon id={x} size={20} /> {registry.get(x).meta.name}
                     </button>
                   ))}
                 </span>
               )}
             </Task>
-            <Task done={t.today.done[2]} icon="⭐" swap={t.today.swapped ? undefined : () => void wallet.swapTask('skill')} onClick={() => navigate('/games')}>
+            <Task done={t.today.done[2]} icon="⭐" swap={t.today.swapped ? undefined : () => void wallet.swapTask('skill')} onClick={() => navigate('/games/free')}>
               {SKILL[t.today.skill]}, או לשחק עם חבר
             </Task>
           </section>

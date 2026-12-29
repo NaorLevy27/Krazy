@@ -24,3 +24,4 @@
   .prof .prof__who { grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; }
   .prof .prof__level { grid-column: 1 / -1; }
 }
+.page.prof > .shop__head { display: flex; align-items: center; justify-content: space-between; }

@@ -1,0 +1,5 @@
+/* Two on one phone. */
+.page.lc { min-height: 100dvh; padding-bottom: calc(env(safe-area-inset-bottom) + 20px); }
+.lc .pmode { flex: 0 1 170px; }
+.lc .pmode b { font-size: 27px; }
+.lc__write { padding-inline: var(--gutter); }

@@ -1,5 +1,4 @@
 import { Purse } from '../components/Purse';
-import { TogetherTabs } from '../components/TogetherTabs';
 import { COINS_PER_STAR } from '@krazy/economy';
 import { Coins } from '../components/Coin';
 import { heatLevel, HEAT_ICON, weekOf } from '@krazy/economy';
@@ -13,6 +12,7 @@ import { TabBar } from '../components/TabBar';
 import { callPush, online, refreshSocial, rpc, sayError, useOnline, type Friend, type Person, type Social } from '../online/account';
 import { Face } from '../online/faces';
 import { invitedBy, shareInvite } from '../online/invite';
+import { Live } from './Together';
 
 /** Friends: who they are, how everyone is doing, and a tap to a battle. Adding one has its own small sheet. */
 export function Friends() {
@@ -31,16 +31,15 @@ export function Friends() {
   return (
     <div className="page page--tabs friends">
       <header className="guide__top">
-        <h1 className="page__title">יחד</h1>
-        <Purse />
-      </header>
-      <TogetherTabs at="friends">
-        {session && (
+        <h1 className="page__title">חברים</h1>
+        {session ? (
           <button className="tg__past" onClick={() => setAdding(true)}>
             + להוסיף
           </button>
+        ) : (
+          <Purse />
         )}
-      </TogetherTabs>
+      </header>
       {!session ? (
         <section className="section">
           <AccountPerks />
@@ -49,7 +48,10 @@ export function Friends() {
       ) : !social ? (
         <p className="fr-empty">{error ?? 'טוענים…'}</p>
       ) : (
-        <Circle social={social} onAdd={() => setAdding(true)} />
+        <>
+          <Live social={social} onError={setError} />
+          <Circle social={social} onAdd={() => setAdding(true)} />
+        </>
       )}
       {social && <AddSheet open={adding || offer !== null} me={social.me.name} from={offer} waiting={social.asking.filter((a) => a.mine)} onClose={close} />}
       <TabBar />
@@ -186,7 +188,7 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
             <button className="k-btn k-btn--primary" onClick={() => navigate(`/together?friend=${open.id}`)}>
               ⚔️ לשחק
             </button>
-            <button className="k-btn k-btn--ghost" onClick={() => navigate(`/arcade/shelf?friend=${open.id}`)}>
+            <button className="k-btn k-btn--ghost" onClick={() => navigate(`/shelf?friend=${open.id}`)}>
               👾 המדף: מי יש ומי חסר
             </button>
             <button

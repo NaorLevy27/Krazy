@@ -1,4 +1,4 @@
-import { COINS_PER_STAR, DAILY_BONUS, groupOf, heatLevel, krazykAt, seasonAt, themeAt, TOUR_STEP, weekNo } from '@krazy/economy';
+import { bondOf, COINS_PER_STAR, DAILY_BONUS, groupOf, heatLevel, krazykAt, TOUR_STEP } from '@krazy/economy';
 import { localDay, type AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { formatClock, IconPlay } from '@krazy/ui';
@@ -35,7 +35,6 @@ import '../styles/home.css';
 
 /** Offered until four games were really played. */
 const START = ['crossword', 'zip', 'travle', 'wordle'];
-const SEASON: Readonly<Record<string, string>> = { winter: 'החורף', carnival: 'הקרנבל', spring: 'האביב', summer: 'הקיץ' };
 
 /**
  * One stack on one screen: the player in the middle, under them the way to the next prize, and one
@@ -45,6 +44,7 @@ export function Home() {
   const navigate = useNavigate();
   const wallet = useWallet();
   const avatar = useAvatar(), buddy = useBuddy();
+  const bond = bondOf(wallet.purchases, buddy ? `${buddy.series}:${buddy.i}` : '');
   const level = heatLevel(wallet.heat.total);
   const today = useToday();
   const games = useMemo(() => dailyGames(dateOf(today)), [today]);
@@ -78,20 +78,15 @@ export function Home() {
   const act: { word: string; line: string; id: string; go(): void } = half
     ? { word: 'המשך', line: `${registry.get(half.gameId).meta.name} · ${formatClock(half.elapsedMs)}`, id: half.gameId, go: () => navigate(playPath(half.gameId, half.seed, half.difficulty as never)) }
     : next
-      ? { word: 'שחקו', line: `${next.meta.name} של היום · ${DIFFICULTY_LABEL[picks[next.meta.id]?.difficulty ?? dayLevel]}`, id: next.meta.id, go: () => void dailyPick(next.meta.id, dateOf(today), dayLevel).then((p) => navigate(p.path)) }
-      : { word: 'שחקו', line: `${registry.get(lately[0]!).meta.name}, לשלב הבא`, id: lately[0]!, go: () => navigate(`/stages/${lately[0]!}`) };
+      ? { word: 'משחק מהיר', line: `${next.meta.name} של היום · ${DIFFICULTY_LABEL[picks[next.meta.id]?.difficulty ?? dayLevel]}`, id: next.meta.id, go: () => void dailyPick(next.meta.id, dateOf(today), dayLevel).then((p) => navigate(p.path)) }
+      : { word: 'משחק מהיר', line: `${registry.get(lately[0]!).meta.name}, לשלב הבא`, id: lately[0]!, go: () => navigate(`/stages/${lately[0]!}`) };
 
-  const now = Date.now(), season = seasonAt(now), theme = themeAt(now);
   // One place for news, and only the most urgent of it.
   const banner: ReactNode = wallet.drops.length ? (
     <DropChip className="hx__banner is-hot" />
   ) : isBirthday(birthday) ? (
     <Banner icon="🎂" title="יום הולדת שמח!" line="שלוש משיכות חינם מחכות במנוף" onOpen={() => navigate('/arcade')} />
-  ) : season.daysLeft <= 7 || weekNo(now) % 2 ? (
-    <Banner icon="🎪" title={`עונת ${SEASON[season.id]}`} line={`אורחים במנוף, עוד ${season.daysLeft} ימים`} onOpen={() => navigate('/arcade')} />
-  ) : (
-    <Banner icon={theme.icon} title={`שבוע ${theme.name} בחנות`} line="חבילה שיש רק השבוע" onOpen={() => navigate('/shop')} />
-  );
+  ) : null;
 
   return (
     <div className="hx">
@@ -110,7 +105,12 @@ export function Home() {
           <svg viewBox="-40 -88 80 94" aria-hidden="true">
             <AvatarArt a={avatar} wave />
           </svg>
-          {buddy && <KrazykPic machine={buddy.series} i={buddy.i} size={76} className="is-bob" mute />}
+          {buddy && (
+            <span className="hx__pal" style={{ '--big': 1 + bond.rank * 0.09 } as React.CSSProperties}>
+              <KrazykPic machine={buddy.series} i={buddy.i} size={76} className="is-bob" mute />
+              {bond.now && <em className="bond-mark">{bond.now.icon}</em>}
+            </span>
+          )}
           <small>
             👗 מלתחה{buddy && <span className="sr-only"> עם {krazykAt(buddy.series, buddy.i).name}</span>}
           </small>

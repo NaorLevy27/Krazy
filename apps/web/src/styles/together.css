@@ -31,16 +31,7 @@
 .tg__strip small { max-width: 100%; overflow: hidden; color: var(--ink-2); font-size: 11.5px; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
 .tg__strip small { white-space: normal; line-height: 1.15; }
 @media (max-height: 740px) { .tg__strip span:nth-child(n + 7) { display: none; } .tg__peek { gap: 9px; } .tg__peek li { padding: 7px 12px; } }
-.tg__tabs { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 var(--gutter); }
-.tg__tabs > div { display: grid; flex: 1; grid-template-columns: 1fr 1fr; max-width: 240px; }
-.tg__tabs [role='tab'] { min-height: 44px; background: var(--surface-2); color: var(--ink-2); font-size: 16px; font-weight: 700; }
-.tg__tabs [role='tab'].is-on { background: #3a2596; box-shadow: inset 0 -4px 0 var(--gold); color: #fff; }
 .guide__top .purse, .hall__top .purse { margin-inline-start: auto; }
 @media (max-height: 740px) { .together { gap: 7px; } .tg__peek { gap: 7px; } .tg__peek li { padding: 5px 12px; } .tg__peek :is(li span, p) { font-size: 14px; } }
 @media (max-height: 740px) { .together:has(.tg__live) :is(.tg__score, .fr-crew b, .welcome__skip) { display: none; } .together .tg__sum { min-height: 74px; } .tg__new, .tg__live { gap: 8px; } }
-.tg__bet { display: grid; grid-template-columns: auto repeat(4, 1fr); align-items: center; gap: 5px; }
-.tg__bet span { padding-inline-end: 6px; font-size: 14px; font-weight: 700; }
-.tg__bet button { min-height: 44px; background: var(--surface-2); color: var(--ink-strong); font-size: 14px; font-weight: 700; }
-.tg__bet button.is-on { box-shadow: inset 0 0 0 2px var(--gold); }
-.tg__bet button:disabled { opacity: 0.4; }
 .bet-line { margin: 0; color: var(--gold); font-size: 15.5px; font-weight: 700; text-align: center; }

@@ -5,7 +5,6 @@ import { Coins } from '../components/Coin';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { bestBadge } from './badge';
-import { refreshBets, takeBet, useBets } from './bets';
 import { useSettings } from '../app/settings';
 import { useAvatar } from '../app/avatar';
 import { DIFFICULTY_LABEL } from '../app/labels';
@@ -154,20 +153,6 @@ export function OnlineRuntime() {
     }
   }, [ready, social, claim, bonusIds, watching]);
 
-  // Bets both agreed on: looked at when an invitation comes or a match ends, and written once.
-  const bets = useBets(), { settleBet } = wallet;
-  const about = (social?.duels ?? []).filter((d) => d.status !== 'declined').map((d) => `${d.id}${d.status}${d.acceptedAt ? 1 : 0}`).join();
-  useEffect(() => {
-    if (about) void refreshBets();
-  }, [about]);
-  useEffect(() => {
-    if (!ready || !social) return;
-    for (const b of bets) {
-      const d = b.taken ? social.duels.find((x) => x.id === b.duel && isPlayed(x)) : undefined;
-      if (d?.winner) void settleBet(b.duel, b.amount, d.winner === social.me.id);
-    }
-  }, [ready, social, bets, settleBet]);
-
   // And its heat. A rival's level is known only for a match that just ended.
   const heated = useRef(new Set<string>());
   useEffect(() => {
@@ -198,7 +183,7 @@ export function OnlineRuntime() {
           </span>
         </p>
         <div className="invite__row">
-          <button className="k-btn k-btn--primary" onClick={() => (setPresent(null), navigate('/arcade/shelf'))}>
+          <button className="k-btn k-btn--primary" onClick={() => (setPresent(null), navigate('/shelf'))}>
             לראות
           </button>
           <button className="k-btn k-btn--ghost" onClick={() => setPresent(null)}>
@@ -253,20 +238,11 @@ export function OnlineRuntime() {
 
 /** A friend invites, or said yes and waits, now: over any screen, until answered or until it stops ringing. */
 function Ringing({ d, onYes }: { d: Duel; onYes(): void }) {
-  const { bets: on } = useSettings(), { coins } = useWallet();
-  const bet = useBets().find((b) => b.duel === d.id);
-  const stake = on && bet && !bet.taken && !d.mine && coins >= bet.amount ? bet.amount : 0;
-  // The bet is added a moment after the invitation itself.
-  useEffect(() => {
-    const t = window.setTimeout(() => void refreshBets(), 1_500);
-    return () => window.clearTimeout(t);
-  }, []);
   const left = useCountdown(new Date((d.mine && d.acceptedAt) || d.createdAt).getTime() + RING_MS);
   const [busy, setBusy] = useState(false);
-  const answer = async (yes: boolean, withBet = false) => {
+  const answer = async (yes: boolean) => {
     setBusy(true);
     try {
-      if (withBet) await takeBet(d.id);
       if (!yes || !d.mine) await answerDuel(d.id, yes);
       if (yes) onYes();
     } catch {
@@ -284,13 +260,8 @@ function Ringing({ d, onYes }: { d: Duel; onYes(): void }) {
         <p>
           {tableOf(d) ? `${tableOf(d)!.icon} ${tableOf(d)!.name}` : `${formatOf(d).icon} ${formatOf(d).name} · ${gamesLine(d)} · ${DIFFICULTY_LABEL[d.difficulty]}`}
         </p>
-        {stake > 0 && (
-          <button className="k-btn k-btn--primary" disabled={busy} onClick={() => void answer(true, true)}>
-            🤝 לשחק על <Coins n={stake} size={15} />
-          </button>
-        )}
-        <button className={`k-btn ${stake ? 'k-btn--secondary' : 'k-btn--primary'}`} disabled={busy} onClick={() => void answer(true)}>
-          {stake ? 'לשחק בלי הימור' : 'לשחק עכשיו'}
+        <button className="k-btn k-btn--primary" disabled={busy} onClick={() => void answer(true)}>
+          לשחק עכשיו
         </button>
         <button className="k-btn k-btn--secondary" disabled={busy} onClick={() => void answer(false)}>
           לא עכשיו

@@ -5,8 +5,8 @@ import '../pairs/pairs.css';
 const COLS: Readonly<Record<number, number>> = { 16: 4, 20: 4, 24: 4, 30: 5, 36: 6 };
 
 /** One board for two. Whose turn it is shows above; a pair keeps the colour of whoever found it. */
-export function PairsTable({ t, me, rival, live, onMove }: { t: State; me: string; rival: string; live: boolean; onMove(m: object): Promise<unknown> }) {
-  const mine = live && t.turn === me;
+export function PairsTable({ t, me, rival, live, turnOf, onMove }: { t: State; me: string; rival: string; live: boolean; /** Both play on this phone: whose turn it is, by name. */ turnOf?: string; onMove(m: object): Promise<unknown> }) {
+  const mine = live && (turnOf !== undefined || t.turn === me);
   // A missed pair, mine or theirs, stays up long enough for both to see.
   const [showing, setShowing] = useState<State['last']>(null);
   const missed = t.last && !t.last.hit ? t.last.seq : 0;
@@ -27,7 +27,7 @@ export function PairsTable({ t, me, rival, live, onMove }: { t: State; me: strin
   return (
     <>
       <p className={`tb__turn ${mine ? 'is-mine' : ''}`} role="status">
-        {!live ? '\u00a0' : mine ? 'התור שלך' : `התור של ${rival}`}
+        {turnOf ? `התור של ${turnOf}` : !live ? '\u00a0' : mine ? 'התור שלך' : `התור של ${rival}`}
       </p>
       <div className="pz__stage">
         <div className="pr__grid tb__grid" style={{ '--cols': cols, '--rows': t.n / cols } as CSSProperties}>

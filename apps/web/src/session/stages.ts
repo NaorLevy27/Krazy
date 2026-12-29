@@ -36,7 +36,7 @@ export function backFrom(gameId: GameId, seed: string): string {
   if (seed.startsWith('story:')) return '/story';
   if (seed.startsWith('daily:')) return '/daily';
   if (seed.startsWith('duel:')) return '/together';
-  return '/games';
+  return '/games/free';
 }
 
 export const isRetry = (seed: string) => variantOf(seed) > 0;
