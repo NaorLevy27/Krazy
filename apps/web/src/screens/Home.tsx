@@ -1,12 +1,13 @@
 import { heatLevel, HEAT_ICON, wardrobe, CITY, DAILY_BONUS } from '@krazy/economy';
-import { dailySeed, type AnyGameModule } from '@krazy/game-sdk';
+import { type AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, IconGear } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dailyGames } from '../app/daily';
 import { registry } from '../app/games';
-import { DAILY_DIFFICULTY, DIFFICULTY_LABEL, hebrewDate } from '../app/labels';
+import { DIFFICULTY_LABEL, hebrewDate } from '../app/labels';
+import { dailyPick, useDailyLevel, type DailyPick } from '../app/dailyLevel';
 import { greeting } from '../app/personal';
 import { gx, isBirthday, useSettings } from '../app/settings';
 import { useOnline } from '../online/account';
@@ -51,9 +52,9 @@ export function Home() {
   const level = heatLevel(wallet.heat.total);
   const today = useToday();
   const games = useMemo(() => dailyGames(dateOf(today)), [today]);
-  const seedOf = (g: AnyGameModule) => dailySeed(g.meta.id, DAILY_DIFFICULTY, dateOf(today));
-  const dailyPath = (g: AnyGameModule) => playPath(g.meta.id, seedOf(g), DAILY_DIFFICULTY);
-  const [statuses, setStatuses] = useState<Record<string, DailyStatus>>({});
+  const [dayLevel] = useDailyLevel();
+  const [picks, setPicks] = useState<Record<string, DailyPick>>({});
+  const openDaily = (g: AnyGameModule) => void dailyPick(g.meta.id, dateOf(today), dayLevel).then((p) => navigate(p.path));
   const [unfinished, setUnfinished] = useState<SavedGame | null>(null);
   const here = useOnline().social?.friends.find((f) => f.online);
   const settings = useSettings();
@@ -75,8 +76,8 @@ export function Home() {
 
   useEffect(() => {
     let alive = true;
-    void Promise.all(games.map(async (g) => [g.meta.id, statusOf(await store.loadGame(seedOf(g)))] as const)).then(
-      (entries) => alive && setStatuses(Object.fromEntries(entries)),
+    void Promise.all(games.map(async (g) => [g.meta.id, await dailyPick(g.meta.id, dateOf(today), dayLevel)] as const)).then(
+      (entries) => alive && setPicks(Object.fromEntries(entries)),
     );
     void store.recentGames(10).then((recent) => {
       if (!alive) return;
@@ -87,9 +88,9 @@ export function Home() {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [games]);
+  }, [games, dayLevel]);
 
-  const status = (g: AnyGameModule) => statuses[g.meta.id] ?? { kind: 'new' as const };
+  const status = (g: AnyGameModule): DailyStatus => statusOf(picks[g.meta.id]?.saved);
   const solved = games.filter((g) => status(g).kind === 'solved').length;
   const next = games.find((g) => status(g).kind !== 'solved' && status(g).kind !== 'lost');
   const resume = unfinished ? registry.get(unfinished.gameId) : null;
@@ -152,10 +153,10 @@ export function Home() {
           <HeroCard
             eyebrow="המשחק הראשי של היום"
             title={next.meta.name}
-            meta={`${DIFFICULTY_LABEL[DAILY_DIFFICULTY]} · כ-${next.meta.minutes} דק׳`}
+            meta={`${DIFFICULTY_LABEL[picks[next.meta.id]?.difficulty ?? dayLevel]} · כ-${next.meta.minutes} דק׳`}
             action={status(next).kind === 'playing' ? `להמשיך · ${formatClock((status(next) as { ms: number }).ms)}` : 'לשחק'}
             id={next.meta.id}
-            onPlay={() => navigate(dailyPath(next))}
+            onPlay={() => openDaily(next)}
           />
         ) : (
           <div className="hm__card hm__card--done">
@@ -190,7 +191,7 @@ export function Home() {
           {games.map((g) => {
             const st = status(g);
             return (
-              <button key={g.meta.id} className={`hm__daily-item ${st.kind === 'solved' ? 'is-done' : ''}`} onClick={() => navigate(dailyPath(g))}>
+              <button key={g.meta.id} className={`hm__daily-item ${st.kind === 'solved' ? 'is-done' : ''}`} onClick={() => openDaily(g)}>
                 <GameIcon id={g.meta.id} size={36} />
                 <span className="hm__daily-name">{g.meta.name}</span>
                 <span className="hm__daily-status">{st.kind === 'solved' ? <IconCheck size={14} /> : st.kind === 'playing' ? formatClock(st.ms) : st.kind === 'lost' ? 'הפעם לא' : 'חדש'}</span>

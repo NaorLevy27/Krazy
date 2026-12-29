@@ -37,13 +37,30 @@ export function Stages() {
     void stageRatings(gameId).then(setRatings);
   }, [gameId]);
 
-  // The next stage to play: the first one not yet solved.
+  /** "I know this game": every level is open from its first stage. */
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    void store.seen(`skip:${gameId}`).then(setAll);
+  }, [gameId]);
+  // Each level is a path of its own. One stage solved in a level opens the next one too.
+  const paths = useMemo(() => {
+    const first = (d: number) => (d - 1) * STAGES_PER_LEVEL + 1;
+    const solvedIn = (d: number) => Array.from({ length: STAGES_PER_LEVEL }, (_, i) => first(d) + i).filter((n) => ratings?.has(n));
+    return DIFFICULTIES.map((d) => {
+      const done = solvedIn(d);
+      const open = d === 1 || all || done.length > 0 || solvedIn(d - 1).length > 0;
+      let n = first(d);
+      while (ratings?.has(n) && n < first(d) + STAGES_PER_LEVEL) n++;
+      // The first one not yet solved; past the end when the level is finished.
+      return { d, open, begun: done.length > 0, next: n, full: n === first(d) + STAGES_PER_LEVEL };
+    });
+  }, [ratings, all]);
+  // Where the big button goes: on along the hardest level begun, and up when it is finished.
   const next = useMemo(() => {
-    if (!ratings) return 1;
-    let n = 1;
-    while (ratings.has(n) && n < STAGE_COUNT) n++;
-    return n;
-  }, [ratings]);
+    const at = paths.reduce((best, x, i) => (x.begun ? i : best), -1);
+    const p = paths.slice(Math.max(0, at)).find((x) => !x.full) ?? paths.find((x) => !x.full);
+    return p?.next ?? STAGE_COUNT;
+  }, [paths]);
 
   useEffect(() => {
     current.current?.scrollIntoView({ block: 'center' });
@@ -73,16 +90,22 @@ export function Stages() {
         </span>
       </header>
       <div className="stages__list">
+        {ratings && paths.some((x) => !x.open) && (
+          <button className="stages__skip" onClick={() => (setAll(true), void store.markSeen(`skip:${gameId}`))}>
+            מכירים את המשחק? <b>לפתוח את כל הרמות</b>
+          </button>
+        )}
         {DIFFICULTIES.map((d) => (
           <section key={d} className="stages__level">
             <h2 className="section__title">
-              {DIFFICULTY_LABEL[d]} · {(d - 1) * STAGES_PER_LEVEL + 1}–{d === 5 ? STAGE_COUNT : d * STAGES_PER_LEVEL}
+              {DIFFICULTY_LABEL[d]} · {(d - 1) * STAGES_PER_LEVEL + 1}–{d * STAGES_PER_LEVEL}
             </h2>
             <div className="stages__grid">
-              {Array.from({ length: d === 5 ? Math.min(STAGE_COUNT - 4 * STAGES_PER_LEVEL, Math.max(next - 4 * STAGES_PER_LEVEL + 60, STAGES_PER_LEVEL)) : STAGES_PER_LEVEL }, (_, i) => {
+              {Array.from({ length: STAGES_PER_LEVEL }, (_, i) => {
                 const n = (d - 1) * STAGES_PER_LEVEL + i + 1;
                 const rating = ratings?.get(n);
-                const locked = n > next;
+                const path = paths[d - 1]!;
+                const locked = !ratings?.has(n) && (!path.open || n > path.next);
                 return (
                   <button
                     key={n}

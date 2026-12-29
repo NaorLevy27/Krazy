@@ -4,9 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
 import { dailyGames } from '../app/daily';
-import { DAILY_DIFFICULTY } from '../app/labels';
+import { dailyPick, useDailyLevel } from '../app/dailyLevel';
 import { store } from '../app/store';
-import { dailySeed } from '@krazy/game-sdk';
 import { streak } from '@krazy/storage';
 import { nameOf, type ChatterContext } from '../world/chatter';
 import { Sheet } from '../components/Sheet';
@@ -127,6 +126,7 @@ export function World() {
     say(`נבנה: ${itemById(r.itemId!)?.name}. אפשר לאסוף את התודה`);
   };
 
+  const [dayLevel] = useDailyLevel();
   // What the residents know about her day.
   const [day, setDay] = useState({ streak: 0, dailyLeft: 0 });
   useEffect(() => {
@@ -134,7 +134,7 @@ export function World() {
     void (async () => {
       const results = await store.results();
       const games = dailyGames();
-      const saved = await Promise.all(games.map((g) => store.loadGame(dailySeed(g.meta.id, DAILY_DIFFICULTY))));
+      const saved = await Promise.all(games.map((g) => dailyPick(g.meta.id, new Date(), dayLevel).then((p) => p.saved)));
       if (alive) setDay({ streak: streak(results), dailyLeft: saved.filter((s) => !s?.solved).length });
     })();
     return () => {

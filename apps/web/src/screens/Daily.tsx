@@ -1,4 +1,4 @@
-import { dailySeed, localDay, type AnyGameModule } from '@krazy/game-sdk';
+import { localDay, type AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { dateOf, useToday } from '../app/useToday';
 import { wasWon } from '../session/stages';
@@ -8,7 +8,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DAILY_BONUS } from '@krazy/economy';
 import { allDaily, dailyGames } from '../app/daily';
-import { DAILY_DIFFICULTY, hebrewDate } from '../app/labels';
+import { DIFFICULTY_LABEL, hebrewDate } from '../app/labels';
+import { DAILY_LEVELS, dailyPick, useDailyLevel } from '../app/dailyLevel';
 import { store } from '../app/store';
 import { TabBar } from '../components/TabBar';
 import { Tour } from '../components/Tour';
@@ -25,20 +26,20 @@ export function Daily() {
   const navigate = useNavigate();
   const tour = useTour('daily');
   const today = useToday();
-  const seedOf = (g: AnyGameModule) => dailySeed(g.meta.id, DAILY_DIFFICULTY, dateOf(today));
+  const [level, setLevel] = useDailyLevel();
   const games = useMemo(() => allDaily(), []);
   const [saved, setSaved] = useState<Record<string, SavedGame | undefined>>({});
 
   useEffect(() => {
     let alive = true;
-    void Promise.all(games.map(async (g) => [g.meta.id, await store.loadGame(seedOf(g))] as const)).then(
+    void Promise.all(games.map(async (g) => [g.meta.id, (await dailyPick(g.meta.id, dateOf(today), level)).saved] as const)).then(
       (entries) => alive && setSaved(Object.fromEntries(entries)),
     );
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [games, today]);
+  }, [games, today, level]);
 
   const main = useMemo(() => dailyGames(dateOf(today)), [today]);
   const won = (g: AnyGameModule) => Boolean(saved[g.meta.id] && wasWon(saved[g.meta.id]!));
@@ -46,7 +47,7 @@ export function Daily() {
   const done = main.filter(won).length;
   const extraDone = extras.filter(won).length;
   const lost = main.some((g) => saved[g.meta.id]?.solved && !won(g));
-  const open = (g: AnyGameModule) => navigate(playPath(g.meta.id, seedOf(g), DAILY_DIFFICULTY));
+  const open = (g: AnyGameModule) => void dailyPick(g.meta.id, dateOf(today), level).then((p) => navigate(p.path));
 
   // The extras are folded until asked for, and stay as they were left.
   const [more, setMore] = useState(() => sessionStorage.getItem('krazy.daily.more') === '1');
@@ -113,6 +114,15 @@ export function Daily() {
               ? 'אחד מהשלושה לא הסתדר היום, אז אין בונוס. הכוכבים על כל פתרון נשארים, ומחר יש שלושה חדשים'
               : `שלושה משחקים, אותם לכולם היום. פותרים את שלושתם ומקבלים בונוס של ${DAILY_BONUS} ★`}
         </p>
+        {done < main.length && (
+          <div className="fr-tabs daily__levels" role="radiogroup" aria-label="רמת המשחקים של היום">
+            {DAILY_LEVELS.map((d) => (
+              <button key={d} role="radio" aria-checked={level === d} className={level === d ? 'is-on' : ''} onClick={() => setLevel(d)}>
+                {DIFFICULTY_LABEL[d]}
+              </button>
+            ))}
+          </div>
+        )}
         {main.map(row)}
         <h2 className="section__title">
           <button className="daily__more" aria-expanded={more} aria-controls="daily-extras" onClick={toggleMore}>

@@ -1,10 +1,11 @@
-import { dailySeed, randomSeed, type AnyGameModule, type GameCategory } from '@krazy/game-sdk';
+import { randomSeed, type AnyGameModule, type GameCategory } from '@krazy/game-sdk';
 import { freshSeed } from '../worker/client';
 import { Heart, IconBack } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
-import { CATEGORY_LABEL, DAILY_DIFFICULTY } from '../app/labels';
+import { dailyPick, useDailyLevel } from '../app/dailyLevel';
+import { CATEGORY_LABEL } from '../app/labels';
 import { store } from '../app/store';
 import { DifficultySheet } from '../components/DifficultySheet';
 import { useRail } from '../components/useRail';
@@ -22,6 +23,7 @@ type Filter = 'all' | 'favorites' | GameCategory;
 export function Library() {
   const navigate = useNavigate();
   const tour = useTour('library');
+  const [dayLevel] = useDailyLevel();
   const [picking, setPicking] = useState<AnyGameModule | null>(null);
   // A category chosen on the home screen arrives as ?cat=.
   const [params] = useSearchParams();
@@ -94,7 +96,7 @@ export function Library() {
         }}
         onDaily={() => {
           if (!picking) return;
-          navigate(playPath(picking.meta.id, dailySeed(picking.meta.id, DAILY_DIFFICULTY), DAILY_DIFFICULTY));
+          void dailyPick(picking.meta.id, new Date(), dayLevel).then((p) => navigate(p.path));
           setPicking(null);
         }}
         onPick={(d) => {

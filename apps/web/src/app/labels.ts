@@ -18,8 +18,6 @@ export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   5: 'Krazy',
 };
 
-export const DAILY_DIFFICULTY: Difficulty = 3;
-
 export const hebrewDate = (date = new Date()) =>
   new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
 

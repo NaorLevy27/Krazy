@@ -160,7 +160,7 @@ export function useGameSession<P, S, M>(game: AnyGameModule, seed: Seed, difficu
         sfx.win();
       }
       const final: GameResult = { ...r, ...peak.current, hintsUsed: peak.current.hintsUsed + Math.floor(nudges.current / 2) };
-      const reward = rewardFor(game, difficulty, final);
+      const reward = rewardFor(game, difficulty, final, seed);
       setResult(final);
       setPhase('solved');
       setFresh(true);
@@ -273,7 +273,7 @@ export function useGameSession<P, S, M>(game: AnyGameModule, seed: Seed, difficu
     reveal();
   }, [game, puzzle, state, phase, reveal, showNudge]);
 
-  const reward: Reward | null = useMemo(() => (result ? rewardFor(game, difficulty, result) : null), [game, difficulty, result]);
+  const reward: Reward | null = useMemo(() => (result ? rewardFor(game, difficulty, result, seed) : null), [game, difficulty, result, seed]);
 
   return useMemo(
     () => ({

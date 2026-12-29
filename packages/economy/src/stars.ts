@@ -1,4 +1,4 @@
-import { effectiveTime, type Difficulty, type GameResult, type WinRule } from '@krazy/game-sdk';
+import { MISTAKE_PENALTY_MS, type Difficulty, type GameResult, type WinRule } from '@krazy/game-sdk';
 
 export type Rating = 0 | 1 | 2 | 3;
 
@@ -12,7 +12,8 @@ const TWO_STAR_SLACK = 1.75;
 
 /**
  * 1–3 stars for how well a puzzle went.
- * Timed games: three stars at or under par (penalties included), two within 1.75× par.
+ * Timed games: three stars at or under par (ten seconds added for a mistake), two within 1.75× par.
+ * A hint costs once, by the cap below, and never in time as well.
  * Guessing games: three for 1–3 attempts, two for 4–5, one for the last chance.
  */
 export function ratingFor(rule: WinRule, result: GameResult, parMs?: number): Rating {
@@ -21,11 +22,11 @@ export function ratingFor(rule: WinRule, result: GameResult, parMs?: number): Ra
   return Math.min(base, hintCap(result.hintsUsed)) as Rating;
 }
 
-/** Stars are for solving it yourself: up to 2 hints caps at 2, 3–4 at 1, 5 or more earns none. */
+/** Up to 2 hints caps at two stars, more at one. Finishing is always worth a star. */
 export function hintCap(hints: number): Rating {
   if (hints === 0) return 3;
   if (hints <= 2) return 2;
-  return hints <= 4 ? 1 : 0;
+  return 1;
 }
 
 /** The rating before hints cap it: by time against par, or by the number of attempts. */
@@ -33,7 +34,7 @@ export function baseRating(rule: WinRule, result: GameResult, parMs?: number): R
   switch (rule) {
     case 'first-to-solve': {
       if (!parMs) return 2;
-      const t = effectiveTime(result);
+      const t = result.timeMs + result.mistakes * MISTAKE_PENALTY_MS;
       if (t <= parMs) return 3;
       return t <= parMs * TWO_STAR_SLACK ? 2 : 1;
     }

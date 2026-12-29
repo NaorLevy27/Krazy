@@ -32,6 +32,10 @@ export interface Settings {
   readonly motion: 'system' | 'reduce';
   /** Typing in the word games: the app's own keys, or the phone's keyboard. */
   readonly keyboard: 'app' | 'device';
+  /** The crossword checks a word once it is full, or every letter as it is written. */
+  readonly check?: 'word' | 'letter';
+  /** The level picked for the day's games; by progress when unset. */
+  readonly dailyLevel?: 2 | 3;
 }
 
 const KEY = 'krazy.settings';

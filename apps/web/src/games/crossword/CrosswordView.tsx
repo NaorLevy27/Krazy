@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import type { GameViewProps } from '../../app/views';
 import { GameTools, ToolButton } from '../shared/GameTools';
 import { useFit } from '../shared/useFit';
+import { updateSettings, useSettings } from '../../app/settings';
 import './crossword.css';
 
 /** The standard Israeli layout, final letters included. */
@@ -35,11 +36,8 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
   const revealed = useMemo(() => new Set(state.revealed), [state.revealed]);
   const locked = useMemo(() => lockedCells(puzzle, state), [puzzle, state]);
   const confirmed = useMemo(() => new Set(state.confirmed ?? []), [state.confirmed]);
-  /** The square locked for guessing, if any. */
-  const [pin, setPin] = useState<number | null>(null);
-  useEffect(() => {
-    if (pin !== null && locked.has(pin)) setPin(null);
-  }, [locked, pin]);
+  /** Every letter is checked as it is written, rather than every word once it is full. */
+  const byLetter = useSettings().check === 'letter';
   const done = useMemo(() => new Set(state.done ?? []), [state.done]);
   const doneCells = useMemo(() => new Set([...done].flatMap((i) => entries[i]!.cells)), [done, entries]);
   // An answer of two words ("דון קישוט"): the first letter of each later word, by direction, so
@@ -59,7 +57,6 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
 
   const tap = (cell: number) => {
     if (disabled || !puzzle.solution[cell]) return;
-    if (pin !== null && cell !== pin) setPin(null);
     if (cell === cursor.cell) {
       const other = cursor.dir === 'across' ? 'down' : 'across';
       if (entryAt(cell, other)) setCursor({ cell, dir: other });
@@ -85,7 +82,6 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
   );
 
   const goEntry = (step: number) => {
-    setPin(null);
     const next = entryAfter(active, step);
     setCursor({ cell: startOf(next), dir: next.dir });
   };
@@ -97,16 +93,6 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
   const press = useCallback(
     (key: string) => {
       if (disabled) return;
-      if (pin !== null) {
-        // A locked square: every letter is a guess, checked at once; the cursor stays put.
-        if (key === 'back') {
-          if (state.letters[pin] && !locked.has(pin)) onMove({ kind: 'clear', cell: pin });
-          return;
-        }
-        onMove({ kind: 'guess', cell: pin, letter: key });
-        if (normalizeKey(key) === puzzle.solution[pin]) setPin(null);
-        return;
-      }
       const cells = active.cells;
       const k = cells.indexOf(cursor.cell);
       if (key === 'back') {
@@ -144,7 +130,9 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
       }
       const target = locked.has(cursor.cell) ? (cells.slice(k + 1).find((c) => !locked.has(c)) ?? cells.find((c) => !locked.has(c) && !state.letters[c])) : cursor.cell;
       if (target === undefined) return;
-      onMove({ kind: 'type', cell: target, letter: key });
+      onMove({ kind: byLetter ? 'guess' : 'type', cell: target, letter: key });
+      // A wrong letter waits where it is, marked, to be written over.
+      if (byLetter && normalizeKey(key) !== puzzle.solution[target]) return setCursor({ cell: target, dir: active.dir });
       const t = cells.indexOf(target);
       const after = state.letters.slice();
       after[target] = normalizeKey(key);
@@ -159,7 +147,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
         if (gap !== undefined) setCursor({ cell: gap, dir: active.dir });
       }
     },
-    [active, cursor.cell, disabled, locked, onMove, pin, puzzle.solution, state.letters],
+    [active, cursor.cell, disabled, locked, onMove, byLetter, puzzle.solution, state.letters],
   );
 
   // Once the word you're on is finished (typed or by a hint), go on to the next unfinished one.
@@ -234,7 +222,6 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
                       <button key={i} aria-label={`${e.short}, ${DIR_LABEL[e.dir]}, ${e.cells.length} אותיות`}
                         className={`cw__def ${e === active ? 'is-on' : ''} ${done.has(i) ? 'is-done' : ''}`} onClick={() => {
                           if (disabled) return;
-                          setPin(null);
                           setCursor({ cell: startOf(e), dir: e.dir });
                         }}>
                         <span className={`cw__def-text ${tiny ? 'is-number' : ''}`} style={tiny || !fit.u ? undefined : { fontSize: defSize(e.short, fit.u - 3, (here.length > 1 ? fit.u * (slot ? 1 - cut : cut) : fit.u) - 2) }}>
@@ -260,14 +247,12 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
               revealed.has(cell) ? 'is-revealed' : '',
               doneCells.has(cell) ? 'is-done' : '',
               confirmed.has(cell) ? 'is-confirmed' : '',
-              cell === pin ? 'is-pinned' : '',
               splits.across.has(cell) ? 'is-split-across' : '',
               splits.down.has(cell) ? 'is-split-down' : '',
             ].join(' ');
             return (
               <button key={cell} className={cls} onClick={() => tap(cell)} aria-label={`שורה ${Math.floor(cell / cols) + 1}, טור ${(cell % cols) + 1}: ${letter || 'ריק'}${wrong.has(cell) ? ', לא מתאים' : ''}`}>
                 {letter ? displayLetter(letter, endsAllWords(puzzle, cell), puzzle.entries.find((e) => e.cells[e.cells.length - 1] === cell)?.answer) : ''}
-                {cell === pin && <LockMark />}
               </button>
             );
           })}
@@ -299,21 +284,15 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
             const e = done.has(activeIndex) ? entryAfter(active, 1) : active;
             if (e !== active) setCursor({ cell: startOf(e), dir: e.dir });
             const gap = e.cells.find((c) => !state.letters[c] && !locked.has(c));
-            const cell = pin ?? (e === active && !state.letters[cursor.cell] ? cursor.cell : (gap ?? e.cells.find((c) => !locked.has(c)) ?? e.cells[0]!));
+            const cell = (e === active && !state.letters[cursor.cell] ? cursor.cell : (gap ?? e.cells.find((c) => !locked.has(c)) ?? e.cells[0]!));
             if (controls.showNudge) controls.showNudge((lv) => wordNudge(puzzle, state, entries.indexOf(e), lv), { kind: 'reveal', cell });
             else onMove({ kind: 'reveal', cell });
           },
         }}
       >
-        <ToolButton
-          label={pin !== null ? 'בודקים אות' : 'בדיקת אות'}
-          onClick={() => setPin(pin !== null ? null : cursor.cell)}
-          disabled={disabled || (pin === null && locked.has(cursor.cell))}
-          active={pin !== null}
-        >
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
-            <path d={pin !== null ? 'M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3' : 'M8.5 10.5V7.5a3.5 3.5 0 0 1 6.8-1.2'} />
+        <ToolButton label={byLetter ? 'בדיקה לפי אות' : 'בדיקה לפי מילה'} onClick={() => updateSettings({ check: byLetter ? 'word' : 'letter' })} disabled={disabled} active={byLetter}>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m5 12.5 4.5 4.5L19 7.5" />
           </svg>
         </ToolButton>
       </GameTools>
@@ -366,16 +345,6 @@ const FINAL: Record<string, string> = {
   ץ: 'צ',
 };
 const normalizeKey = (k: string) => FINAL[k] ?? k;
-
-/** A small padlock on the square locked for guessing. */
-function LockMark() {
-  return (
-    <svg className="cw__lock" viewBox="0 0 12 12" aria-label="נעולה">
-      <rect x="2.5" y="5.5" width="7" height="5" rx="1.2" />
-      <path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" />
-    </svg>
-  );
-}
 
 /** Which half of its clue square a clue sits in: 0 top, 1 bottom, -1 the whole square. */
 function slotOf(puzzle: CrosswordPuzzle, e: Entry): number {
