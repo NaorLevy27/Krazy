@@ -1,3 +1,4 @@
+import { BetLine } from '../components/BetLine';
 import { cleanAvatar, RARITIES, RARITY_NAME, wearById, type WearItem } from '@krazy/economy';
 import { createPortal } from 'react-dom';
 import { Sheet } from '../components/Sheet';
@@ -71,6 +72,7 @@ export function DuelLobby({ view }: { view: DuelView }) {
           {f.icon} {f.name}
         </p>
         <Versus rival={d.rival} away={!d.players[d.rival.id]?.here} />
+        <BetLine duel={d.id} />
         <h2>{coming ? `${iso(d.rival.name)} בדרך לחדר` : `מצלצלים ל־${iso(d.rival.name)}…`}</h2>
         <p>{coming ? 'מתחילים ברגע ששניכם כאן.' : 'כשתגיע תשובה, מתחילים יחד. כדאי להישאר כאן.'}</p>
         <p className="duel-lobby__ring" aria-hidden="true">
@@ -553,6 +555,7 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
           </p>
         )}
         <DropChip />
+        <BetLine duel={d.id} outcome={o.mine} />
         <table className="duel-end__rounds">
           <caption>
             {f.name} · {DIFFICULTY_LABEL[d.difficulty]}

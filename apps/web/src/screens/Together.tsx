@@ -3,6 +3,9 @@ import { DIFFICULTIES, type Difficulty } from '@krazy/game-sdk';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
+import { useSettings } from '../app/settings';
+import { useWallet } from '../app/wallet';
+import { BETS, offerBet } from '../online/bets';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { AccountForm } from '../components/AccountForm';
 import { Coins } from '../components/Coin';
@@ -193,6 +196,8 @@ function NewGame({ social }: { social: Social }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const push = usePush();
+  const settings = useSettings(), { coins } = useWallet();
+  const [bet, setBet] = useState(0);
   const [picked, setPicked] = useState<string | null>(params.get('friend'));
   const [choice, setChoice] = useState(lastChoice);
   const [sheet, setSheet] = useState<'series' | 'single' | null>(null);
@@ -214,11 +219,14 @@ function NewGame({ social }: { social: Social }) {
     setError(null);
     try {
       localStorage.setItem(LAST, JSON.stringify({ ...choice, games }));
+      const stake = settings.bets && coins >= bet ? bet : 0;
       const d = series
         ? await challenge(friend.id, choice.pick === 'choose' && !games.length ? 'draw' : choice.pick, games, choice.level, choice.rounds)
         : table
           ? await inviteToTable(friend.id, table.kind, choice.level)
           : await challenge(friend.id, 'choose', [single.id], choice.level, 1);
+      // The match stands also if the bet could not be added.
+      if (stake) await offerBet(d.id, stake).catch(() => undefined);
       navigate(duelPath(d));
     } catch (e) {
       setError(sayError(e));
@@ -280,6 +288,16 @@ function NewGame({ social }: { social: Social }) {
           {DIFFICULTIES.map((d) => (
             <button key={d} role="radio" aria-checked={choice.level === d} className={choice.level === d ? 'is-on' : ''} onClick={() => set({ level: d })}>
               {DIFFICULTY_LABEL[d]}
+            </button>
+          ))}
+        </div>
+      )}
+      {settings.bets && (
+        <div className="tg__bet" role="radiogroup" aria-label="הימור ידידותי במטבעות">
+          <span>🤝 הימור</span>
+          {[0, ...BETS].map((n) => (
+            <button key={n} role="radio" aria-checked={bet === n} className={bet === n ? 'is-on' : ''} disabled={n > coins} onClick={() => setBet(n)}>
+              {n ? n.toLocaleString('en-US') : 'בלי'}
             </button>
           ))}
         </div>

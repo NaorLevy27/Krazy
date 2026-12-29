@@ -107,6 +107,7 @@ import { grantAchievementStars } from './achievements';
 import { countsForDay, DAILY_COUNT } from './daily';
 import { registry } from './games';
 import { isBirthday } from './settings';
+import { betItem } from '../online/bets';
 import { step } from '../online/measure';
 import { store } from './store';
 
@@ -186,6 +187,8 @@ interface Wallet {
   openGold(season: number): Promise<boolean>;
   /** Takes everything that waits in a season. */
   takePass(season: number): Promise<Gift | null>;
+  /** A bet that was agreed, once its match is over. Each side writes its own. */
+  settleBet(duel: string, amount: number, won: boolean): Promise<void>;
   /** Drops of heat that wait to be opened. */
   drops: readonly string[];
   openDrop(id: string): Promise<(Gift & { readonly rarity: DropRarity }) | null>;
@@ -517,6 +520,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     },
     [trail, give, results],
   );
+  const settleBet = useCallback(
+    async (duel: string, amount: number, won: boolean) => {
+      const id = betItem(duel);
+      if (giving.current.has(id) || taken.has(id) || list.current.some((p) => p.itemId === id)) return;
+      giving.current.add(id);
+      if (won) await give(id, 'bet', { coins: amount, wear: [] });
+      // Never below nothing, whatever was spent since.
+      else await add(thing(id, Math.min(amount, Math.max(0, live.current)), Date.now(), id));
+    },
+    [taken, give, add],
+  );
+
   /* ---------- mastery and the season ---------- */
 
   const mastery = useMemo(() => masteries(results), [results]);
@@ -619,8 +634,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [ready, city.founder, purchases, add]);
 
   const value = useMemo(
-    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, buyFreeze, mend, trail, takeStation, mastery, badges, badgesTold, pass, openGold, takePass, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
-    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, buyFreeze, mend, trail, takeStation, mastery, badges, badgesTold, pass, openGold, takePass, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
+    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, buyFreeze, mend, trail, takeStation, settleBet, mastery, badges, badgesTold, pass, openGold, takePass, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
+    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, buyFreeze, mend, trail, takeStation, settleBet, mastery, badges, badgesTold, pass, openGold, takePass, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
