@@ -235,3 +235,12 @@
   opacity: 0;
   pointer-events: none;
 }
+
+/* On a tall phone the room is shared between the board and the keys, not left as one hole. */
+.sdk .sdk-zoom {
+  margin-block: auto;
+}
+
+.sdk .sdk-tools {
+  margin-top: 0;
+}

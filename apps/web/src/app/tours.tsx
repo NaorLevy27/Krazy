@@ -44,7 +44,7 @@ export const HOME_TOUR: readonly TourStep[] = [
   {
     target: '.hm__corner',
     title: 'הגדרות ועזרה',
-    text: 'גלגל השיניים פותח הגדרות: החשבון, איך לפנות [אלייך|אליך], מראה וגודל טקסט. סימן השאלה מפעיל את ההסבר שוב, במסכים הראשיים ובכל משחק.',
+    text: 'גלגל השיניים פותח הגדרות: החשבון, מראה וגודל טקסט. סימן השאלה מפעיל את ההסבר שוב, במסכים הראשיים ובכל משחק.',
   },
 ];
 
@@ -72,7 +72,7 @@ export const WHEEL_TOUR: readonly TourStep[] = [
 
 export const PROFILE_TOUR: readonly TourStep[] = [
   { target: '.prof__card', title: 'זה הפרופיל שלך', text: 'הדמות, והרמה שלך בחריפות 🌶️: היא עולה עם כל משחק שמסיימים, ואף פעם לא יורדת. נגיעה בדמות פותחת את הארון.' },
-  { target: '.heat-radar', title: 'במה [את חזקה|אתה חזק]', text: 'החריפות לפי סוגי המשחקים. ככל שהצורה עגולה יותר, כך [את טובה|אתה טוב] בהכול.', optional: true },
+  { target: '.heat-radar', title: 'הצד החזק שלך', text: 'החריפות לפי סוגי המשחקים. ככל שהצורה עגולה יותר, כך יש איזון בין כולם.', optional: true },
   { target: '.prof__grid', title: 'הישגים ואוספים', text: 'מה שהשגת. הבית, הארון והמוזיאון נמצאים בעיר, בכפתור ״מקומות״. ההגדרות בגלגל השיניים למעלה.' },
 ];
 
@@ -106,10 +106,10 @@ const TOOLS = ['.page--play .gt', '.page--play .sdk-tools'];
 /** Game-specific stops, shown after the rules. */
 const EXTRAS: Partial<Record<string, readonly TourStep[]>> = {
   crossword: [
-    { target: '.cw__clue', title: 'ההגדרה', text: 'ההגדרה שבחרת, ומתחתיה התבנית: כמה אותיות ומה כבר ידוע.', optional: true },
+    { target: '.cw__clue', title: 'ההגדרה', text: 'ההגדרה שבחרת, כמה אותיות יש בתשובה ולאן היא הולכת. החצים בצדדים עוברים להגדרה הבאה.', optional: true },
     { target: ['[data-tool="מנעול"]', '[data-tool="נעולה"]'], title: 'מנעול', text: 'נועלים משבצת אחת ומנחשים בה אותיות, בלי שהסמן יזוז.', optional: true },
   ],
-  'english-crossword': [{ target: '.cw__clue', title: 'ההגדרה', text: 'המילה באנגלית, ומתחתיה כמה אותיות יש בתרגום.', optional: true }],
+  'english-crossword': [{ target: '.cw__clue', title: 'ההגדרה', text: 'המילה באנגלית, וכמה אותיות יש בתרגום.', optional: true }],
   connections: [
     { target: '.cn__actions', title: 'שליחה', text: 'בוחרים ארבע מילים ושולחים. ערבוב מסדר מחדש, ניקוי מבטל את הבחירה.', optional: true },
     { target: '.cn__lives', title: 'טעויות', text: 'כמה ניחושים שגויים נשארו.', optional: true },
@@ -177,7 +177,7 @@ export function gameTour(meta: GameMeta, controls = false): readonly TourStep[] 
     {
       target: TOOLS,
       title: 'כלים',
-      text: 'הרמז נותן קודם כיוון. אם עדיין [תקועה|תקוע] אפשר לבקש ״להראות לי״. כל שני כיוונים, או כל גילוי, נחשבים רמז אחד.',
+      text: 'הרמז נותן קודם כיוון. אם זה לא מספיק, אפשר לבקש ״להראות לי״. כל שני כיוונים, או כל גילוי, נחשבים רמז אחד.',
       optional: true,
     },
     {

@@ -102,7 +102,7 @@ function anagram(rng: Rng, d: Difficulty): Lock {
   let mixed = word;
   for (let i = 0; i < 20 && mixed === word; i++) mixed = rng.shuffle([...word]).join('');
   // The top level gives no topic.
-  const prompt = d >= 5 ? '[סדרי|סדר] את האותיות למילה אחת.' : `[סדרי|סדר] את האותיות למילה מהנושא ״${theme}״.`;
+  const prompt = d >= 5 ? 'מסדרים את האותיות למילה אחת.' : `מסדרים את האותיות למילה מהנושא ״${theme}״.`;
   return { kind: 'anagram', scene: rng.pick(SCENES.anagram), prompt, lines: [[...mixed].join(' ')], answer: word, input: 'letters' };
 }
 

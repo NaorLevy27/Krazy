@@ -1,5 +1,5 @@
 import { heatLevel, HEAT_ICON, weekOf } from '@krazy/economy';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AccountForm, AccountPerks } from '../components/AccountForm';
 import { Sheet } from '../components/Sheet';
@@ -82,7 +82,7 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
       {incoming.map((a) => (
         <div key={a.id} className="fr-row">
           <span className="fr-row__main">
-            <b>{a.name}</b>
+            <b dir="auto">{a.name}</b>
             <small>רוצה להיות חבר</small>
           </span>
           <button className="k-btn k-btn--primary" onClick={() => answer(a.id, true)}>
@@ -123,7 +123,7 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
                       {f && p.online && <i />}
                     </span>
                     <span className="fr-table__name">
-                      <b>{f ? p.name : 'אני'}</b>
+                      <b dir="auto">{f ? p.name : 'אני'}</b>
                       <small>
                         <bdi>
                           {heatNumber(value(p))} {HEAT_ICON}
@@ -186,12 +186,12 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
 /** Two ways to add a friend: send a link, or write their username. */
 function AddSheet({ open, me, from, waiting, onClose }: { open: boolean; me: string; from: string | null; waiting: Social['asking']; onClose(): void }) {
   const [name, setName] = useState('');
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<ReactNode>(null);
   const add = async (who: string) => {
     if (!who) return;
     try {
       const r = await rpc<string>('kz_friend_ask', { p_username: who });
-      setNote({ asked: `הבקשה נשלחה ל${who}`, friends: `עכשיו אתם חברים: ${who}`, unknown: 'אין שחקן בשם הזה. כדאי לבדוק את האיות.', self: 'זה השם שלך 🙂', too_many: 'יש כבר הרבה בקשות פתוחות.' }[r] ?? null);
+      setNote({ asked: <>הבקשה נשלחה אל <bdi>{who}</bdi></>, friends: <>עכשיו אתם חברים: <bdi>{who}</bdi></>, unknown: 'אין שחקן בשם הזה. כדאי לבדוק את האיות.', self: 'זה השם שלך 🙂', too_many: 'יש כבר הרבה בקשות פתוחות.' }[r] ?? null);
       await refreshSocial();
       if (r === 'asked') {
         const a = online().social?.asking.find((x) => x.mine && x.name.toLowerCase() === who.toLowerCase());
@@ -209,7 +209,7 @@ function AddSheet({ open, me, from, waiting, onClose }: { open: boolean; me: str
       <div className="fr-pick">
         {from ? (
           <div className="fr-hello">
-            <h2 className="levels__title">{from} רוצה לשחק איתך</h2>
+            <h2 className="levels__title"><bdi>{from}</bdi> רוצה לשחק איתך</h2>
             <button className="k-btn k-btn--primary fr-go" onClick={() => void add(from)}>
               להוסיף לחברים
             </button>
@@ -235,7 +235,9 @@ function AddSheet({ open, me, from, waiting, onClose }: { open: boolean; me: str
         )}
         {waiting.map((a) => (
           <p key={a.id} className="fr-sent">
-            מחכים לאישור של {a.name}
+            <span>
+              מחכים לאישור של <bdi>{a.name}</bdi>
+            </span>
             <button onClick={() => void rpc('kz_friend_set', { p_other: a.id, p_accept: false }).then(refreshSocial).catch((e: unknown) => setNote(sayError(e)))}>לבטל</button>
           </p>
         ))}

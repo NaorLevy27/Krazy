@@ -258,7 +258,7 @@ export function nonoNudge(p: NonoPuzzle, s: NonoState, level = 0): string | null
   if (!b) return 'כדאי לעבור שוב על השורות והטורים שכמעט גמורים, ולסמן איקס במה שבטוח ריק.';
   if (level === 0) return `כדאי להסתכל ${b.name}: אפשר להסיק שם משהו בוודאות.`;
   const what = b.fill.length ? (b.fill.length === 1 ? 'משבצת אחת שבטוח צבועה' : `${b.fill.length} משבצות שבטוח צבועות`) : b.empty === 1 ? 'משבצת אחת שבטוח ריקה' : `${b.empty} משבצות שבטוח ריקות`;
-  if (level === 1) return `${b.name} יש ${what}. [ספרי|ספור] את הרצפים מהקצה האחד ואז מהקצה השני.`;
+  if (level === 1) return `${b.name} יש ${what}. סופרים את הרצפים מהקצה האחד ואז מהקצה השני.`;
   const mid = b.fill.length ? b.fill[Math.floor(b.fill.length / 2)]! / b.len : 0.5;
   return `${b.name} יש ${what}, ${mid < 0.34 ? 'בשליש הראשון' : mid > 0.66 ? 'בשליש האחרון' : 'באזור האמצע'}.`;
 }

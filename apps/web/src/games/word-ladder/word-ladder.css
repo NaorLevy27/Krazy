@@ -113,3 +113,21 @@
 .wl__keys .cw__key.is-wide {
   font-size: 15px;
 }
+
+/* The whole path in one column, as large as the screen allows. */
+.wl .wl__ladder {
+  --t: clamp(36px, calc((100dvh - var(--kb, 0px) - 440px) / var(--rows, 4)), 64px);
+  justify-content: safe center;
+}
+
+.wl .wl__ladder .wl__tile {
+  width: var(--t);
+  height: var(--t);
+  font-size: calc(var(--t) * 0.5);
+}
+
+.wl__way {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+}

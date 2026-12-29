@@ -8,6 +8,14 @@
  *   gold    stars, numbers, wins   orange  the bottom edge of gold things
  */
 
+/* Letters on boards and keys: here yod and vav both have a head, and a clearly different length. */
+@font-face {
+  font-family: 'Krazy Letters';
+  src: url('../assets/fonts/heebo-hebrew-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'Krazy Pixel';
   src: url('../assets/fonts/krazy-pixel.woff2') format('woff2');
@@ -231,7 +239,12 @@
 }
 
 :root[data-skin='pixel'][data-theme] .cw__cell.is-word {
-  background: #c5f1ff;
+  background: #8fe2ff;
+}
+
+:root[data-skin='pixel'][data-theme] :is(.cw__cell, .cw__key, .cw__slot, .wdl-tile, .wdl-key, .wl__tile, .wq__cell, .ws__cell) {
+  font-family: 'Krazy Letters', 'Rubik Variable', sans-serif;
+  font-weight: 700;
 }
 
 :root[data-skin='pixel'][data-theme] .cw__cell.is-cursor {
@@ -283,6 +296,14 @@
 
 :root[data-skin='pixel'][data-theme] .cw__arrows .cw__arrow-head {
   fill: #5b2be0;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__arrows .is-lower .cw__arrow-line {
+  stroke: #078a72;
+}
+
+:root[data-skin='pixel'][data-theme] .cw__arrows .is-lower .cw__arrow-head {
+  fill: #078a72;
 }
 
 :root[data-skin='pixel'][data-theme] .cw__arrows .is-on .cw__arrow-line {

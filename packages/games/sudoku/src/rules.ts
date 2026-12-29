@@ -136,10 +136,10 @@ export function nudge(puzzle: SudokuPuzzle, state: SudokuState, level = 0): stri
       if (level >= 1) {
         const seen = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => used & bit(d));
         return level === 1
-          ? `[הסתכלי|הסתכל] על המשבצת בשורה ${ROW_NAME(cell)}, עמודה ${COL_NAME(cell)}: יש לה רק אפשרות אחת.`
+          ? `כדאי להסתכל על המשבצת בשורה ${ROW_NAME(cell)}, עמודה ${COL_NAME(cell)}: יש לה רק אפשרות אחת.`
           : `בשורה, בעמודה ובריבוע של המשבצת בשורה ${ROW_NAME(cell)}, עמודה ${COL_NAME(cell)} כבר יש ${seen.join(', ')}. איזו ספרה נשארה?`;
       }
-      return `בשורה ${ROW_NAME(cell)} יש משבצת שנשארה לה רק אפשרות אחת. [חפשי|חפש] אותה בעמודה ${COL_NAME(cell)}, ו[תבדקי|תבדוק] אילו ספרות כבר בשורה, בעמודה ובריבוע.`;
+      return `בשורה ${ROW_NAME(cell)} יש משבצת שנשארה לה רק אפשרות אחת. היא בעמודה ${COL_NAME(cell)}: בודקים אילו ספרות כבר בשורה, בעמודה ובריבוע.`;
     }
   }
   // A digit with one home in a box.
@@ -150,12 +150,12 @@ export function nudge(puzzle: SudokuPuzzle, state: SudokuState, level = 0): stri
       const homes = cells.filter((c) => !state.values[c] && !PEERS[c]!.some((p) => state.values[p] === d));
       if (homes.length === 1) {
         const box = BOX_NAME(homes[0]!);
-        if (level === 0) return `בריבוע ${box} יש ספרה שיש לה רק מקום אחד. [נסי|נסה] לעבור על הספרות שחסרות בו.`;
+        if (level === 0) return `בריבוע ${box} יש ספרה שיש לה רק מקום אחד. כדאי לעבור על הספרות שחסרות בו.`;
         if (level === 1) return `בריבוע ${box}, לספרה ${d} יש רק מקום אחד. איפה היא לא יכולה להיות?`;
         return `בריבוע ${box}, הספרה ${d} נכנסת לשורה ${ROW_NAME(homes[0]!)}. באיזו משבצת שם?`;
       }
     }
   }
   const empty = state.values.findIndex((v) => v === 0);
-  return empty >= 0 ? `כדאי להתחיל מהריבוע ${BOX_NAME(empty)}: [כתבי|כתוב] בעיפרון את האפשרויות בכל משבצת ריקה, ו[תראי|תראה] מה נשאר.` : null;
+  return empty >= 0 ? `כדאי להתחיל מהריבוע ${BOX_NAME(empty)}: רושמים בעיפרון את האפשרויות בכל משבצת ריקה, ורואים מה נשאר.` : null;
 }

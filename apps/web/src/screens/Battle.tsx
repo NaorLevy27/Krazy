@@ -122,7 +122,7 @@ export function Battle() {
                   <Face avatar={f.avatar} />
                   {f.online && <i />}
                 </span>
-                <b>{f.name}</b>
+                <b dir="auto">{f.name}</b>
                 {f.heat !== undefined && <small className="heat-tag">{heatLevel(f.heat).title}</small>}
               </button>
             ))}

@@ -55,7 +55,7 @@ export function DartleView({ puzzle, state, onMove, disabled, controls }: GameVi
   const throwIt = () => {
     const hits = matchAnswer(names, typed);
     if (hits.length === 0) return say('זה לא ברשימה של הקטגוריה');
-    if (hits.length > 1) return say(gx('יש כמה כאלה. [כתבי|כתוב] את השם המלא'));
+    if (hits.length > 1) return say(gx('יש כמה כאלה. צריך את השם המלא'));
     const name = hits[0]!;
     if (state.darts.includes(name)) return say('כבר זרקת את זה');
     onMove({ kind: 'throw', name });
@@ -111,9 +111,9 @@ export function DartleView({ puzzle, state, onMove, disabled, controls }: GameVi
       </ol>
       {!disabled && (
         <div className="dt__input">
-          {state.hint && <p className="dt__hint">{gx('רמז: [נסי|נסה] את')} {state.hint}</p>}
+          {state.hint && <p className="dt__hint">{gx('רמז: אפשר לנסות את')} {state.hint}</p>}
           <div className="dt__typed" dir={latin ? 'ltr' : 'rtl'} aria-live="polite">
-            {typed || <span className="dt__placeholder">{gx(latin ? '[הקלידי|הקלד] תשובה' : '[כתבי|כתוב] תשובה מהקטגוריה')}</span>}
+            {typed || <span className="dt__placeholder">{gx(latin ? 'כאן מקלידים תשובה' : 'כאן כותבים תשובה מהקטגוריה')}</span>}
           </div>
           {note && <p className="dt__note" role="status">{note}</p>}
           {device ? (

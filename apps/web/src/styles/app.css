@@ -9384,3 +9384,17 @@ svg image {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+
+/* A name written left to right is still set beside its picture, and cut at its own end. */
+:is(.fr-table__name, .fr-row__main) b[dir='auto'] {
+  text-align: right;
+}
+
+.fr-crew button {
+  flex-basis: 84px;
+}
+
+.fr-crew b[dir='auto'] {
+  max-width: 84px;
+  font-size: 12.5px;
+}

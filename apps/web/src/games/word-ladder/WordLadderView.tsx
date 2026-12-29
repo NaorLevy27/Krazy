@@ -2,7 +2,7 @@ import type { LadderError, LadderMove, LadderPuzzle, LadderState } from '@krazy/
 import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { displayWord, normalize } from '@krazy/lexicon';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import '../crossword/crossword.css';
@@ -82,19 +82,19 @@ export function WordLadderView({ puzzle, state, onMove, disabled, solved, contro
         אפשר ב־<b>{puzzle.par}</b> צעדים · עשית <b>{state.chain.length}</b>
         {solved && state.chain.length < puzzle.par && ' · מצאת קיצור דרך!'}
       </p>
-      <div className="wl__ladder" ref={list}>
+      <div className="wl__ladder" ref={list} style={{ '--rows': state.chain.length + (solved ? 1 : 3) } as CSSProperties}>
         <Row word={puzzle.start} target={puzzle.target} kind="is-start" />
         {state.chain.map((w, i) => (
           <Row key={i} word={w} prev={i === 0 ? puzzle.start : state.chain[i - 1]} target={puzzle.target} kind={w === puzzle.target ? 'is-goal' : ''} />
         ))}
-        {!solved && <Row word={typed} kind="is-input" />}
+        {!solved && (
+          <>
+            <Row word={typed} kind="is-input" />
+            <span className="wl__way">⋮ עד המילה</span>
+            <Row word={puzzle.target} target={last} kind="is-target" />
+          </>
+        )}
       </div>
-      {!solved && (
-        <div className="wl__target">
-          <span>מגיעים אל</span>
-          <Row word={puzzle.target} target={last} kind="is-target" />
-        </div>
-      )}
       {toast && <div className="wl__toast" role="status">{toast}</div>}
       {device ? (
         <NativeKeys enterLabel="אישור" enterDisabled={disabled} />

@@ -557,8 +557,12 @@ export const CityMap = forwardRef<CityMapHandle, Props>(function CityMap(
             const w = Math.max(140, lock.label.length * 7.4 + 44);
             // Never smaller on screen than at full size, so it can be read zoomed out.
             const grow = Math.min(1.8, Math.max(1, 1 / view.k));
+            // A label half out of the screen slides in, so its words are never cut.
+            const wide = window.innerWidth, half = (w / 2) * grow * view.k + 6;
+            const sx = view.tx + view.k * p.x;
+            const x = sx > -half && sx < wide + half ? (Math.min(wide - half, Math.max(half, sx)) - view.tx) / view.k : p.x;
             return (
-              <g key={lock.district} transform={`translate(${p.x} ${p.y}) scale(${grow})`} className="city__lock">
+              <g key={lock.district} transform={`translate(${x} ${p.y}) scale(${grow})`} className="city__lock">
                 <rect x={-w / 2} y={-18} width={w} height={36} rx={18} fill="#FFFFFF" stroke="#EADBD4" />
                 <g transform={`translate(${w / 2 - 26} -9)`} fill="none" stroke="#76564E" strokeWidth={1.6} strokeLinecap="round">
                   <rect x={2} y={7} width={14} height={10} rx={3} />

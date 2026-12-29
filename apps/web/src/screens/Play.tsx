@@ -353,7 +353,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
             </button>
             {session.canReveal ? (
               <button className="nudge__more" onClick={session.reveal}>
-                {gx('עדיין [תקועה|תקוע]? להראות לי')}
+                להראות לי
               </button>
             ) : (
               <button className="nudge__more" onClick={session.moreHint}>
