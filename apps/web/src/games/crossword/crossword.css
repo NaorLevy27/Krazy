@@ -541,3 +541,7 @@
   width: 38px;
   height: 38px;
 }
+
+.cw__clue { position: relative; }
+.cw__flag { position: absolute; top: 0; inset-inline-end: 44px; width: 40px; height: 34px; padding: 0; background: none; color: var(--ink-2); font-size: 15px; opacity: 0.75; }
+.cw__report { display: grid; gap: 10px; padding-bottom: 8px; text-align: center; }

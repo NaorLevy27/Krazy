@@ -14,6 +14,7 @@ import { Settings } from '../screens/Settings';
 import { useEffect, useState } from 'react';
 import { accountAsked, OFFER, Onboarding } from '../screens/Onboarding';
 import { online, signedOut } from '../online/account';
+import { isVeteran, step } from '../online/measure';
 import { Wheel } from '../screens/Wheel';
 import { Me } from '../screens/Me';
 import { House } from '../screens/House';
@@ -40,6 +41,15 @@ export function FullApp() {
   useClockSynced();
   // Someone who played before there were accounts is offered one, once.
   const [offer, setOffer] = useState(() => welcomed && !online().session && (signedOut() || !accountAsked()));
+  // One more day this phone came by, counted without a name.
+  useEffect(() => {
+    if (!welcomed && !giftOpen()) return;
+    const here = () => document.visibilityState === 'visible' && step('open', isVeteran(welcomed));
+    here();
+    document.addEventListener('visibilitychange', here);
+    return () => document.removeEventListener('visibilitychange', here);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // A guest who finished a first game is offered an account there and then.
   useEffect(() => {
     const ask = () => setOffer(true);
