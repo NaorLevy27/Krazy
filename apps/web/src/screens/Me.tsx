@@ -1,10 +1,9 @@
 import { ALWAYS_WORN, BEARDS, cleanAvatar, EYE_COLORS, EYES, FACES, HAIR_COLORS, HAIR_STYLES, MOUTHS, RARITIES, RARITY_NAME, SKIN_TONES, WEAR, wardrobe, wearId, type Avatar, type Choice, type WearItem, type WearSlot } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { saveAvatar, useAvatar } from '../app/avatar';
 import { useWallet } from '../app/wallet';
-import { Packs } from '../components/Packs';
 import { useRail } from '../components/useRail';
 import { Coins } from '../components/Coin';
 import { WalletCoins } from '../components/WalletCoins';
@@ -12,7 +11,7 @@ import { AvatarArt } from '../world/AvatarArt';
 
 type Tab = 'packs' | 'hair' | 'face' | WearSlot;
 const TABS: readonly { id: Tab; label: string }[] = [
-  { id: 'packs', label: '🎁 חבילות' },
+  { id: 'packs', label: '🎁 החנות' },
   { id: 'hair', label: 'שיער' },
   { id: 'face', label: 'פנים' },
   { id: 'top', label: 'חולצות' },
@@ -36,9 +35,8 @@ export function Me() {
   const navigate = useNavigate();
   const wallet = useWallet();
   const avatar = useAvatar();
-  const [params] = useSearchParams();
   const owned = useMemo(() => wardrobe(wallet.purchases), [wallet.purchases]);
-  const [tab, setTab] = useState<Tab>(params.get('tab') === 'packs' ? 'packs' : 'hair');
+  const [tab, setTab] = useState<Tab>('hair');
   const [trying, setTrying] = useState<WearItem | null>(null);
   const [cheer, setCheer] = useState(false);
   const set = (patch: Partial<Avatar>) => saveAvatar({ ...avatar, ...patch });
@@ -47,6 +45,7 @@ export function Me() {
     window.setTimeout(() => setCheer(false), 1400);
   };
   const go = (t: Tab) => {
+    if (t === 'packs') return navigate('/shop');
     setTab(t);
     setTrying(null);
   };
@@ -128,7 +127,7 @@ export function Me() {
             <small>{RARITY_NAME[trying.rarity]}</small>
           </span>
           {trying.pack ? (
-            <button onClick={() => go('packs')}>רק בחבילות 🎁</button>
+            <button onClick={() => go('packs')}>לחנות 🎁</button>
           ) : wallet.coins >= trying.price ? (
             <button onClick={() => void buy(trying)}>
               לקנות <Coins n={trying.price} />
@@ -150,9 +149,7 @@ export function Me() {
       </nav>
 
       <div className="me__panel" role="tabpanel">
-        {tab === 'packs' ? (
-          <Packs avatar={avatar} owned={owned} />
-        ) : tab === 'hair' ? (
+        {tab === 'hair' ? (
           <>
             {colors('צבע שיער', HAIR_COLORS, 'hairColor')}
             {looks('תסרוקת', HAIR_STYLES, 'hair')}

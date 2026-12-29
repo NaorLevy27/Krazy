@@ -244,7 +244,7 @@ const dayOf = (at: number) => {
 };
 /** When the families stopped being sets. */
 const ONE_HEAP = Date.UTC(2026, 11, 29, 18, 30);
-const MINE = /^(claw|krazyk|brew|prize|melt|gave|got|shine|night):/;
+const MINE = /^(claw|krazyk|brew|prize|melt|gave|got|shine|night|dust|cook):/;
 export function shelfOf(purchases: readonly Bought[], now = Date.now()): Shelf {
   const count = new Map<string, number>(), early = new Set<string>(), shining = new Set<string>(), days = new Map<string, number>(), once = new Set<string>();
   let powder = 0, misses = 0, dry = 0, pulls = 0, nights = 0, freeUsed = 0, freeEver = 0;
@@ -266,6 +266,9 @@ export function shelfOf(purchases: readonly Bought[], now = Date.now()): Shelf {
       misses = what === 'hold' ? 0 : misses + 1;
     } else if (kind === 'night') (night = { misses: 0 }), nights++;
     else if (kind === 'shine') shining.add(key);
+    // The same powder: a double from a pack, and a piece made to order.
+    else if (kind === 'dust') powder += Number(series) || 0;
+    else if (kind === 'cook') powder -= Number(what) || 0;
     else {
       const i = Number(what);
       if (kind === 'gave' || kind === 'got') {

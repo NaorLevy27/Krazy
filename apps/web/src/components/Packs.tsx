@@ -1,148 +1,136 @@
-import { packPool, PACKS, RARITIES, RARITY_NAME, wearId, type Avatar, type Pack, type WearItem } from '@krazy/economy';
-import { PrimaryButton, SecondaryButton } from '@krazy/ui';
-import { useState } from 'react';
+import { RARITIES, RARITY_NAME, type Avatar, type Found, type Pack } from '@krazy/economy';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { saveAvatar } from '../app/avatar';
+import { buzz } from '../app/haptics';
 import { sfx } from '../app/sound';
-import { useWallet } from '../app/wallet';
 import { AvatarArt } from '../world/AvatarArt';
-import { Coins } from './Coin';
-import { Confetti } from './Confetti';
-import { Sheet } from './Sheet';
+import { IconCoin } from './Coin';
 
-/** Packs for the character: the odds in sight, one tap to open, and the finds turned over one by one. */
-export function Packs({ avatar, owned }: { avatar: Avatar; owned: ReadonlySet<string> }) {
-  const wallet = useWallet();
-  const [open, setOpen] = useState<Pack | null>(null);
-  const [found, setFound] = useState<readonly WearItem[] | null>(null);
-  const [turned, setTurned] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const left = packPool(owned).length;
+/** How long the light builds before a piece is shown, by how rare it is. */
+const WAIT = { common: 420, rare: 650, epic: 950, legendary: 1_500 } as const;
+type Stage = 'coin' | 'shake' | 'shape' | 'shown' | 'all';
 
-  const buy = async (p: Pack) => {
-    if (busy) return;
-    setBusy(true);
-    const got = await wallet.openPack(p.id);
-    setBusy(false);
-    if (!got) return;
-    setTurned(0);
-    setFound(got);
+/**
+ * A pack opens: the coin goes in, the box shakes in the colour of the best thing inside, and then
+ * piece after piece, first its shape and then itself. A tap goes on, and "לדלג" goes to the end.
+ */
+export function Opening({ pack, found, avatar, onClose }: { pack: Pack; found: readonly Found[]; avatar: Avatar; onClose(): void }) {
+  const [stage, setStage] = useState<Stage>('coin');
+  const [at, setAt] = useState(0);
+  const timer = useRef(0);
+  const best = found.at(-1)!.w.rarity;
+  const f = found[at]!;
+  const after = (ms: number, then: () => void) => (window.clearTimeout(timer.current), (timer.current = window.setTimeout(then, ms)));
+  const shape = (i: number) => {
+    setAt(i);
+    setStage('shape');
+    const r = found[i]!.w.rarity;
+    if (r !== 'common') sfx.riser(WAIT[r]);
+    after(WAIT[r], () => show(i));
   };
-  const turn = () => {
-    const next = found![turned]!;
-    setTurned(turned + 1);
-    if (next.rarity === 'legendary' || next.rarity === 'epic') sfx.win();
-    else sfx.coin();
+  const show = (i: number) => {
+    window.clearTimeout(timer.current);
+    const { w, dust } = found[i]!;
+    setStage('shown');
+    sfx.pop();
+    sfx.reveal(w.rarity);
+    buzz(w.rarity === 'legendary' ? [40, 40, 40, 40, 120] : w.rarity === 'epic' ? [30, 30, 60] : 16);
+    if (dust) after(700, () => sfx.melt());
   };
-  const close = () => {
-    setOpen(null);
-    setFound(null);
+  useEffect(() => {
+    sfx.coinIn();
+    after(750, () => {
+      setStage('shake');
+      sfx.riser(1_300);
+      buzz([15, 60, 15, 60, 15]);
+      after(1_300, () => shape(0));
+    });
+    return () => window.clearTimeout(timer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const end = () => (window.clearTimeout(timer.current), setStage('all'));
+  const tap = () => {
+    if (stage === 'coin' || stage === 'shake') return shape(0);
+    if (stage === 'shape') return show(at);
+    if (stage === 'shown') return at + 1 < found.length ? shape(at + 1) : end();
   };
+  const fresh = found.filter((x) => !x.dust), dust = found.reduce((n, x) => n + x.dust, 0);
   const wearAll = () => {
-    saveAvatar({ ...avatar, ...Object.fromEntries(found!.map((w) => [w.slot, w.id])) });
-    close();
+    saveAvatar({ ...avatar, ...Object.fromEntries(fresh.map((x) => [x.w.slot, x.w.id])) });
+    onClose();
   };
-  const last = found && turned > 0 ? found[turned - 1]! : null;
-
-  if (!left) return <p className="packs__done">האוסף שלם. כל הפריטים שלך! 👑</p>;
-  return (
-    <div className="packs">
-      {PACKS.map((p) => (
-        <button key={p.id} className={`pack is-${p.id}`} onClick={() => setOpen(p)}>
-          <PackArt id={p.id} />
-          <span>
-            <b>{p.name}</b>
-            <small>
-              {Math.min(p.count, left)} פריטים{p.sure !== 'common' && ` · לפחות אחד ${RARITY_NAME[p.sure]}`}
-            </small>
-            <span className="pack__odds" aria-label="הסיכויים לכל פריט">
-              {RARITIES.map((r) => (
-                <span key={r}>
-                  {RARITY_NAME[r]} {p.odds[r]}%
-                </span>
-              ))}
-            </span>
-          </span>
-          <em className={wallet.coins >= p.price ? 'is-ok' : ''}>
-            <Coins n={p.price} />
-          </em>
-        </button>
-      ))}
-      <p className="packs__note">עוד {left} פריטים מחכים. אף פעם לא מקבלים משהו שכבר יש, והמטבעות באים רק ממשחקים.</p>
-
-      {createPortal(
-      <Sheet open={open !== null} onClose={found && turned < found.length ? undefined : close} label="חבילה">
-        {open && !found && (
-          <div className="packs__open">
-            <PackArt id={open.id} big />
-            <h2>{open.name}</h2>
-            <dl className="packs__odds" aria-label="הסיכויים לכל פריט">
-              {RARITIES.map((r) => (
-                <div key={r} className={`is-${r}`}>
-                  <dt>{RARITY_NAME[r]}</dt>
-                  <dd>{open.odds[r]}%</dd>
-                </div>
-              ))}
-            </dl>
-            <p>{open.sure === 'common' ? `${open.count} פריטים, כל אחד לפי הסיכויים האלה.` : `${open.count} פריטים. ${open.count - 1} לפי הסיכויים האלה, ואחד בטוח ${RARITY_NAME[open.sure]} ומעלה.`}</p>
-            <PrimaryButton block disabled={busy || wallet.coins < open.price} onClick={() => void buy(open)}>
-              {wallet.coins < open.price ? <>חסרים <Coins n={open.price - wallet.coins} /></> : <>לפתוח ב־<Coins n={open.price} /></>}
-            </PrimaryButton>
+  const tone = stage === 'coin' ? 'none' : stage === 'shake' ? best : stage === 'all' ? best : f.w.rarity;
+  const rank = RARITIES.indexOf(f.w.rarity);
+  return createPortal(
+    <div className={`reveal pko is-${stage} is-${tone} ${stage === 'shown' || stage === 'all' ? 'is-at-open' : stage === 'coin' ? 'is-at-closed' : 'is-at-crack'}`} role="dialog" aria-modal="true" aria-label={pack.name} onClick={stage === 'all' ? undefined : tap}>
+      <div className="reveal__glow" aria-hidden="true" />
+      <div className="reveal__rays" aria-hidden="true" />
+      {stage === 'shown' && <div key={`f${at}`} className="reveal__flash" aria-hidden="true" />}
+      {stage === 'shown' && Array.from({ length: 8 + rank * 14 }, (_, i) => <i key={`${at}:${i}`} className="reveal__bit" aria-hidden="true" style={{ '--a': `${(i * 137.5) % 360}deg`, '--far': `${110 + ((i * 53) % 150)}px`, '--late': `${(i % 6) * 40}ms` } as React.CSSProperties} />)}
+      {stage === 'all' ? (
+        <div className="reveal__card pko__all">
+          <p className="reveal__top">{fresh.length ? 'בארון שלך!' : 'הכול כפול'}</p>
+          <div className="trail__got">
+            {found.map((x) => (
+              <span key={x.w.id} className={`is-${x.w.rarity} ${x.dust ? 'is-dust' : ''}`}>
+                <Shown f={x} avatar={avatar} />
+                <b>{x.w.name}</b>
+                <small>{x.dust ? `+${x.dust} ✨` : RARITY_NAME[x.w.rarity]}</small>
+              </span>
+            ))}
           </div>
-        )}
-        {found && turned < found.length && (
-          <button className="packs__turn" onClick={turn} aria-label={`לגלות פריט ${turned + 1} מתוך ${found.length}`}>
-            {last ? <Found w={last} avatar={avatar} /> : <PackArt id={open!.id} big shake />}
-            <span>{turned ? `נגיעה לפריט הבא · ${turned}/${found.length}` : 'נגיעה לפתיחה'}</span>
-          </button>
-        )}
-        {found && turned >= found.length && (
-          <div className="packs__open">
-            {last && <Found w={last} avatar={avatar} />}
-            <div className="packs__row">
-              {found.map((w) => (
-                <span key={w.id} className={`is-${w.rarity}`}>
-                  <Shown w={w} avatar={avatar} />
-                  <small>{w.name}</small>
-                </span>
-              ))}
-            </div>
-            <PrimaryButton block onClick={wearAll}>
+          {dust > 0 && <p className="reveal__line">כפילות נמסה לאבקת צ׳ילי, ואיתה מבשלים פריט שחסר.</p>}
+          {fresh.length > 0 && (
+            <button className="k-btn k-btn--primary" onClick={wearAll}>
               ללבוש הכול
-            </PrimaryButton>
-            <SecondaryButton block onClick={close}>
-              לשמור בארון
-            </SecondaryButton>
-          </div>
-        )}
-      </Sheet>,
-      document.body,
+            </button>
+          )}
+          <button className={fresh.length ? 'reveal__more' : 'k-btn k-btn--primary'} onClick={onClose}>
+            {fresh.length ? 'לשמור בארון' : 'הבנתי'}
+          </button>
+        </div>
+      ) : (
+        <div className="reveal__card">
+          {stage === 'coin' || stage === 'shake' ? (
+            <div className="pko__box">
+              <PackArt id={pack.id} big shake={stage === 'shake'} />
+              {stage === 'coin' && (
+                <span className="pko__coin">
+                  <IconCoin size={46} />
+                </span>
+              )}
+            </div>
+          ) : (
+            <div key={at} className={`pko__piece ${stage === 'shape' ? 'is-shape' : ''} ${f.dust ? 'is-double' : ''}`}>
+              <Shown f={f} avatar={avatar} />
+            </div>
+          )}
+          <p className="reveal__rarity" style={{ visibility: stage === 'shown' ? undefined : 'hidden' }}>
+            {RARITY_NAME[f.w.rarity]}
+          </p>
+          <h2 style={{ visibility: stage === 'shown' ? undefined : 'hidden' }}>{f.w.name}</h2>
+          <p className="reveal__line">{stage === 'shown' ? (f.dust ? `כבר יש לך. נמס ל־${f.dust} ✨` : at + 1 < found.length ? `נגיעה לבא · ${at + 1}/${found.length}` : 'נגיעה לסיום') : '\u00a0'}</p>
+          <button className="reveal__more" onClick={(e) => (e.stopPropagation(), end())}>
+            לדלג
+          </button>
+        </div>
       )}
-      {last && (last.rarity === 'legendary' || last.rarity === 'epic') && <Confetti key={last.id} />}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
-const Shown = ({ w, avatar }: { w: WearItem; avatar: Avatar }) => (
-  <svg viewBox="-42 -82 84 88" aria-hidden="true">
+const Shown = ({ f: { w }, avatar }: { f: Found; avatar: Avatar }) => (
+  <svg viewBox="-42 -86 84 92" aria-hidden="true">
     <AvatarArt a={{ ...avatar, hat: null, glasses: null, extra: null, pet: null, aura: null, [w.slot]: w.id }} mayor={false} cheer={w.rarity === 'legendary'} />
   </svg>
 );
 
-function Found({ w, avatar }: { w: WearItem; avatar: Avatar }) {
-  return (
-    <div key={w.id} className={`packs__found is-${w.rarity}`} role="status">
-      <Shown w={w} avatar={avatar} />
-      <small>{RARITY_NAME[w.rarity]}</small>
-      <b>{w.name}</b>
-    </div>
-  );
-}
-
-const TINT: Record<string, readonly [string, string, string]> = { small: ['#7b3cff', '#4b2e9e', '#2fd9ff'], silver: ['#c9d3e4', '#8894ab', '#e8319f'], gold: ['#ffc928', '#d08a12', '#e8319f'] };
+const TINT: Record<string, readonly [string, string, string]> = { theme: ['#e8319f', '#9a1f6c', '#35e08a'], small: ['#7b3cff', '#4b2e9e', '#2fd9ff'], silver: ['#c9d3e4', '#8894ab', '#e8319f'], gold: ['#ffc928', '#d08a12', '#e8319f'] };
 
 /** A wrapped box with a bow, in whole pixels. */
-function PackArt({ id, big, shake }: { id: string; big?: boolean; shake?: boolean }) {
+export function PackArt({ id, big, shake }: { id: string; big?: boolean; shake?: boolean }) {
   const [c, d, r] = TINT[id]!;
   return (
     <svg className={`pack__art ${big ? 'is-big' : ''} ${shake ? 'is-shake' : ''}`} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">

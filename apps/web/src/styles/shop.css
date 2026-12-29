@@ -1,0 +1,54 @@
+/* The character's shop. */
+.page.shopx { display: flex; flex-direction: column; gap: 12px; padding-inline: var(--gutter); padding-bottom: calc(env(safe-area-inset-bottom) + 14px); }
+.shopx .mach__top { padding-inline: 0; }
+.shopx > h2 { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font-size: 18px; }
+.shopx > h2 small { color: var(--ink-2); font-size: 13.5px; font-weight: 600; }
+.shopx__packs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.shopx__packs button { display: grid; grid-template-columns: 62px 1fr; grid-template-rows: auto auto auto; align-content: center; column-gap: 8px; min-height: 100px; padding: 10px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); color: var(--ink-strong); text-align: start; }
+.shopx__packs button > svg { grid-row: 1 / -1; align-self: center; }
+.shopx__packs button.is-theme { box-shadow: inset 0 0 0 2px #e8319f; }
+.shopx__packs button.is-gold { box-shadow: inset 0 0 0 2px var(--gold); }
+.shopx__packs b { font-size: 16px; line-height: 1.15; }
+.shopx__packs small { color: var(--ink-2); font-size: 13px; }
+.shopx__packs em { font: 700 17px/1.2 var(--font-digits); font-style: normal; opacity: 0.6; }
+.shopx__packs em.is-ok { color: var(--gold); opacity: 1; }
+.shopx__shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.shopx__shelf button { position: relative; display: grid; justify-items: center; align-content: end; gap: 3px; min-height: 128px; padding: 16px 3px 8px; background: var(--surface); border-bottom: 4px solid var(--r); color: var(--ink-strong); }
+.shopx__shelf svg { width: 62px; height: 62px; }
+.shopx__shelf .coin { width: 12px; height: 12px; }
+.shopx__shelf b { font-size: 12.5px; line-height: 1.1; text-align: center; }
+.shopx__shelf small { color: var(--gold); font: 700 13px/1.2 var(--font-digits); }
+.shopx__shelf i { position: absolute; inset: 0 0 auto; padding: 2px 0; background: #d1268b; color: #fff; font-size: 11px; font-style: normal; font-weight: 700; text-align: center; }
+.shopx__shelf .is-mine { opacity: 0.55; }
+.shopx__shelf .is-mine small { color: #5fd38d; }
+.shopx__low { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.shopx__low button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 86px; padding: 6px 4px; background: var(--surface-2); color: var(--ink-strong); }
+.shopx__low span { font-size: 24px; line-height: 1; }
+.shopx__low b { font-size: 14px; text-align: center; }
+.shopx__low small { color: var(--ink-2); font-size: 12px; text-align: center; }
+.shopx__all { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-height: 52dvh; overflow-y: auto; }
+.shopx__all button { display: grid; justify-items: center; gap: 2px; padding: 4px 2px 5px; background: var(--surface-2); border-bottom: 3px solid var(--r); color: var(--ink-strong); }
+.shopx__all button.is-on { box-shadow: inset 0 0 0 2px var(--gold); }
+.shopx__all svg { width: 48px; height: 48px; }
+.shopx__all small { font-size: 12px; }
+.shopx__all .fr-empty { grid-column: 1 / -1; }
+.shopx__big svg { display: block; width: 150px; height: 164px; }
+.shopx__have { color: var(--ink-2); font-size: 13.5px; }
+/* A pack opening. */
+.pko__box { position: relative; display: grid; place-items: center; width: 220px; height: 220px; }
+.pko__box .pack__art.is-big { width: 190px; height: 190px; }
+.pko.is-shake .pack__art { animation: pack-shake 0.22s linear infinite; }
+.pko__coin { position: absolute; top: -10px; animation: coinin 0.75s cubic-bezier(0.5, 0, 0.8, 0.6) forwards; }
+@keyframes coinin { 0% { transform: translateY(-160px) rotate(0); } 80% { opacity: 1; } 100% { transform: translateY(110px) rotate(540deg) scale(0.3); opacity: 0; } }
+.pko__piece svg { width: 210px; height: 230px; }
+.pko__piece { animation: popin 0.5s cubic-bezier(0.2, 1.7, 0.4, 1); }
+.pko__piece.is-shape { animation: bob 0.5s steps(4) infinite; }
+.pko__piece.is-shape svg { filter: brightness(0) drop-shadow(0 0 14px var(--r)); }
+.pko.is-shown .pko__piece.is-double svg { animation: melt 0.9s 0.7s ease-in forwards; }
+.pko.is-at-open .reveal__card::before { inset: 236px -6px 0; }
+.pko .pko__all::before { inset: 0 -6px 0 !important; }
+.pko__all .is-dust svg { opacity: 0.35; filter: grayscale(1); }
+.pko__all small { color: var(--r); font-size: 13px; font-weight: 700; }
+@media (max-height: 720px) { .page.shopx { gap: 8px; } .shopx__packs button { min-height: 80px; padding: 6px 8px; } .shopx__shelf button { min-height: 114px; } .shopx__low button { min-height: 72px; } }
+@media (prefers-reduced-motion: reduce) { .pko__coin, .pko.is-shake .pack__art, .pko__piece { animation: none; } }
+@media (min-height: 780px) { .page.shopx { gap: 16px; } .shopx__packs button { min-height: 128px; } .shopx__shelf button { min-height: 156px; } .shopx__shelf svg { width: 76px; height: 76px; } .shopx__low button { min-height: 104px; } .shopx__low span { font-size: 30px; } }

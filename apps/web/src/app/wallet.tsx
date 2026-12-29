@@ -41,7 +41,14 @@ import {
   capsuleItem,
   WELCOME,
   openPack as drawPack,
-  PACK_PREFIX,
+  packById,
+  packItem,
+  packsSoFar,
+  rollPack,
+  themeAt,
+  COOK,
+  cookItem,
+  dustItem,
   PACKS,
   PALETTE_PREFIX,
   paletteById,
@@ -72,6 +79,7 @@ import {
   trailState,
   type DayRow,
   type DropRarity,
+  type Found,
   type HeatDuel,
   type TrailState,
   type FunId,
@@ -145,7 +153,9 @@ interface Wallet {
   /** Buys a one-off piece of clothing: `itemId` once, for `price`. */
   buyOnce(itemId: string, price: number): Promise<BuyCheck>;
   /** Opens a pack for its price: the pieces found are owned at once. Null when it can't be bought. */
-  openPack(packId: string): Promise<readonly WearItem[] | null>;
+  openPack(packId: string, wish: string | null): Promise<readonly Found[] | null>;
+  /** Makes a missing piece out of chili powder. */
+  cook(id: string): Promise<boolean>;
   /** Days in a row, with what covers a missed one. */
   row: DayRow;
   buyFreeze(): Promise<boolean>;
@@ -402,15 +412,25 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [buyOnce],
   );
   const openPack = useCallback(
-    async (packId: string): Promise<readonly WearItem[] | null> => {
-      const pack = PACKS.find((p) => p.id === packId);
+    async (packId: string, wish: string | null): Promise<readonly Found[] | null> => {
+      const pack = packById(packId);
       if (!pack || live.current < pack.price) return null;
-      const got = drawPack(pack, wardrobe(list.current), Math.random);
+      const got = rollPack(pack, { owned: wardrobe(list.current), wish, theme: themeAt(Date.now()), ...packsSoFar(list.current) }, Math.random);
       if (!got.length) return null;
       const at = Date.now();
       // The finds first, the price last: a phone that dies half way never pays for nothing.
-      await add(...got.map((w) => thing(wearId(w.id), 0, at, wearId(w.id))), thing(`${PACK_PREFIX}${pack.id}`, pack.price, at));
+      await add(...got.map((f, i) => (f.dust ? thing(dustItem(f.dust), 0, at + i) : thing(wearId(f.w.id), 0, at, wearId(f.w.id)))), thing(packItem(pack.id, got), pack.price, at));
       return got;
+    },
+    [add],
+  );
+  const cook = useCallback(
+    async (id: string) => {
+      const w = wearById(id);
+      if (!w || w.arcade || wardrobe(list.current).has(id) || shelfOf(list.current).powder < COOK[w.rarity]) return false;
+      const at = Date.now();
+      await add(thing(wearId(id), 0, at, wearId(id)), thing(cookItem(w), 0, at, cookItem(w)));
+      return true;
     },
     [add],
   );
@@ -527,8 +547,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [ready, city.founder, purchases, add]);
 
   const value = useMemo(
-    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, row, buyFreeze, mend, trail, takeStation, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
-    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, row, buyFreeze, mend, trail, takeStation, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
+    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, buyFreeze, mend, trail, takeStation, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
+    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, buyFreeze, mend, trail, takeStation, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

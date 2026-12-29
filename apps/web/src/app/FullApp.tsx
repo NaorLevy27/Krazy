@@ -26,6 +26,7 @@ import { useSettings } from './settings';
 import { giftOpen } from '../countdown/plan';
 import { useClockSynced } from '../countdown/useClock';
 import { CountdownApp } from '../countdown/CountdownApp';
+import { Shop } from '../screens/Shop';
 import { Trail } from '../screens/Trail';
 import { Friends } from '../screens/Friends';
 import { OnlineRuntime } from '../online/OnlineProvider';
@@ -83,6 +84,7 @@ export function FullApp() {
         <Route path="/games" element={<Games />} />
         <Route path="/games/alone" element={<Library />} />
         <Route path="/games/casual" element={<Moved to="/games/alone" />} />
+        <Route path="/shop" element={<Shop />} />
         <Route path="/trail" element={<Trail />} />
         <Route path="/games/friends" element={<Together />} />
         <Route path="/games/battle" element={<Moved to="/games/friends" />} />
