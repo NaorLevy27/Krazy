@@ -1,3 +1,4 @@
+import { step as countStep } from '../online/measure';
 import { useState, type FormEvent } from 'react';
 import { ServerError } from '../online/api';
 import { enter, sayError, takeOver } from '../online/account';
@@ -59,7 +60,9 @@ export function AccountForm({ start = 'up', askName = false, onDone, onError }: 
     if (up && again !== password) return setError('שתי הסיסמאות לא זהות.');
     setBusy(true);
     try {
-      if ((await enter(mode, name, password)) === 'conflict') setConflict(true);
+      const entered = await enter(mode, name, password);
+      if (mode === 'up') countStep('join');
+      if (entered === 'conflict') setConflict(true);
       else onDone?.(mode, shown.trim());
     } catch (err) {
       setError(sayError(err));

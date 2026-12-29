@@ -7,6 +7,8 @@ import type { GameViewProps } from '../../app/views';
 import { GameTools, ToolButton } from '../shared/GameTools';
 import { useFit } from '../shared/useFit';
 import { updateSettings, useSettings } from '../../app/settings';
+import { ClueFlag } from './ClueFlag';
+import { useClueLog } from './useClueLog';
 import './crossword.css';
 
 /** The standard Israeli layout, final letters included. */
@@ -152,6 +154,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
 
   // Once the word you're on is finished (typed or by a hint), go on to the next unfinished one.
   const activeIndex = entries.indexOf(active);
+  useClueLog(puzzle, state, activeIndex, Boolean(solved));
   useEffect(() => {
     if (!done.has(activeIndex) || done.size === entries.length) return;
     closedAt.current = Date.now();
@@ -190,6 +193,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
             <span className="cw__len">({active.cells.length})</span>
           )}
         </p>
+        <ClueFlag entry={active} />
         <button className="cw__nav" onClick={() => goEntry(1)} aria-label="ההגדרה הבאה">
           ›
         </button>
