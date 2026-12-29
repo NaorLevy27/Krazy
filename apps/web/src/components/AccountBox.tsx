@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
-import { changePassword, deleteAccount, leave, sayError, useOnline } from '../online/account';
+import { useEffect, useState, type FormEvent } from 'react';
+import { MakeCode } from './Recovery';
+import { changePassword, deleteAccount, hasCode, leave, sayError, useOnline } from '../online/account';
 import { ServerError } from '../online/api';
 import { AccountForm, PasswordInput } from './AccountForm';
 
@@ -8,6 +9,12 @@ export function AccountBox() {
   const { session, sync } = useOnline();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState(false);
+  const [has, setHas] = useState<boolean | null>(null);
+  const signed = session !== null;
+  useEffect(() => {
+    if (signed && !code) void hasCode().then(setHas, () => undefined);
+  }, [signed, code]);
   const [note, setNote] = useState<string | null>(null);
 
   // Signing in brings the account's own name and settings: the app starts again with them.
@@ -47,6 +54,13 @@ export function AccountBox() {
       ) : (
         <button className="k-btn k-btn--secondary" onClick={() => (setNote(null), setOpen(true))}>
           להחליף סיסמה
+        </button>
+      )}
+      {code ? (
+        <MakeCode name={session.name} has={has === true} onDone={() => setCode(false)} />
+      ) : (
+        <button className={`k-btn k-btn--${has === false ? 'primary' : 'secondary'}`} onClick={() => (setNote(null), setCode(true))}>
+          {has === false ? '🔑 ליצור קוד שחזור' : 'קוד שחזור חדש'}
         </button>
       )}
       <button className="k-btn k-btn--secondary" disabled={busy} onClick={() => void out()}>

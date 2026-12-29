@@ -24,7 +24,7 @@ import { GameIcon } from '../components/GameIcon';
 import { HeatCard } from '../components/HeatCard';
 import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
-import { calledBack, ringing, useOnline } from '../online/account';
+import { calledBack, hasCode, ringing, useOnline } from '../online/account';
 import { duelPath } from '../online/duel';
 import { Face } from '../online/faces';
 import { playPath } from '../session/challenge';
@@ -51,11 +51,16 @@ export function Home() {
   const [dayLevel] = useDailyLevel();
   const [picks, setPicks] = useState<Record<string, DailyPick>>({});
   const [recent, setRecent] = useState<readonly SavedGame[]>([]);
-  const { social } = useOnline();
+  const { social, session } = useOnline();
   const call = social?.duels.find((d) => ringing(d) || calledBack(d));
   const { birthday } = useSettings();
   const pass = usePass();
   const [hot, setHot] = useState(false);
+  const [noCode, setNoCode] = useState(false);
+  const signed = session !== null;
+  useEffect(() => {
+    if (signed) void hasCode().then((has) => setNoCode(!has), () => undefined);
+  }, [signed]);
 
   useEffect(() => {
     let alive = true;
@@ -84,6 +89,8 @@ export function Home() {
   // One place for news, and only the most urgent of it.
   const banner: ReactNode = wallet.drops.length ? (
     <DropChip className="hx__banner is-hot" />
+  ) : noCode ? (
+    <Banner icon="🔑" title="לשמור קוד שחזור" line="חצי דקה, והחשבון לא יאבד אם הסיסמה תישכח" onOpen={() => navigate('/settings?s=account')} />
   ) : isBirthday(birthday) ? (
     <Banner icon="🎂" title="יום הולדת שמח!" line="שלוש משיכות חינם מחכות במנוף" onOpen={() => navigate('/arcade')} />
   ) : null;

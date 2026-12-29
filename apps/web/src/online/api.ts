@@ -81,6 +81,12 @@ export async function signUp(name: string, password: string): Promise<Session> {
   return signIn(name, password);
 }
 
+/** A new password by the recovery code, and then in with it. */
+export async function recover(name: string, code: string, password: string): Promise<Session> {
+  await request('/functions/v1/recover', { username: name.trim(), code, password });
+  return signIn(name, password);
+}
+
 export async function renew(s: Session): Promise<Session> {
   return toSession(s.name, await request<TokenReply>('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh }));
 }

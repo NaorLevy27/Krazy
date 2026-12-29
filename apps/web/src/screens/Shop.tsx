@@ -110,7 +110,7 @@ export function Shop() {
       <section className="shopx__low">
         <button onClick={() => setKitchen(true)}>
           <span aria-hidden="true">⭐</span>
-          <b>{wished ? wished.name : 'המשאלה שלי'}</b>
+          <b>{wished ? wished.name : 'משאלה'}</b>
           <small>{wished ? 'יוצא יותר בחבילות' : 'לבחור פריט'}</small>
         </button>
         <button onClick={() => setKitchen(true)}>
@@ -212,7 +212,7 @@ export function Shop() {
   );
 }
 
-const VIEW: Partial<Record<WearItem['slot'], string>> = { hat: '-24 -86 48 56', glasses: '-15 -62 30 30', shoes: '-15 -16 30 19', bottom: '-16 -24 32 28', top: '-20 -42 40 40', pet: '12 -24 30 28' };
+const VIEW: Partial<Record<WearItem['slot'], string>> = { hat: '-24 -86 48 56', glasses: '-15 -62 30 30', shoes: '-15 -16 30 19', bottom: '-20 -48 40 52', top: '-22 -82 44 66', pet: '17 -24 25 28' };
 function Pic({ w }: { w: WearItem }) {
   const avatar = useAvatar();
   return (
