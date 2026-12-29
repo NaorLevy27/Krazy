@@ -73,6 +73,7 @@ export function NonogramView({ puzzle, state, onMove, disabled, solved: finished
 
   return (
     <div className="pz">
+      {state.moves === 0 && <p className="pz__rule">מספרי השורה עומדים משמאל ונקראים משמאל לימין. מספרי הטור, מלמעלה למטה</p>}
       <div className="pz__stage">
         <div
           className={`nono ${solved ? 'is-solved' : ''}`}

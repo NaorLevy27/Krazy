@@ -1,3 +1,4 @@
+import { iso } from '../online/names';
 import { DIFFICULTIES, type Difficulty } from '@krazy/game-sdk';
 import { heatLevel } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
@@ -111,7 +112,7 @@ export function Battle() {
         <div className="battle__in">
           {running && (
             <button className="k-btn k-btn--secondary" onClick={() => navigate(duelPath(running))}>
-              לחזור לחדר מול {running.rival.name}
+              לחזור לחדר מול {iso(running.rival.name)}
             </button>
           )}
           <h2>מול מי?</h2>
@@ -160,7 +161,7 @@ export function Battle() {
             </p>
           )}
           <button className="k-btn k-btn--primary fr-go" disabled={busy} onClick={() => void start()}>
-            {busy ? 'מכינים לוחות…' : `להזמין את ${friend.name}`}
+            {busy ? 'מכינים לוחות…' : `להזמין את ${iso(friend.name)}`}
           </button>
           <p className="battle__rule">{formatRule(format)}</p>
           {push === 'off' && (
@@ -205,7 +206,7 @@ export function Battle() {
                   <span className={`fr-tag ${o.mine === 'won' ? 'is-won' : ''}`}>{o.mine === 'won' ? 'ניצחון' : o.mine === 'lost' ? 'הפסד' : 'תיקו'}</span>
                   <span className="fr-row__main">
                     <b>
-                      אני {my}, {d.rival.name} {their}
+                      אני {my}, {iso(d.rival.name)} {their}
                     </b>
                     <small>
                       {formatOf(d).name} · {gamesLine(d)} · <bdi dir="ltr">+{o.stars} ★</bdi>

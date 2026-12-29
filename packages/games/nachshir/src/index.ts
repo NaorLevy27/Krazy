@@ -73,9 +73,10 @@ export interface Clue {
 /** All five clues of a song, in the order they open. */
 export function cluesOf(song: Song): readonly Clue[] {
   const era = decadeWord(song);
+  const words = song.title.trim().split(/\s+/).length;
   const first = [...bareName(song.artist)][0]!;
   return [
-    { label: 'השם באימוג׳ים', text: song.emoji, big: true },
+    { label: `השם באימוג׳ים · ${words === 1 ? 'מילה אחת' : `${words} מילים`}`, text: song.emoji, big: true },
     { label: 'עוד זווית', text: song.theme, big: true },
     { label: 'תקופה וסגנון', text: era ? `${era} · ${song.style}` : song.style, big: false },
     { label: 'מי שר', text: `${KIND_WORD[song.kind]} · השם מתחיל ב־${first}`, big: false },

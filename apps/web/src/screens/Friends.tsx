@@ -93,6 +93,19 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
           </button>
         </div>
       ))}
+      {social.asking
+        .filter((a) => a.mine)
+        .map((a) => (
+          <div key={a.id} className="fr-row is-waiting">
+            <span className="fr-row__main">
+              <b dir="auto">{a.name}</b>
+              <small>⏳ הבקשה נשלחה, מחכים לאישור</small>
+            </span>
+            <button className="k-btn k-btn--secondary" aria-label={`לבטל את הבקשה אל ${a.name}`} onClick={() => answer(a.id, false)}>
+              לבטל
+            </button>
+          </div>
+        ))}
       {social.friends.length === 0 ? (
         <div className="friends__none">
           <p>עוד אין כאן חברים. שולחים קישור, והצד השני מצטרף בלחיצה.</p>
@@ -123,7 +136,7 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
                       {f && p.online && <i />}
                     </span>
                     <span className="fr-table__name">
-                      <b dir="auto">{f ? p.name : 'אני'}</b>
+                      <b dir="auto" className={p.name.length > 11 ? 'is-long' : ''}>{f ? p.name : 'אני'}</b>
                       <small>
                         <bdi>
                           {heatNumber(value(p))} {HEAT_ICON}

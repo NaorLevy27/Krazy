@@ -24,8 +24,12 @@
 .ws__cell {
   position: relative;
   z-index: 1;
-  font-size: calc(min(100vw, 440px, 100dvh - 270px - var(--chips, 3) * 34px) / var(--n) * 0.5);
-  font-weight: 600;
+  font-size: calc(min(100vw, 440px, 100dvh - 270px - var(--chips, 3) * 34px) / var(--n) * 0.62);
+  font-family: 'Krazy Letters', var(--font-ui, inherit);
+  min-width: 0;
+  min-height: 0;
+  line-height: 1;
+  font-weight: 700;
   color: var(--chocolate-strong);
 }
 

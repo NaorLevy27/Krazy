@@ -18,6 +18,8 @@ import { playPath } from '../session/challenge';
 import { GameIcon } from '../components/GameIcon';
 
 const ORDER: GameCategory[] = ['challenges', 'logic', 'spatial', 'words', 'numbers', 'geography', 'memory'];
+/** The game worth meeting first: it stands at the head of the list. */
+const PICK = 'travle';
 type Filter = 'all' | 'favorites' | GameCategory;
 
 export function Library() {
@@ -44,7 +46,7 @@ export function Library() {
   const all = ORDER.flatMap((c) => registry.byCategory(c));
   const shown = (filter === 'favorites' ? all : all.filter((g) => filter === 'all' || g.meta.category === filter))
     .filter((g) => filter !== 'favorites' || favorites.includes(g.meta.id))
-    .sort((a, b) => Number(favorites.includes(b.meta.id)) - Number(favorites.includes(a.meta.id)));
+    .sort((a, b) => Number(favorites.includes(b.meta.id)) - Number(favorites.includes(a.meta.id)) || Number(b.meta.id === PICK) - Number(a.meta.id === PICK));
   const chips: { id: Filter; label: string }[] = [
     { id: 'all', label: 'הכל' },
     { id: 'favorites', label: 'מועדפים' },
@@ -76,6 +78,7 @@ export function Library() {
             <button key={g.meta.id} className="lib__tile" onClick={() => setPicking(g)}>
               <GameIcon id={g.meta.id} size={44} />
               <span>{g.meta.name}</span>
+              {g.meta.id === PICK && <em className="lib__pick">מומלץ</em>}
               {favorites.includes(g.meta.id) && <Heart size={13} filled color="var(--dusty-rose)" />}
             </button>
           ))}

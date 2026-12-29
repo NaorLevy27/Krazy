@@ -41,12 +41,13 @@ export function WaterSortView({ state, onMove, disabled, solved, controls }: Gam
             return (
               <button
                 key={i}
-                className={`ws__tube ${picked === i ? 'is-picked' : ''} ${shake === i ? 'is-shake' : ''} ${complete ? 'is-complete' : ''}`}
+                className={`ws__tube ${picked === i ? 'is-picked' : ''} ${shake === i ? 'is-shake' : ''} ${complete ? 'is-complete' : ''} ${tube.length ? '' : 'is-empty'}`}
                 onClick={() => tap(i)}
                 aria-label={`מבחנה ${i + 1}: ${tube.length ? [...tube].reverse().map((c) => COLOR_NAMES[c]).join(', ') : 'ריקה'}`}
                 aria-pressed={picked === i}
               >
                 <span className="ws__glass">
+                  {!tube.length && <small className="ws__free">ריק</small>}
                   {Array.from({ length: CAPACITY }, (_, slot) => {
                     const color = tube[slot];
                     return (

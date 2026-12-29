@@ -1,6 +1,7 @@
-import { heatLevel, HEAT_ICON, wardrobe, CITY, DAILY_BONUS } from '@krazy/economy';
-import { type AnyGameModule } from '@krazy/game-sdk';
-import type { SavedGame } from '@krazy/storage';
+import { achievementStars, heatLevel, type AchievementStatus, HEAT_ICON, wardrobe, CITY, DAILY_BONUS } from '@krazy/economy';
+import { localDay, type AnyGameModule } from '@krazy/game-sdk';
+import { streak, type SavedGame } from '@krazy/storage';
+import { loadAchievements, nextAchievement } from '../app/achievements';
 import { CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, IconGear } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -89,6 +90,17 @@ export function Home() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [games, dayLevel]);
+
+  const days = streak(wallet.results);
+  const playedToday = wallet.results.some((r) => r.result.solved && localDay(new Date(r.finishedAt)) === today);
+  const [goal, setGoal] = useState<AchievementStatus | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadAchievements().then((all) => alive && setGoal(nextAchievement(all)));
+    return () => {
+      alive = false;
+    };
+  }, [wallet.results]);
 
   const status = (g: AnyGameModule): DailyStatus => statusOf(picks[g.meta.id]?.saved);
   const solved = games.filter((g) => status(g).kind === 'solved').length;
@@ -183,9 +195,11 @@ export function Home() {
       <section className="hm__daily" aria-label="משחקים יומיים">
         <div className="hm__daily-head">
           <h2>
-            האתגר היומי <small>{solved}/{games.length} · בונוס {DAILY_BONUS} ★</small>
+            האתגר היומי <small>{solved}/{games.length} · על כולם {plus(DAILY_BONUS)} ★</small>
           </h2>
-          <button onClick={() => navigate('/daily')}>לכל המשחקים של היום ←</button>
+          <button onClick={() => navigate('/daily')} aria-label="לכל המשחקים של היום">
+            הכול ←
+          </button>
         </div>
         <div className="hm__daily-list">
           {games.map((g) => {
@@ -199,6 +213,33 @@ export function Home() {
             );
           })}
         </div>
+      </section>
+
+      {/* Two small reasons to come back: the days in a row, and the achievement that is nearly there. */}
+      <section className="hm__road" aria-label="ההתקדמות שלך">
+        <button onClick={() => navigate('/profile')}>
+          <span aria-hidden="true">📅</span>
+          <span>
+            <b>{days ? (days === 1 ? 'יום ברצף' : `${days} ימים ברצף`) : 'רצף ימים'}</b>
+            <small>{playedToday ? 'היום כבר נספר' : days ? 'לשחק גם היום' : 'מתחיל היום'}</small>
+          </span>
+        </button>
+        {goal && (
+          <button onClick={() => navigate('/achievements')} aria-label={`ההישג הבא: ${gx(goal.achievement.description)}, ${goal.value} מתוך ${goal.achievement.goal}`}>
+            <span aria-hidden="true">{goal.achievement.icon}</span>
+            <span>
+              <b>{gx(goal.achievement.description)}</b>
+              <span className="hm__goal">
+                <i>
+                  <i style={{ width: `${(goal.value / goal.achievement.goal) * 100}%` }} />
+                </i>
+                <small>
+                  {goal.value}/{goal.achievement.goal} · {plus(achievementStars(goal.achievement.id))} ★
+                </small>
+              </span>
+            </span>
+          </button>
+        )}
       </section>
 
       <CityTeaser />

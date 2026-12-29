@@ -39,7 +39,7 @@ export function Profile() {
 
   const name = settings.name.trim();
   const solved = wallet.results.filter((r) => r.result.solved).length;
-  const earned = wallet.results.reduce((s, r) => s + r.stars, 0);
+  const fromGames = wallet.results.reduce((s, r) => s + r.stars, 0);
   const days = streak(wallet.results);
   const cols = useMemo(() => collectionStatus(wallet.owned, wallet.bonusIds), [wallet.owned, wallet.bonusIds]);
   const colsDone = cols.filter((c) => c.done).length;
@@ -95,13 +95,19 @@ export function Profile() {
           <span>פאזלים נפתרו</span>
         </div>
         <div>
-          <b>{earned}</b>
+          <b>{heatNumber(wallet.lifetime)}</b>
           <span>כוכבים שהרווחת</span>
         </div>
         <div>
           <b>{days}</b>
           <span>ימים ברצף</span>
         </div>
+        {/* The same stars as the counter above: where they came from, and where they went. */}
+        {wallet.lifetime > 0 && (
+          <p className="prof__sum">
+            {fromGames} ממשחקים + {wallet.lifetime - fromGames} מבונוסים − {wallet.lifetime - wallet.stars} שהוצאת = <b>{wallet.stars} ★ בארנק</b>
+          </p>
+        )}
       </section>
 
       <HeatRadar events={wallet.heat.events} />
