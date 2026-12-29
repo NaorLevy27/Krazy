@@ -1,0 +1,43 @@
+/* The road back: streak and next achievement on the home page, and small fixes around friends and the city. */
+.hm__road { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
+.hm__road > button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 46px; padding: 5px 10px; background: var(--surface); color: var(--ink-strong); text-align: start; }
+.hm__road > button:only-child { grid-column: 1 / -1; }
+.hm__road > button > span:first-child { font-size: 19px; }
+.hm__road > button > span:last-child { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.hm__road b { font-size: 13.5px; line-height: 1.15; }
+.hm__road small { font-size: 11.5px; line-height: 1.2; color: var(--ink-2); white-space: nowrap; }
+.hm__goal { display: flex; align-items: center; gap: 6px; }
+.hm__goal > i { flex: 1; height: 5px; background: var(--surface-2); }
+.hm__goal > i > i { display: block; height: 100%; background: var(--gold); }
+
+/* Everything on the home page above the menu, on an ordinary phone. */
+.hm .hm__versus { min-height: 54px; padding: 5px 14px; }
+.hm .hm__versus > span:first-child { font-size: 25px; }
+.hm .hm__versus b { font-size: 16.5px; }
+.hm .hm__versus small { font-size: 12.5px; }
+.hm .hm__versus > span:nth-child(2) { min-width: 0; }
+.hm .hm__versus small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm .hm__card { padding: 12px 16px; }
+.hm .hm__daily { padding: 8px 12px 10px; }
+.hm .hm__daily-item { grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 6px; padding: 6px 4px; }
+.hm .hm__daily-name { grid-row: 2; grid-column: 1 / -1; }
+.hm .hm__proj { margin: 0; padding: 5px 12px; }
+.hm { padding-bottom: calc(env(safe-area-inset-bottom) + 86px); }
+.hm__road > button { box-shadow: inset 0 0 0 2px var(--line); }
+.hm .hm__proj-art { width: 46px; height: 46px; }
+
+.prof__sum { grid-column: 1 / -1; margin: 0; font-size: 12.5px; line-height: 1.4; text-align: center; color: var(--ink-2); }
+.prof__stats .prof__sum b { display: inline; font: inherit; font-weight: 700; color: var(--gold); white-space: nowrap; }
+
+.fr-table__name b.is-long { font-size: 12.5px; letter-spacing: -0.2px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
+.fr-row.is-waiting { opacity: 0.92; }
+
+.ccard__how { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; font-size: 14px; font-weight: 700; }
+.ccard__how span { display: inline-flex; align-items: center; gap: 5px; }
+.ccard__how small { flex-basis: 100%; font-size: 13px; font-weight: 400; line-height: 1.4; }
+
+.lib__tile { position: relative; }
+.lib__pick { position: absolute; top: 5px; inset-inline-start: 5px; padding: 2px 6px; background: var(--gold); color: #1c124d; font-size: 11px; font-style: normal; font-weight: 700; }
+
+.duel-bar__name[dir='auto'] { text-align: right; font-size: 12.5px; letter-spacing: -0.2px; }
+.duel-bar__row { grid-template-columns: 100px 1fr auto; }

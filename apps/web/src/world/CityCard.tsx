@@ -85,7 +85,18 @@ export function CityCard({ target, onMove, onPlace, onOpen, onClose, onSay, onCo
       {haul && (
         <Producer kind={kind!} now={now} onCollect={() => onCollect(kind!)} />
       )}
-      {kind === 'warehouse' && level > 0 && (
+      {kind === 'warehouse' && (
+        <p className="ccard__how">
+          <span>
+            <PixelSign id="wood" size={18} /> עץ מהמנסרה
+          </span>
+          <span>
+            <PixelSign id="stone" size={18} /> אבן מהמכרה
+          </span>
+          <small>בהם בונים ומשדרגים מבנים, יחד עם כוכבים ממשחקים. הם נערמים לבד, גם כשהאפליקציה סגורה, וצריך רק לאסוף.</small>
+        </p>
+      )}
+      {kind === 'warehouse' && (
         <div className="ccard__stock">
           {(['wood', 'stone'] as const).map((r) => (
             <Meter key={r} resource={r} value={city[r]} max={room} label={`${num(city[r])} מתוך ${num(room)}`} />

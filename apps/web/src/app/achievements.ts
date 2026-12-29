@@ -8,6 +8,13 @@ export async function loadAchievements(): Promise<AchievementStatus[]> {
   return achievementStatus({ results, purchases, gameCount: registry.list().length, streak: streak(results) });
 }
 
+/** The one closest to being reached, counted in steps: the next small goal. */
+export function nextAchievement(all: readonly AchievementStatus[]): AchievementStatus | null {
+  const open = all.filter((a) => !a.done && a.achievement.goal > 1 && achievementStars(a.achievement.id) > 0);
+  const near = (a: AchievementStatus) => a.value / a.achievement.goal;
+  return open.sort((a, b) => near(b) - near(a) || a.achievement.goal - b.achievement.goal)[0] ?? null;
+}
+
 /** Achievements unlocked since last asked, each reported once. */
 export async function newlyUnlocked(): Promise<AchievementStatus[]> {
   await grantAchievementStars();

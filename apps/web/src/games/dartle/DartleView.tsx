@@ -100,7 +100,7 @@ export function DartleView({ puzzle, state, onMove, disabled, controls }: GameVi
               {name ? (
                 <>
                   <span>{name}</span>
-                  <b dir="ltr">{bounced[i] ? `${valueOf(puzzle, name)} · ניתז` : `−${valueOf(puzzle, name)}`}</b>
+                  <b>{bounced[i] ? `${valueOf(puzzle, name)} · ניתז` : `שווה ${valueOf(puzzle, name)}`}</b>
                 </>
               ) : (
                 <span className="dt__empty">חץ {i + 1}</span>

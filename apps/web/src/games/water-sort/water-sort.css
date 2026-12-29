@@ -67,3 +67,8 @@
   0%, 100% { transform: translateY(0); }
   40% { transform: translateY(-12px); }
 }
+
+/* An empty tube is only its outline, so it never reads as one more colour. */
+.ws__tube .ws__glass { position: relative; background: rgba(255, 255, 255, 0.06); }
+.ws__tube.is-empty .ws__glass { border-style: dashed; box-shadow: none; }
+.ws__free { position: absolute; inset: auto 0 45%; text-align: center; font-size: 13px; color: var(--ink-2); }
