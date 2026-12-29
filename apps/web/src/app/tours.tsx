@@ -107,7 +107,7 @@ const TOOLS = ['.page--play .gt', '.page--play .sdk-tools'];
 const EXTRAS: Partial<Record<string, readonly TourStep[]>> = {
   crossword: [
     { target: '.cw__clue', title: 'ההגדרה', text: 'ההגדרה שבחרת, כמה אותיות יש בתשובה ולאן היא הולכת. החצים בצדדים עוברים להגדרה הבאה.', optional: true },
-    { target: ['[data-tool="מנעול"]', '[data-tool="נעולה"]'], title: 'מנעול', text: 'נועלים משבצת אחת ומנחשים בה אותיות, בלי שהסמן יזוז.', optional: true },
+    { target: ['[data-tool="בדיקה לפי מילה"]', '[data-tool="בדיקה לפי אות"]'], title: 'בדיקה', text: 'בודקים כל מילה כשהיא מלאה, או כל אות ברגע שכותבים אותה. נגיעה מחליפה.', optional: true },
   ],
   'english-crossword': [{ target: '.cw__clue', title: 'ההגדרה', text: 'המילה באנגלית, וכמה אותיות יש בתרגום.', optional: true }],
   connections: [
@@ -183,7 +183,7 @@ export function gameTour(meta: GameMeta, controls = false): readonly TourStep[] 
     {
       target: '.playbar__clock',
       title: 'השעון',
-      text: meta.parMs ? 'פתרון מהיר שווה יותר כוכבים. טעות מוסיפה 10 שניות, ורמז 30. כשההסבר פתוח השעון עוצר.' : 'טעות מוסיפה 10 שניות, ורמז 30. כשההסבר פתוח השעון עוצר.',
+      text: meta.parMs ? 'פתרון מהיר שווה יותר כוכבים. טעות מוסיפה 10 שניות. כשההסבר פתוח השעון עוצר.' : 'טעות מוסיפה 10 שניות. כשההסבר פתוח השעון עוצר.',
     },
     { target: '.page--play .tour-help', title: 'ההסבר תמיד כאן', text: 'סימן השאלה מפעיל את הסיור הזה שוב. אפשר גם להגדיל את הלוח בצביטה של שתי אצבעות.' },
     ]),

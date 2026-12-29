@@ -302,8 +302,10 @@ export function useDuel(id: string | null): DuelView {
   const deadline = !ahead ? null : isRight(ahead) ? theirRoundAt : theirRoundAt + LAST_MS;
 
   useEffect(() => {
+    // The start moves along while the other side isn't here yet.
+    if (!playing && at === 0 && startsIn) roundStart.current = 0;
     if (playing && at === 0 && !roundStart.current) roundStart.current = startAt ?? serverNow();
-  }, [playing, at, startAt]);
+  }, [playing, at, startAt, startsIn]);
 
   const close = useCallback(
     (r: Round) => {

@@ -1,5 +1,5 @@
 import { baseRating, DIFFICULTY_MULTIPLIER, hintCap, ratingFor, starsEarned, type Rating } from '@krazy/economy';
-import type { AnyGameModule, Difficulty, GameResult } from '@krazy/game-sdk';
+import { isLearning, type AnyGameModule, type Difficulty, type GameResult } from '@krazy/game-sdk';
 
 export interface Reward {
   readonly rating: Rating;
@@ -14,7 +14,10 @@ export interface Reward {
 const hints = (n: number) => (n === 1 ? 'רמז אחד' : `${n} רמזים`);
 
 /** Stars for one finished puzzle: rating by par time or attempts, times the level multiplier. */
-export function rewardFor(game: AnyGameModule, difficulty: Difficulty, result: GameResult): Reward {
+export function rewardFor(game: AnyGameModule, difficulty: Difficulty, played: GameResult, seed = ''): Reward {
+  // While a game is being learnt, the first hint is on the house.
+  const learning = isLearning(seed) && played.hintsUsed > 0;
+  const result = learning ? { ...played, hintsUsed: played.hintsUsed - 1 } : played;
   const rule = game.competition.rule;
   // A target time is shown only where time is what earns the stars.
   const parMs = rule === 'first-to-solve' && !game.competition.rate ? game.meta.parMs?.[difficulty] : undefined;
@@ -26,8 +29,9 @@ export function rewardFor(game: AnyGameModule, difficulty: Difficulty, result: G
     if (own) why.push(own.why);
     const cap = hintCap(result.hintsUsed);
     if (!own && rule === 'fewest-attempts') why.push('3 כוכבים: עד 3 ניסיונות · 2: ארבעה או חמישה · 1: יותר');
-    if (cap < base) why.push(result.hintsUsed >= 5 ? `${hints(result.hintsUsed)}: בלי כוכבים` : `${hints(result.hintsUsed)}: לכל היותר ${cap === 1 ? 'כוכב אחד' : `${cap} כוכבים`}`);
+    if (cap < base) why.push(`${hints(result.hintsUsed)}: לכל היותר ${cap === 1 ? 'כוכב אחד' : `${cap} כוכבים`}`);
     else if (result.hintsUsed === 0 && rating === 3) why.unshift(result.mistakes === 0 ? 'בלי רמזים ובלי טעויות. מושלם' : 'בלי רמזים');
   }
+  if (learning && result.solved) why.push('שלב לימוד: הרמז הראשון חינם');
   return { rating, stars: starsEarned(rating, difficulty), parMs, multiplier: DIFFICULTY_MULTIPLIER[difficulty], why };
 }

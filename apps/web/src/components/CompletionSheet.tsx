@@ -124,10 +124,6 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
           </div>
         )}
 
-        {reward && reward.rating === 0 && result.solved && result.hintsUsed >= 5 && (
-          <p className="done__par">עם 5 רמזים ומעלה לא מקבלים כוכבים. בפעם הבאה לבד!</p>
-        )}
-
         {rival && verdict !== null && (
           <p className={`done__versus ${verdict === -1 ? 'is-win' : ''}`}>
             {verdict === -1 && (byAttempts ? 'פחות ניסיונות מהאתגר' : `ניצחת ב-${formatDuration(effectiveTime(rival) - effectiveTime(result))}`)}
@@ -135,7 +131,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
             {verdict === 0 && 'שוויון מושלם'}
           </p>
         )}
-        {timed && (result.hintsUsed > 0 || result.mistakes > 0) && (
+        {rival && timed && (result.hintsUsed > 0 || result.mistakes > 0) && (
           <p className="done__penalty">
             בתחרות: {formatClock(effectiveTime(result))}, כולל 30 שנ׳ לרמז ו-10 שנ׳ לטעות
           </p>

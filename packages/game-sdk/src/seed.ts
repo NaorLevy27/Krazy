@@ -23,9 +23,9 @@ export function randomSeed(gameId: GameId): Seed {
 }
 
 /** Stages: a fixed path of puzzles per game, the same for everyone, getting harder as it goes. */
-/** Stages per game: thirty for each of the first four levels, and the rest at Krazy. */
-export const STAGE_COUNT = 999;
 export const STAGES_PER_LEVEL = 30;
+/** Stages per game: thirty for each of the five levels, no more than the boards behind them can fill. Free games have no end. */
+export const STAGE_COUNT = 5 * STAGES_PER_LEVEL;
 
 export function stageSeed(gameId: GameId, stage: number, variant = 0): Seed {
   return `stage:${gameId}:${stage}${variant > 0 ? `~${variant}` : ''}`;
@@ -43,6 +43,10 @@ export function stageOf(seed: Seed): number | null {
   const m = STAGE_SEED.exec(seed);
   return m ? Number(m[1]) : null;
 }
+
+/** The first stages of a game are for learning it: the first hint in each is free. */
+export const LEARNING_STAGES = 10;
+export const isLearning = (seed: Seed) => (stageOf(seed) ?? Infinity) <= LEARNING_STAGES;
 
 /** 0 for a stage's own board, 1 and up for the new boards dealt after a loss or a replay. */
 export function variantOf(seed: Seed): number {

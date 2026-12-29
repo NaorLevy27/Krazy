@@ -107,10 +107,13 @@ export function DuelLobby({ view }: { view: DuelView }) {
     return g ? registry.get(g).meta.name : null;
   };
   const mine = struck(view.me), theirs = struck(d.rival.id);
+  // The count holds until both are on this screen (the server moves the start along).
+  const waits = d.status === 'playing' && d.players[d.rival.id]?.here === false;
   return (
     <div className="duel-lobby" role="status">
       <Versus rival={d.rival} />
-      <h2 className="duel-lobby__count">{Math.ceil((view.startsIn ?? 0) / 1000)}</h2>
+      {waits ? <h2>מחכים ל{d.rival.name}…</h2> : <h2 className="duel-lobby__count">{Math.ceil((view.startsIn ?? 0) / 1000)}</h2>}
+      <p>{waits ? 'הקרב יתחיל רק כששניכם על המסך.' : 'מוכנים?'}</p>
       <Drawn games={games} spin={pickOf(d) !== 'choose'} />
       {(mine || theirs) && (
         <p>

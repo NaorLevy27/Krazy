@@ -9398,3 +9398,20 @@ svg image {
   max-width: 84px;
   font-size: 12.5px;
 }
+
+.stages__skip {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.stages__skip b {
+  color: var(--rose-ink);
+  text-decoration: underline;
+}
+
+.daily__levels {
+  margin-block: 2px 6px;
+}
