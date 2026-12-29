@@ -22,7 +22,7 @@ const THEMES: readonly { id: ThemeChoice; label: string; icon: string }[] = [
 ];
 
 type Section = 'profile' | 'account' | 'alerts' | 'look' | 'play' | 'access' | 'backup' | 'more';
-const TITLES: Readonly<Record<Section, string>> = { profile: 'פרופיל', account: 'חשבון', alerts: 'התראות', look: 'מראה', play: 'צליל ומקלדת', access: 'נגישות', backup: 'גיבוי ונתונים', more: 'עזרה' };
+const TITLES: Readonly<Record<Section, string>> = { profile: 'פרופיל', account: 'חשבון', alerts: 'התראות', look: 'מראה', play: 'משחק וצליל', access: 'נגישות', backup: 'גיבוי ונתונים', more: 'עזרה' };
 const isSection = (s: string | null): s is Section => s !== null && Object.hasOwn(TITLES, s);
 const TEXT_SIZE = { normal: 'רגיל', large: 'גדול', xlarge: 'גדול מאוד' } as const;
 
@@ -218,6 +218,11 @@ export function Settings() {
             <section className="settings__card is-row">
               <h2>רטט</h2>
               <Toggle on={settings.haptics !== false} onChange={(haptics) => updateSettings({ haptics })} label="רטט" />
+            </section>
+            <section className="settings__card is-row">
+              <h2>הימור ידידותי</h2>
+              <Toggle on={settings.bets === true} onChange={(bets) => updateSettings({ bets })} label="הימור ידידותי במטבעות מול חברים" />
+              <p>במטבעות מהמשחקים בלבד, ורק אם שניכם הסכמתם לפני הקרב.</p>
             </section>
             <section className="settings__card">
               <h2>מקלדת</h2>
