@@ -80,6 +80,17 @@ import {
   type DayRow,
   type DropRarity,
   type Found,
+  MASTERY,
+  masteries,
+  masteryBonus,
+  passBonus,
+  passItem,
+  passPrize,
+  PASS_PRICE,
+  passState,
+  type Mastered,
+  type MasteryStep,
+  type PassState,
   type HeatDuel,
   type TrailState,
   type FunId,
@@ -165,6 +176,16 @@ interface Wallet {
   trail(id: string): TrailState;
   /** Takes the prize of the open station, once its tasks are done. */
   takeStation(id: string): Promise<Gift | null>;
+  /** How far each game was taken. */
+  mastery: ReadonlyMap<string, Mastered>;
+  /** Badges just reached, until told. */
+  badges: readonly { readonly game: string; readonly step: MasteryStep }[];
+  badgesTold(): void;
+  /** The season's pass: this one, or the one before while something waits in it. */
+  pass(season: number): PassState;
+  openGold(season: number): Promise<boolean>;
+  /** Takes everything that waits in a season. */
+  takePass(season: number): Promise<Gift | null>;
   /** Drops of heat that wait to be opened. */
   drops: readonly string[];
   openDrop(id: string): Promise<(Gift & { readonly rarity: DropRarity }) | null>;
@@ -192,6 +213,7 @@ export interface Gift {
   readonly coins: number;
   readonly tickets?: number;
   readonly wear: readonly WearItem[];
+  readonly dust?: number;
 }
 /** Instead of a piece, for whoever has them all. */
 const ALL_OWNED = 2_000, LAST_STATION = 3_000;
@@ -468,7 +490,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (id: string, reason: string, g: Gift) => {
       const at = Date.now(), bonus: Bonus = { id, stars: 0, coins: g.coins, at, reason };
       // What came first, the mark that it was taken last: a phone that dies half way only gives again.
-      const extra = [...g.wear.map((w) => thing(wearId(w.id), 0, at, wearId(w.id))), ...(g.tickets ? [thing(`won:drop:${g.tickets}`, 0, at, `${id}:t`)] : [])];
+      const extra = [...g.wear.map((w) => thing(wearId(w.id), 0, at, wearId(w.id))), ...(g.tickets ? [thing(`won:drop:${g.tickets}`, 0, at, `${id}:t`)] : []), ...(g.dust ? [thing(dustItem(g.dust), 0, at, `${id}:d`)] : [])];
       if (extra.length) await add(...extra);
       setBonuses((bs) => [...bs, bonus]);
       live.current += g.coins;
@@ -495,6 +517,56 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     },
     [trail, give, results],
   );
+  /* ---------- mastery and the season ---------- */
+
+  const mastery = useMemo(() => masteries(results), [results]);
+  const [badges, setBadges] = useState<readonly { game: string; step: MasteryStep }[]>([]);
+  const badgesTold = useCallback(() => setBadges([]), []);
+  const badged = useRef(new Set<string>());
+  useEffect(() => {
+    if (!ready) return;
+    const fresh: { game: string; step: MasteryStep }[] = [];
+    for (const [game, m] of mastery)
+      for (const step of MASTERY.slice(0, m.rank)) {
+        const id = masteryBonus(game, step.id);
+        if (taken.has(id) || badged.current.has(id)) continue;
+        badged.current.add(id);
+        fresh.push({ game, step });
+        void give(id, 'mastery', { coins: step.coins, wear: [] });
+      }
+    // Many at once are from games played before there were badges: paid quietly.
+    if (fresh.length && fresh.length <= 2) setBadges(fresh);
+  }, [ready, mastery, taken, give]);
+
+  const pass = useCallback(
+    (season: number) => passState(season, heatEvents, { results, duels: duelTimes, counts: countsForDay }, new Set(taken.keys()), purchases.some((p) => p.itemId === passItem(season)), Date.now()),
+    [heatEvents, results, duelTimes, taken, purchases],
+  );
+  const openGold = useCallback(async (season: number) => (await buyOnce(passItem(season), PASS_PRICE)).ok, [buyOnce]);
+  const takePass = useCallback(
+    async (season: number): Promise<Gift | null> => {
+      const { open } = pass(season);
+      const got = { coins: 0, tickets: 0, dust: 0, wear: [] as WearItem[] };
+      for (const { row: line, step } of open) {
+        const id = passBonus(season, line, step);
+        if (giving.current.has(id)) continue;
+        giving.current.add(id);
+        const p = passPrize(season, step, line), owned = wardrobe(list.current), rng = createRng(`${id}:${results[0]?.seed ?? ''}`);
+        const w = p.kind === 'wear' ? (owned.has(p.id) ? null : wearById(p.id)!) : p.kind === 'capsule' ? openCapsule(p.rarity, owned, () => rng.next()) : null;
+        const g: Gift = {
+          coins: p.kind === 'coins' ? p.n : (p.kind === 'wear' || p.kind === 'capsule') && !w ? ALL_OWNED : 0,
+          wear: w ? [w] : [],
+          ...(p.kind === 'tickets' ? { tickets: p.n } : {}),
+          ...(p.kind === 'dust' ? { dust: p.n } : {}),
+        };
+        await give(id, 'pass', g);
+        (got.coins += g.coins), (got.tickets += g.tickets ?? 0), (got.dust += g.dust ?? 0), got.wear.push(...g.wear);
+      }
+      return open.length ? got : null;
+    },
+    [pass, give, results],
+  );
+
   const drops = useMemo(() => {
     const days = new Map<string, Set<string>>();
     for (const r of results) {
@@ -547,8 +619,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [ready, city.founder, purchases, add]);
 
   const value = useMemo(
-    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, buyFreeze, mend, trail, takeStation, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
-    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, buyFreeze, mend, trail, takeStation, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
+    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, buyFreeze, mend, trail, takeStation, mastery, badges, badgesTold, pass, openGold, takePass, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
+    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, buyFreeze, mend, trail, takeStation, mastery, badges, badgesTold, pass, openGold, takePass, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

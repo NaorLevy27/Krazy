@@ -13,6 +13,7 @@ import { useRail } from '../components/useRail';
 import { useOnline } from '../online/account';
 import { friendShelf, giveKrazyk } from '../online/gifts';
 import { Blank } from './Blank';
+import { shareKrazyk } from './shareCard';
 import { KrazykPic } from './KrazykPic';
 import { Performer } from './Performer';
 import { Reveal } from './Reveal';
@@ -190,6 +191,9 @@ function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: s
               </button>
             </div>
           )}
+          <button className="k-btn k-btn--ghost k-btn--block" onClick={() => void shareKrazyk(series, i).then((x) => x === 'saved' && setNote('התמונה נשמרה'))}>
+            📸 לשתף תמונה
+          </button>
           {!shines && (
             <button className="k-btn k-btn--ghost k-btn--block" disabled={wallet.coins < SHINE[r]} onClick={() => void wallet.shine(series, i).then((x) => x.ok && sfx.reveal('epic'))}>
               {wallet.coins < SHINE[r] ? <>להבריק: חסרים <Coins n={SHINE[r] - wallet.coins} /></> : <>להבריק ב־<Coins n={SHINE[r]} /></>}

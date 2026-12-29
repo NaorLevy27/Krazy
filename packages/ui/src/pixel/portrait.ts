@@ -327,6 +327,9 @@ function behind(p: Pen, g: Piece) {
     stamp(p, 4, 9, L, { x: c, y: c2 });
     stamp(p, 26, 9, L.map((r) => [...r].reverse().join('')), { x: c, y: c2 });
   }
+  if (g.s === 'crystal') for (const [x, y, w, h] of [[8, 6, 3, 12], [4, 10, 3, 10], [1, 15, 2, 7], [10, 16, 3, 9], [6, 20, 2, 6]] as const) for (const flip of [false, true]) { const X = flip ? 40 - x - w : x; p.rect(X, y, w, h, c); p.rect(X + (flip ? 0 : w - 1), y + 1, 1, h - 1, c2); p.px(X + 1, y - 1, '#ffffff'); p.px(X + 1, y + h, c2); }
+  if (g.s === 'jetpack') { p.rect(9, 12, 6, 13, c); p.rect(25, 12, 6, 13, c); p.rect(13, 12, 2, 13, d); p.rect(29, 12, 2, 13, d); p.rect(10, 10, 4, 2, c2); p.rect(26, 10, 4, 2, c2); p.rect(14, 16, 12, 3, INK); for (const x of [10, 26]) { p.rect(x, 25, 4, 3, '#ffc928'); p.rect(x + 1, 28, 2, 4, '#ff8a1f'); } }
+  if (g.s === 'tentacles') for (const [pts, flip] of [[[[12, 18], [9, 19], [6, 17], [4, 14], [3, 11], [5, 8]], false], [[[12, 21], [8, 23], [5, 25], [2, 24], [1, 21]], false], [[[12, 18], [9, 19], [6, 17], [4, 14], [3, 11], [5, 8]], true], [[[12, 21], [8, 23], [5, 25], [2, 24], [1, 21]], true]] as const) pts.forEach(([x, y], i) => { const X = flip ? 37 - x : x; p.rect(X, y, 4, 4, c); p.px(X + 1, y + 2, i % 2 ? c2 : d); p.px(X + 2, y + 1, c2); });
   if (g.s === 'backpack') { p.rect(12, 14, 16, 9, c); p.rect(26, 14, 2, 9, d); }
   if (g.s === 'guitar') { for (let i = 0; i < 12; i++) p.rect(25 + Math.floor(i * 0.7), 12 - i, 2, 1, '#6b4b3c'); p.rect(32, 0, 3, 2, INK); p.rect(10, 17, 6, 6, c); p.rect(9, 19, 6, 5, c); p.rect(10, 23, 4, 1, d); }
 }
@@ -370,6 +373,9 @@ function aura(p: Pen, g: Piece) {
     case 'snow': for (let i = 0; i < 26; i++) { const x = (i * 17) % 40, y = ((i * 29) % 40) - 8; p.px(x, y, c); if (i % 4 === 0) { p.px(x + 1, y, c); p.px(x, y + 1, c); p.px(x + 1, y + 1, c); } } break;
     case 'sparkle': for (const [x, y] of spots) { p.rect(x + 1, y - 1, 1, 5, c); p.rect(x - 1, y + 1, 5, 1, c); p.px(x + 1, y + 1, '#ffffff'); } break;
     case 'fire': for (let i = 0; i < 13; i++) { const x = 7 + i * 2, h = 6 + ((i * 7) % 9); p.rect(x, 32 - h, 2, h, c); p.rect(x, 32 - Math.floor(h * 0.55), 2, Math.floor(h * 0.55), c2); } for (const [x, y] of [[8, 14], [31, 11], [6, 6], [33, 3]] as const) p.rect(x, y, 2, 2, c); break;
+    case 'aurora': for (let i = 0; i < 38; i++) { const y = 2 + Math.round(Math.sin(i / 4) * 4), h = 9 + ((i * 5) % 7); p.rect(1 + i, y - 6, 1, h, i % 3 ? c : c2); p.px(1 + i, y - 7, '#ffffff'); } break;
+    case 'planets': for (let a = 0; a < 360; a += 5) p.px(Math.round(20 + Math.cos((a * Math.PI) / 180) * 19), Math.round(12 + Math.sin((a * Math.PI) / 180) * 7), '#8f7bf0'); p.rect(1, 8, 5, 5, c); p.rect(2, 7, 3, 7, c); p.rect(33, 13, 6, 5, c2); p.rect(31, 15, 10, 1, '#ffffff'); p.rect(28, 2, 3, 3, '#ff5ca8'); p.rect(8, 20, 3, 3, '#5fd38d'); break;
+    case 'bubbles': for (const [x, y, r] of [[3, 4, 5], [34, 0, 4], [6, 17, 3], [35, 13, 5], [2, 26, 4], [30, -6, 3], [11, -5, 3], [36, 25, 3]] as const) { p.rect(x + 1, y, r - 1, 1, c); p.rect(x + 1, y + r, r - 1, 1, c); p.rect(x, y + 1, 1, r - 1, c); p.rect(x + r, y + 1, 1, r - 1, c); p.px(x + 1, y + 1, c2); } break;
     case 'rainbow': RAINBOW.forEach((r, i) => { const R = 19 - i; for (let a = 0; a <= 180; a += 2) p.px(Math.round(20 + Math.cos((a * Math.PI) / 180) * R), Math.round(14 - Math.sin((a * Math.PI) / 180) * R), r); }); break;
   }
 }

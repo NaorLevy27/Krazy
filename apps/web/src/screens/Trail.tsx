@@ -1,4 +1,4 @@
-import { COINS_PER_STAR, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, levelStars, TOP_LEVEL, WAVES, exclusiveOf, goalOf, STATION_COINS, STATIONS, trailAt, trailsUntil, wearById, type Station, type TrailTask } from '@krazy/economy';
+import { COINS_PER_STAR, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, levelStars, passAt, TOP_LEVEL, WAVES, exclusiveOf, goalOf, STATION_COINS, STATIONS, trailAt, trailsUntil, wearById, type Station, type TrailTask } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -15,6 +15,7 @@ import { HeatBar, heatNumber } from '../components/Heat';
 import { GameIcon } from '../components/GameIcon';
 import { WalletCoins } from '../components/WalletCoins';
 import { AvatarArt } from '../world/AvatarArt';
+import { Season } from './Season';
 import '../styles/trail.css';
 
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
@@ -42,15 +43,15 @@ export function taskLine(t: TrailTask): string {
       return `לשחק ${t.times > 1 ? `${t.times} משחקים` : 'משחק'} עם חבר, או ${t.times * 3} משחקים ברמה Krazy`;
   }
 }
-const whereTo = (t: TrailTask) => (t.kind === 'solve' ? `/games?open=${t.game}` : t.kind === 'daily' ? '/daily' : t.kind === 'duel' ? '/together' : '/games');
+export const whereTo = (t: TrailTask) => (t.kind === 'solve' ? `/games?open=${t.game}` : t.kind === 'daily' ? '/daily' : t.kind === 'duel' ? '/together' : '/games');
 const ICON = { variety: '🎲', daily: '📅', stars: '⭐', duel: '⚔️' } as const;
 
 /** The month's trail on one screen: the way, where you stand, and what the station asks. */
 export function Trail() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const month = params.get('t') === 'month';
-  const ready = useTrailLine().ready;
+  const at = params.get('t') ?? 'road', month = at === 'month', season = at === 'season';
+  const ready = useTrailLine();
   return (
     <div className="page trail">
       <header className="mach__top">
@@ -61,15 +62,18 @@ export function Trail() {
         <WalletCoins />
       </header>
       <div className="fr-tabs trail__months" role="tablist" aria-label="השביל">
-        <button role="tab" aria-selected={!month} className={month ? '' : 'is-on'} onClick={() => setParams({}, { replace: true })}>
-          הרמות שלי
+        <button role="tab" aria-selected={!month && !season} className={month || season ? '' : 'is-on'} onClick={() => setParams({}, { replace: true })}>
+          הרמות
         </button>
         <button role="tab" aria-selected={month} className={month ? 'is-on' : ''} onClick={() => setParams({ t: 'month' }, { replace: true })}>
           {trailName(trailAt(Date.now()))}
-          {ready && ' 🎁'}
+          {ready.month && ' 🎁'}
+        </button>
+        <button role="tab" aria-selected={season} className={season ? 'is-on' : ''} onClick={() => setParams({ t: 'season' }, { replace: true })}>
+          העונה{ready.season && ' 🎁'}
         </button>
       </div>
-      {month ? <Month /> : <Road />}
+      {season ? <Season /> : month ? <Month /> : <Road />}
     </div>
   );
 }
@@ -225,14 +229,14 @@ function Month() {
   );
 }
 
-function Taken({ g, onClose }: { g: Gift; onClose(): void }) {
+export function Taken({ g, onClose, title = 'עברת תחנה!', next = 'לתחנה הבאה' }: { g: Gift; onClose(): void; title?: string; next?: string }) {
   const avatar = useAvatar();
   return (
     <div className="reveal trail__taken is-at-open is-epic" role="dialog" aria-modal="true" aria-label="הפרס של התחנה">
       <div className="reveal__glow" aria-hidden="true" />
       <Confetti pieces={24} balloons={0} />
       <div className="reveal__card">
-        <p className="reveal__top">עברת תחנה!</p>
+        <p className="reveal__top">{title}</p>
         {g.wear.length > 0 && (
           <div className="trail__got">
             {g.wear.map((w) => (
@@ -246,21 +250,24 @@ function Taken({ g, onClose }: { g: Gift; onClose(): void }) {
           </div>
         )}
         <p className="drop__got">
-          <Coins n={g.coins} sign="+" size={26} />
+          {g.coins > 0 && <Coins n={g.coins} sign="+" size={26} />}
+          {g.tickets ? <span>+{g.tickets} 🎟️</span> : null}
+          {g.dust ? <span>+{g.dust} ✨</span> : null}
         </p>
         <button className="k-btn k-btn--primary" onClick={onClose}>
-          לתחנה הבאה
+          {next}
         </button>
       </div>
     </div>
   );
 }
 
-/** For the home screen: the open station, in a few letters. */
-export function useTrailLine(): { line: string; ready: boolean } {
-  const { trail } = useWallet();
-  const t = useMemo(() => trail(trailAt(Date.now())), [trail]);
-  if (t.over) return { line: 'הושלם!', ready: false };
-  const done = t.stations[t.passed]!.tasks.filter((x, i) => t.progress[i]! >= goalOf(x)).length;
-  return { line: t.ready ? 'פרס מחכה!' : `תחנה ${t.passed + 1} · ${done}/${t.progress.length}`, ready: t.ready };
+/** For the home screen: does a prize wait on the trail, and on which part of it. */
+export function useTrailLine(): { month: boolean; season: boolean; to: string | null } {
+  const { trail, pass } = useWallet();
+  return useMemo(() => {
+    const now = Date.now(), n = passAt(now);
+    const month = trail(trailAt(now)).ready, season = pass(n).open.length > 0 || (n > 1 && pass(n - 1).open.length > 0);
+    return { month, season, to: month ? '/trail?t=month' : season ? '/trail?t=season' : null };
+  }, [trail, pass]);
 }

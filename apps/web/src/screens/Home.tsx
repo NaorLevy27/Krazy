@@ -84,8 +84,8 @@ export function Home() {
   // One place for news, and only the most urgent of it.
   const banner: ReactNode = wallet.drops.length ? (
     <DropChip className="hx__banner is-hot" />
-  ) : trail.ready ? (
-    <Banner hot icon="🎁" title="עברת תחנה בשביל!" line="הפרס מחכה לך" onOpen={() => navigate('/trail?t=month')} />
+  ) : trail.to ? (
+    <Banner hot icon="🎁" title={trail.month ? 'עברת תחנה בשביל!' : 'פרסים בעונה!'} line="מחכים לך" onOpen={() => navigate(trail.to!)} />
   ) : isBirthday(birthday) ? (
     <Banner icon="🎂" title="יום הולדת שמח!" line="שלוש משיכות חינם מחכות במנוף" onOpen={() => navigate('/arcade')} />
   ) : season.daysLeft <= 7 || weekNo(now) % 2 ? (

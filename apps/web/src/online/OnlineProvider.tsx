@@ -4,6 +4,7 @@ import { recentGifts, type Gift } from './gifts';
 import { Coins } from '../components/Coin';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { bestBadge } from './badge';
 import { useAvatar } from '../app/avatar';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { useWallet } from '../app/wallet';
@@ -25,7 +26,7 @@ export function OnlineRuntime() {
   const { session, social, syncedAt } = useOnline();
   const signedIn = session !== null;
   // The server and older versions count in stars.
-  setTotals({ stars: Math.round(wallet.lifetime / COINS_PER_STAR), avatar });
+  setTotals({ stars: Math.round(wallet.lifetime / COINS_PER_STAR), avatar: { ...avatar, badge: bestBadge(wallet.mastery) } });
 
   const refresh = useRef(wallet.refresh);
   refresh.current = wallet.refresh;

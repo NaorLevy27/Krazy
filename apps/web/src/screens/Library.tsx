@@ -9,6 +9,7 @@ import { CATEGORY_LABEL } from '../app/labels';
 import { store } from '../app/store';
 import { DifficultySheet } from '../components/DifficultySheet';
 import { useRail } from '../components/useRail';
+import { MasteryMark } from '../components/Mastery';
 import { TabBar } from '../components/TabBar';
 import { Purse } from '../components/Purse';
 import { playPath } from '../session/challenge';
@@ -92,6 +93,7 @@ export function Library() {
             <button key={g.meta.id} className="lib__tile" onClick={() => setPicking(g)}>
               <GameIcon id={g.meta.id} size={44} />
               <span>{g.meta.name}</span>
+              <MasteryMark game={g.meta.id} />
               {g.meta.id === PICK && <em className="lib__pick">מומלץ</em>}
               {favorites.includes(g.meta.id) && <Heart size={13} filled color="var(--dusty-rose)" />}
             </button>

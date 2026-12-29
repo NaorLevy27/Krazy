@@ -1,3 +1,7 @@
+import { cleanAvatar, RARITIES, RARITY_NAME, wearById, type WearItem } from '@krazy/economy';
+import { createPortal } from 'react-dom';
+import { Sheet } from '../components/Sheet';
+import { badgeLine, bestBadge } from './badge';
 import { DropChip } from '../components/Drop';
 import { COINS_PER_STAR } from '@krazy/economy';
 import { Coins } from '../components/Coin';
@@ -203,19 +207,42 @@ function useInviteAgain(d: Duel | null | undefined) {
 /** The two of them face to face. */
 export function Versus({ rival, cheer, away }: { rival: { readonly name: string; readonly avatar?: unknown }; cheer?: 'me' | 'rival' | null; away?: boolean }) {
   const me = useAvatar();
+  const [look, setLook] = useState<unknown>(null);
+  const best = badgeLine(bestBadge(useWallet().mastery)), theirs = badgeLine((rival.avatar as { badge?: unknown } | null)?.badge);
   return (
     <div className="versus">
-      <span className={cheer === 'me' ? 'is-up' : ''}>
+      <button className={cheer === 'me' ? 'is-up' : ''} onClick={() => setLook(me)} aria-label="מה אני לובש">
         <Face avatar={me} full cheer={cheer === 'me'} />
         <b>אני</b>
-      </span>
+        {best && <em>{best}</em>}
+      </button>
       <i aria-hidden="true">VS</i>
-      <span className={cheer === 'rival' ? 'is-up' : away ? 'is-away' : ''}>
+      <button className={cheer === 'rival' ? 'is-up' : away ? 'is-away' : ''} onClick={() => setLook(rival.avatar ?? {})} aria-label={`מה לובשים אצל ${rival.name}`}>
         <Face avatar={rival.avatar} full cheer={cheer === 'rival'} />
         <b>{iso(rival.name)}</b>
-      </span>
+        {theirs && <em>{theirs}</em>}
+      </button>
+      {createPortal(
+        <Sheet open={look !== null} onClose={() => setLook(null)} label="הבגדים">
+          <ul className="outfit">
+            {look !== null &&
+              worn(look).map((w) => (
+                <li key={w.id} className={`is-${w.rarity}`}>
+                  <b>{w.name}</b>
+                  <small>{RARITY_NAME[w.rarity]}</small>
+                </li>
+              ))}
+          </ul>
+        </Sheet>,
+        document.body,
+      )}
     </div>
   );
+}
+/** What someone wears, the rarest first. */
+function worn(raw: unknown): readonly WearItem[] {
+  const a = cleanAvatar(raw as never, { has: () => true } as never);
+  return [a.hat, a.glasses, a.top, a.bottom, a.shoes, a.extra, a.pet, a.aura].flatMap((id) => (id && wearById(id) ? [wearById(id)!] : [])).sort((x, y) => RARITIES.indexOf(y.rarity) - RARITIES.indexOf(x.rarity));
 }
 
 /** The other side's latest reaction, for a few seconds after it lands. Older ones stay quiet. */
