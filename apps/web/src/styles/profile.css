@@ -1,14 +1,26 @@
 /* The profile fits one screen: what is left between the numbers and the two doors goes to the radar. */
-.page.prof { gap: 12px; }
+.page.prof { display: flex; flex-direction: column; gap: 10px; padding-bottom: calc(env(safe-area-inset-bottom) + 86px); }
+.page.prof > * { flex: none; }
 .prof__stats > button { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; background: var(--surface); text-align: center; }
 .prof__stats > button:disabled { opacity: 1; }
-.prof .heat-radar { padding: 14px 8px 10px; }
-.prof .heat-radar__map { width: min(100%, 340px, max(200px, (100dvh - 590px) * 1.57)); }
+.page.prof > .heat-radar { flex: 1 1 166px; min-height: 166px; align-content: center; padding: 6px 8px; container-type: size; }
+.prof .heat-radar__map { width: min(100%, 340px, (100cqh - 22px) * 1.57); }
+.prof .prof__card { padding: 8px 14px; }
+.prof .prof__title { margin-block: -7px; }
+.prof .prof__avatar { width: 82px; height: 96px; }
+.prof .prof__stats :is(div, button) { padding: 7px 4px; }
+.prof .prof__tile { min-height: 58px; padding-block: 7px; }
+.page.prof > .prof__foot { margin-block: -6px; }
 .prof__recent ul { max-height: 52dvh; overflow-y: auto; }
 @media (max-height: 700px) {
-  .page.prof { gap: 8px; }
+  .page.prof { gap: 7px; }
   .prof .prof__card { padding: 8px 14px; }
   .prof .prof__avatar { width: 78px; height: 90px; }
   .prof .prof__stats :is(div, button) { padding: 5px 4px; }
   .prof .prof__tile { min-height: 0; padding-block: 8px; }
+  .page.prof > .heat-radar { flex-basis: 140px; min-height: 140px; }
+  .prof .heat-radar p { display: none; }
+  .prof .heat-radar__map { width: min(100%, 340px, 100cqh * 1.57); }
+  .prof .prof__who { grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; }
+  .prof .prof__level { grid-column: 1 / -1; }
 }
