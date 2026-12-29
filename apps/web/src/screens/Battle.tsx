@@ -1,4 +1,5 @@
 import { DIFFICULTIES, type Difficulty } from '@krazy/game-sdk';
+import { heatLevel } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -122,6 +123,7 @@ export function Battle() {
                   {f.online && <i />}
                 </span>
                 <b>{f.name}</b>
+                {f.heat !== undefined && <small className="heat-tag">{heatLevel(f.heat).title}</small>}
               </button>
             ))}
           </div>

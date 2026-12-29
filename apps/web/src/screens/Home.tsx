@@ -1,4 +1,4 @@
-import { wardrobe, CITY, DAILY_BONUS } from '@krazy/economy';
+import { heatLevel, HEAT_ICON, wardrobe, CITY, DAILY_BONUS } from '@krazy/economy';
 import { dailySeed, type AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, IconGear } from '@krazy/ui';
@@ -16,6 +16,7 @@ import { grantBirthday } from '../app/birthday';
 import { Packs } from '../components/Packs';
 import { CityTeaser } from '../world/CityTeaser';
 import { plus } from '../world/cityText';
+import { HeatBar, heatNumber } from '../components/Heat';
 import { Confetti } from '../components/Confetti';
 import { Tour } from '../components/Tour';
 import { HelpButton } from '../components/HelpButton';
@@ -47,6 +48,7 @@ function statusOf(saved: SavedGame | undefined): DailyStatus {
 export function Home() {
   const navigate = useNavigate();
   const wallet = useWallet();
+  const level = heatLevel(wallet.heat.total);
   const today = useToday();
   const games = useMemo(() => dailyGames(dateOf(today)), [today]);
   const seedOf = (g: AnyGameModule) => dailySeed(g.meta.id, DAILY_DIFFICULTY, dateOf(today));
@@ -101,9 +103,20 @@ export function Home() {
           <HelpButton onClick={tour.start} />
         </span>
         <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=4`} alt="Krazy" width={900} height={417} decoding="async" />
-        <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
-          <CurrencyIndicator amount={wallet.stars} />
-        </button>
+        <span className="hm__purse">
+          <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
+            <CurrencyIndicator amount={wallet.stars} />
+          </button>
+          <button className="heat-chip" onClick={() => navigate('/profile')} aria-label={`${wallet.heat.total} חריפות, רמה ${level.level}: ${level.title}. לפרופיל`}>
+            <span>
+              <b>{level.title}</b>
+              <bdi>
+                {heatNumber(wallet.heat.total)} {HEAT_ICON}
+              </bdi>
+            </span>
+            <HeatBar total={wallet.heat.total} />
+          </button>
+        </span>
       </header>
 
       {/* The main game: what she left half way, else the next daily. */}

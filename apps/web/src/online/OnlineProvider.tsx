@@ -3,8 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAvatar } from '../app/avatar';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { useWallet } from '../app/wallet';
+import { LevelUpCard } from '../components/Heat';
 import { beforeLeave, calledBack, onProgressTaken, refreshSocial, rpc, ringing, setTotals, syncNow, useOnline, type Duel } from './account';
-import { RING_MS, answerDuel, canPlay, duelPath, duelSeed, formatOf, gamesLine, outcomeOf, resultPair } from './duel';
+import { RING_MS, answerDuel, canPlay, duelPath, duelSeed, formatOf, gamesLine, gamesOf, outcomeOf, resultPair } from './duel';
 import { useCountdown, Versus } from './DuelStage';
 import { changePlayer } from './city';
 import { keepOn, turnOff } from './push';
@@ -96,7 +97,7 @@ export function OnlineRuntime() {
   // A decided match pays each player once, wherever they are, and says who won if they weren't there to see.
   const paid = useRef(new Set<string>());
   const [news, setNews] = useState<readonly Duel[]>([]);
-  const { claim, bonusIds, ready } = wallet;
+  const { claim, bonusIds, ready, heat, heatDuels } = wallet;
   const watching = decodeURIComponent(search);
   useEffect(() => {
     if (!ready || !social) return;
@@ -110,6 +111,23 @@ export function OnlineRuntime() {
       if (!watching.includes(duelSeed(d.id))) setNews((n) => [...n, d]);
     }
   }, [ready, social, claim, bonusIds, watching]);
+
+  // And its heat. A rival's level is known only for a match that just ended.
+  const heated = useRef(new Set<string>());
+  useEffect(() => {
+    if (!ready || !social) return;
+    const have = new Set(heat.events.map((e) => e.id));
+    const fresh = social.duels.filter((d) => d.status === 'done' && canPlay(d) && Object.values(d.players).some((p) => p.rounds) && !have.has(`duel:${d.id}`) && !heated.current.has(d.id));
+    if (!fresh.length) return;
+    fresh.forEach((d) => heated.current.add(d.id));
+    void heatDuels(
+      fresh.map((d) => {
+        const at = new Date(d.endedAt ?? d.startAt ?? d.createdAt).getTime();
+        const rival = social.friends.find((f) => f.id === d.rival.id);
+        return { id: `duel:${d.id}`, at, difficulty: d.difficulty, outcome: outcomeOf(d, social.me.id).mine, quit: d.players[social.me.id]?.gaveUp ?? false, rival: d.rival.id, games: gamesOf(d), rivalHeat: Date.now() - at < 600_000 ? (rival?.heat ?? null) : null };
+      }),
+    ).then(() => syncNow());
+  }, [ready, social, heat, heatDuels]);
 
   const told = news[0];
   if (told && social && !busy) {
@@ -144,10 +162,12 @@ export function OnlineRuntime() {
       </div>
     );
 
+  // Between games. On the play screen it waits for the result (see Play).
+  const party = wallet.levelUp && !busy ? <LevelUpCard /> : null;
   const invite = social?.duels.find((d) => (ringing(d) || calledBack(d)) && canPlay(d));
-  if (!invite || room || watching.includes(duelSeed(invite.id))) return null;
+  if (!invite || room || watching.includes(duelSeed(invite.id))) return party;
   // Another match, offered in the room they are both in: it is on the result card there.
-  if (invite.againOf && watching.includes(duelSeed(invite.againOf))) return null;
+  if (invite.againOf && watching.includes(duelSeed(invite.againOf))) return party;
   return <Ringing key={invite.id} d={invite} onYes={() => navigate(duelPath(invite))} />;
 }
 

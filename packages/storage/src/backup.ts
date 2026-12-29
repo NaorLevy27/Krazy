@@ -3,7 +3,7 @@ import { claimLocal } from './cloud';
 
 /*
  * A whole-progress backup: both IndexedDB stores (games in progress; results, purchases,
- * layout, bonuses) and the app's own localStorage keys, as one JSON file she can keep.
+ * layout, bonuses, heat) and the app's own localStorage keys, as one JSON file she can keep.
  */
 
 export interface Backup {
@@ -35,7 +35,7 @@ export function isBackup(x: unknown): x is Backup {
   const b = x as Backup;
   const pairs = (v: unknown) => Array.isArray(v) && v.every((e) => Array.isArray(e) && e.length === 2 && typeof e[0] === 'string');
   if (!b || b.app !== 'krazy' || b.version !== 1 || !pairs(b.games) || !pairs(b.meta) || !b.local || typeof b.local !== 'object') return false;
-  const lists = ['results', 'purchases', 'bonuses', 'layout', 'seen', 'favorites'];
+  const lists = ['results', 'purchases', 'bonuses', 'layout', 'seen', 'favorites', 'heat'];
   return b.meta.every(([k, v]) => !lists.includes(k) || Array.isArray(v)) && b.games.every(([, v]) => !!v && typeof v === 'object');
 }
 

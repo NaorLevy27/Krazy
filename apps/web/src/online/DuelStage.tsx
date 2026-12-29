@@ -7,6 +7,7 @@ import { gx } from '../app/settings';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { GameIcon } from '../components/GameIcon';
+import { useWallet } from '../app/wallet';
 import { HOLD_MS, holdsOnMistake, ROUND_MAX, SOLVE, SPEED, countsAnswers, pointsOf, prize, roundsWon, roundWinner, type Round } from './score';
 import { refreshSocial, sayError, serverNow, useOnline, type Duel, type DuelPlayer } from './account';
 import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, pickOf, resultPair, RING_MS, ringPhone, roundsToWin, type DuelView, type Format } from './duel';
@@ -448,6 +449,8 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
   const navigate = useNavigate();
   const d = view.duel;
   const { social } = useOnline();
+  const { heat } = useWallet();
+  const spice = d ? heat.events.find((e) => e.id === `duel:${d.id}`) : undefined;
   const incoming = useIncoming(d?.players[d.rival.id]);
   const decided = d?.status === 'done';
   // The score between the two, this match included, and the stars it paid.
@@ -503,6 +506,16 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
             <span>
               {d.rival.name}: <bdi dir="ltr">+{o.rivalStars} ★</bdi>
             </span>
+          </p>
+        )}
+        {decided && spice && spice.points > 0 && (
+          <p className="duel-end__heat">
+            <b>
+              <bdi dir="ltr">+{spice.points}</bdi> 🌶️
+            </b>
+            <small>
+              {spice.times < 1 ? ' · עוד קרב מול אותו יריב היום, אז פחות' : (spice.gap ?? 0) > 0 && spice.why === 'won' ? ' · בונוס על יריב חריף ממך' : ''}
+            </small>
           </p>
         )}
         <table className="duel-end__rounds">

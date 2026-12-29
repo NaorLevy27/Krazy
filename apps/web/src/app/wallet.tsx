@@ -7,6 +7,12 @@ import {
   canUpgrade,
   city as rules,
   earnedTotal,
+  heatForDuel,
+  heatForResults,
+  heatLevel,
+  heatTotal,
+  LEVEL_STARS,
+  levelBonus,
   EMPTY_BOOK,
   inventory,
   isCityKind,
@@ -34,6 +40,8 @@ import {
   workSpot,
   type BuyCheck,
   type CityRequest,
+  type HeatDuel,
+  type HeatEvent,
   type Layout,
   type Placement,
   type RequestBook,
@@ -43,6 +51,7 @@ import type { Bonus, Purchase, ResultRecord } from '@krazy/storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { grantAchievementStars } from './achievements';
 import { countsForDay, DAILY_COUNT } from './daily';
+import { registry } from './games';
 import { store } from './store';
 import { giftCity, onCityBought, planned, useCity, type CityGift } from '../online/city';
 
@@ -103,6 +112,13 @@ interface Wallet {
   /** Gives a city item for free (a quest's gift); it waits in storage. */
   /** Gives an item; with `at`, it is placed straight there when the spot is free. */
   grant(itemId: string, at?: { c: number; r: number }): Promise<void>;
+  /** Heat (חריפות): every event, and their sum. Only goes up. */
+  heat: { readonly events: readonly HeatEvent[]; readonly total: number };
+  /** Writes down matches that are over. `rivalHeat` is unknown for ones from long ago. */
+  heatDuels(duels: readonly (Omit<HeatDuel, 'gap'> & { rivalHeat: number | null })[]): Promise<void>;
+  /** Levels just reached and not celebrated yet; `past` when worked out from games played before. */
+  levelUp: LevelUp | null;
+  celebrated(): void;
   /** Every star ever earned (puzzles and bonuses); never goes down. */
   lifetime: number;
   /** Level of each building by placement id (missing = 1): the city's own, or a decoration's. */
@@ -112,6 +128,38 @@ interface Wallet {
   buyPalette(id: string): Promise<BuyCheck>;
   /** The latest spend, for the "−N ★" that leaves the counter. */
   spent: { amount: number; at: number } | null;
+}
+
+export interface LevelUp {
+  readonly level: number;
+  readonly stars: number;
+  readonly past: boolean;
+}
+
+const categoryOf = (game: string) => (registry.has(game) ? registry.get(game).meta.category : undefined);
+
+/** One at a time: two games ending together never work out the same day twice. */
+let heatQueue: Promise<LevelUp | null> = Promise.resolve(null);
+/** Writes the heat of whatever has none yet, and pays each new level its stars, once. */
+function settleHeat(more?: (have: readonly HeatEvent[]) => HeatEvent[]): Promise<LevelUp | null> {
+  const run = async (): Promise<LevelUp | null> => {
+    const [results, have, bonuses, begun] = await Promise.all([store.results(), store.heat() as Promise<unknown> as Promise<HeatEvent[]>, store.bonuses(), store.seen('heat:start')]);
+    const games = heatForResults(results, have, categoryOf);
+    const all = [...have, ...games];
+    const extra = more?.(all) ?? [];
+    await store.addHeat([...games, ...extra]);
+    if (!begun) await store.markSeen('heat:start');
+    const { level } = heatLevel(heatTotal([...all, ...extra]));
+    const paid = new Set(bonuses.map((b) => b.id));
+    let stars = 0;
+    for (let l = 2; l <= level; l++) {
+      if (paid.has(levelBonus(l))) continue;
+      await store.addBonus({ id: levelBonus(l), stars: LEVEL_STARS, at: Date.now(), reason: 'heat' });
+      stars += LEVEL_STARS;
+    }
+    return stars ? { level, stars, past: !begun && games.length > 1 } : null;
+  };
+  return (heatQueue = heatQueue.then(run, run));
 }
 
 const WalletContext = createContext<Wallet | null>(null);
@@ -128,6 +176,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [layout, setLayout] = useState<Layout>([]);
   const [bonuses, setBonuses] = useState<Bonus[]>([]);
   const [book, setBook] = useState<RequestBook>(EMPTY_BOOK);
+  const [heatEvents, setHeatEvents] = useState<HeatEvent[]>([]);
+  const [levelUp, setLevelUp] = useState<LevelUp | null>(null);
   const [ready, setReady] = useState(false);
   const [spent, setSpent] = useState<{ amount: number; at: number } | null>(null);
   const layoutRef = useRef<Layout>([]);
@@ -135,7 +185,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const live = useRef(0);
 
   const refresh = useCallback(async () => {
-    const [r, p, all, b, rb] = await Promise.all([store.results(), store.purchases(), store.layout(), store.bonuses(), store.requestBook()]);
+    const reached = await settleHeat().catch(() => null);
+    if (reached) setLevelUp(reached);
+    const [r, p, all, b, rb, h] = await Promise.all([store.results(), store.purchases(), store.layout(), store.bonuses(), store.requestBook(), store.heat()]);
+    setHeatEvents(h as unknown as HeatEvent[]);
     // Only what is owned stands in the city.
     const mine = new Set(p.map((x) => x.id));
     const l = all.filter((x) => mine.has(x.id));
@@ -359,6 +412,26 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [bonusIds],
   );
 
+  const heat = useMemo(() => ({ events: heatEvents, total: heatTotal(heatEvents) }), [heatEvents]);
+  const heatDuels = useCallback<Wallet['heatDuels']>(
+    async (duels) => {
+      const reached = await settleHeat((have) => {
+        const out: HeatEvent[] = [];
+        for (const { rivalHeat, ...d } of [...duels].sort((a, b) => a.at - b.at)) {
+          const all = [...have, ...out];
+          if (all.some((e) => e.id === d.id)) continue;
+          const gap = rivalHeat === null ? 0 : heatLevel(rivalHeat).level - heatLevel(heatTotal(all)).level;
+          out.push(heatForDuel({ ...d, gap }, all, categoryOf));
+        }
+        return out;
+      });
+      if (reached) setLevelUp(reached);
+      await refresh();
+    },
+    [refresh],
+  );
+  const celebrated = useCallback(() => setLevelUp(null), []);
+
   const lifetime = useMemo(
     () => earnedTotal(results.map((r) => ({ seed: r.seed, gameId: r.gameId, solved: r.result.solved, stars: r.stars ?? 0 })), DAILY_COUNT, countsForDay) + bonuses.reduce((n, b) => n + b.stars, 0),
     [results, bonuses],
@@ -466,6 +539,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       levels,
       upgrade,
       lifetime,
+      heat,
+      heatDuels,
+      levelUp,
+      celebrated,
       bonusIds,
       claim,
       grant,
@@ -478,7 +555,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       collect,
       spent,
     }),
-    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, autoBuildCity, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, openPack, lifetime, bonusIds, claim, grant, refresh, book, isDone, collect, spent],
+    [ready, stars, owned, open, next, results, purchases, layout, stored, check, buy, buyAt, canPlaceAt, place, move, flip, storeBack, clearLayout, autoBuildCity, commitLayout, freeSpin, spin, palettes, buyPalette, levels, upgrade, buyOnce, openPack, lifetime, heat, heatDuels, levelUp, celebrated, bonusIds, claim, grant, refresh, book, isDone, collect, spent],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

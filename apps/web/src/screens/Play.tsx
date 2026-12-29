@@ -6,6 +6,7 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { ENDING_MS, views } from '../app/views';
+import { LevelUpCard } from '../components/Heat';
 import { CompletionSheet } from '../components/CompletionSheet';
 import { achievementStars } from '@krazy/economy';
 import { newlyUnlocked } from '../app/achievements';
@@ -231,6 +232,15 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
     return () => window.clearTimeout(t);
   }, [session.phase, session.fresh, session.result?.solved, game.meta.id]);
 
+  // A new level is celebrated once the result has been seen, never over a board.
+  const summed = sheetOpen || (!!duel && decided && duel.cardOpen);
+  const [celebrate, setCelebrate] = useState(false);
+  useEffect(() => {
+    if (!summed) return setCelebrate(false);
+    const t = window.setTimeout(() => setCelebrate(true), 2400);
+    return () => window.clearTimeout(t);
+  }, [summed]);
+
   useEffect(() => (pageRef.current ? attachPinchZoom(pageRef.current) : undefined), []);
 
   return (
@@ -353,6 +363,8 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           </div>
         </div>
       )}
+
+      {celebrate && <LevelUpCard />}
 
       <Tour open={rulesOpen} steps={tour} onClose={() => setRulesOpen(false)} />
 
