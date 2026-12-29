@@ -6,6 +6,7 @@ import { store } from '../app/store';
 import { playPath } from '../session/challenge';
 import { generatePuzzle } from '../worker/client';
 import { callPush, noteTime, online, rpc, serverNow, useOnline, type Duel } from './account';
+import { drawGames } from './draw';
 import { isRight, pointsOf, prize, roundOf, roundsWon, timeOf, type Outcome, type Round } from './score';
 
 /* ---------- kinds of match ---------- */
@@ -55,15 +56,19 @@ export function gamesLine(d: Kind & Pick<Duel, 'status'>): string {
   return names.length <= 2 ? names.join(' ו') : `${names.slice(0, 2).join(', ')} ועוד ${names.length - 2}`;
 }
 
-/** Short games, each once, in a random order. */
-export function mix(n: number): string[] {
-  const quick = registry.list().filter((g) => g.meta.minutes <= 3).map((g) => g.meta.id);
-  for (let i = quick.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [quick[i], quick[j]] = [quick[j]!, quick[i]!];
-  }
-  return quick.slice(0, n);
+/** When each game was last met in a battle: played, or struck out of a draw. */
+async function lastMet(): Promise<Map<string, number>> {
+  const met: Map<string, number> = await store.playedInDuels().catch(() => new Map<string, number>());
+  const at = (game: string, when: number) => met.set(game, Math.max(met.get(game) ?? 0, when));
+  for (const d of online().social?.duels ?? [])
+    for (const p of Object.values(d.players)) {
+      const out = p.veto === undefined || p.veto === null ? undefined : d.games?.[p.veto];
+      if (d.draw && out) at(out, Date.parse(d.createdAt));
+    }
+  return met;
 }
+/** Games by luck: each once, those not met lately first. */
+const mix = async (n: number) => drawGames(registry.list().map((g) => ({ id: g.meta.id, category: g.meta.category, minutes: g.meta.minutes })), n, await lastMet());
 /** How the games of a match are set: by luck alone, by luck after each strikes one out, or by hand. */
 export type GamePick = 'draw' | 'strike' | 'choose';
 /** What a match by luck alone is filed under, so that both sides, and another match, know it. */
@@ -72,7 +77,7 @@ export const pickOf = (d: Kindred): GamePick => (d.draw ? 'strike' : d.gameId ==
 type Kindred = Readonly<{ draw?: boolean; gameId: string }>;
 
 /** The chosen games over the rounds, starting again from the first when there are fewer. */
-export const spread = (chosen: readonly string[], n: number): string[] => (chosen.length ? Array.from({ length: n }, (_, i) => chosen[i % chosen.length]!) : mix(n));
+export const spread = (chosen: readonly string[], n: number): string[] => Array.from({ length: n }, (_, i) => chosen[i % chosen.length]!);
 
 /* ---------- making and answering ---------- */
 
@@ -104,7 +109,7 @@ export function ringPhone(kind: 'invite' | 'ready', id: string, until = Date.now
 }
 
 export async function challenge(friend: string, pick: GamePick, chosen: readonly string[], difficulty: Difficulty, total: number, again: string | null = null): Promise<Duel> {
-  const games = pick === 'choose' && chosen.length ? spread(chosen, total) : mix(pick === 'strike' ? total + SPARE : total);
+  const games = pick === 'choose' && chosen.length ? spread(chosen, total) : await mix(pick === 'strike' ? total + SPARE : total);
   const boards: string[] = [];
   for (let i = 0, tries = 0; i < games.length; tries++) {
     const game = registry.get(games[i]!);

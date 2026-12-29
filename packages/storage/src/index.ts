@@ -82,6 +82,8 @@ export interface ProgressStore {
   setFavorite(gameId: GameId, on: boolean): Promise<GameId[]>;
   /** Most recently played first. */
   recentGames(limit?: number): Promise<SavedGame[]>;
+  /** When each game was last played in a match, newest time per game. */
+  playedInDuels(): Promise<Map<GameId, number>>;
   /** One-time moments, like a game's rules shown on first play. */
   seen(key: string): Promise<boolean>;
   markSeen(key: string): Promise<void>;
@@ -203,6 +205,14 @@ export class IdbProgressStore implements ProgressStore {
     const all = await values<SavedGame>(this.games);
     // A race that is over (or was left) isn't something to go back to.
     return all.filter((g) => !g.seed.startsWith('duel:')).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit);
+  }
+
+  async playedInDuels() {
+    const out = new Map<GameId, number>();
+    for (const g of await values<SavedGame>(this.games))
+      // A board that was laid out but never reached doesn't count.
+      if (g.seed.startsWith('duel:') && (g.solved || g.elapsedMs > 0)) out.set(g.gameId, Math.max(out.get(g.gameId) ?? 0, g.updatedAt));
+    return out;
   }
 }
 

@@ -17,7 +17,7 @@ import { Face } from '../online/faces';
 import { usePush } from '../online/push';
 
 const PICKS: readonly { id: GamePick; icon: string; name: string; line: string }[] = [
-  { id: 'draw', icon: '🎲', name: 'הגרלה', line: 'המזל בוחר' },
+  { id: 'draw', icon: '🎲', name: 'הגרלה', line: 'כולם בתורות' },
   { id: 'strike', icon: '✂️', name: 'מבטלים', line: 'כל אחד מבטל אחד' },
   { id: 'choose', icon: '👆', name: 'בוחרים', line: 'לפי הסדר שלך' },
 ];
