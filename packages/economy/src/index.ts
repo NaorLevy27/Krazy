@@ -24,3 +24,6 @@ export * from './coins';
 export * from './claw';
 export * from './krazyks';
 export * from './tickets';
+export * from './trail';
+export * from './drops';
+export * from './days';

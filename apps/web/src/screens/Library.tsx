@@ -29,6 +29,11 @@ export function Library() {
   const [picking, setPicking] = useState<AnyGameModule | null>(null);
   // A category chosen on the home screen arrives as ?cat=.
   const [params] = useSearchParams();
+  // A task on the trail sends straight to its game.
+  useEffect(() => {
+    const id = params.get('open');
+    if (id && registry.has(id)) setPicking(registry.get(id));
+  }, [params]);
   const [filter, setFilter] = useState<Filter>(() => (params.get('cat') as Filter | null) ?? 'all');
   const [find, setFind] = useState('');
   const [favorites, setFavorites] = useState<string[]>([]);

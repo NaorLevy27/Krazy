@@ -1,7 +1,6 @@
 import { What } from '../components/What';
 import { IconGear } from '@krazy/ui';
 import { COINS_PER_STAR, heatLevel, HEAT_ICON } from '@krazy/economy';
-import { streak } from '@krazy/storage';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loadAchievements } from '../app/achievements';
@@ -44,7 +43,7 @@ export function Profile() {
   const name = settings.name.trim();
   const solved = wallet.results.filter((r) => r.result.solved).length;
   const fromGames = wallet.results.reduce((s, r) => s + r.stars, 0) * COINS_PER_STAR;
-  const days = streak(wallet.results);
+  const days = wallet.row.days;
   const dolls = wallet.shelf.count.size;
   const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 12);
 

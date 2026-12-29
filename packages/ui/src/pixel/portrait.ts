@@ -284,6 +284,12 @@ function hat(p: Pen, g: Piece) {
     case 'viking': p.rect(14, -3, 12, 2, c); p.rect(13, -1, 14, 4, c); p.rect(26, -1, 1, 4, d); p.rect(19, -3, 2, 6, l); p.rect(13, 2, 14, 1, d); stamp(p, 7, -5, ['x.....', 'xx....', 'xxx...', '.xxxx.', '..xxxx'], { x: c2 }); stamp(p, 27, -5, ['.....x', '....xx', '...xxx', '.xxxx.', 'xxxx..'], { x: c2 }); break;
     case 'wizard': for (let i = 0; i < 10; i++) p.rect(20 - Math.floor(i * 0.65) + (i < 3 ? 2 : 0), -9 + i, 1 + Math.floor(i * 1.3), 1, i > 7 ? c2 : c); p.rect(8, 1, 24, 1, c); p.rect(9, 2, 22, 1, d); p.px(18, -3, c2); p.px(21, -1, c2); break;
     case 'halo': p.rect(14, -6, 12, 1, c); p.rect(12, -5, 2, 1, c); p.rect(26, -5, 2, 1, c); p.rect(14, -4, 12, 1, shade(c, 0.85)); break;
+    case 'ice': for (const [x, h] of [[11, 4], [15, 7], [19, 10], [23, 7], [27, 4]] as const) { p.rect(x, -1 - h, 2, h, c); p.px(x, -1 - h, d); p.rect(x + 1, -h, 1, h - 1, c2); } p.rect(11, -1, 18, 3, c); p.rect(12, 0, 16, 1, d); break;
+    case 'chili': p.rect(14, -2, 12, 3, c); p.rect(15, -5, 11, 3, c); p.rect(18, -8, 9, 3, c); p.rect(22, -10, 6, 2, c); p.rect(15, -4, 2, 3, '#ff8f7a'); p.rect(26, -12, 3, 2, d); p.rect(28, -14, 1, 2, d); p.rect(11, 0, 18, 2, c2); break;
+    case 'jester': p.rect(11, -1, 18, 3, d); p.rect(12, -4, 8, 3, c); p.rect(20, -4, 8, 3, d); p.rect(9, -7, 6, 3, c); p.rect(7, -6, 2, 4, c); p.rect(25, -7, 6, 3, d); p.rect(31, -6, 2, 4, d); p.rect(17, -9, 6, 5, c); p.rect(6, -2, 3, 3, d); p.rect(31, -2, 3, 3, c); p.rect(18, -11, 3, 3, d); break;
+    case 'wreath': p.rect(11, -1, 18, 3, c); p.rect(12, 1, 16, 1, c2); for (const [x, q] of [[11, d], [15, '#fff3a6'], [19, d], [23, '#ffffff'], [27, d]] as const) { p.rect(x, -3, 3, 3, q); p.px(x + 1, -2, '#ffc928'); } break;
+    case 'ufo': p.rect(9, -7, 22, 3, c); p.rect(12, -4, 16, 1, c2); p.rect(15, -10, 10, 3, '#9be8ff'); p.rect(17, -11, 6, 1, '#9be8ff'); for (const x of [11, 16, 22, 27]) p.rect(x, -6, 2, 1, d); break;
+    case 'octopus': p.rect(13, -9, 14, 8, c); p.rect(15, -10, 10, 1, c); p.rect(24, -8, 2, 6, c2); p.rect(16, -6, 2, 2, INK); p.rect(21, -6, 2, 2, INK); for (const x of [9, 13, 24, 28]) { p.rect(x, -1, 3, 3, c); p.rect(x, 2, 2, 3, c2); } break;
     case 'headphones': p.rect(14, -2, 12, 1, INK); p.rect(12, -1, 2, 6, INK); p.rect(26, -1, 2, 6, INK); p.rect(10, 5, 3, 6, c); p.rect(27, 5, 3, 6, d); break;
   }
 }

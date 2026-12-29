@@ -1,12 +1,11 @@
-import { achievementStars, achievementStatus, type AchievementStatus } from '@krazy/economy';
-import { streak } from '@krazy/storage';
+import { dayRow, achievementStars, achievementStatus, type AchievementStatus } from '@krazy/economy';
 import { registry } from './games';
 import { store } from './store';
 
 export async function loadAchievements(): Promise<AchievementStatus[]> {
   const [results, purchases] = await Promise.all([store.results(), store.purchases()]);
   // The closed city's own stay with whoever has them, and are nobody's goal any more.
-  return achievementStatus({ results, purchases, gameCount: registry.list().length, streak: streak(results) }).filter((a) => a.done || achievementStars(a.achievement.id) > 0);
+  return achievementStatus({ results, purchases, gameCount: registry.list().length, streak: dayRow(results.filter((r) => r.result.solved).map((r) => r.finishedAt), purchases).days }).filter((a) => a.done || achievementStars(a.achievement.id) > 0);
 }
 
 /** The one closest to being reached, counted in steps: the next small goal. */

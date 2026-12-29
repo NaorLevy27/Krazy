@@ -1,5 +1,5 @@
-import { weekOf } from '@krazy/economy';
-import { changes, forgetSync, resetAll, streak, syncRev, take, type CloudItem } from '@krazy/storage';
+import { dayRow, weekOf } from '@krazy/economy';
+import { changes, forgetSync, resetAll, syncRev, take, type CloudItem } from '@krazy/storage';
 import { useSyncExternalStore } from 'react';
 import type { Round } from './score';
 import { store } from '../app/store';
@@ -292,12 +292,12 @@ async function sync(): Promise<void> {
       more = page.more;
     }
     const { items, sent } = await changes();
-    const [results, bonuses] = await Promise.all([store.results(), store.bonuses()]);
+    const [results, bonuses, purchases] = await Promise.all([store.results(), store.bonuses(), store.purchases()]);
     const week = weekOf(Date.now());
     const stats = {
       stars: totals.stars,
       solved: results.filter((r) => r.result.solved).length,
-      streak: streak(results),
+      streak: dayRow(results.filter((r) => r.result.solved).map((r) => r.finishedAt), purchases).days,
       weekKey: week.key,
       // The server adds up the heat by itself, from the events; it only needs to know when this week began here.
       weekStart: week.start,

@@ -1,4 +1,4 @@
-import { CAPSULES, isTight, NEED, needFor, ODDS, PULL_PRICE, RARITY_LABEL, refillAt, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, untilWonderful, WONDERFUL_IN, type Boxed, type CapsuleRarity, type Target } from '@krazy/economy';
+import { CAPSULES, isTight, NEED, needFor, ODDS, PULL_PRICE, RARITY_LABEL, refillAt, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, WONDERFUL_IN, type Boxed, type CapsuleRarity, type Target } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -62,7 +62,6 @@ function Machine() {
   const misses = night ? (wallet.shelf.night?.misses ?? 0) : wallet.shelf.misses;
   const price = night || wallet.freePulls ? 0 : PULL_PRICE;
   const can = wallet.coins >= price;
-  const dry = wallet.shelf.dry;
   const [failed, setFailed] = useState(false);
 
   // What is in the machine as it is walked up to, and again whenever it is refilled.
@@ -171,7 +170,6 @@ function Machine() {
     setWon(null);
     if (night) navigate('/arcade/shelf', { replace: true });
   };
-  const wonder = untilWonderful(dry);
   return (
     <div className={`page mach ${night ? 'is-night' : ''}`} style={{ '--claw': night ? '#ffc21a' : COLOR } as React.CSSProperties}>
       <header className="mach__top">
@@ -215,25 +213,14 @@ function Machine() {
                 {' '}
                 · <bdi dir="ltr">{clock(refillAt(now) - now)}</bdi>
               </>
-            )}
+            )}{' '}
+            ·{' '}
+            <button className="mach__odds" onClick={() => setOdds(true)}>
+              סיכויים
+            </button>
           </>
         )}
       </p>
-      <div className="mach__meter">
-        {night ? (
-          <span>אחרי {TIGHT_AFTER} החמצות המנוף מהודק ובטוח תופס</span>
-        ) : (
-          <>
-            <span className="mach__pips" role="meter" aria-label="קופסאות עד מופלא מובטח" aria-valuemin={0} aria-valuemax={WONDERFUL_IN} aria-valuenow={dry}>
-              {Array.from({ length: WONDERFUL_IN }, (_, i) => (
-                <i key={i} className={i < dry ? 'is-on' : ''} />
-              ))}
-            </span>
-            <span>{wonder === 1 ? 'הקופסה הבאה: מופלא!' : `מופלא תוך ${wonder} קופסאות`}</span>
-          </>
-        )}
-        <button onClick={() => setOdds(true)}>סיכויים</button>
-      </div>
       <div className="mach__pad is-stick" dir="ltr">
         <Stick onMove={steer} />
         <button className={`mach__go ${isTight(misses) ? 'is-tight' : ''}`} onClick={drop} disabled={busy || !can || !left}>

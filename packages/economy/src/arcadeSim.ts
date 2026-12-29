@@ -4,6 +4,8 @@ import { BREW, familiesAt, openBox, poolOf, pull, PULL_PRICE, POWDER, rarityOf, 
 import { EVERY, EVERY_TICKETS } from './krazyks';
 import { coinsForPuzzle } from './coins';
 import { heatLevel } from './heat';
+import { DROP_ODDS, DROP_ORDER, DROP_PRIZE } from './drops';
+import { STATION_COINS } from './trail';
 import { FUN, PERKS, prizeFor } from './tickets';
 import { HEAT_PLAYERS, simulateHeat, type HeatPlayer } from './heatSim';
 
@@ -11,8 +13,8 @@ import { HEAT_PLAYERS, simulateHeat, type HeatPlayer } from './heatSim';
  * A month (or more) in the arcade, by the real rules: what comes in, what goes out and where,
  * and how full the shelf gets. `npx tsx packages/economy/scripts/arcade.ts` prints the table.
  */
-/** Coins outside the puzzles. A station of the trail comes in a later stage. */
-export const FULL_DAY = 500, STATION = 800, DUEL_WON = 600, DUEL_LOST = 200;
+/** Coins outside the puzzles. A station of the trail takes about eight games. */
+export const FULL_DAY = 500, STATION = STATION_COINS, DUEL_WON = 600, DUEL_LOST = 200;
 const SEASON_START = Date.UTC(2026, 11, 29);
 const PACK = { price: 4_500, count: 3 };
 
@@ -67,13 +69,20 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
       income += coinsForPuzzle(Math.max(1, 3 - pick(p.marks)), (daily ? 3 : pick(p.levels) + 1) as Difficulty);
     }
     games += income;
-    if (n >= 5) income += FULL_DAY;
+    const drop = () => {
+      const g = DROP_PRIZE[DROP_ORDER[pick(DROP_ORDER.map((r) => DROP_ODDS[r] / 100))]!];
+      income += g.coins;
+      (tickets += g.tickets ?? 0), (ticketsNow += g.tickets ?? 0);
+      if (g.wear && packLeft > 0) packLeft--, wear++;
+    };
+    if (n >= 5) (income += FULL_DAY), drop();
     done += n;
     while (done >= 8) (done -= 8), (income += STATION);
     if (rand() < p.duels) {
       const won = rand() < 0.5;
       income += won ? DUEL_WON : DUEL_LOST;
       tickets += won ? 12 : 4, ticketsNow += won ? 12 : 4;
+      drop();
     }
     earned += income;
     (claw += income * 0.48), (fun += income * 0.12), (packs += income * 0.25), (rest += income * 0.15);
