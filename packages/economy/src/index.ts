@@ -28,3 +28,5 @@ export * from './trail';
 export * from './drops';
 export * from './days';
 export * from './shop';
+export * from './mastery';
+export * from './pass';

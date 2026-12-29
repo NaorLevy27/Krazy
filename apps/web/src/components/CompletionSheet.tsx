@@ -1,7 +1,8 @@
 import { effectiveTime, type AnyGameModule, type Difficulty, type GameResult, type Seed } from '@krazy/game-sdk';
 import { formatClock, formatDuration, Heart, IconShare, IconStar, krazyBoxUrl, Sparkle } from '@krazy/ui';
 import type { Reward } from '../app/rewards';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { registry } from '../app/games';
 import { COINS_PER_STAR } from '@krazy/economy';
 import { useNavigate } from 'react-router-dom';
 import { Coins } from './Coin';
@@ -37,7 +38,8 @@ interface Props {
 }
 
 export function CompletionSheet({ open, game, seed, difficulty, result, reward, paid, balance, puzzle, rival, onAgain, againLabel, onReplay, onBack, backLabel, onClose }: Props) {
-  const { heat, shelf } = useWallet();
+  const { heat, shelf, badges, badgesTold } = useWallet();
+  useEffect(() => () => badgesTold(), [badgesTold]);
   const navigate = useNavigate();
   const earned = heat.events.find((e) => e.id === seed);
   const [copied, setCopied] = useState(false);
@@ -105,6 +107,11 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
             ))}
           </div>
         )}
+        {badges.map((b) => (
+          <p key={b.game + b.step.id} className="done__badge">
+            {b.step.icon} תג {b.step.name} ב{registry.get(b.game).meta.name}! <Coins n={b.step.coins} sign="+" size={16} />
+          </p>
+        ))}
         {earned && <HeatGain event={earned} total={heat.total} open={open} />}
         <p className="done__eyebrow">{verdictTitle(verdict, result.solved, seed.startsWith('daily:'))}</p>
         {byAttempts ? (

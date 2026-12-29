@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { buzz } from '../app/haptics';
 import { sfx } from '../app/sound';
 import { useWallet, type Catch } from '../app/wallet';
+import { shareKrazyk } from './shareCard';
 import { KrazykPic } from './KrazykPic';
 
 /** How long the light builds in the crack before the lid goes: a rare one is worth waiting for. */
@@ -115,6 +116,11 @@ export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; acti
             <button className="k-btn k-btn--primary" onClick={onClose} autoFocus>
               {capsule ? 'לארון!' : 'למדף!'}
             </button>
+            {!capsule && c.fresh && rank > 1 && (
+              <button className="reveal__powder" onClick={() => void shareKrazyk(c.machine, c.doll)}>
+                📸 להראות לחברים
+              </button>
+            )}
             {action && (
               <button className="reveal__more" onClick={action.go}>
                 {action.label}

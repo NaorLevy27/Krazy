@@ -6,6 +6,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { store } from '../app/store';
+import { MasteryStrip } from '../components/Mastery';
 import { TabBar } from '../components/TabBar';
 import { Tour } from '../components/Tour';
 import { HelpButton } from '../components/HelpButton';
@@ -89,6 +90,7 @@ export function Stages() {
           </button>
         </span>
       </header>
+      <MasteryStrip game={gameId} />
       <div className="stages__list">
         {ratings && paths.some((x) => !x.open) && (
           <button className="stages__skip" onClick={() => (setAll(true), void store.markSeen(`skip:${gameId}`))}>

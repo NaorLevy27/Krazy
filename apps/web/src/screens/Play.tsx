@@ -26,6 +26,8 @@ import { backFrom, stagePath } from '../session/stages';
 import { freshSeed } from '../worker/client';
 import { useGameSession } from '../session/useGameSession';
 import { useWallet } from '../app/wallet';
+import { frameHue, useFrame } from '../app/frames';
+import '../styles/season.css';
 import { useOnline } from '../online/account';
 import { HOLD_MS, holdsOnMistake } from '../online/score';
 import { duelId, leaveRoom, useDuel, type DuelView } from '../online/duel';
@@ -121,6 +123,7 @@ interface SessionProps {
 function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const navigate = useNavigate();
   const wallet = useWallet();
+  const frame = useFrame(game.meta.id, wallet.mastery.get(game.meta.id));
   const [rulesOpen, setRulesOpen] = useState(false);
   const [unlocked, setUnlocked] = useState<{ icon: string; name: string; more: number; stars: number } | null>(null);
   const onRecorded = useCallback(() => {
@@ -253,6 +256,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
 
   return (
     <div className={`page page--play ${held ? 'is-held' : ''}`} ref={pageRef}>
+      {frame && <i className={`board-frame is-${frame}`} style={{ '--hue': frameHue(game.meta.id) } as React.CSSProperties} aria-hidden="true" />}
       <header className="playbar">
         <span className="playbar__start">
           <button className="icon-btn" onClick={() => void leaving()} aria-label="חזרה">
