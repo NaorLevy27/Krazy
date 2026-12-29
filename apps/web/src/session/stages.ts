@@ -34,8 +34,8 @@ export async function stagePath(gameId: GameId, stage: number, replay = false): 
 export function backFrom(gameId: GameId, seed: string): string {
   if (stageOf(seed) !== null) return `/stages/${gameId}`;
   if (seed.startsWith('daily:')) return '/daily';
-  if (seed.startsWith('duel:')) return '/games/friends';
-  return '/games/alone';
+  if (seed.startsWith('duel:')) return '/together';
+  return '/games';
 }
 
 export const isRetry = (seed: string) => variantOf(seed) > 0;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { mayOpen } from '../app/places';
 import { store } from '../app/store';
 import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
@@ -10,7 +11,7 @@ import { KrazykPic } from './KrazykPic';
 
 const SEEN = 'arcade:open';
 /** Once, for whoever played before: the city is closed, the arcade is open, and nothing was lost. */
-export function Opening({ onShow }: { onShow(open: boolean): void }) {
+export function Opening() {
   const { ready, results, purchases, coins, city } = useWallet();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -21,8 +22,8 @@ export function Opening({ onShow }: { onShow(open: boolean): void }) {
       if (seen || !alive) return;
       // Someone new has nothing to be told about.
       if (!purchases.length && results.length < 2) return void (results.length && store.markSeen(SEEN));
+      if (!mayOpen()) return;
       setOpen(true);
-      onShow(true);
       sfx.reveal('epic');
     });
     return () => {
@@ -34,7 +35,6 @@ export function Opening({ onShow }: { onShow(open: boolean): void }) {
   const close = (to?: string) => {
     void store.markSeen(SEEN);
     setOpen(false);
-    onShow(false);
     if (to) navigate(to);
   };
   return createPortal(

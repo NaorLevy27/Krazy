@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import changes from '../app/changes.json';
+import { opened } from '../app/places';
 import { applyUpdate, justUpdated, latest, onUpdateReady } from '../app/update';
 
 /** Read once per start, whichever screen asks first. */
@@ -15,6 +16,7 @@ export function UpdatePrompt() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(updated && !told);
   const [playing, setPlaying] = useState(inGame);
+  useEffect(() => void ((done || ready) && opened()), [done, ready]);
   // A later version opens the window again, also after "not now".
   useEffect(() => onUpdateReady(() => setReady(true)), []);
   useEffect(() => {

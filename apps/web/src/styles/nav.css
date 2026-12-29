@@ -1,0 +1,17 @@
+/* Five places at the bottom, home raised in the middle; and the purse, which is the door to the shop. */
+.tabs { position: fixed; inset-inline: 0; bottom: 0; z-index: 25; display: flex; justify-content: center; padding: 0 10px calc(env(safe-area-inset-bottom) + 8px); pointer-events: none; }
+.tabs > div { display: grid; grid-template-columns: 1fr 1fr 1.15fr 1fr 1fr; align-items: end; width: 100%; max-width: 480px; padding: 4px; background: #160d45; box-shadow: 0 0 0 2px #5a42c8, 0 -8px 24px rgba(8, 3, 30, 0.6); pointer-events: auto; }
+.tabs button { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; height: 56px; padding: 0; border: 0; background: none; color: #b7a9f5; font: 600 12.5px/1.1 inherit; font-family: inherit; font-size: 12.5px; font-weight: 600; }
+.tabs button > span { position: relative; display: grid; place-items: center; height: 28px; }
+.tabs .is-on { background: #3a2596; color: #fff; font-weight: 800; }
+/* The second mark of the open one: a line of light over it. */
+.tabs .is-on::before { content: ''; position: absolute; inset: -4px 18% auto; height: 4px; background: var(--gold); }
+.tabs .is-home { height: 68px; margin-top: -14px; background: #2a1a78; box-shadow: 0 0 0 2px #5a42c8; color: #e4dcff; }
+.tabs .is-home.is-on { background: #d1268b; box-shadow: 0 0 0 2px #ff7dbd; }
+.tabs .is-home > span { height: 34px; }
+.tabs em { position: absolute; top: -5px; inset-inline-start: calc(100% - 3px); display: grid; place-items: center; min-width: 19px; height: 19px; padding: 0 4px; background: var(--gold); color: #1c124d; font: 700 12px/1 var(--font-digits); font-style: normal; }
+.kb-open .tabs { display: none; }
+.purse { position: relative; display: inline-flex; flex: none; align-items: center; gap: 9px; height: 44px; padding: 0 4px 0 11px; padding-inline: 11px 4px; border: 0; background: #160d45; box-shadow: inset 0 0 0 2px #5a42c8; color: var(--gold); font: 700 15px/1 var(--font-digits); white-space: nowrap; }
+.purse > span { display: inline-flex; align-items: center; gap: 4px; }
+.purse > b { display: grid; place-items: center; height: 36px; padding: 0 9px; background: #d1268b; color: #fff; font-family: var(--font-body, inherit); font-size: 13.5px; }
+.purse .wallet-stars__spend { inset-inline-start: 6px; }

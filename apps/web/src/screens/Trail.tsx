@@ -1,8 +1,8 @@
-import { exclusiveOf, goalOf, STATION_COINS, STATIONS, trailAt, trailsUntil, wearById, type Station, type TrailTask } from '@krazy/economy';
+import { COINS_PER_STAR, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, levelStars, TOP_LEVEL, WAVES, exclusiveOf, goalOf, STATION_COINS, STATIONS, trailAt, trailsUntil, wearById, type Station, type TrailTask } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { buzz } from '../app/haptics';
@@ -11,6 +11,7 @@ import { sfx } from '../app/sound';
 import { useWallet, type Gift } from '../app/wallet';
 import { Coins } from '../components/Coin';
 import { Confetti } from '../components/Confetti';
+import { HeatBar, heatNumber } from '../components/Heat';
 import { GameIcon } from '../components/GameIcon';
 import { WalletCoins } from '../components/WalletCoins';
 import { AvatarArt } from '../world/AvatarArt';
@@ -41,11 +42,88 @@ export function taskLine(t: TrailTask): string {
       return `לשחק ${t.times > 1 ? `${t.times} משחקים` : 'משחק'} עם חבר, או ${t.times * 3} משחקים ברמה Krazy`;
   }
 }
-const whereTo = (t: TrailTask) => (t.kind === 'solve' ? `/games/alone?open=${t.game}` : t.kind === 'daily' ? '/daily' : t.kind === 'duel' ? '/games/friends' : '/games/alone');
+const whereTo = (t: TrailTask) => (t.kind === 'solve' ? `/games?open=${t.game}` : t.kind === 'daily' ? '/daily' : t.kind === 'duel' ? '/together' : '/games');
 const ICON = { variety: '🎲', daily: '📅', stars: '⭐', duel: '⚔️' } as const;
 
 /** The month's trail on one screen: the way, where you stand, and what the station asks. */
 export function Trail() {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const month = params.get('t') === 'month';
+  const ready = useTrailLine().ready;
+  return (
+    <div className="page trail">
+      <header className="mach__top">
+        <button className="icon-btn" onClick={() => navigate('/')} aria-label="חזרה">
+          <IconBack />
+        </button>
+        <h1>השביל</h1>
+        <WalletCoins />
+      </header>
+      <div className="fr-tabs trail__months" role="tablist" aria-label="השביל">
+        <button role="tab" aria-selected={!month} className={month ? '' : 'is-on'} onClick={() => setParams({}, { replace: true })}>
+          הרמות שלי
+        </button>
+        <button role="tab" aria-selected={month} className={month ? 'is-on' : ''} onClick={() => setParams({ t: 'month' }, { replace: true })}>
+          {trailName(trailAt(Date.now()))}
+          {ready && ' 🎁'}
+        </button>
+      </div>
+      {month ? <Month /> : <Road />}
+    </div>
+  );
+}
+
+/** What a level is worth stopping at, beside its coins. */
+const STOPS: Readonly<Record<number, string>> = {
+  1: 'ארקייד, יחד ומלתחה פתוחים',
+  [WAVES[1]!.level]: 'אגף הניאון, ו־21 קרייזיקים מצטרפים למנוף',
+  [WAVES[2]!.level]: 'אגף הזהב, ו־21 קרייזיקים מצטרפים למנוף',
+};
+/** The way up, level by level: the next few one by one, and further on only what is worth waiting for. */
+function Road() {
+  const { heat } = useWallet();
+  const avatar = useAvatar();
+  const l = heatLevel(heat.total);
+  const here = useRef<HTMLLIElement>(null);
+  useEffect(() => void here.current?.scrollIntoView({ block: 'center' }), []);
+  const big = new Set([...HEAT_TITLES.map((t) => t.level), ...Object.keys(STOPS).map(Number)]);
+  const levels = Array.from({ length: TOP_LEVEL }, (_, i) => i + 1).filter((n) => big.has(n) || (n >= l.level - 1 && n <= l.level + 5));
+  return (
+    <ol className="road">
+      {levels.reverse().map((n) => {
+        const title = HEAT_TITLES.find((t) => t.level === n)?.title, done = n < l.level, now = n === l.level;
+        return (
+          <li key={n} ref={now ? here : undefined} className={`${done ? 'is-done' : now ? 'is-here' : ''} ${big.has(n) ? 'is-big' : ''}`}>
+            <span className="road__node">{done ? '✓' : n}</span>
+            {now && (
+              <svg className="road__me" viewBox="-36 -80 72 86" aria-hidden="true">
+                <AvatarArt a={avatar} wave />
+              </svg>
+            )}
+            <span className="road__card">
+              <b>{title ? `${HEAT_ICON} ${title}` : `רמה ${n}`}</b>
+              {STOPS[n] && <small>{STOPS[n]}</small>}
+              {now && l.to !== null && (
+                <>
+                  <HeatBar total={heat.total} />
+                  <small>
+                    עוד {heatNumber(l.to - heat.total)} {HEAT_ICON} לרמה {n + 1}
+                  </small>
+                </>
+              )}
+              {n > l.level && !STOPS[n] && <small>עוד {heatNumber(heatAt(n) - heat.total)} {HEAT_ICON}</small>}
+            </span>
+            {n > 1 && <span className="road__gift">{done || now ? 'נלקח' : <Coins n={levelStars(n) * COINS_PER_STAR} sign="+" size={13} />}</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** The month's tasks. */
+function Month() {
   const navigate = useNavigate();
   const wallet = useWallet();
   const avatar = useAvatar();
@@ -63,14 +141,7 @@ export function Trail() {
     buzz([20, 30, 60]);
   };
   return (
-    <div className="page trail">
-      <header className="mach__top">
-        <button className="icon-btn" onClick={() => navigate(-1)} aria-label="חזרה">
-          <IconBack />
-        </button>
-        <h1>{trailName(id)}</h1>
-        <WalletCoins />
-      </header>
+    <>
       {all.length > 1 && (
         <div className="fr-tabs trail__months" role="tablist" aria-label="שבילים">
           {all.slice(0, 3).map((x) => (
@@ -150,7 +221,7 @@ export function Trail() {
         </section>
       )}
       {gift && createPortal(<Taken g={gift} onClose={() => setGift(null)} />, document.body)}
-    </div>
+    </>
   );
 }
 

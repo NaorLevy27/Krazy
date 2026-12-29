@@ -1,3 +1,5 @@
+import { Purse } from '../components/Purse';
+import { TogetherTabs } from '../components/TogetherTabs';
 import { COINS_PER_STAR } from '@krazy/economy';
 import { Coins } from '../components/Coin';
 import { heatLevel, HEAT_ICON, weekOf } from '@krazy/economy';
@@ -28,14 +30,17 @@ export function Friends() {
   const offer = from && social && from !== social.me.name && !social.friends.some((f) => f.name === from) ? from : null;
   return (
     <div className="page page--tabs friends">
-      <header className="friends__top">
-        <h1 className="page__title">חברים</h1>
+      <header className="guide__top">
+        <h1 className="page__title">יחד</h1>
+        <Purse />
+      </header>
+      <TogetherTabs at="friends">
         {session && (
-          <button className="k-btn k-btn--secondary" onClick={() => setAdding(true)}>
+          <button className="tg__past" onClick={() => setAdding(true)}>
             + להוסיף
           </button>
         )}
-      </header>
+      </TogetherTabs>
       {!session ? (
         <section className="section">
           <AccountPerks />
@@ -148,7 +153,7 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
                     </span>
                   </button>
                   {f && (
-                    <button className="k-btn k-btn--primary friends__go" onClick={() => navigate(`/games/friends?friend=${f.id}`)} aria-label={`לשחק עם ${p.name}`}>
+                    <button className="k-btn k-btn--primary friends__go" onClick={() => navigate(`/together?friend=${f.id}`)} aria-label={`לשחק עם ${p.name}`}>
                       ⚔️ לשחק
                     </button>
                   )}
@@ -178,7 +183,7 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
                 )}
               </div>
             </div>
-            <button className="k-btn k-btn--primary" onClick={() => navigate(`/games/friends?friend=${open.id}`)}>
+            <button className="k-btn k-btn--primary" onClick={() => navigate(`/together?friend=${open.id}`)}>
               ⚔️ לשחק
             </button>
             <button className="k-btn k-btn--ghost" onClick={() => navigate(`/arcade/shelf?friend=${open.id}`)}>

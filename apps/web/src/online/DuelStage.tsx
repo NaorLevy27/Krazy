@@ -49,7 +49,7 @@ export function DuelLobby({ view }: { view: DuelView }) {
   const [mineToCancel, setMineToCancel] = useState(false);
   const waiting = d?.status === 'invited';
   const ringLeft = useCountdown(d && waiting ? new Date(d.acceptedAt ?? d.createdAt).getTime() + RING_MS : null);
-  const out = () => navigate('/games/friends', { replace: true });
+  const out = () => navigate('/together', { replace: true });
   if (view.failed && !d) return <Notice title="התחרות לא נטענה" text="כדאי לבדוק את החיבור לאינטרנט, או להזמין מחדש." onOut={out} />;
   if (!d || !view.boardReady) return <Notice title="מכינים את החדר…" />;
   if (d.status === 'declined') return <Notice title="הפעם לא" text={`ל${iso(d.rival.name)} לא מתאים עכשיו. אפשר להזמין שוב אחר כך.`} onOut={out} />;
@@ -407,7 +407,7 @@ function Another({ view, d, lost }: { view: DuelView; d: Duel; lost: boolean }) 
   };
   const ask = () => act(() => challenge(d.rival.id, pickOf(d), gamesOf(d), d.difficulty, d.format === 'best' ? (d.total ?? 3) : 3, d.id).then((n) => !n.againOf && navigate(duelPath(n), { replace: true })));
   const name = iso(d.rival.name);
-  const out = () => navigate('/games/friends', { replace: true });
+  const out = () => navigate('/together', { replace: true });
 
   return (
     <div className="another" aria-live="polite">
@@ -497,7 +497,7 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
   return (
     <div className={`duel-end ${o.mine === 'won' && decided ? 'is-won' : ''}`} role="dialog" aria-label="תוצאת התחרות">
       <div className="duel-end__card">
-        <button className="duel-end__x" aria-label="לצאת מהחדר" onClick={() => navigate('/games/friends', { replace: true })}>
+        <button className="duel-end__x" aria-label="לצאת מהחדר" onClick={() => navigate('/together', { replace: true })}>
           ✕
         </button>
         <Versus rival={d.rival} cheer={!decided ? null : o.mine === 'won' ? 'me' : o.mine === 'lost' ? 'rival' : null} />

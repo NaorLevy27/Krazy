@@ -5,15 +5,14 @@ import { useNavigate } from 'react-router-dom';
 import { useAvatar } from '../app/avatar';
 import { buzz } from '../app/haptics';
 import { sfx } from '../app/sound';
-import { ARCADE_TOUR, FIRST } from '../app/tours';
+import { ARCADE_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { ALL_KRAZYKS, useWallet } from '../app/wallet';
 import { Coins } from '../components/Coin';
-import { HelpButton } from '../components/HelpButton';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { Tour } from '../components/Tour';
-import { WalletCoins } from '../components/WalletCoins';
+import { Purse } from '../components/Purse';
 import { useOnline, type Friend } from '../online/account';
 import { Face } from '../online/faces';
 import { lookOf } from '../world/AvatarArt';
@@ -373,11 +372,10 @@ export function Hall() {
     <div className={`page page--tabs hall is-${light}`}>
       <header className="hall__top">
         <h1>
-          <span>אולם</span> הארקייד
+          <span>ארקייד</span>
         </h1>
         <span className="head-end">
-          <WalletCoins />
-          <HelpButton onClick={tour.start} />
+          <Purse />
         </span>
       </header>
 
@@ -451,7 +449,7 @@ export function Hall() {
                 <p className="levels__sub">🟢 באפליקציה עכשיו</p>
               </div>
             </div>
-            <button className="k-btn k-btn--primary" onClick={() => navigate(`/games/friends?friend=${met.id}`)}>
+            <button className="k-btn k-btn--primary" onClick={() => navigate(`/together?friend=${met.id}`)}>
               ⚔️ לשחק
             </button>
             <button className="k-btn k-btn--ghost" onClick={() => navigate(`/arcade/shelf?friend=${met.id}`)}>
@@ -461,7 +459,7 @@ export function Hall() {
         )}
       </Sheet>
       <TabBar />
-      <Tour open={tour.open} steps={tour.first ? FIRST.arcade : ARCADE_TOUR} onClose={tour.close} />
+      <Tour open={tour.open} steps={ARCADE_TOUR} onClose={tour.close} />
     </div>
   );
 }

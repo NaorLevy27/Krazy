@@ -5,18 +5,11 @@ import type { TourStep } from '../components/Tour';
 /** The "?" on every screen: a short walk over what is on it. */
 
 const NAV: TourStep = {
-  target: '.k-nav',
+  target: '.tabs',
   title: 'הניווט',
-  text: 'בית, משחקים (לבד או עם חברים), האולם והחברים. הסרגל תמיד כאן למטה. ל״אני״ מגיעים בנגיעה בדמות שלך בבית.',
+  text: 'משחקים, ארקייד, בית, יחד ואני. כל מקום תמיד באותה כתובת.',
   optional: true,
 };
-
-export const HOME_TOUR: readonly TourStep[] = [
-  { target: '.hm__hero', title: 'המשחק הבא', text: 'משחק שהתחלת ולא גמרת, או המשחק היומי הבא. כפתור אחד, ומשחקים.' },
-  { target: '.hm__daily', title: 'היום', text: `שלושה משחקים ליום, אותם לכולם. על שלושתם מקבלים ${DAILY_BONUS * COINS_PER_STAR} מטבעות, והימים ברצף נספרים.` },
-  { target: '.hm__versus', title: 'עם חברים', text: 'מזמינים, הטלפון שלהם מצלצל, ומשחקים יחד. אם מישהו מחכה לך, יופיע כאן מספר.' },
-  { target: '.hm__purse', title: 'מטבעות וחריפות', text: 'מטבעות מרוויחים במשחקים ומשחקים איתם באולם. חריפות 🌶️ היא הרמה שלך, ורק עולה.' },
-];
 
 export const ARCADE_TOUR: readonly TourStep[] = [
   { target: '.hw', title: 'אולם הארקייד', text: 'נוגעים ברצפה והולכים. נגיעה במכונה לוקחת אליה, ונגיעה נוספת מקצרת את הדרך.' },
@@ -24,22 +17,10 @@ export const ARCADE_TOUR: readonly TourStep[] = [
   { target: '.hw__spot.is-night', title: 'ליל האגדי', text: 'בכל יום שמשחקים במנוף מקבלים ניצוץ ✨, ועם תפיסה שניים. 45 פותחים את הדלת.', optional: true },
 ];
 
-export const PROFILE_TOUR: readonly TourStep[] = [
-  { target: '.prof__card', title: 'זה הפרופיל שלך', text: 'הדמות, והרמה שלך בחריפות 🌶️: היא עולה עם כל משחק שמסיימים, ואף פעם לא יורדת. נגיעה בדמות פותחת את הארון.' },
-  { target: '.heat-radar', title: 'הצד החזק שלך', text: 'החריפות לפי סוגי המשחקים. ככל שהצורה עגולה יותר, כך יש איזון בין כולם.', optional: true },
-  { target: '.prof__grid', title: 'הישגים וקרייזיקים', text: 'מה שהשגת ומה שתפסת. ההגדרות בגלגל השיניים למעלה.' },
-];
-
 export const DAILY_TOUR: readonly TourStep[] = [
   { target: '.daily__count', title: 'כמה נפתרו היום', text: `שלושת המשחקים של האתגר. כולם פתורים, ${DAILY_BONUS * COINS_PER_STAR} מטבעות בונוס.` },
   { target: '.daily__list', title: 'שלושת המשחקים של היום', text: 'אותם משחקים לכולם, וכל יום מתחלפים. יום אחרי יום נספר כרצף.' },
   { target: '.daily__extra', title: 'רשות', text: 'נגיעה פותחת את כולם. לכל שאר המשחקים יש גם פאזל יומי. נותנים מטבעות כרגיל, אבל לא חלק מהאתגר.', optional: true },
-  NAV,
-];
-
-export const LIBRARY_TOUR: readonly TourStep[] = [
-  { target: '.lib__find', title: 'חיפוש וסינון', text: 'כותבים שם של משחק, או בוחרים סוג מהשורה שמתחת.' },
-  { target: '.lib__tile', title: 'משחק', text: 'נגיעה במשחק פותחת בחירה: מסלול השלבים, הפאזל היומי, או משחק חופשי ברמה שרוצים.' },
   NAV,
 ];
 
@@ -112,11 +93,6 @@ const QUICK: Readonly<Record<string, string>> = {
 export const quickTour = (meta: GameMeta): readonly TourStep[] => [{ target: BOARD, title: meta.name, text: QUICK[meta.id] ?? meta.howTo[0] ?? meta.tagline }];
 
 /** The first visit to a screen: one card. The question mark walks over the rest. */
-export const FIRST = {
-  home: [{ target: '.hm__hero', title: 'ברוכים הבאים ל־Krazy', text: 'כאן תמיד מחכה המשחק הבא. סימן השאלה למעלה מסביר את כל השאר.' }],
-  arcade: [{ target: '.hw__dock', title: 'אולם הארקייד', text: 'נוגעים ברצפה או במכונה, והולכים אליה. המשיכה הראשונה במנוף חינם, ובטוח תופסת.' }],
-  profile: [{ target: '.prof__card', title: 'זה הפרופיל שלך', text: 'הדמות והרמה שלך. היא עולה עם כל משחק שמסיימים 🌶️' }],
-} satisfies Record<string, readonly TourStep[]>;
 
 /** A game's tour: its rules, each over the part of the screen it is about, then the controls. */
 /** `controls`: also explain keys, tools and clock. Once, with the first game she opens. */

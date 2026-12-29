@@ -1,239 +1,206 @@
-import { heatLevel, HEAT_ICON, COINS_PER_STAR, DAILY_BONUS } from '@krazy/economy';
+import { COINS_PER_STAR, DAILY_BONUS, HEAT_ICON, heatLevel, krazykAt, levelStars, seasonAt, themeAt, weekNo } from '@krazy/economy';
 import type { AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
-import { formatClock, Heart, IconCheck, IconPlay, PrimaryButton, IconGear } from '@krazy/ui';
-import { useEffect, useMemo, useState } from 'react';
+import { formatClock, IconPlay } from '@krazy/ui';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { dailyGames } from '../app/daily';
-import { registry } from '../app/games';
-import { DIFFICULTY_LABEL, hebrewDate } from '../app/labels';
-import { dailyPick, useDailyLevel, type DailyPick } from '../app/dailyLevel';
-import { greeting } from '../app/personal';
-import { isBirthday, useSettings } from '../app/settings';
-import { calledBack, ringing, useOnline, waitingFor } from '../online/account';
-import { useAvatar } from '../app/avatar';
-import { AvatarArt } from '../world/AvatarArt';
+import { useBuddy } from '../arcade/Buddy';
+import { KrazykPic } from '../arcade/KrazykPic';
 import { Opening } from '../arcade/Opening';
+import { useAvatar } from '../app/avatar';
+import { dailyGames } from '../app/daily';
+import { dailyPick, useDailyLevel, type DailyPick } from '../app/dailyLevel';
+import { registry } from '../app/games';
+import { DIFFICULTY_LABEL } from '../app/labels';
+import { isBirthday, useSettings } from '../app/settings';
+import { store } from '../app/store';
+import { dateOf, useToday } from '../app/useToday';
+import { useWallet } from '../app/wallet';
 import { Coins } from '../components/Coin';
-import { WalletCoins } from '../components/WalletCoins';
+import { Confetti } from '../components/Confetti';
 import { Days } from '../components/Days';
 import { DropChip } from '../components/Drop';
-import { useTrailLine } from './Trail';
-import { HeatBar } from '../components/Heat';
-import { Confetti } from '../components/Confetti';
-import { Tour } from '../components/Tour';
-import { HelpButton } from '../components/HelpButton';
-import { FIRST, HOME_TOUR } from '../app/tours';
-import { useTour } from '../app/useTour';
-import { store } from '../app/store';
-import { useWallet } from '../app/wallet';
-import { VersionChip } from '../components/VersionChip';
+import { GameIcon } from '../components/GameIcon';
+import { HeatBar, heatNumber } from '../components/Heat';
+import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
+import { calledBack, ringing, useOnline } from '../online/account';
+import { duelPath } from '../online/duel';
+import { Face } from '../online/faces';
 import { playPath } from '../session/challenge';
 import { wasWon } from '../session/stages';
-import { dateOf, useToday } from '../app/useToday';
-import { GameIcon } from '../components/GameIcon';
+import { AvatarArt } from '../world/AvatarArt';
+import { useTrailLine } from './Trail';
+import '../styles/home.css';
 
-type DailyStatus = { kind: 'new' } | { kind: 'lost' } | { kind: 'playing'; ms: number } | { kind: 'solved'; ms: number };
-
-function statusOf(saved: SavedGame | undefined): DailyStatus {
-  if (!saved) return { kind: 'new' };
-  if (saved.solved && !wasWon(saved)) return { kind: 'lost' };
-  return saved.solved ? { kind: 'solved', ms: saved.elapsedMs } : { kind: 'playing', ms: saved.elapsedMs };
-}
-
+/** Offered until four games were really played. */
+const START = ['crossword', 'zip', 'travle', 'wordle'];
+const SEASON: Readonly<Record<string, string>> = { winter: 'החורף', carnival: 'הקרנבל', spring: 'האביב', summer: 'הקיץ' };
 
 /**
- * One screen, never scrolled, in three blocks: the one thing to play now, today's games with the
- * days in a row, and friends. Under them, three small named doors.
+ * One stack on one screen: the player in the middle, under them the way to the next prize, and one
+ * big button that always knows what comes next. Everything else has its own place in the tabs.
  */
 export function Home() {
   const navigate = useNavigate();
   const wallet = useWallet();
+  const avatar = useAvatar(), buddy = useBuddy();
   const level = heatLevel(wallet.heat.total);
   const today = useToday();
   const games = useMemo(() => dailyGames(dateOf(today)), [today]);
   const [dayLevel] = useDailyLevel();
   const [picks, setPicks] = useState<Record<string, DailyPick>>({});
-  const openDaily = (g: AnyGameModule) => void dailyPick(g.meta.id, dateOf(today), dayLevel).then((p) => navigate(p.path));
-  const [unfinished, setUnfinished] = useState<SavedGame | null>(null);
+  const [recent, setRecent] = useState<readonly SavedGame[]>([]);
   const { social } = useOnline();
-  const here = social?.friends.find((f) => f.online);
   const call = social?.duels.find((d) => ringing(d) || calledBack(d));
-  const waiting = waitingFor(social);
-  const settings = useSettings();
-  const name = settings.name.trim();
-  const bday = isBirthday(settings.birthday);
-  const avatar = useAvatar();
-  // Said once as she comes in; the bubble fades by itself.
-  // Short on a day the wheel's present stands beside it, so it is never squeezed.
-  // The greeting is said by her own character, in its speech bubble beside the card.
-  const hello = bday ? `🎂 יום הולדת שמח${name ? `, ${name}` : ''}!` : wallet.freePulls > 0 ? `היי${name ? `, ${name}` : ''} 👋` : name ? `${greeting()}, ${name}! 👋` : `${greeting()} 👋`;
-  // The news that the hall is open is told before anything else is explained.
-  const [news, setNews] = useState(false);
-  const tour = useTour('home', true);
+  const { birthday } = useSettings();
+  const trail = useTrailLine();
 
   useEffect(() => {
     let alive = true;
-    void Promise.all(games.map(async (g) => [g.meta.id, await dailyPick(g.meta.id, dateOf(today), dayLevel)] as const)).then(
-      (entries) => alive && setPicks(Object.fromEntries(entries)),
-    );
-    void store.recentGames(10).then((recent) => {
-      if (!alive) return;
-      // The game she left half way, if it was touched at all.
-      setUnfinished(recent.find((g) => !g.solved && g.elapsedMs > 3000 && registry.has(g.gameId)) ?? null);
-    });
+    void Promise.all(games.map(async (g) => [g.meta.id, await dailyPick(g.meta.id, dateOf(today), dayLevel)] as const)).then((all) => alive && setPicks(Object.fromEntries(all)));
+    void store.recentGames(40).then((all) => alive && setRecent(all.filter((g) => registry.has(g.gameId))));
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [games, dayLevel]);
 
-  const trail = useTrailLine();
+  const saved = (g: AnyGameModule) => picks[g.meta.id]?.saved;
+  const won = (g: AnyGameModule) => Boolean(saved(g) && wasWon(saved(g)!));
+  const done = games.filter(won).length;
+  const next = games.find((g) => !saved(g)?.solved);
+  const half = recent.find((g) => !g.solved && g.elapsedMs > 3_000);
+  const lately = [...new Set([...recent.map((g) => g.gameId), ...START])].slice(0, 4);
 
-  const status = (g: AnyGameModule): DailyStatus => statusOf(picks[g.meta.id]?.saved);
-  const solved = games.filter((g) => status(g).kind === 'solved').length;
-  const next = games.find((g) => status(g).kind !== 'solved' && status(g).kind !== 'lost');
-  const resume = unfinished ? registry.get(unfinished.gameId) : null;
+  /** The one thing to do now. */
+  const act: { word: string; line: string; id: string; go(): void } = half
+    ? { word: 'המשך', line: `${registry.get(half.gameId).meta.name} · ${formatClock(half.elapsedMs)}`, id: half.gameId, go: () => navigate(playPath(half.gameId, half.seed, half.difficulty as never)) }
+    : next
+      ? { word: 'שחקו', line: `${next.meta.name} של היום · ${DIFFICULTY_LABEL[picks[next.meta.id]?.difficulty ?? dayLevel]}`, id: next.meta.id, go: () => void dailyPick(next.meta.id, dateOf(today), dayLevel).then((p) => navigate(p.path)) }
+      : { word: 'שחקו', line: `${registry.get(lately[0]!).meta.name}, לשלב הבא`, id: lately[0]!, go: () => navigate(`/stages/${lately[0]!}`) };
+
+  const now = Date.now(), season = seasonAt(now), theme = themeAt(now);
+  // One place for news, and only the most urgent of it.
+  const banner: ReactNode = wallet.drops.length ? (
+    <DropChip className="hx__banner is-hot" />
+  ) : trail.ready ? (
+    <Banner hot icon="🎁" title="עברת תחנה בשביל!" line="הפרס מחכה לך" onOpen={() => navigate('/trail?t=month')} />
+  ) : isBirthday(birthday) ? (
+    <Banner icon="🎂" title="יום הולדת שמח!" line="שלוש משיכות חינם מחכות במנוף" onOpen={() => navigate('/arcade')} />
+  ) : season.daysLeft <= 7 || weekNo(now) % 2 ? (
+    <Banner icon="🎪" title={`עונת ${SEASON[season.id]}`} line={`אורחים במנוף, עוד ${season.daysLeft} ימים`} onOpen={() => navigate('/arcade')} />
+  ) : (
+    <Banner icon={theme.icon} title={`שבוע ${theme.name} בחנות`} line="חבילה שיש רק השבוע" onOpen={() => navigate('/shop')} />
+  );
 
   return (
-    <div className="hm">
-      <header className="hm__top">
-        <span className="hm__corner">
-          <button className="icon-btn" onClick={() => navigate('/settings')} aria-label="הגדרות">
-            <IconGear size={20} />
-          </button>
-          <HelpButton onClick={tour.start} />
-        </span>
-        <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=4`} alt="Krazy" width={900} height={417} decoding="async" />
-        <span className="hm__purse">
-          <button className="home__wallet hm__wallet" onClick={() => navigate('/arcade')} aria-label={`${wallet.coins} מטבעות, לאולם הארקייד`}>
-            <WalletCoins />
-          </button>
-          <button className="heat-chip" onClick={() => navigate('/profile')} aria-label={`${wallet.heat.total} חריפות, רמה ${level.level}: ${level.title}. לפרופיל`}>
-            <span>
-              <b>{level.level}</b> {HEAT_ICON}
-            </span>
-            <HeatBar total={wallet.heat.total} />
-          </button>
-        </span>
+    <div className="hx">
+      <header className="hx__top">
+        <button className="hx__me" onClick={() => navigate('/profile')} aria-label={`אני. רמה ${level.level}, ${level.title}`}>
+          <i style={{ '--p': level.to === null ? 1 : (wallet.heat.total - level.from) / (level.to - level.from) } as React.CSSProperties} />
+          <Face avatar={avatar} />
+          <b>{level.level}</b>
+        </button>
+        <img className="hx__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=4`} alt="Krazy" width={900} height={417} decoding="async" />
+        <Purse />
       </header>
 
-      {/* The main game: what she left half way, else the next daily. */}
-      <section className="hm__hero">
-        <div className="hm__lift">
-        <div className="hm__chips">
-          <VersionChip />
-          <DropChip />
-        </div>
-        <button className="hm__perch" onClick={() => navigate('/profile')} aria-label="הפרופיל שלי">
-          <svg viewBox="-36 -80 72 86" aria-hidden="true">
-            <AvatarArt a={avatar} wave sit />
+      <section className="hx__stage">
+        <button className="hx__hero" onClick={() => navigate('/me')}>
+          <svg viewBox="-40 -88 80 94" aria-hidden="true">
+            <AvatarArt a={avatar} wave />
           </svg>
+          {buddy && <KrazykPic machine={buddy.series} i={buddy.i} size={76} className="is-bob" mute />}
+          <small>
+            👗 מלתחה{buddy && <span className="sr-only"> עם {krazykAt(buddy.series, buddy.i).name}</span>}
+          </small>
         </button>
-        <p className="hm__hi" aria-live="polite">
-          {wallet.drops.length ? `היי${name ? `, ${name}` : "" } 👋` : hello}
-        </p>
-        {resume && unfinished ? (
-          <HeroCard
-            eyebrow="להמשיך מאיפה שעצרת"
-            title={resume.meta.name}
-            meta={`${DIFFICULTY_LABEL[unfinished.difficulty as keyof typeof DIFFICULTY_LABEL] ?? ''} · ${formatClock(unfinished.elapsedMs)}`}
-            action={`להמשיך`}
-            id={resume.meta.id}
-            onPlay={() => navigate(playPath(unfinished.gameId, unfinished.seed, unfinished.difficulty as never))}
-          />
-        ) : next ? (
-          <HeroCard
-            eyebrow="המשחק הראשי של היום"
-            title={next.meta.name}
-            meta={`${DIFFICULTY_LABEL[picks[next.meta.id]?.difficulty ?? dayLevel]} · כ-${next.meta.minutes} דק׳`}
-            action={status(next).kind === 'playing' ? `להמשיך · ${formatClock((status(next) as { ms: number }).ms)}` : 'לשחק'}
-            id={next.meta.id}
-            onPlay={() => openDaily(next)}
-          />
-        ) : (
-          <div className="hm__card hm__card--done">
-            <div>
-              <p className="hm__eyebrow">{solved === games.length ? 'כל הפאזלים של היום נפתרו' : `${solved} מתוך ${games.length} נפתרו היום`}</p>
-              <h2 className="hm__title">{solved === games.length ? 'כל הכבוד' : 'סיימת להיום'}</h2>
-              <p className="hm__meta">{solved === games.length ? `${DAILY_BONUS * COINS_PER_STAR} מטבעות בונוס נוספו. מחר יש עוד` : 'מחר יש שלושה חדשים, והשלבים תמיד פתוחים'}</p>
-            </div>
-            <Heart size={46} color="var(--dusty-rose)" filled />
-          </div>
+        {/* Two at most, and only for something that waits. */}
+        {call && (
+          <button className="hx__chip is-friend" onClick={() => navigate(ringing(call) ? '/together' : duelPath(call))}>
+            <span aria-hidden="true">⚔️</span>
+            <span>
+              <bdi>{call.rival.name}</bdi> מחכה לך
+            </span>
+          </button>
         )}
-        </div>
+        {wallet.freePulls > 0 && (
+          <button className="hx__chip is-pull" onClick={() => navigate('/arcade/claw')}>
+            <span aria-hidden="true">🕹️</span>
+            <span>{wallet.freePulls > 1 ? `${wallet.freePulls} משיכות חינם` : 'משיכה חינם'}</span>
+          </button>
+        )}
       </section>
 
-      <section className="hm__daily" aria-label="משחקים יומיים">
-        <div className="hm__daily-head">
-          <h2>
-            היום <small>{solved}/{games.length} · על כולם <Coins n={DAILY_BONUS * COINS_PER_STAR} sign="+" size={12} /></small>
-          </h2>
-          <Days />
-        </div>
-        <div className="hm__daily-list">
-          {games.map((g) => {
-            const st = status(g);
-            return (
-              <button key={g.meta.id} className={`hm__daily-item ${st.kind === 'solved' ? 'is-done' : ''}`} onClick={() => openDaily(g)}>
-                <GameIcon id={g.meta.id} size={36} />
-                <span className="hm__daily-name">{g.meta.name}</span>
-                <span className="hm__daily-status">{st.kind === 'solved' ? <IconCheck size={14} /> : st.kind === 'playing' ? formatClock(st.ms) : st.kind === 'lost' ? 'הפעם לא' : 'חדש'}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <button className="hm__versus" onClick={() => navigate('/games/friends')}>
-        <span aria-hidden="true">⚔️</span>
+      <button className="hx__heat" onClick={() => navigate('/trail')} aria-label={`השביל. רמה ${level.level}${level.to === null ? '' : `, עוד ${level.to - wallet.heat.total} חריפות לפרס הבא`}`}>
         <span>
-          <b>עם חברים</b>
-          <small>{call ? <><bdi>{call.rival.name}</bdi> מחכה לך עכשיו</> : here ? <>🟢 <bdi>{here.name}</bdi> באפליקציה עכשיו</> : 'סדרה או משחק יחיד, באותו רגע'}</small>
+          <b>רמה {level.level}</b> · {level.title}
         </span>
-        {waiting > 0 ? <em aria-label={`${waiting} מחכים לך`}>{waiting}</em> : <i aria-hidden="true">‹</i>}
+        <span>
+          {level.to === null ? 'הגעת לפסגה' : (
+            <>
+              עוד {heatNumber(level.to - wallet.heat.total)} {HEAT_ICON} ל־
+              <Coins n={levelStars(level.level + 1) * COINS_PER_STAR} sign="+" size={14} />
+            </>
+          )}
+        </span>
+        <HeatBar total={wallet.heat.total} />
+        <em>לשביל ‹</em>
       </button>
 
-      <nav className="hm__more" aria-label="עוד">
-        <button className={wallet.freePulls > 0 ? 'is-ready' : ''} onClick={() => navigate(wallet.freePulls > 0 ? '/arcade/claw' : '/arcade')}>
-          <span aria-hidden="true">🕹️</span>
-          <b>המנוף</b>
-          <small>{wallet.freePulls > 0 ? 'משיכה חינם!' : wallet.shelf.count.size ? `${wallet.shelf.count.size} קרייזיקים` : 'תופסים קרייזיקים'}</small>
-        </button>
-        <button className={trail.ready ? 'is-ready' : ''} onClick={() => navigate('/trail')}>
-          <span aria-hidden="true">🗺️</span>
-          <b>השביל</b>
-          <small>{trail.line}</small>
-        </button>
-        <button onClick={() => navigate('/shop')}>
-          <span aria-hidden="true">🎁</span>
-          <b>החנות</b>
-          <small>חבילות ובגדים</small>
-        </button>
-      </nav>
+      <button className="hx__play" onClick={act.go}>
+        <GameIcon id={act.id} size={52} />
+        <span>
+          <b>{act.word}</b>
+          <small>{act.line}</small>
+        </span>
+        <IconPlay size={30} />
+      </button>
 
-      {bday && <Confetti pieces={28} balloons={3} />}
-      <Opening onShow={setNews} />
+      <section className="hx__day" aria-label="האתגר היומי">
+        <button onClick={() => navigate('/daily')}>
+          <span>
+            <b>האתגר היומי</b>
+            <small>{done === games.length ? 'הושלם, מחר יש חדש' : <>על שלושתם <Coins n={DAILY_BONUS * COINS_PER_STAR} sign="+" size={12} /></>}</small>
+          </span>
+          {games.map((g) => (
+            <span key={g.meta.id} className={`hx__dot ${won(g) ? 'is-done' : ''}`} aria-label={`${g.meta.name}${won(g) ? ', נפתר' : ''}`}>
+              <GameIcon id={g.meta.id} size={30} />
+              {won(g) && <i>✓</i>}
+            </span>
+          ))}
+        </button>
+        <Days />
+      </section>
+
+      {banner}
+
+      <section className="hx__last" aria-label="משחקים אחרונים">
+        {lately.map((id) => (
+          <button key={id} onClick={() => navigate(`/stages/${id}`)}>
+            <GameIcon id={id} size={34} />
+            <span>{registry.get(id).meta.name}</span>
+          </button>
+        ))}
+      </section>
+
+      {isBirthday(birthday) && <Confetti pieces={28} balloons={3} />}
+      <Opening />
       <TabBar />
-      <Tour open={tour.open && !news} steps={tour.first ? FIRST.home : HOME_TOUR} onClose={tour.close} finish={tour.first ? undefined : { label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
     </div>
   );
 }
 
-function HeroCard(props: { eyebrow: string; title: string; meta: string; action: string; id: string; onPlay(): void }) {
+function Banner({ icon, title, line, hot, onOpen }: { icon: string; title: string; line: string; hot?: boolean; onOpen(): void }) {
   return (
-    <div className="hm__card">
-      <div className="hm__card-body">
-        <p className="hm__eyebrow">{props.eyebrow}</p>
-        <h2 className="hm__title">{props.title}</h2>
-        <p className="hm__meta">{props.meta}</p>
-        <PrimaryButton onClick={props.onPlay} className="hm__play">
-          <IconPlay size={18} />
-          {props.action}
-        </PrimaryButton>
-      </div>
-      <div className="hm__art"><GameIcon id={props.id} size={104} /></div>
-    </div>
+    <button className={`hx__banner ${hot ? 'is-hot' : ''}`} onClick={onOpen}>
+      <span aria-hidden="true">{icon}</span>
+      <span>
+        <b>{title}</b>
+        <small>{line}</small>
+      </span>
+      <i aria-hidden="true">‹</i>
+    </button>
   );
 }

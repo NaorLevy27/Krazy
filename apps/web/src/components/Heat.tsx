@@ -1,6 +1,7 @@
 import { COINS_PER_STAR, heatByCategory, heatLevel, HEAT_ICON, HEAT_TITLES, type HeatEvent } from '@krazy/economy';
 import type { GameCategory } from '@krazy/game-sdk';
 import { useEffect, useState } from 'react';
+import { mayOpen } from '../app/places';
 import { CATEGORY_LABEL } from '../app/labels';
 import { useWallet } from '../app/wallet';
 import { Coins } from './Coin';
@@ -98,7 +99,14 @@ export function HeatRadar({ events }: { events: readonly HeatEvent[] }) {
 /** A new level, once: the title and the small present. */
 export function LevelUpCard() {
   const { levelUp, celebrated, heat } = useWallet();
-  if (!levelUp) return null;
+  // The coins are in already: with the visit's one window used up, the bar at home tells it.
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!levelUp || show) return;
+    if (mayOpen()) setShow(true);
+    else celebrated();
+  }, [levelUp, show, celebrated]);
+  if (!levelUp || !show) return null;
   const l = heatLevel(heat.total);
   const next = HEAT_TITLES[l.rank];
   return (

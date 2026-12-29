@@ -69,3 +69,6 @@ body:has(.sheet.is-open) .nudge { visibility: hidden; }
 .pl__rows .pl__ok { color: #5fd38d !important; font-size: 19px !important; }
 .pl.is-solo .pl__rows li > button { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 @media (max-height: 720px) { .hm__more button { min-height: 50px; gap: 1px; } .hm__more button > span { font-size: 19px; } .hm__more small { display: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.prof__foot { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.prof__foot button { min-height: 44px; padding: 0 12px; background: none; color: var(--ink-2); font-size: 14px; font-weight: 600; }
