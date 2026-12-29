@@ -5,7 +5,7 @@
 export type TabId = 'games' | 'arcade' | 'home' | 'together' | 'me';
 export const ROOT: Readonly<Record<TabId, string>> = { games: '/games', arcade: '/arcade', home: '/', together: '/together', me: '/profile' };
 const UNDER: readonly [TabId, readonly string[]][] = [
-  ['games', ['/games', '/stages']],
+  ['games', ['/games', '/stages', '/story']],
   ['arcade', ['/arcade']],
   ['together', ['/together', '/friends', '/table']],
   ['me', ['/profile', '/me', '/achievements', '/settings', '/guide']],

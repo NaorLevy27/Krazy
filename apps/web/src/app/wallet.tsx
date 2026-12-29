@@ -1,8 +1,14 @@
 import {
   BREW,
   brewItem,
+  GUESTS,
   SERIES,
-  tourers,
+  SKIP_PRICE,
+  skipItem,
+  storyBonus,
+  storyPrizes,
+  storyState,
+  type StoryState,
   clawItem,
   coinsSpent,
   cityStars,
@@ -180,6 +186,12 @@ interface Wallet {
   takeTour(id: string, pick?: { readonly step: number; readonly option: number }): Promise<Gift | null>;
   /** One of the day's tasks for another; once a day, and free. */
   swapTask(slot: Slot): Promise<void>;
+  /** The journey: where the player stands, and what its last stations gave until it was told. */
+  story: StoryState;
+  storyGift: Gift | null;
+  storyTold(): void;
+  /** Round a station that was tried twice, for coins. */
+  skipStation(chapter: number, station: number): Promise<boolean>;
   /** The week's box, once it is full. */
   takeBox(week: string): Promise<Gift | null>;
   /** Prizes of a month that ended, given by themselves; until told. */
@@ -225,6 +237,9 @@ export interface Gift {
 }
 /** Instead of a piece, for whoever has them all. */
 const ALL_OWNED = 2_000;
+/** Two gifts told as one. */
+const together = (a: Gift | null, b: Gift | null): Gift | null =>
+  a && b ? { coins: a.coins + b.coins, tickets: (a.tickets ?? 0) + (b.tickets ?? 0), dust: (a.dust ?? 0) + (b.dust ?? 0), wear: [...a.wear, ...b.wear], krazyks: [...(a.krazyks ?? []), ...(b.krazyks ?? [])] } : (a ?? b);
 
 export interface LevelUp {
   readonly level: number;
@@ -515,39 +530,53 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const swaps = useMemo(() => new Set(purchases.filter((p) => p.itemId.startsWith('tourswap:')).map((p) => p.itemId)), [purchases]);
   const tour = useCallback((id: string) => tourState(id, { results, duels, swaps }, taken, Date.now()), [results, duels, swaps, taken]);
+  /** Gives a few prizes as one, under an id that makes them count once. Null when they were given. */
+  const payOut = useCallback(
+    async (key: string, reason: string, prizes: readonly TourPrize[]): Promise<Gift | null> => {
+      if (giving.current.has(key)) return null;
+      giving.current.add(key);
+      const g = { coins: 0, tickets: 0, dust: 0, wear: [] as WearItem[], krazyks: [] as string[] }, rng = createRng(`${key}:${results[0]?.seed ?? ''}`);
+      for (const p of prizes) {
+        const owned = wardrobe(list.current);
+        if (p.kind === 'krazyk') {
+          const { series, i } = readKrazyk(p.id)!;
+          if (hasKrazyk(shelfNow(), series, i)) g.coins += ALL_OWNED;
+          else g.krazyks.push(p.id);
+        } else if (p.kind === 'wear' || p.kind === 'capsule') {
+          const w = p.kind === 'wear' ? (owned.has(p.id) ? null : wearById(p.id)!) : openCapsule(p.rarity, owned, () => rng.next());
+          if (w) g.wear.push(w);
+          else g.coins += ALL_OWNED;
+        } else g[p.kind] += p.n;
+      }
+      return give(key, reason, g);
+    },
+    [give, results, shelfNow],
+  );
   const takeTour = useCallback(
     async (id: string, pick?: { readonly step: number; readonly option: number }, all = false): Promise<Gift | null> => {
-      const t = tour(id), got = { coins: 0, tickets: 0, dust: 0, wear: [] as WearItem[], krazyks: [] as string[] };
-      let n = 0;
-      const pay = async (key: string, prizes: readonly TourPrize[]) => {
-        if (giving.current.has(key)) return;
-        giving.current.add(key);
-        n++;
-        const g = { coins: 0, tickets: 0, dust: 0, wear: [] as WearItem[], krazyks: [] as string[] }, rng = createRng(`${key}:${results[0]?.seed ?? ''}`);
-        for (const p of prizes) {
-          const owned = wardrobe(list.current);
-          if (p.kind === 'krazyk') {
-            const { series, i } = readKrazyk(p.id)!;
-            if (hasKrazyk(shelfNow(), series, i)) g.coins += ALL_OWNED;
-            else g.krazyks.push(p.id);
-          } else if (p.kind === 'wear' || p.kind === 'capsule') {
-            const w = p.kind === 'wear' ? (owned.has(p.id) ? null : wearById(p.id)!) : openCapsule(p.rarity, owned, () => rng.next());
-            if (w) g.wear.push(w);
-            else g.coins += ALL_OWNED;
-          } else g[p.kind] += p.n;
-        }
-        await give(key, 'tour', g);
-        (got.coins += g.coins), (got.tickets += g.tickets), (got.dust += g.dust), got.wear.push(...g.wear), got.krazyks.push(...g.krazyks);
-      };
+      const t = tour(id);
+      let got: Gift | null = null;
+      const pay = async (key: string, prizes: readonly TourPrize[]) => void (got = together(got, await payOut(key, 'tour', prizes)));
       for (const step of t.open) {
         const node = tourNode(id, step), one = node.choice.length === 1 ? 0 : pick?.step === step ? pick.option : all ? 0 : null;
         if (one !== null) await pay(nodeId(id, step), [node.choice[one]!, ...(node.also ? [node.also] : [])]);
       }
       for (const k of t.bank) await pay(bankId(id, k), [{ kind: 'coins', n: BANK_COINS }]);
-      return n ? got : null;
+      return got;
     },
-    [tour, give, results, shelfNow],
+    [tour, payOut],
   );
+  /* ---------- the journey ---------- */
+
+  const story = useMemo(() => storyState(results, new Set(purchases.filter((p) => p.itemId.startsWith('storyskip:')).map((p) => p.itemId)), taken, level), [results, purchases, taken, level]);
+  const [storyGift, setStoryGift] = useState<Gift | null>(null);
+  const storyTold = useCallback(() => setStoryGift(null), []);
+  useEffect(() => {
+    if (!ready) return;
+    // A station's prize comes by itself.
+    for (const { chapter, station } of story.owed) void payOut(storyBonus(chapter, station), 'story', storyPrizes(chapter, station)).then((g) => g && setStoryGift((was) => together(was, g)));
+  }, [ready, story, payOut]);
+  const skipStation = useCallback(async (chapter: number, station: number) => (await buyOnce(skipItem(chapter, station), SKIP_PRICE)).ok, [buyOnce]);
   const swapTask = useCallback(
     async (slot: Slot) => {
       const day = localDay(), item = swapItem(day, slot);
@@ -673,8 +702,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [ready, city.founder, purchases, add]);
 
   const value = useMemo(
-    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, tour, takeTour, swapTask, takeBox, late, lateTold, settleBet, mastery, badges, badgesTold, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
-    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, tour, takeTour, swapTask, takeBox, late, lateTold, settleBet, mastery, badges, badgesTold, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
+    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, settleBet, mastery, badges, badgesTold, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
+    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, settleBet, mastery, badges, badgesTold, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
@@ -685,4 +714,4 @@ export function useWallet(): Wallet {
   return ctx;
 }
 /** Every Krazyk there is, for "12 of 96". */
-export const ALL_KRAZYKS = SERIES.reduce((n, m) => n + m.krazyks.length, tourers.length);
+export const ALL_KRAZYKS = SERIES.reduce((n, m) => n + m.krazyks.length, GUESTS.length);

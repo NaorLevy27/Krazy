@@ -10,6 +10,7 @@ import { store } from '../app/store';
 import { DifficultySheet } from '../components/DifficultySheet';
 import { useRail } from '../components/useRail';
 import { MasteryMark } from '../components/Mastery';
+import { Modes } from '../components/Modes';
 import { TabBar } from '../components/TabBar';
 import { Purse } from '../components/Purse';
 import { playPath } from '../session/challenge';
@@ -64,10 +65,11 @@ export function Library() {
   return (
     <div className="page page--tabs lib">
       <header className="guide__top">
-        <h1 className="page__title">משחקים</h1>
+        <h1 className="page__title">לשחק</h1>
         <Purse />
       </header>
 
+      <Modes at="free" />
       <div className="lib__find">
         <span aria-hidden="true">🔍</span>
         <input type="text" inputMode="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="לחפש משחק" aria-label="לחפש משחק" autoComplete="off" autoCorrect="off" enterKeyHint="search" />

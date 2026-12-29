@@ -21,6 +21,7 @@ import { Confetti } from '../components/Confetti';
 import { Days } from '../components/Days';
 import { DropChip } from '../components/Drop';
 import { GameIcon } from '../components/GameIcon';
+import { HeatCard } from '../components/HeatCard';
 import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
 import { calledBack, ringing, useOnline } from '../online/account';
@@ -54,6 +55,7 @@ export function Home() {
   const call = social?.duels.find((d) => ringing(d) || calledBack(d));
   const { birthday } = useSettings();
   const pass = usePass();
+  const [hot, setHot] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -94,7 +96,7 @@ export function Home() {
   return (
     <div className="hx">
       <header className="hx__top">
-        <button className="hx__me" onClick={() => navigate('/profile')} aria-label={`אני. רמה ${level.level}, ${level.title}`}>
+        <button className="hx__me" onClick={() => setHot(true)} aria-haspopup="dialog" aria-label={`כרטיס החריפות. רמה ${level.level}, ${level.title}`}>
           <i style={{ '--p': level.to === null ? 1 : (wallet.heat.total - level.from) / (level.to - level.from) } as React.CSSProperties} />
           <Face avatar={avatar} />
           <b>{level.level}</b>
@@ -187,6 +189,7 @@ export function Home() {
       </section>
 
       {isBirthday(birthday) && <Confetti pieces={28} balloons={3} />}
+      <HeatCard open={hot} onClose={() => setHot(false)} />
       <Opening />
       <TabBar />
     </div>

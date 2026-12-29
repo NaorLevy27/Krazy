@@ -24,6 +24,7 @@
 .outfit li { display: flex; justify-content: space-between; padding: 9px 12px; background: var(--surface-2); border-inline-start: 5px solid var(--r); }
 .outfit small { color: var(--r); font-weight: 700; }
 @media (max-height: 740px) { .ps__names, .ps__track li { grid-template-rows: 64px 24px 64px; } .ps__track li { background-position: 0 74px; } .ps__prize { height: 58px; } .ps__gold { min-height: 56px; } .ps__gold > svg { height: 50px; } }
-.done__pass { margin: 0; padding: 8px 10px; background: var(--surface-2); font-size: 14.5px; line-height: 1.4; }
+.done__pass { justify-self: stretch; width: 100%; margin: 0; text-align: center; padding: 8px 10px; background: var(--surface-2); font-size: 14.5px; line-height: 1.4; }
 .done__pass b { color: var(--gold); }
 .done__pass small { display: block; color: var(--ink-2); font-size: 13px; }
+.done__badge.is-missed { background: var(--surface-2); color: var(--ink); font-size: 14.5px; }

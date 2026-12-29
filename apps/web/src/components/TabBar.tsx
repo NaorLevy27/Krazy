@@ -8,7 +8,7 @@ import '../styles/nav.css';
 
 const line = { width: 23, height: 23, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 const TABS: readonly { id: TabId; name: string; icon: React.ReactNode }[] = [
-  { id: 'games', name: 'משחקים', icon: <IconGrid size={23} /> },
+  { id: 'games', name: 'לשחק', icon: <IconGrid size={23} /> },
   { id: 'arcade', name: 'ארקייד', icon: <svg {...line}><path d="M4 3h16M12 3v5M9 8h6v3H9zM9 11l-3.5 4 1.5 4M15 11l3.5 4-1.5 4M12 11v3" /></svg> },
   { id: 'home', name: 'בית', icon: <IconHome size={28} /> },
   { id: 'together', name: 'יחד', icon: <svg {...line}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.4-3.8 3-6 6.5-6s6.1 2.2 6.5 6M16 4.8a3.4 3.4 0 010 6.4M18 14.4c2 .8 3.2 2.8 3.5 5.6" /></svg> },

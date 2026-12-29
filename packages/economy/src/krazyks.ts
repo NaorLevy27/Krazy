@@ -187,9 +187,23 @@ export const tourers: readonly Krazyk[] = all(
   ['דגלון', 'flame', '#ff4fa3', '#ffffff', 'many', 'smile', 'fin', 'long', 'stripes', 'proud', 'הגיע ראשון. ספר לכולם. פעמיים', 'fire'],
   ['כוכב הדרך', 'star', '#7a5cff', '#ffe14a', 'giant', 'fang', 'halo', 'tentacles', 'stars', 'dreamy', 'כשהולכים אחריו מגיעים. לא תמיד לאן שרצו', 'king'],
 );
-/** Their places begin at eight, and the ones before are empty. */
+/* One for each chapter of the journey: the one who told it. */
+export const STORY_SERIES = 'story';
+export const storytellers: readonly Krazyk[] = all(
+  ['נורית', 'drop', '#ffe45c', '#ff8a3d', 'googly', 'smile', 'antenna', 'feet', 'glass', 'proud', 'יודעת מה קרה. תמיד. גם כשלא', 'lights'],
+  ['כבלון', 'ring', '#4a4a6a', '#5ce1e6', 'dots', 'zig', 'bolt', 'tail', 'stripes', 'prankster', 'מחובר להכול, חוץ מלחשמל', 'dance'],
+  ['פיוזי', 'peanut', '#d8e8f0', '#ff3b30', 'one', 'whistle', 'horn', 'down', 'glass', 'grumpy', 'נשרף פעמיים ביום ולא לוקח ללב', 'fire'],
+  ['חלודי', 'cube', '#b5652a', '#8fd0c0', 'googly', 'flat', 'spikes', 'wheels', 'stitch', 'brainy', 'חורק מרוב ידע', 'look'],
+  ['הדהוד', 'cloud', '#c9d8ff', '#7a5cff', 'many', 'o', 'curl', 'wings', 'rings', 'shy', 'עונה רק כששואלים פעמיים. פעמיים', 'bubbles'],
+  ['מדליק האורות', 'tall', '#ffd23f', '#5a2fd0', 'sleepy', 'tache', 'candle', 'boots', 'stars', 'dreamy', 'רצה שיראו אותנו גם מרחוק', 'king'],
+);
+/** Those who are no part of the machine's families: their places begin at eight, and the ones before are empty. */
 const TOUR_GROUP: Series = { id: TOURER_SERIES, label: 'המסע', name: 'אנשי המסע', color: '#ffc928', krazyks: [...Array.from({ length: TOURER_FROM }, () => tourers[0]!), ...tourers] };
-const BY = new Map([...SERIES, TOUR_GROUP].map((m) => [m.id, m]));
+const STORY_GROUP: Series = { ...TOUR_GROUP, id: STORY_SERIES, krazyks: [...Array.from({ length: TOURER_FROM }, () => storytellers[0]!), ...storytellers] };
+/** Everyone who comes from somewhere else than the machine. */
+export const GUESTS: readonly { readonly series: string; readonly i: number }[] = [TOUR_GROUP, STORY_GROUP].flatMap((s) => s.krazyks.slice(TOURER_FROM).map((_, n) => ({ series: s.id, i: TOURER_FROM + n })));
+export const isGuest = (series: string) => series === TOURER_SERIES || series === STORY_SERIES;
+const BY = new Map([...SERIES, TOUR_GROUP, STORY_GROUP].map((m) => [m.id, m]));
 export const seriesById = (id: string) => BY.get(id);
 export const krazykAt = (series: string, i: number): Krazyk => BY.get(series)!.krazyks[i]!;
 /** Its own trick, or its rarity's: the rarer, the livelier. */
@@ -201,7 +215,7 @@ export const krazykKey = (series: string, i: number) => `${series}:${i}`;
 /** Reads "s1:3". Null for anything that is no Krazyk. */
 export function readKrazyk(key: string | null | undefined): { readonly series: string; readonly i: number } | null {
   const [series, i] = (key ?? '').split(':');
-  return series && i !== undefined && BY.get(series)?.krazyks[Number(i)] && (series !== TOURER_SERIES || Number(i) >= TOURER_FROM) ? { series, i: Number(i) } : null;
+  return series && i !== undefined && BY.get(series)?.krazyks[Number(i)] && (!isGuest(series) || Number(i) >= TOURER_FROM) ? { series, i: Number(i) } : null;
 }
 export const FOUNDER_WEAR = 'founder';
 
