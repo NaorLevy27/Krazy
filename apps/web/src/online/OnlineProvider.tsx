@@ -1,3 +1,7 @@
+import { COINS_PER_STAR, gaveItem, gotItem, krazykAt, readKrazyk } from '@krazy/economy';
+import { KrazykPic } from '../arcade/KrazykPic';
+import { recentGifts, type Gift } from './gifts';
+import { Coins } from '../components/Coin';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAvatar } from '../app/avatar';
@@ -9,7 +13,7 @@ import { RING_MS, answerDuel, canPlay, duelPath, duelSeed, formatOf, gamesLine, 
 import { iso } from './names';
 import { tableOf } from './table';
 import { useCountdown, Versus } from './DuelStage';
-import { changePlayer } from './city';
+import { claimCityStock } from './cityStock';
 import { keepOn, turnOff } from './push';
 
 /** Keeps the save in the cloud and the friends list fresh, and shows a duel invitation on any screen. */
@@ -18,16 +22,49 @@ export function OnlineRuntime() {
   const avatar = useAvatar();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const { session, social } = useOnline();
+  const { session, social, syncedAt } = useOnline();
   const signedIn = session !== null;
-  setTotals({ stars: wallet.lifetime, avatar });
-
-  const player = session?.id;
-  useEffect(changePlayer, [player]);
+  // The server and older versions count in stars.
+  setTotals({ stars: Math.round(wallet.lifetime / COINS_PER_STAR), avatar });
 
   const refresh = useRef(wallet.refresh);
   refresh.current = wallet.refresh;
   useEffect(() => onProgressTaken(() => void refresh.current()), []);
+
+  // What the closed city still held, once the save from the cloud is here.
+  const first = syncedAt > 0;
+  useEffect(() => {
+    if (!signedIn || !first) return;
+    void claimCityStock().then((got) => (got ? refresh.current() : undefined)).catch(() => undefined);
+  }, [signedIn, first]);
+
+  // Gifts between friends: each is written into this save once, and a new one is told about.
+  const { gift, purchases } = wallet;
+  const [present, setPresent] = useState<Gift | null>(null);
+  const known = useRef(purchases);
+  known.current = purchases;
+  useEffect(() => {
+    if (!signedIn || !first) return;
+    let alive = true;
+    const look = () =>
+      document.visibilityState === 'visible' &&
+      void recentGifts()
+        .then(async (all) => {
+          for (const g of all) {
+            const item = g.mine ? gaveItem(g.krazyk, g.id) : gotItem(g.krazyk, g.id);
+            if (!alive || known.current.some((p) => p.itemId === item)) continue;
+            await gift(g.mine ? 'gave' : 'got', g.krazyk, g.id);
+            if (!g.mine) setPresent(g);
+          }
+        })
+        .catch(() => undefined);
+    look();
+    const t = window.setInterval(look, 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [signedIn, first, gift]);
 
   // The save goes up when a game ends, every couple of minutes, and when the app is put away.
   const count = wallet.results.length + wallet.purchases.length;
@@ -131,6 +168,30 @@ export function OnlineRuntime() {
     ).then(() => syncNow());
   }, [ready, social, heat, heatDuels]);
 
+  if (present && !busy) {
+    const k = readKrazyk(present.krazyk)!;
+    return (
+      <div className="invite" role="alertdialog" aria-label="מתנה מחבר">
+        <p className="invite__gift">
+          <KrazykPic machine={k.series} i={k.i} size={64} face="happy" />
+          <span>
+            <b>{iso(present.name)} שלח לך מתנה!</b>
+            <br />
+            {krazykAt(k.series, k.i).name} כבר על המדף שלך
+          </span>
+        </p>
+        <div className="invite__row">
+          <button className="k-btn k-btn--primary" onClick={() => (setPresent(null), navigate(`/arcade/shelf?series=${k.series}`))}>
+            לראות
+          </button>
+          <button className="k-btn k-btn--ghost" onClick={() => setPresent(null)}>
+            תודה!
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const told = news[0];
   if (told && social && !busy) {
     const o = outcomeOf(told, social.me.id);
@@ -140,7 +201,7 @@ export function OnlineRuntime() {
         <p>
           <b>{o.mine === 'won' ? `ניצחת את ${iso(told.rival.name)}! 🏆` : o.mine === 'lost' ? `הפעם הניצחון של ${iso(told.rival.name)}` : `תיקו מול ${iso(told.rival.name)}`}</b>
           <br />
-          {tableOf(told) ? tableOf(told)!.name : `${formatOf(told).name} · אני ${resultPair(told, social.me.id)[0]}, ${iso(told.rival.name)} ${resultPair(told, social.me.id)[1]}`} · <bdi dir="ltr">+{o.stars} ★</bdi> לך
+          {tableOf(told) ? tableOf(told)!.name : `${formatOf(told).name} · אני ${resultPair(told, social.me.id)[0]}, ${iso(told.rival.name)} ${resultPair(told, social.me.id)[1]}`} · <Coins n={o.stars * COINS_PER_STAR} sign="+" /> לך
         </p>
         <div>
           <button className="k-btn k-btn--primary" onClick={() => (close(), navigate(duelPath(told)))}>

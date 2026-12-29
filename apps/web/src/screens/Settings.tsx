@@ -1,3 +1,4 @@
+import { Coins, coinsText } from '../components/Coin';
 import { PushCard } from '../online/PushCard';
 import { dailyOn, setDaily, usePush } from '../online/push';
 import { checkNow } from '../app/update';
@@ -47,8 +48,8 @@ export function Settings() {
     setPaletteNote(null);
     if (!wallet.palettes.has(id)) {
       const r = await wallet.buyPalette(id);
-      if (!r.ok) return setPaletteNote(r.reason === 'stars' ? `חסרים ${r.missing} ★ לערכה הזאת` : 'אי אפשר לקנות כרגע');
-      setPaletteNote(`נקנתה ב־${price} ★`);
+      if (!r.ok) return setPaletteNote(r.reason === 'coins' ? `חסרים ${coinsText(r.missing)} 🪙 לערכה הזאת` : 'אי אפשר לקנות כרגע');
+      setPaletteNote(`נקנתה ב־${coinsText(price)} 🪙`);
     }
     updateSettings({ palette: id });
   };
@@ -161,7 +162,7 @@ export function Settings() {
             </section>
             <section className="settings__card">
               <h2>יום הולדת</h2>
-              <p>ביום הזה כל העיירה חוגגת, ומחכה מתנה של כוכבים.</p>
+              <p>ביום הזה מחכות באולם שלוש משיכות חינם במקום אחת.</p>
               <BirthdayPicker value={settings.birthday} onChange={(birthday) => updateSettings({ birthday })} />
             </section>
           </>
@@ -187,7 +188,7 @@ export function Settings() {
             </section>
             <section className="settings__card">
               <h2>ערכות צבע</h2>
-              <p>קונים פעם אחת בכוכבים, ומחליפים מתי שרוצים.</p>
+              <p>קונים פעם אחת במטבעות, ומחליפים מתי שרוצים.</p>
               <div className="palettes" role="radiogroup" aria-label="ערכת צבע">
                 {PALETTES.filter((p) => !p.prestige || wallet.palettes.has(p.id)).map((p) => {
                   const owned = wallet.palettes.has(p.id);
@@ -199,7 +200,7 @@ export function Settings() {
                         ))}
                       </span>
                       <b>{p.name}</b>
-                      <small>{settings.palette === p.id ? 'בשימוש' : owned ? 'שלך' : `${p.price} ★`}</small>
+                      <small>{settings.palette === p.id ? 'בשימוש' : owned ? 'שלך' : <Coins n={p.price} />}</small>
                     </button>
                   );
                 })}
@@ -300,8 +301,8 @@ export function Settings() {
             </section>
             {!account && (
             <section className="settings__card">
-              <h2>לאפס את העיר והכוכבים</h2>
-              <p>מאפס את העיר, הכוכבים, המשחקים, ההישגים והמסע, ומתחילים מפרק 1. השם וההגדרות נשארים. לפני האיפוס נשמר קובץ גיבוי, ליתר ביטחון.</p>
+              <h2>לאפס את ההתקדמות</h2>
+              <p>מאפס את המטבעות, הבובות, הבגדים, המשחקים וההישגים. השם וההגדרות נשארים. לפני האיפוס נשמר קובץ גיבוי, ליתר ביטחון.</p>
               {resetAsk ? (
                 <div className="settings__row">
                   <button className="settings__save is-danger" onClick={() => void startOver()}>
@@ -335,9 +336,6 @@ export function Settings() {
             <section className="settings__card">
               <button className="settings__link" onClick={() => navigate('/me')}>
                 🧑 הדמות שלי
-              </button>
-              <button className="settings__link" onClick={() => navigate('/house')}>
-                🏠 הבית שלי
               </button>
               <button className="settings__link" onClick={() => navigate('/guide')}>
                 📖 איך זה עובד

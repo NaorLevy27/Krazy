@@ -1,6 +1,6 @@
-import { IconStar } from '@krazy/ui';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { IconCoin } from './Coin';
 
 interface Props {
   /** Balance before this game's stars, and after. */
@@ -25,7 +25,7 @@ interface Flyer {
 const FLIGHT_MS = 700;
 
 /**
- * The star balance, with this game's stars flying into it one by one: each landing bumps the
+ * The coin balance, with this game's coins flying into it one by one: each landing bumps the
  * meter and counts it up, so the reward is felt, not just read.
  */
 export function StarMeter({ from, to, source, start }: Props) {
@@ -72,8 +72,8 @@ export function StarMeter({ from, to, source, start }: Props) {
 
   return (
     <>
-      <span ref={meter} key={bump} className={`star-meter ${bump ? 'is-bump' : ''}`} aria-label={`${to} כוכבים`}>
-        <IconStar size={18} filled className="star-meter__icon" />
+      <span ref={meter} key={bump} className={`star-meter ${bump ? 'is-bump' : ''}`} aria-label={`${to} מטבעות`}>
+        <IconCoin size={18} className="star-meter__icon" />
         <span className="star-meter__amount">{shown.toLocaleString('he-IL')}</span>
       </span>
       {flyers.length > 0 &&
@@ -95,7 +95,7 @@ export function StarMeter({ from, to, source, start }: Props) {
                 } as React.CSSProperties
               }
             >
-              <IconStar size={20} filled />
+              <IconCoin size={20} />
             </span>
           )),
           document.body,

@@ -9,21 +9,21 @@ import { VersusTables } from '../screens/Versus';
 import { Library } from '../screens/Library';
 import { Stages } from '../screens/Stages';
 import { Play } from '../screens/Play';
-import { Shop } from '../screens/Shop';
-import { World } from '../screens/World';
 import { Guide } from '../screens/Guide';
 import { Settings } from '../screens/Settings';
 import { useEffect, useState } from 'react';
 import { accountAsked, OFFER, Onboarding } from '../screens/Onboarding';
 import { online, signedOut } from '../online/account';
 import { isVeteran, step } from '../online/measure';
-import { Wheel } from '../screens/Wheel';
+import { Hall } from '../arcade/Hall';
+import { ClawMachine } from '../arcade/ClawMachine';
+import { ShelfScreen } from '../arcade/Shelf';
+import { Prizes } from '../arcade/Prizes';
+import { LightWheel } from '../arcade/Wheel';
+import { Shoot } from '../arcade/Shoot';
+import { Push } from '../arcade/Push';
 import { Me } from '../screens/Me';
-import { House } from '../screens/House';
 import { Profile } from '../screens/Profile';
-import { Museum } from '../screens/Museum';
-import { Progress } from '../screens/Progress';
-import { Quests } from '../screens/Quests';
 import { useSettings } from './settings';
 import { giftOpen } from '../countdown/plan';
 import { useClockSynced } from '../countdown/useClock';
@@ -86,18 +86,21 @@ export function FullApp() {
         <Route path="/stages/:gameId" element={<Stages />} />
         <Route path="/achievements" element={<Achievements />} />
         <Route path="/play/:gameId" element={<Play />} />
-        <Route path="/world" element={<World />} />
-        <Route path="/shop" element={<Shop />} />
+        <Route path="/arcade" element={<Hall />} />
+        <Route path="/arcade/shelf" element={<ShelfScreen />} />
+        <Route path="/arcade/prizes" element={<Prizes />} />
+        <Route path="/arcade/wheel" element={<LightWheel />} />
+        <Route path="/arcade/shoot" element={<Shoot />} />
+        <Route path="/arcade/push" element={<Push />} />
+        <Route path="/arcade/:id" element={<ClawMachine />} />
         <Route path="/guide" element={<Guide />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/wheel" element={<Wheel />} />
         <Route path="/me" element={<Me />} />
         <Route path="/profile" element={<Profile />} />
-        <Route path="/house" element={<House />} />
-        <Route path="/arcade/*" element={<Navigate to="/world" replace />} />
-        <Route path="/museum" element={<Museum />} />
-        <Route path="/progress" element={<Progress />} />
-        <Route path="/quests" element={<Quests />} />
+        {/* The city is closed: every old door leads to the arcade. */}
+        {['/world/*', '/shop', '/wheel', '/house', '/museum', '/progress', '/quests'].map((p) => (
+          <Route key={p} path={p} element={<Navigate to="/arcade" replace />} />
+        ))}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>

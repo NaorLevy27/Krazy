@@ -1,3 +1,5 @@
+import { COINS_PER_STAR } from '@krazy/economy';
+import { Coins } from '../components/Coin';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -160,7 +162,7 @@ function Result({ d, me, mine, theirs, onLook, onOut }: { d: TableDuel; me: stri
         {left ? <p>פרישה של {rival} באמצע, והניצחון שלך.</p> : mine !== null && <p className="tb__final">אני {mine} · {rival} {theirs}</p>}
         <p className="duel-end__stars">
           <b>
-            <bdi dir="ltr">+{o.stars} ★</bdi> לך
+            <Coins n={o.stars * COINS_PER_STAR} sign="+" /> לך
           </b>
           {o.mine === 'won' && <small> (כפול, על הניצחון)</small>}
         </p>

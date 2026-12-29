@@ -1,11 +1,12 @@
 import { packPool, PACKS, RARITIES, RARITY_NAME, wearId, type Avatar, type Pack, type WearItem } from '@krazy/economy';
-import { IconStar, PrimaryButton, SecondaryButton } from '@krazy/ui';
+import { PrimaryButton, SecondaryButton } from '@krazy/ui';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { saveAvatar } from '../app/avatar';
 import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
 import { AvatarArt } from '../world/AvatarArt';
+import { Coins } from './Coin';
 import { Confetti } from './Confetti';
 import { Sheet } from './Sheet';
 
@@ -55,12 +56,12 @@ export function Packs({ avatar, owned }: { avatar: Avatar; owned: ReadonlySet<st
               {Math.min(p.count, left)} פריטים{p.sure !== 'common' && ` · לפחות אחד ${RARITY_NAME[p.sure]}`}
             </small>
           </span>
-          <em className={wallet.stars >= p.price ? 'is-ok' : ''}>
-            <IconStar size={14} /> {p.price}
+          <em className={wallet.coins >= p.price ? 'is-ok' : ''}>
+            <Coins n={p.price} />
           </em>
         </button>
       ))}
-      <p className="packs__note">עוד {left} פריטים מחכים. אף פעם לא מקבלים משהו שכבר יש, והכוכבים באים רק ממשחקים.</p>
+      <p className="packs__note">עוד {left} פריטים מחכים. אף פעם לא מקבלים משהו שכבר יש, והמטבעות באים רק ממשחקים.</p>
 
       {createPortal(
       <Sheet open={open !== null} onClose={found && turned < found.length ? undefined : close} label="חבילה">
@@ -77,8 +78,8 @@ export function Packs({ avatar, owned }: { avatar: Avatar; owned: ReadonlySet<st
               ))}
             </dl>
             <p>{open.sure === 'common' ? `${open.count} פריטים, כל אחד לפי הסיכויים האלה.` : `${open.count} פריטים. ${open.count - 1} לפי הסיכויים האלה, ואחד בטוח ${RARITY_NAME[open.sure]} ומעלה.`}</p>
-            <PrimaryButton block disabled={busy || wallet.stars < open.price} onClick={() => void buy(open)}>
-              {wallet.stars < open.price ? `חסרים ${open.price - wallet.stars} ★` : `לפתוח ב־${open.price} ★`}
+            <PrimaryButton block disabled={busy || wallet.coins < open.price} onClick={() => void buy(open)}>
+              {wallet.coins < open.price ? <>חסרים <Coins n={open.price - wallet.coins} /></> : <>לפתוח ב־<Coins n={open.price} /></>}
             </PrimaryButton>
           </div>
         )}

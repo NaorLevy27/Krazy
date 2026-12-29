@@ -36,10 +36,14 @@ export interface Settings {
   readonly check?: 'word' | 'letter';
   /** The level picked for the day's games; by progress when unset. */
   readonly dailyLevel?: 2 | 3;
+  /** Prizes from the arcade's counter in use: how a win ends, how things sound, what the companion does. */
+  readonly finish: string;
+  readonly sounds: string;
+  readonly trick: string;
 }
 
 const KEY = 'krazy.settings';
-const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, haptics: true, textSize: 'normal', contrast: 'normal', motion: 'system', keyboard: 'app' };
+const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, haptics: true, textSize: 'normal', contrast: 'normal', motion: 'system', keyboard: 'app', finish: '', sounds: '', trick: '' };
 
 function read(): Settings {
   try {

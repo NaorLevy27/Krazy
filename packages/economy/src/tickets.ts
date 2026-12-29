@@ -1,0 +1,79 @@
+import { pullPrice, rarityOf } from './claw';
+import { PRIZE, TICKETS } from './krazyks';
+
+/*
+ * Coins play, tickets buy. Three small machines take coins and give tickets by how well they were
+ * played: the easy one gives little, the hard one more. There is no daily limit. At the counter
+ * tickets buy exactly what was chosen, with no luck in it.
+ */
+export type FunId = 'wheel' | 'shoot' | 'push';
+export interface Fun {
+  readonly id: FunId;
+  readonly name: string;
+  readonly icon: string;
+  readonly price: number;
+  readonly hard: string;
+  readonly line: string;
+}
+export const FUN: readonly Fun[] = [
+  { id: 'wheel', name: 'גלגל האורות', icon: '🎡', price: 100, hard: 'קל', line: 'לעצור את האור על המספר הגבוה' },
+  { id: 'shoot', name: 'קליעה', icon: '🎯', price: 200, hard: 'בינוני', line: '20 שניות, 10 כדורים, מטרות בתנועה' },
+  { id: 'push', name: 'דוחפת מטבעות', icon: '🪙', price: 300, hard: 'קשה', line: 'להפיל מטבעות מהמדף, ברגע הנכון' },
+];
+export const funById = (id: string) => FUN.find((f) => f.id === id);
+/** Tickets round the wheel of lights. */
+export const LIGHTS: readonly number[] = [1, 3, 1, 5, 2, 3, 1, 8, 1, 3, 1, 5, 2, 3, 1, 20];
+/** What a target is worth: the small and quick ones more. */
+export const TARGETS = { slow: 1, quick: 2, tiny: 3 } as const;
+export const SHOTS = 10, SHOOT_SECONDS = 20;
+/** The pusher: coins to drop, and tickets for what falls: a coin, or a bundle that lay on the shelf. */
+export const DROPS = 10, COIN_FALL = 1, BUNDLE_FALL = 5;
+
+/** `fun:<game>` when it is paid for, `won:<game>:<tickets>` when it ends. */
+export const funItem = (id: FunId) => `fun:${id}`;
+export const wonItem = (id: FunId, tickets: number) => `won:${id}:${Math.max(0, Math.min(200, Math.round(tickets)))}`;
+
+/** What a Krazyk costs at the counter: more in the halls where a try costs more. */
+export function prizeFor(series: string, i: number): number {
+  const p = PRIZE[rarityOf(i)];
+  return Number.isFinite(p) ? Math.round((p * pullPrice(series)) / 400 / 5) * 5 : p;
+}
+
+/* ---------- prizes that do something ---------- */
+
+export type PerkKind = 'finish' | 'sound' | 'trick';
+export interface Perk {
+  readonly id: string;
+  readonly kind: PerkKind;
+  readonly name: string;
+  readonly icon: string;
+  readonly tickets: number;
+  readonly line: string;
+}
+export const PERK_KIND: Readonly<Record<PerkKind, string>> = { finish: 'סיומי ניצחון', sound: 'חבילות צליל', trick: 'טריקים למלווה' };
+export const PERKS: readonly Perk[] = [
+  { id: 'neon', kind: 'finish', name: 'הבזק ניאון', icon: '⚡', tickets: 90, line: 'קרני אור כשפותרים' },
+  { id: 'gold', kind: 'finish', name: 'גשם מטבעות', icon: '🪙', tickets: 160, line: 'מטבעות נופלים מלמעלה כשפותרים' },
+  { id: 'fireworks', kind: 'finish', name: 'זיקוקים', icon: '🎆', tickets: 240, line: 'זיקוקי פיקסלים כשפותרים' },
+  { id: 'parade', kind: 'finish', name: 'מצעד קרייזיקים', icon: '👾', tickets: 400, line: 'כל מי שעל המדף שלך עובר בריצה' },
+  { id: 'chip', kind: 'sound', name: '8־ביט', icon: '🕹️', tickets: 120, line: 'צלילי קונסולה ישנה' },
+  { id: 'xylo', kind: 'sound', name: 'קסילופון', icon: '🎶', tickets: 120, line: 'צלילים עגולים ורכים' },
+  { id: 'space', kind: 'sound', name: 'חלל', icon: '🛸', tickets: 200, line: 'הד רחוק מהחלל' },
+  { id: 'flip', kind: 'trick', name: 'סלטה', icon: '🤸', tickets: 80, line: 'המלווה מתהפך כשנוגעים בו' },
+  { id: 'bubbles', kind: 'trick', name: 'בועות', icon: '🫧', tickets: 130, line: 'המלווה מפריח בועות על כל פתרון' },
+  { id: 'dance', kind: 'trick', name: 'ריקוד', icon: '🕺', tickets: 180, line: 'המלווה רוקד בסיום' },
+];
+export const perkById = (id: string) => PERKS.find((p) => p.id === id);
+export const perkItem = (id: string) => `perk:${id}`;
+
+/** Tickets now: from matches and machines, less what the counter took. */
+export function ticketsOf(purchases: readonly { readonly itemId: string }[], duels: readonly { readonly id: string; readonly why: string; readonly base: number }[]): number {
+  let n = duels.reduce((s, e) => s + (e.id.startsWith('duel:') && e.base > 0 ? (TICKETS[e.why as keyof typeof TICKETS] ?? 0) : 0), 0);
+  for (const { itemId } of purchases) {
+    const [kind, a, b] = itemId.split(':');
+    if (kind === 'won') n += Number(b) || 0;
+    else if (kind === 'perk') n -= perkById(a!)?.tickets ?? 0;
+    else if (kind === 'prize') n -= prizeFor(a!, Number(b));
+  }
+  return Math.max(0, n);
+}

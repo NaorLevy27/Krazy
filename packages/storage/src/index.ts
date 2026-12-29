@@ -45,6 +45,8 @@ export interface Purchase {
   readonly id: string;
   readonly itemId: string;
   readonly price: number;
+  /** Paid in arcade coins; without it, `price` is in the stars of old. */
+  readonly coins?: number;
   readonly at: number;
 }
 
@@ -52,6 +54,8 @@ export interface Purchase {
 export interface Bonus {
   readonly id: string;
   readonly stars: number;
+  /** Given in arcade coins; without it, `stars` are of old. */
+  readonly coins?: number;
   readonly at: number;
   readonly reason: string;
 }

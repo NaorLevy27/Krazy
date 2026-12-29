@@ -1,8 +1,8 @@
-import { achievementStars, heatLevel, type AchievementStatus, HEAT_ICON, wardrobe, CITY, DAILY_BONUS } from '@krazy/economy';
+import { achievementStars, heatLevel, type AchievementStatus, HEAT_ICON, wardrobe, COINS_PER_STAR, DAILY_BONUS } from '@krazy/economy';
 import { localDay, type AnyGameModule } from '@krazy/game-sdk';
 import { streak, type SavedGame } from '@krazy/storage';
 import { loadAchievements, nextAchievement } from '../app/achievements';
-import { CurrencyIndicator, formatClock, Heart, IconCheck, IconPlay, IsoThumb, PrimaryButton, IconGear } from '@krazy/ui';
+import { formatClock, Heart, IconCheck, IconPlay, PrimaryButton, IconGear } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dailyGames } from '../app/daily';
@@ -14,10 +14,11 @@ import { gx, isBirthday, useSettings } from '../app/settings';
 import { useOnline } from '../online/account';
 import { useAvatar } from '../app/avatar';
 import { AvatarArt } from '../world/AvatarArt';
-import { grantBirthday } from '../app/birthday';
 import { Packs } from '../components/Packs';
-import { CityTeaser } from '../world/CityTeaser';
-import { plus } from '../world/cityText';
+import { ArcadeTeaser } from '../arcade/Teaser';
+import { Opening } from '../arcade/Opening';
+import { Coins } from '../components/Coin';
+import { WalletCoins } from '../components/WalletCoins';
 import { HeatBar } from '../components/Heat';
 import { Confetti } from '../components/Confetti';
 import { Tour } from '../components/Tour';
@@ -45,7 +46,7 @@ function statusOf(saved: SavedGame | undefined): DailyStatus {
 
 /**
  * One screen, never scrolled, with two clear doors: play (the game left half way, or the day's
- * next one) and compete. Below them, the dailies and what the city is building.
+ * next one) and compete. Below them, the dailies and the doll nearest to being caught.
  */
 export function Home() {
   const navigate = useNavigate();
@@ -65,14 +66,10 @@ export function Home() {
   // Said once as she comes in; the bubble fades by itself.
   // Short on a day the wheel's present stands beside it, so it is never squeezed.
   // The greeting is said by her own character, in its speech bubble beside the card.
-  const hello = bday ? `🎂 יום הולדת שמח${name ? `, ${name}` : ''}!` : wallet.freeSpin ? `היי${name ? `, ${name}` : ''} 👋` : name ? `${greeting()}, ${name}! 👋` : `${greeting()} 👋`;
-  const [gift, setGift] = useState(false);
+  const hello = bday ? `🎂 יום הולדת שמח${name ? `, ${name}` : ''}!` : wallet.freePulls > 0 ? `היי${name ? `, ${name}` : ''} 👋` : name ? `${greeting()}, ${name}! 👋` : `${greeting()} 👋`;
   const [packs, setPacks] = useState(false);
-  useEffect(() => {
-    if (!bday) return;
-    void grantBirthday().then((g) => g && setGift(true));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bday]);
+  // The news that the hall is open is told before anything else is explained.
+  const [news, setNews] = useState(false);
   const tour = useTour('home', true);
 
   useEffect(() => {
@@ -118,8 +115,8 @@ export function Home() {
         </span>
         <img className="hm__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=4`} alt="Krazy" width={900} height={417} decoding="async" />
         <span className="hm__purse">
-          <button className="home__wallet hm__wallet" onClick={() => navigate('/world')} aria-label={`${wallet.stars} כוכבים, לעולם שלי`}>
-            <CurrencyIndicator amount={wallet.stars} />
+          <button className="home__wallet hm__wallet" onClick={() => navigate('/arcade')} aria-label={`${wallet.coins} מטבעות, לאולם הארקייד`}>
+            <WalletCoins />
           </button>
           <button className="heat-chip" onClick={() => navigate('/profile')} aria-label={`${wallet.heat.total} חריפות, רמה ${level.level}: ${level.title}. לפרופיל`}>
             <span>
@@ -138,8 +135,8 @@ export function Home() {
           <button className="hm__gift" onClick={() => setPacks(true)} aria-label="חבילות הפתעה לדמות">
             👗
           </button>
-          {wallet.freeSpin && (
-            <button className="hm__gift" onClick={() => navigate('/wheel')} aria-label="סיבוב יומי במתנה">
+          {wallet.freePulls > 0 && (
+            <button className="hm__gift" onClick={() => navigate('/arcade')} aria-label="משיכת מנוף חינם">
               🎁
             </button>
           )}
@@ -175,7 +172,7 @@ export function Home() {
             <div>
               <p className="hm__eyebrow">{solved === games.length ? 'כל הפאזלים של היום נפתרו' : `${solved} מתוך ${games.length} נפתרו היום`}</p>
               <h2 className="hm__title">{solved === games.length ? 'כל הכבוד' : 'סיימת להיום'}</h2>
-              <p className="hm__meta">{solved === games.length ? `${DAILY_BONUS} כוכבים בונוס נוספו. מחר יש עוד` : 'מחר יש שלושה חדשים, והשלבים תמיד פתוחים'}</p>
+              <p className="hm__meta">{solved === games.length ? `${DAILY_BONUS * COINS_PER_STAR} מטבעות בונוס נוספו. מחר יש עוד` : 'מחר יש שלושה חדשים, והשלבים תמיד פתוחים'}</p>
             </div>
             <Heart size={46} color="var(--dusty-rose)" filled />
           </div>
@@ -195,7 +192,7 @@ export function Home() {
       <section className="hm__daily" aria-label="משחקים יומיים">
         <div className="hm__daily-head">
           <h2>
-            האתגר היומי <small>{solved}/{games.length} · על כולם {plus(DAILY_BONUS)} ★</small>
+            האתגר היומי <small>{solved}/{games.length} · על כולם <Coins n={DAILY_BONUS * COINS_PER_STAR} sign="+" size={12} /></small>
           </h2>
           <button onClick={() => navigate('/daily')} aria-label="לכל המשחקים של היום">
             הכול ←
@@ -234,7 +231,7 @@ export function Home() {
                   <i style={{ width: `${(goal.value / goal.achievement.goal) * 100}%` }} />
                 </i>
                 <small>
-                  {goal.value}/{goal.achievement.goal} · {plus(achievementStars(goal.achievement.id))} ★
+                  {goal.value}/{goal.achievement.goal} · <Coins n={achievementStars(goal.achievement.id) * COINS_PER_STAR} sign="+" size={11} />
                 </small>
               </span>
             </span>
@@ -242,7 +239,7 @@ export function Home() {
         )}
       </section>
 
-      <CityTeaser />
+      <ArcadeTeaser />
 
       {bday && <Confetti pieces={28} balloons={3} />}
       <Sheet open={packs} onClose={() => setPacks(false)} label="חבילות הפתעה">
@@ -253,27 +250,9 @@ export function Home() {
           </>
         )}
       </Sheet>
-      <Sheet open={gift} onClose={() => setGift(false)} label="מתנת יום הולדת">
-        <div className="bday-gift">
-          <span className="bday-gift__cake" aria-hidden="true">
-            🎂
-          </span>
-          <h2>יום הולדת שמח{name ? `, ${name}` : ''}!</h2>
-          <p>כל העיירה התכוננה להיום. בינתיים, מתנה קטנה מכולם:</p>
-          <b className="bday-gift__stars" dir="rtl">{plus(CITY.gifts.birthday.wood)} עץ · {plus(CITY.gifts.birthday.stone)} אבן</b>
-          <PrimaryButton
-            block
-            onClick={() => {
-              setGift(false);
-              navigate('/world');
-            }}
-          >
-            לעיירה, לחגוג
-          </PrimaryButton>
-        </div>
-      </Sheet>
+      <Opening onShow={setNews} />
       <TabBar />
-      <Tour open={tour.open && !gift} steps={tour.first ? FIRST.home : HOME_TOUR} onClose={tour.close} finish={tour.first ? undefined : { label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
+      <Tour open={tour.open && !news} steps={tour.first ? FIRST.home : HOME_TOUR} onClose={tour.close} finish={tour.first ? undefined : { label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
     </div>
   );
 }

@@ -1,13 +1,12 @@
 import { IconGear } from '@krazy/ui';
-import { collectionStatus, heatLevel, HEAT_ICON } from '@krazy/economy';
+import { SERIES, COINS_PER_STAR, hasKrazyk, heatLevel, HEAT_ICON } from '@krazy/economy';
 import { streak } from '@krazy/storage';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loadAchievements } from '../app/achievements';
 import { useAvatar } from '../app/avatar';
-import { cityName } from '../app/cityName';
 import { gx, useSettings } from '../app/settings';
-import { useWallet } from '../app/wallet';
+import { ALL_KRAZYKS, useWallet } from '../app/wallet';
 import { HeatBar, heatNumber, HeatRadar } from '../components/Heat';
 import { TabBar } from '../components/TabBar';
 import { HelpButton } from '../components/HelpButton';
@@ -15,7 +14,9 @@ import { Sheet } from '../components/Sheet';
 import { Tour } from '../components/Tour';
 import { FIRST, PROFILE_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
-import { WalletStars } from '../components/WalletStars';
+import { Coins, coinsText } from '../components/Coin';
+import { KrazykPic } from '../arcade/KrazykPic';
+import { WalletCoins } from '../components/WalletCoins';
 import { AvatarArt } from '../world/AvatarArt';
 import { registry } from '../app/games';
 
@@ -41,17 +42,15 @@ export function Profile() {
 
   const name = settings.name.trim();
   const solved = wallet.results.filter((r) => r.result.solved).length;
-  const fromGames = wallet.results.reduce((s, r) => s + r.stars, 0);
+  const fromGames = wallet.results.reduce((s, r) => s + r.stars, 0) * COINS_PER_STAR;
   const days = streak(wallet.results);
-  const cols = useMemo(() => collectionStatus(wallet.owned, wallet.bonusIds), [wallet.owned, wallet.bonusIds]);
-  const colsDone = cols.filter((c) => c.done).length;
+  const dolls = wallet.shelf.count.size;
+  const sets = SERIES.filter((m) => hasKrazyk(wallet.shelf, m.id, 6)).length;
   const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 12);
 
-  // Only what is about her: places of the city (house, wardrobe, arcade, museum) open from
-  // the city's places menu; settings from the gear.
   const tiles: Tile[] = [
     { to: '/achievements', emoji: '🏆', title: 'הישגים', meta: ach ? `${ach.done} מתוך ${ach.all}` : '…' },
-    { to: '/museum', emoji: '✨', title: 'אוספים', meta: `${colsDone} מתוך ${cols.length} הושלמו` },
+    { to: '/arcade/shelf', emoji: '👾', title: 'הקרייזיקים שלי', meta: dolls ? `${dolls} מתוך ${ALL_KRAZYKS}${sets ? ` · ${sets === 1 ? 'סדרה שלמה' : `${sets} סדרות שלמות`}` : ''}` : 'עוד ריק' },
   ];
 
 
@@ -61,7 +60,7 @@ export function Profile() {
       <header className="shop__head">
         <h1 className="shop__title">אני</h1>
         <span className="head-end">
-          <WalletStars />
+          <WalletCoins />
           <button className="icon-btn" onClick={() => navigate('/settings')} aria-label="הגדרות">
             <IconGear size={20} />
           </button>
@@ -77,10 +76,10 @@ export function Profile() {
         </button>
         <div className="prof__who">
           <h2>{name || gx('[השחקנית|השחקן] שלנו')}</h2>
-          <p className="prof__title">👑 ראש העיר של {cityName()}</p>
+          <p className="prof__title">{HEAT_ICON} {level.title}</p>
           <div className="prof__level">
             <span>
-              רמה {level.level} · {level.title}
+              רמה {level.level}
             </span>
             <HeatBar total={wallet.heat.total} />
             <small>
@@ -98,16 +97,16 @@ export function Profile() {
         </button>
         <div>
           <b>{heatNumber(wallet.lifetime)}</b>
-          <span>כוכבים שהרווחת</span>
+          <span>מטבעות שהרווחת</span>
         </div>
         <div>
           <b>{days}</b>
           <span>ימים ברצף</span>
         </div>
-        {/* The same stars as the counter above: where they came from, and where they went. */}
+        {/* The same coins as the counter above: where they came from, and where they went. */}
         {wallet.lifetime > 0 && (
           <p className="prof__sum">
-            {fromGames} ממשחקים + {wallet.lifetime - fromGames} מבונוסים − {wallet.lifetime - wallet.stars} שהוצאת = <b>{wallet.stars} ★ בארנק</b>
+            {coinsText(fromGames)} ממשחקים + {coinsText(wallet.lifetime - fromGames)} מבונוסים − {coinsText(wallet.lifetime - wallet.coins)} שהוצאת = <b>{coinsText(wallet.coins)} בארנק</b>
           </p>
         )}
       </section>
@@ -135,7 +134,7 @@ export function Profile() {
             {recent.map((r) => (
               <li key={`${r.gameId}-${r.finishedAt}`}>
                 <span>{registry.get(r.gameId)?.meta.name ?? r.gameId}</span>
-                <b>{r.stars ? `+${r.stars} ★` : r.result.solved ? '✓' : '—'}</b>
+                <b>{r.stars ? <Coins n={r.stars * COINS_PER_STAR} sign="+" /> : r.result.solved ? '✓' : '—'}</b>
                 <time>{ago(r.finishedAt)}</time>
               </li>
             ))}

@@ -1,5 +1,6 @@
+import { KrazykPic } from '../arcade/KrazykPic';
 import { exportAll, importAll, isBackup } from '@krazy/storage';
-import { IsoThumb, PrimaryButton } from '@krazy/ui';
+import { PrimaryButton } from '@krazy/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { registry } from '../app/games';
 import { updateSettings, useSettings, type Gender } from '../app/settings';
@@ -103,12 +104,12 @@ function Story({ onPlay, onPick }: { onPlay(): void; onPick(mode: 'in' | 'up'): 
       ),
     },
     {
-      title: 'עיר משלך',
-      text: 'כל פתרון מביא כוכבים, והכוכבים בונים בתים, גנים ורחובות.',
+      title: 'אולם ארקייד',
+      text: 'כל פתרון מביא מטבעות, ובהם משחקים במכונת המנוף ואוספים קרייזיקים: מפלצות קטנות עם אופי.',
       art: (
         <div className="story__city">
-          {['tree', 'cafe', 'pink-house', 'flower-shop', 'lighthouse', 'lamp'].map((id) => (
-            <IsoThumb key={id} id={id} size={104} />
+          {([['s1', 2], ['s8', 5], ['s4', 3], ['s2', 5], ['s6', 2], ['s1', 7]] as const).map(([m, i]) => (
+            <KrazykPic key={`${m}${i}`} machine={m} i={i} size={96} />
           ))}
         </div>
       ),
@@ -255,7 +256,7 @@ function About({ played, onDone }: { played: boolean; onDone(): void }) {
       <div className="welcome">
         <div className="ask">
           <h1 className="welcome__title">{name ? `נעים להכיר, ${name}` : 'הדמות שלך'}</h1>
-          <p className="welcome__sub">זו הדמות שלך בעיר ובתחרויות.</p>
+          <p className="welcome__sub">זו הדמות שלך באולם ובתחרויות.</p>
           <div className="look">
             <Face avatar={look} full />
             <div className="look__rows">

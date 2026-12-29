@@ -1,12 +1,13 @@
 import { ALWAYS_WORN, BEARDS, cleanAvatar, EYE_COLORS, EYES, FACES, HAIR_COLORS, HAIR_STYLES, MOUTHS, RARITIES, RARITY_NAME, SKIN_TONES, WEAR, wardrobe, wearId, type Avatar, type Choice, type WearItem, type WearSlot } from '@krazy/economy';
-import { IconBack, IconStar } from '@krazy/ui';
+import { IconBack } from '@krazy/ui';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { saveAvatar, useAvatar } from '../app/avatar';
 import { useWallet } from '../app/wallet';
 import { Packs } from '../components/Packs';
 import { useRail } from '../components/useRail';
-import { WalletStars } from '../components/WalletStars';
+import { Coins } from '../components/Coin';
+import { WalletCoins } from '../components/WalletCoins';
 import { AvatarArt } from '../world/AvatarArt';
 
 type Tab = 'packs' | 'hair' | 'face' | WearSlot;
@@ -107,7 +108,7 @@ export function Me() {
           <IconBack />
         </button>
         <h1 className="shop__title">הדמות שלי</h1>
-        <WalletStars />
+        <WalletCoins />
       </header>
 
       <div className="me__stage">
@@ -128,13 +129,13 @@ export function Me() {
           </span>
           {trying.pack ? (
             <button onClick={() => go('packs')}>רק בחבילות 🎁</button>
-          ) : wallet.stars >= trying.price ? (
+          ) : wallet.coins >= trying.price ? (
             <button onClick={() => void buy(trying)}>
-              לקנות <IconStar size={14} /> {trying.price}
+              לקנות <Coins n={trying.price} />
             </button>
           ) : (
             <button onClick={() => navigate('/games/casual')}>
-              חסרים {trying.price - wallet.stars} ★ · לשחק
+              חסרים <Coins n={trying.price - wallet.coins} /> · לשחק
             </button>
           )}
         </div>
@@ -179,7 +180,7 @@ export function Me() {
                   <small className={has ? '' : 'is-price'}>
                     {on ? 'עליי' : has ? 'שלי' : w.pack ? '🎁' : (
                       <>
-                        <IconStar size={11} /> {w.price}
+                        <Coins n={w.price} size={11} />
                       </>
                     )}
                   </small>

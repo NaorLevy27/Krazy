@@ -16,9 +16,9 @@ export function lookOf(a: Avatar, mayor = false): PixelLook {
 /**
  * The player's character up close, in the city's pixels: origin at the feet, about 60 units
  * tall and room for a hat above. Used big in the wardrobe, on Home, in the profile and in conversations.
- * `mayor`: she runs this town, so by default she wears the sash and the medal.
+ * `mayor`: the sash and medal of the old city, kept for the pictures that ask for it.
  */
-export function AvatarArt({ a, cheer = false, mayor = true, wave = false, sit = false }: { a: Avatar; cheer?: boolean; mayor?: boolean; wave?: boolean; sit?: boolean }) {
+export function AvatarArt({ a, cheer = false, mayor = false, wave = false, sit = false }: { a: Avatar; cheer?: boolean; mayor?: boolean; wave?: boolean; sit?: boolean }) {
   return (
     <g className={cheer ? 'avatar is-cheer' : 'avatar'}>
       {!sit && <ellipse cx={0} cy={0} rx={16} ry={4} fill="rgba(94,66,59,0.18)" />}
