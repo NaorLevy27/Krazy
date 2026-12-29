@@ -1,5 +1,5 @@
 import { IconGear } from '@krazy/ui';
-import { city as rules, collectionStatus } from '@krazy/economy';
+import { collectionStatus, heatLevel, HEAT_ICON } from '@krazy/economy';
 import { streak } from '@krazy/storage';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -8,7 +8,7 @@ import { useAvatar } from '../app/avatar';
 import { cityName } from '../app/cityName';
 import { gx, useSettings } from '../app/settings';
 import { useWallet } from '../app/wallet';
-import { useCity } from '../online/city';
+import { HeatBar, heatNumber, HeatRadar } from '../components/Heat';
 import { TabBar } from '../components/TabBar';
 import { HelpButton } from '../components/HelpButton';
 import { Tour } from '../components/Tour';
@@ -26,8 +26,7 @@ export function Profile() {
   const settings = useSettings();
   const avatar = useAvatar();
   const wallet = useWallet();
-  const { city } = useCity();
-  const hall = city ? rules.levelOf(city, 'hall') : 1;
+  const level = heatLevel(wallet.heat.total);
   const tour = useTour('profile', true);
   const [ach, setAch] = useState<{ done: number; all: number } | null>(null);
   useEffect(() => {
@@ -77,14 +76,15 @@ export function Profile() {
         <div className="prof__who">
           <h2>{name || gx('[השחקנית|השחקן] שלנו')}</h2>
           <p className="prof__title">👑 ראש העיר של {cityName()}</p>
-          <button className="prof__level" onClick={() => navigate('/progress')}>
+          <div className="prof__level">
             <span>
-              עירייה ברמה {hall}
+              רמה {level.level} · {level.title}
             </span>
-            <span className="prof__xp">
-              <span style={{ width: `${hall * 20}%` }} />
-            </span>
-          </button>
+            <HeatBar total={wallet.heat.total} />
+            <small>
+              {heatNumber(wallet.heat.total)} מתוך {heatNumber(level.to)} {HEAT_ICON}
+            </small>
+          </div>
         </div>
       </section>
 
@@ -102,6 +102,8 @@ export function Profile() {
           <span>ימים ברצף</span>
         </div>
       </section>
+
+      <HeatRadar events={wallet.heat.events} />
 
       {recent.length > 0 && (
         <section className="prof__recent" aria-label="פעילות אחרונה">

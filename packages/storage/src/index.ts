@@ -56,6 +56,14 @@ export interface Bonus {
   readonly reason: string;
 }
 
+/** One earning of heat, as the economy package shapes it. One per id; never dropped. */
+export interface HeatRecord {
+  readonly id: string;
+  readonly points: number;
+  /** When it was worked out: what the cloud goes by. */
+  readonly made: number;
+}
+
 /** What the app needs from persistence. The shell depends on this, never on IndexedDB. */
 export interface ProgressStore {
   loadGame(seed: Seed): Promise<SavedGame | undefined>;
@@ -80,6 +88,9 @@ export interface ProgressStore {
   bonuses(): Promise<Bonus[]>;
   /** Appends once per bonus id, so a reward is never collected twice. */
   addBonus(bonus: Bonus): Promise<void>;
+  heat(): Promise<HeatRecord[]>;
+  /** Appends once per event id. */
+  addHeat(events: readonly HeatRecord[]): Promise<void>;
   /** The residents' open requests, as the economy package shapes them. */
   requestBook(): Promise<unknown>;
   saveRequestBook(book: unknown): Promise<void>;
@@ -172,6 +183,14 @@ export class IdbProgressStore implements ProgressStore {
     await this.append<Bonus>('bonuses', bonus, (b) => b.id === bonus.id);
   }
 
+  async heat() {
+    return (await get<HeatRecord[]>('heat', this.meta)) ?? [];
+  }
+
+  async addHeat(events: readonly HeatRecord[]) {
+    if (events.length) await update<HeatRecord[]>('heat', (all = []) => mergeHeat(all, events), this.meta);
+  }
+
   requestBook() {
     return get<unknown>('requests', this.meta);
   }
@@ -185,6 +204,13 @@ export class IdbProgressStore implements ProgressStore {
     // A race that is over (or was left) isn't something to go back to.
     return all.filter((g) => !g.seed.startsWith('duel:')).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit);
   }
+}
+
+/** Two devices may have worked out the same game: the higher one stays, so heat never goes down. */
+export function mergeHeat(have: readonly HeatRecord[], more: readonly HeatRecord[]): HeatRecord[] {
+  const by = new Map(have.map((e) => [e.id, e]));
+  for (const e of more) if ((by.get(e.id)?.points ?? -1) < e.points) by.set(e.id, e);
+  return [...by.values()];
 }
 
 /** Consecutive local days, ending today or yesterday, with at least one solved puzzle. */

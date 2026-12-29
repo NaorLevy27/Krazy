@@ -1,5 +1,5 @@
 import { opensAt } from '../world/cityText';
-import { CITY, ACHIEVEMENTS, achievementStars, COLLECTIONS, DAILY_BONUS, FURNITURE, MAX_LEVEL, PALETTES, PRIZE_ITEMS, TOWN_SIZES } from '@krazy/economy';
+import { CITY, ACHIEVEMENTS, achievementStars, COLLECTIONS, DAILY_BONUS, DAY_CAP, HEAT_BASE, HEAT_LEVELS, LEVEL_STARS, FURNITURE, MAX_LEVEL, PALETTES, PRIZE_ITEMS, TOWN_SIZES } from '@krazy/economy';
 import { gx } from '../app/settings';
 import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
@@ -51,6 +51,19 @@ const PARTS: readonly Part[] = [
       'במשחקי זמן: 3 כוכבים בזמן היעד, 2 עד פי 1.75 ממנו, 1 מעבר לזה. במשחקי ניחוש: לפי מספר הניסיונות.',
       'רמזים מגבילים: עד 2 רמזים לכל היותר 2 כוכבים, 3–4 רמזים כוכב אחד, 5 ומעלה בלי כוכבים.',
       'אחרי כל משחק רואים בדיוק כמה קיבלת ולמה. הכוכבים עפים לעולם שלך.',
+    ],
+  },
+  {
+    id: 'heat',
+    icon: '🌶️',
+    title: 'חריפות',
+    lines: [
+      'חריפות היא הרמה האישית שלך. היא רק עולה: לא מוציאים אותה, ולא מפסידים אותה.',
+      `כל משחק שמסיימים נותן: ${([1, 2, 3, 4, 5] as const).map((d) => `${DIFFICULTY_LABEL[d]} ${HEAT_BASE[d]}`).join(', ')}. פחות כוכבים, קצת פחות חריפות, אבל תמיד מקבלים משהו.`,
+      'שלב שנפתר בפעם הראשונה ומשחק יומי שווים פי 1.5. ימים ברצף מוסיפים עד 10 ליום.',
+      'ניצחון בקרב שווה 40, ועד 80 מול יריב חריף ממך. קרב חוזר מול אותו יריב באותו יום שווה פחות.',
+      `שלב שכבר נפתר, ומה שמעבר ל־${DAY_CAP} ביום ממשחקי יחיד, שווים עשירית.`,
+      `יש ${HEAT_LEVELS.length} רמות עם תואר, מ״${HEAT_LEVELS[0]!.title}״ ועד ״${HEAT_LEVELS[HEAT_LEVELS.length - 1]!.title}״, ובכל רמה חדשה ${LEVEL_STARS} ★ מתנה. שום משחק לא ננעל בגללה.`,
     ],
   },
   {

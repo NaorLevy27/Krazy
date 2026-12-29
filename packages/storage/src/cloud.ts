@@ -1,14 +1,14 @@
 import { createStore, entries, get, setMany, update, type UseStore } from 'idb-keyval';
-import type { Bonus, Purchase, ResultRecord, SavedGame } from './index';
+import { mergeHeat, type Bonus, type HeatRecord, type Purchase, type ResultRecord, type SavedGame } from './index';
 
 /*
  * The bridge between this device and the player's cloud save. Everything is broken into small
  * items, each with the time it last changed, so two devices merge without either one losing:
  *  - games in progress and settings: the newer one wins;
- *  - results, purchases and bonuses only ever add up.
+ *  - results, purchases, bonuses and heat only ever add up.
  */
 
-export type CloudKind = 'game' | 'result' | 'purchase' | 'bonus' | 'doc' | 'local';
+export type CloudKind = 'game' | 'result' | 'purchase' | 'bonus' | 'heat' | 'doc' | 'local';
 export interface CloudItem {
   readonly kind: CloudKind;
   readonly key: string;
@@ -81,6 +81,7 @@ export async function changes(now = Date.now()): Promise<{ items: CloudItem[]; s
   for (const r of (byKey.get('results') as ResultRecord[] | undefined) ?? []) if (r.finishedAt > since) items.push({ kind: 'result', key: r.seed, value: r, at: r.finishedAt });
   for (const p of (byKey.get('purchases') as Purchase[] | undefined) ?? []) if (p.at > since) items.push({ kind: 'purchase', key: p.id, value: p, at: p.at });
   for (const b of (byKey.get('bonuses') as Bonus[] | undefined) ?? []) if (b.at > since) items.push({ kind: 'bonus', key: b.id, value: b, at: b.at });
+  for (const e of (byKey.get('heat') as HeatRecord[] | undefined) ?? []) if (e.made > since) items.push({ kind: 'heat', key: e.id, value: e, at: e.made });
   const marks = { ...state.marks };
   const mark = (kind: 'doc' | 'local', key: string, value: unknown) => {
     const h = hash(JSON.stringify(value));
@@ -124,6 +125,14 @@ export async function take(items: readonly CloudItem[], rev: number): Promise<bo
       return add.length ? [...have, ...add] : have;
     });
   }
+
+  const heat = items.filter((i) => i.kind === 'heat').map((i) => i.value as HeatRecord);
+  if (heat.length)
+    await merge('heat', s.meta, (have) => {
+      const all = mergeHeat(have as HeatRecord[], heat);
+      if (JSON.stringify(all) !== JSON.stringify(have)) changed = true;
+      return all;
+    });
 
   for (const i of items) {
     if (i.kind !== 'doc' && i.kind !== 'local') continue;

@@ -1,0 +1,46 @@
+/* Heat (חריפות): the player's own level. */
+.heat-bar { display: block; width: 100%; height: 8px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, 0.14); }
+.heat-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(to left, #ffb02e, #ff4d3d); transform-origin: right; transition: transform 900ms var(--ease); }
+
+/* On the home screen, under the stars. */
+/* It keeps to its own column, so the longest title is cut before it could reach the logo. */
+.hm__purse { display: grid; grid-template-columns: minmax(0, auto); justify-self: end; justify-items: end; gap: 4px; min-width: 0; max-width: 100%; }
+.heat-chip { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; gap: 3px; min-height: 34px; padding: 4px 8px 5px; border: 2px solid var(--line, #5b45c9); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.heat-chip span:first-child { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.heat-chip b { max-width: 100%; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: normal; color: #ffb02e; }
+.heat-chip .heat-bar { height: 5px; }
+
+/* After a game. */
+.heat-gain { display: grid; gap: 6px; width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); }
+.heat-gain p { margin: 0; }
+.heat-gain__top { display: flex; align-items: baseline; justify-content: space-between; font-size: 14px; color: var(--ink-2); }
+.heat-gain__top b { font-size: 20px; color: #ffb02e; }
+.heat-gain__how { font-size: 12.5px; color: var(--ink-2); }
+
+.heat-radar { display: grid; justify-items: center; margin: 0 var(--gutter); padding: 8px 8px 12px; border-radius: 16px; background: var(--surface); }
+.heat-radar svg { width: min(100%, 340px); }
+.heat-radar p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.heat-radar p b { color: #ffb02e; }
+.heat-radar__ring { fill: none; stroke: rgba(255, 255, 255, 0.18); stroke-width: 1; }
+.heat-radar__shape { fill: rgba(255, 92, 61, 0.45); stroke: #ffb02e; stroke-width: 2; stroke-linejoin: round; }
+.heat-radar text { font-size: 11.5px; font-weight: 700; fill: var(--ink); }
+.heat-radar text.is-best { fill: #ffb02e; }
+.heat-radar .heat-radar__n { font-size: 10.5px; font-weight: 400; fill: var(--ink-2); }
+.heat-radar .is-best .heat-radar__n { fill: #ffb02e; }
+
+.heat-up { position: fixed; inset: 0; z-index: 1120; display: grid; place-items: center; padding: 20px; background: rgba(8, 4, 32, 0.86); }
+.heat-up__card { display: grid; justify-items: center; gap: 10px; width: min(100%, 340px); padding: 22px 20px 20px; border: 3px solid #ffb02e; border-radius: 18px; background: var(--surface); text-align: center; }
+.heat-up__card h2 { margin: 0; font-size: 32px; color: #ffb02e; }
+.heat-up__card p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink); }
+.heat-up__card .k-btn { width: 100%; margin-top: 6px; }
+.heat-up__gift { font-weight: 700; }
+.heat-up__icon { font-size: 60px; line-height: 1; animation: heat-pop 700ms var(--ease-spring, ease); }
+@keyframes heat-pop { from { transform: scale(0.2) rotate(-40deg); } }
+
+.fr-table .heat-tag { margin-inline-start: 6px; }
+.heat-tag { font-size: 11.5px; color: #ffb02e; white-space: nowrap; }
+.prof__level .heat-bar { width: min(200px, 48vw); }
+@media (prefers-reduced-motion: reduce) { .heat-up__icon { animation: none; } .heat-bar > span { transition: none; } }
+.duel-end__heat { margin: 0; font-size: 15px; }
+.duel-end__heat b { color: #ffb02e; }
+.prof__level small { font-size: 12px; font-weight: 400; }

@@ -18,6 +18,9 @@ export interface Person {
   readonly streak: number;
   readonly weekKey: string;
   readonly weekStars: number;
+  /** Not there from a server that doesn't know heat yet. */
+  readonly heat?: number;
+  readonly weekHeat?: number;
   readonly avatar: unknown;
   readonly online: boolean;
 }
@@ -73,6 +76,7 @@ export interface Duel {
   /** The guest said yes. The start waits for both to be in the room. */
   readonly acceptedAt?: string | null;
   readonly startAt: string | null;
+  readonly endedAt?: string | null;
   readonly rival: { readonly id: string; readonly name: string; readonly avatar?: unknown };
   readonly players: Readonly<Record<string, DuelPlayer>>;
   readonly puzzle?: string;
@@ -295,6 +299,8 @@ async function sync(): Promise<void> {
       solved: results.filter((r) => r.result.solved).length,
       streak: streak(results),
       weekKey: week.key,
+      // The server adds up the heat by itself, from the events; it only needs to know when this week began here.
+      weekStart: week.start,
       weekStars: results.filter((r) => r.finishedAt >= week.start).reduce((n, r) => n + (r.stars ?? 0), 0) + bonuses.filter((b) => b.reason === 'duel' && b.at >= week.start).reduce((n, b) => n + b.stars, 0),
       avatar: totals.avatar ?? null,
     };

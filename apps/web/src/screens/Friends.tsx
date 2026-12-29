@@ -1,9 +1,10 @@
-import { weekOf } from '@krazy/economy';
-import { IconStar } from '@krazy/ui';
+import { heatLevel, HEAT_ICON, weekOf } from '@krazy/economy';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AccountForm, AccountPerks } from '../components/AccountForm';
 import { Sheet } from '../components/Sheet';
+import { heatNumber } from '../components/Heat';
+import { useWallet } from '../app/wallet';
 import { TabBar } from '../components/TabBar';
 import { callPush, online, refreshSocial, rpc, sayError, useOnline, type Friend, type Person, type Social } from '../online/account';
 import { Face } from '../online/faces';
@@ -51,11 +52,19 @@ export function Friends() {
 
 function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
   const navigate = useNavigate();
-  const [week, setWeek] = useState(false);
+  const [week, setWeek] = useState(true);
+  const { heat } = useWallet();
   const [open, setOpen] = useState<Friend | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const now = weekOf(Date.now()).key;
-  const value = (p: Person) => (week ? (p.weekKey === now ? p.weekStars : 0) : p.stars);
+  const now = weekOf(Date.now());
+  // My own is what this phone knows; it may be ahead of the server by a game.
+  const mineNow = { all: heat.total, week: heat.events.reduce((n, e) => n + (e.at >= now.start ? e.points : 0), 0) };
+  const total = (p: Person) => (p.id === social.me.id ? mineNow.all : (p.heat ?? 0));
+  const value = (p: Person) => (!week ? total(p) : p.id === social.me.id ? mineNow.week : p.weekKey === now.key ? (p.weekHeat ?? 0) : 0);
+  const titleOf = (p: Person) => {
+    const l = heatLevel(total(p));
+    return `רמה ${l.level} · ${l.title}`;
+  };
   const rows = [{ p: social.me, f: null as Friend | null }, ...social.friends.map((f) => ({ p: f as Person, f: f as Friend | null }))].sort((a, b) => value(b.p) - value(a.p));
   const answer = (id: string, yes: boolean) =>
     void rpc('kz_friend_set', { p_other: id, p_accept: yes })
@@ -94,16 +103,16 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
       ) : (
         <>
           <div className="fr-tabs" role="tablist" aria-label="הטבלה">
-            <button role="tab" aria-selected={!week} className={week ? '' : 'is-on'} onClick={() => setWeek(false)}>
-              כל הזמנים
-            </button>
             <button role="tab" aria-selected={week} className={week ? 'is-on' : ''} onClick={() => setWeek(true)}>
               השבוע
+            </button>
+            <button role="tab" aria-selected={!week} className={week ? '' : 'is-on'} onClick={() => setWeek(false)}>
+              כל הזמנים
             </button>
           </div>
           <ol className="fr-table">
             {rows.map(({ p, f }) => {
-              // Equal stars share a place.
+              // Equal heat shares a place.
               const place = rows.findIndex((r) => value(r.p) === value(p)) + 1;
               return (
                 <li key={p.id} className={f ? '' : 'is-me'}>
@@ -116,8 +125,10 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
                     <span className="fr-table__name">
                       <b>{f ? p.name : 'אני'}</b>
                       <small>
-                        {value(p)} <IconStar size={12} />
-                        {f && (f.wins + f.losses > 0 ? ` · קרבות: אני ${f.wins}, ${p.name} ${f.losses}` : p.online ? ' · באפליקציה עכשיו' : '')}
+                        <bdi>
+                          {heatNumber(value(p))} {HEAT_ICON}
+                        </bdi>
+                        <span className="heat-tag"> {titleOf(p)}</span>
                       </small>
                     </span>
                   </button>
@@ -140,8 +151,16 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
               <div>
                 <h2 className="levels__title">{open.name}</h2>
                 <p className="levels__sub">
+                  {titleOf(open)} · {heatNumber(total(open))} {HEAT_ICON}
+                </p>
+                <p className="levels__sub">
                   {open.stars} ★ · {open.solved} פאזלים · {open.streak} ימים ברצף
                 </p>
+                {open.wins + open.losses > 0 && (
+                  <p className="levels__sub">
+                    קרבות: אני {open.wins}, <bdi>{open.name}</bdi> {open.losses}
+                  </p>
+                )}
               </div>
             </div>
             <button className="k-btn k-btn--primary" onClick={() => navigate(`/games/battle?friend=${open.id}`)}>

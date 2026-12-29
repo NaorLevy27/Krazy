@@ -6,6 +6,8 @@ import { StarMeter } from './StarMeter';
 import { challengeUrl } from '../session/challenge';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { Sheet } from './Sheet';
+import { HeatGain } from './Heat';
+import { useWallet } from '../app/wallet';
 
 interface Props {
   open: boolean;
@@ -32,6 +34,8 @@ interface Props {
 }
 
 export function CompletionSheet({ open, game, seed, difficulty, result, reward, paid, balance, puzzle, rival, onAgain, againLabel, onReplay, onBack, backLabel, onClose }: Props) {
+  const { heat } = useWallet();
+  const earned = heat.events.find((e) => e.id === seed);
   const [copied, setCopied] = useState(false);
   const gainRef = useRef<HTMLParagraphElement>(null);
   const verdict = rival ? game.competition.compare(result, rival) : null;
@@ -96,6 +100,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
             ))}
           </div>
         )}
+        {earned && <HeatGain event={earned} total={heat.total} open={open} />}
         <p className="done__eyebrow">{verdictTitle(verdict, result.solved, seed.startsWith('daily:'))}</p>
         {byAttempts ? (
           <p className="done__time">
