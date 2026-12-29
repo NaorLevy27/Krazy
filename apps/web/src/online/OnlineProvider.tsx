@@ -3,9 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAvatar } from '../app/avatar';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { useWallet } from '../app/wallet';
-import { beforeLeave, onProgressTaken, refreshSocial, rpc, ringing, setTotals, syncNow, useOnline, type Duel } from './account';
-import { answerDuel, canPlay, duelPath, duelSeed, formatOf, gamesLine, outcomeOf, resultPair } from './duel';
-import { RING_MS, useCountdown, Versus } from './DuelStage';
+import { beforeLeave, calledBack, onProgressTaken, refreshSocial, rpc, ringing, setTotals, syncNow, useOnline, type Duel } from './account';
+import { RING_MS, answerDuel, canPlay, duelPath, duelSeed, formatOf, gamesLine, outcomeOf, resultPair } from './duel';
+import { useCountdown, Versus } from './DuelStage';
 import { changePlayer } from './city';
 import { keepOn, turnOff } from './push';
 
@@ -144,21 +144,21 @@ export function OnlineRuntime() {
       </div>
     );
 
-  const invite = social?.duels.find(ringing);
-  if (!invite || room || !canPlay(invite) || watching.includes(duelSeed(invite.id))) return null;
+  const invite = social?.duels.find((d) => (ringing(d) || calledBack(d)) && canPlay(d));
+  if (!invite || room || watching.includes(duelSeed(invite.id))) return null;
   // Another match, offered in the room they are both in: it is on the result card there.
   if (invite.againOf && watching.includes(duelSeed(invite.againOf))) return null;
   return <Ringing key={invite.id} d={invite} onYes={() => navigate(duelPath(invite))} />;
 }
 
-/** A friend invites, now: over any screen, until answered or until it stops ringing. */
+/** A friend invites, or said yes and waits, now: over any screen, until answered or until it stops ringing. */
 function Ringing({ d, onYes }: { d: Duel; onYes(): void }) {
-  const left = useCountdown(new Date(d.createdAt).getTime() + RING_MS);
+  const left = useCountdown(new Date((d.mine && d.acceptedAt) || d.createdAt).getTime() + RING_MS);
   const [busy, setBusy] = useState(false);
   const answer = async (yes: boolean) => {
     setBusy(true);
     try {
-      await answerDuel(d.id, yes);
+      if (!yes || !d.mine) await answerDuel(d.id, yes);
       if (yes) onYes();
     } catch {
       // It stays on screen, to try again.
@@ -168,10 +168,10 @@ function Ringing({ d, onYes }: { d: Duel; onYes(): void }) {
   };
   if (left === 0) return null;
   return (
-    <div className="ring" role="alertdialog" aria-modal="true" aria-label={`הזמנה למשחק מ${d.rival.name}`}>
+    <div className="ring" role="alertdialog" aria-modal="true" aria-label={d.mine ? `${d.rival.name} בחדר` : `הזמנה למשחק מ${d.rival.name}`}>
       <div className="ring__card">
         <Versus rival={d.rival} />
-        <h2>{d.rival.name} מחכה לך!</h2>
+        <h2>{d.mine ? `${d.rival.name} כבר בחדר!` : `${d.rival.name} מחכה לך!`}</h2>
         <p>
           {formatOf(d).icon} {formatOf(d).name} · {gamesLine(d)} · {DIFFICULTY_LABEL[d.difficulty]}
         </p>

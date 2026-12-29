@@ -9268,9 +9268,13 @@ svg image {
 
 .battle .fr-crew {
   justify-content: flex-start;
+  /* Room for the ring round the chosen one: a row that scrolls cuts whatever sticks out of it. */
+  margin: -8px;
+  padding: 8px;
 }
 
 .battle .fr-crew button {
+  gap: 10px;
   opacity: 0.55;
 }
 

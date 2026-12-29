@@ -8,8 +8,8 @@ import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { GameIcon } from '../components/GameIcon';
 import { HOLD_MS, holdsOnMistake, ROUND_MAX, SOLVE, SPEED, countsAnswers, pointsOf, prize, roundsWon, roundWinner, type Round } from './score';
-import { callPush, refreshSocial, sayError, serverNow, useOnline, type Duel, type DuelPlayer } from './account';
-import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, pickOf, resultPair, roundsToWin, type DuelView, type Format } from './duel';
+import { refreshSocial, sayError, serverNow, useOnline, type Duel, type DuelPlayer } from './account';
+import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, pickOf, resultPair, RING_MS, ringPhone, roundsToWin, type DuelView, type Format } from './duel';
 import { Face } from './faces';
 
 /** What the match is about, in the fewest words. The same in the lobby and wherever it is offered. */
@@ -26,7 +26,6 @@ const rulesOf = (game: AnyGameModule, n: number) =>
     .map((line) => gx(line));
 
 /** An invitation rings this long. Matches the server. */
-export const RING_MS = 180_000;
 /** Whole seconds left until a moment, by the server's clock; ticks by itself. */
 export function useCountdown(until: number | null): number {
   const [now, setNow] = useState(serverNow);
@@ -366,7 +365,7 @@ export function useRematch(view: DuelView): void {
   // They are gone without a word: now their phone rings.
   const gone = next?.status === 'invited' && !next.accepted && next.mine && !duel?.players[duel.rival.id]?.here ? next.id : null;
   useEffect(() => {
-    if (gone) void callPush('invite', gone).catch(() => undefined);
+    if (gone) ringPhone('invite', gone);
   }, [gone]);
 }
 

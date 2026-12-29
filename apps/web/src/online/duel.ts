@@ -5,7 +5,7 @@ import { ServerError } from './api';
 import { store } from '../app/store';
 import { playPath } from '../session/challenge';
 import { generatePuzzle } from '../worker/client';
-import { callPush, noteTime, rpc, serverNow, useOnline, type Duel } from './account';
+import { callPush, noteTime, online, rpc, serverNow, useOnline, type Duel } from './account';
 import { isRight, pointsOf, prize, roundOf, roundsWon, timeOf, type Outcome, type Round } from './score';
 
 /* ---------- kinds of match ---------- */
@@ -85,6 +85,24 @@ export const boardSeed = (id: string, i: number) => (i ? `${duelSeed(id)}~${i}` 
  * Invites a friend to play now, on boards made here that both get. The friend's phone rings.
  * With strikes, two games more than needed are drawn.
  */
+/** How long an invitation rings, and how long an accepted one waits for whoever invited. */
+export const RING_MS = 180_000;
+
+/**
+ * Rings the other one's phone: 'invite' to a match, or 'ready', I am in the room you opened. While
+ * they have Krazy open the server says no, since it shows in the game itself. Asked again while it
+ * waits, so the phone does ring if they put the app away without answering. It rings once at most.
+ */
+export function ringPhone(kind: 'invite' | 'ready', id: string, until = Date.now() + RING_MS): void {
+  const d = online().social?.duels.find((x) => x.id === id);
+  if (Date.now() >= until || (d && (d.status !== 'invited' || (kind === 'invite' && d.acceptedAt)))) return;
+  void callPush<{ sent: number }>(kind, id)
+    .catch(() => ({ sent: 0 }))
+    .then(({ sent }) => {
+      if (!sent) window.setTimeout(() => ringPhone(kind, id, until), 10_000);
+    });
+}
+
 export async function challenge(friend: string, pick: GamePick, chosen: readonly string[], difficulty: Difficulty, total: number, again: string | null = null): Promise<Duel> {
   const games = pick === 'choose' && chosen.length ? spread(chosen, total) : mix(pick === 'strike' ? total + SPARE : total);
   const boards: string[] = [];
@@ -104,8 +122,7 @@ export async function challenge(friend: string, pick: GamePick, chosen: readonly
     if (again && e instanceof ServerError && e.status === 404) return rpc<Duel>('kz_duel_new', ask);
     throw e;
   });
-  // Rings the friend's phone. For another match the server skips it while they still sit in the room.
-  void callPush('invite', d.id).catch(() => undefined);
+  ringPhone('invite', d.id);
   return d;
 }
 
@@ -114,7 +131,7 @@ export const EMOTES = ['😂', '😎', '🔥', '😱', '👏', '❤️', '😜',
 export async function answerDuel(id: string, accept: boolean): Promise<void> {
   await rpc<void>('kz_duel_answer', { p_duel: id, p_accept: accept });
   // Calls the one who invited back, if they have left the room.
-  if (accept) void callPush('ready', id).catch(() => undefined);
+  if (accept) ringPhone('ready', id);
 }
 
 /** Out of the room: a match offered in it is answered with a no. */
