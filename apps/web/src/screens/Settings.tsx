@@ -219,9 +219,18 @@ export function Settings() {
               <h2>רטט</h2>
               <Toggle on={settings.haptics !== false} onChange={(haptics) => updateSettings({ haptics })} label="רטט" />
             </section>
-            <section className="settings__card is-row">
-              <h2>הימור ידידותי</h2>
-              <p>במטבעות מהמשחקים בלבד, ורק אם שניכם הסכמתם לפני הקרב.</p>
+            <section className="settings__card">
+              <h2>המלווה במשחקים</h2>
+              <Choice
+                label="המלווה במשחקים"
+                value={settings.pal}
+                onChange={(pal) => updateSettings({ pal })}
+                options={[
+                  { id: 'full', label: 'רגיל' },
+                  { id: 'small', label: 'קטן ושקט' },
+                  { id: 'off', label: 'בלי' },
+                ]}
+              />
             </section>
             <section className="settings__card">
               <h2>מקלדת</h2>

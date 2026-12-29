@@ -1,4 +1,4 @@
-import { COINS_PER_STAR, trickOf } from '@krazy/economy';
+import { COINS_PER_STAR, doesAsMuchAs, trickOf } from '@krazy/economy';
 import { Buddy, useBuddy } from '../arcade/Buddy';
 import { Finish } from '../arcade/Finish';
 import { Coins } from '../components/Coin';
@@ -143,8 +143,10 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const [ready, setReady] = useState(false);
   // Turned on its side the phone shows only "turn me back", so the clock waits too.
   const sideways = useSideways();
+  // A rare companion gives the first hint: only in games alone, and it is said where it counts.
+  const buddy = useBuddy(), spare = !duel && buddy !== null && doesAsMuchAs(buddy.i, 'rare');
   const paused = rulesOpen || !ready || sideways || !!duel?.between || !!duel?.through;
-  const session = useGameSession(game, seed, difficulty, { onRecorded, paused });
+  const session = useGameSession(game, seed, difficulty, { onRecorded, paused, spare });
   const back = backFrom(game.meta.id, seed);
   const rival = useMemo(() => decodeResult(vs), [vs]);
   const stage = stageOf(seed);
@@ -154,7 +156,6 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const View = views[game.meta.id]!;
 
   const { finish: bought } = useSettings();
-  const buddy = useBuddy();
   // The king brings his own ending, unless another was picked at the counter.
   const finish = bought && wallet.perks.has(bought) ? bought : buddy && trickOf(buddy.series, buddy.i) === 'king' ? 'gold' : '';
   const pageRef = useRef<HTMLDivElement>(null);
@@ -277,7 +278,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
               mistakes={session.puzzle && session.state ? game.competition.result(session.puzzle, session.state, 0).mistakes : 0}
               progress={session.progress}
               hinted={!!session.nudgeText}
-              won={duel ? (decided ? !!session.result?.solved : null) : session.phase === 'solved' && session.fresh ? !!session.result?.solved : null}
+              won={duel ? (decided && duel.duel?.status === 'done' ? duel.duel.winner === duel.me : null) : session.phase === 'solved' && session.fresh ? !!session.result?.solved : null}
             />
           )}
         </span>

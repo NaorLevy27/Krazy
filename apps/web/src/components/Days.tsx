@@ -12,7 +12,7 @@ const LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
 
 /** Days in a row: the count, and under it the last week, the month's freezes, and a mend for one that was missed. */
 export function Days() {
-  const { row, coins, mend } = useWallet();
+  const { row, coins, mend, palMend } = useWallet();
   const [open, setOpen] = useState(false);
   const today = localDay();
   const week = Array.from({ length: 7 }, (_, i) => dayPlus(today, i - 6));
@@ -37,7 +37,12 @@ export function Days() {
               ))}
             </ol>
             <p>יום נספר כשפותרים בו לפחות משחק אחד. רצפים ארוכים פותחים הישגים.</p>
-            {row.mend && (
+            {palMend && row.mend && (
+              <button className="k-btn k-btn--primary" onClick={() => void palMend().then(() => sfx.win())}>
+                🛟 המלווה שלך מציל {row.mend.days} ימים, חינם
+              </button>
+            )}
+            {row.mend && !palMend && (
               <button className="k-btn k-btn--primary" disabled={coins < price} onClick={() => void mend().then((ok) => ok && sfx.win())}>
                 {coins < price ? <>לתיקון חסרים <Coins n={price - coins} /></> : <>להחזיר {row.mend.days} ימים ב־<Coins n={price} /></>}
               </button>

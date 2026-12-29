@@ -28,3 +28,7 @@
 .done__pass b { color: var(--gold); }
 .done__pass small { display: block; color: var(--ink-2); font-size: 13px; }
 .done__badge.is-missed { background: var(--surface-2); color: var(--ink); font-size: 14.5px; }
+.done__pal { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 6px 12px; background: linear-gradient(90deg, #4b2bb8, #2a1a78); font-size: 14.5px; line-height: 1.35; text-align: start; }
+.done__catch { animation: paltake 0.36s ease-in-out 5; }
+@keyframes paltake { 50% { transform: translateY(-9px) rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) { .done__catch { animation: none; } }

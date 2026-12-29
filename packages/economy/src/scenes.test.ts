@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PERKS } from './tickets';
 import { SERIES, trickOf } from './krazyks';
-import { bondOf, BONDS, secondTrick, treatItem, WIN_FINISH, withItem } from './scenes';
+import { doesAsMuchAs, palGift, bondOf, BONDS, secondTrick, treatItem, WIN_FINISH, withItem } from './scenes';
 
 describe('treats', () => {
   it('bring a Krazyk closer, one a day, and only the one that got them', () => {
@@ -13,6 +13,14 @@ describe('treats', () => {
   it('a day of playing together counts as well, and the trick it teaches is a new one', () => {
     expect(bondOf([{ itemId: withItem('s1:2', '2027-01-01') }, { itemId: treatItem('s1:2', '2027-01-01') }], 's1:2').treats).toBe(2);
     for (const s of SERIES) s.krazyks.forEach((_, i) => expect(secondTrick(s.id, i)).not.toBe(trickOf(s.id, i)));
+  });
+  it('a rarer one does all that the others do, and brings something small on some days', () => {
+    expect([0, 2, 4, 5, 7].map((i) => doesAsMuchAs(i, 'epic'))).toEqual([false, false, true, true, true]);
+    const days = Array.from({ length: 200 }, (_, i) => palGift(`d${i}`, 's1:4')), got = days.filter((g) => g !== null);
+    expect(got.length).toBeGreaterThan(50);
+    expect(got.length).toBeLessThan(110);
+    expect(Math.max(...got.map((g) => g.coins))).toBeLessThanOrEqual(250);
+    expect(palGift('d1', 's1:4')).toEqual(palGift('d1', 's1:4'));
   });
   it('every ending there is by rarity is a real one', () => {
     for (const f of Object.values(WIN_FINISH)) expect(f === '' || PERKS.some((p) => p.id === f && p.kind === 'finish')).toBe(true);

@@ -1,8 +1,8 @@
 import { What } from '../components/What';
-import { SECOND_AT, secondTrick, type KTrick, bondOf, TREAT_PRICE, treatItem, allDoubles, BREW, doublesOf, EVERY, EVERY_TICKETS, hasKrazyk, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, RARITY_ORDER, rarityOf, readKrazyk, SERIES, shelfOf, TOURER_SERIES, GUESTS, isGuest, STORY, STORY_SERIES, TOURER_FROM, SHINE, SPARKS_FOR_NIGHT, TRICK_LINE, trickOf, WAVES, type DollRarity, type Shelf } from '@krazy/economy';
+import { COMPANION, doesAsMuchAs, SECOND_AT, secondTrick, type KTrick, bondOf, TREAT_PRICE, treatItem, allDoubles, BREW, doublesOf, EVERY, EVERY_TICKETS, hasKrazyk, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, RARITY_ORDER, rarityOf, readKrazyk, SERIES, shelfOf, TOURER_SERIES, GUESTS, isGuest, STORY, STORY_SERIES, TOURER_FROM, SHINE, SPARKS_FOR_NIGHT, TRICK_LINE, trickOf, WAVES, type DollRarity, type Shelf } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
 import { IconBack } from '@krazy/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { saveAvatar, useAvatar } from '../app/avatar';
 import { buzz } from '../app/haptics';
@@ -141,11 +141,15 @@ function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: s
   const [giving, setGiving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [hop, setHop] = useState(0);
+  // Each time with someone else from the shelf.
+  const others = useMemo(() => [...shelf.count.keys()].filter((x) => x !== key), [shelf, key]);
+  const duo = has && doesAsMuchAs(i, 'wonderful') && others.length ? readKrazyk(others[(hop * 7) % others.length]!) : null;
   const [act, setAct] = useState<KTrick | undefined>(undefined);
   const perform = (other?: KTrick) => {
     setAct(other);
     setHop(hop + 1);
-    if (has) onTrick(other ?? trickOf(series, i));
+    // A wonderful one gets the whole shelf dancing, whatever its own trick is.
+    if (has) onTrick(doesAsMuchAs(i, 'wonderful') ? 'dj' : (other ?? trickOf(series, i)));
   };
   const shines = wallet.shelf.shining.has(key), mine = avatar.buddy === key;
   const give = async (to: string, name: string) => {
@@ -168,9 +172,18 @@ function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: s
       <button className="kcard__pic" onClick={() => (perform(), buzz(8))} aria-label={has ? k.name : 'עוד לא נתפס'}>
         {has ? <Performer machine={series} i={i} how={shelf.shining.has(key) ? 'shine' : ''} size={140} turn={hop} act={act} /> : <Blank rarity={r} size={110} />}
       </button>
+      {duo && hop > 0 && (
+        <p className="kcard__line" key={hop}>
+          <span className="kcard__duet">
+            <KrazykPic machine={duo.series} i={duo.i} size={54} face="happy" mute />
+          </span>{' '}
+          דואט עם {krazykAt(duo.series, duo.i).name}!
+        </p>
+      )}
       <h2>{has ? k.name : 'עוד לא נתפס'}</h2>
       <p className="kcard__rarity">{RARITY_LABEL[r]}</p>
       {has && <p className="kcard__line">{k.line}</p>}
+      {!friend && <p className="kcard__does">כמלווה: {COMPANION[r]}</p>}
       {has && (
         <button className="kcard__trick" onClick={() => perform()}>
           🎩 הטריק: {TRICK_LINE[trickOf(series, i)]}
