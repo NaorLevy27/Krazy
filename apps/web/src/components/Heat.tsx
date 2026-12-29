@@ -1,4 +1,4 @@
-import { heatByCategory, heatLevel, HEAT_ICON, type HeatEvent } from '@krazy/economy';
+import { heatByCategory, heatLevel, HEAT_ICON, HEAT_TITLES, type HeatEvent } from '@krazy/economy';
 import type { GameCategory } from '@krazy/game-sdk';
 import { IconStar } from '@krazy/ui';
 import { useEffect, useState } from 'react';
@@ -18,9 +18,9 @@ export function HeatBar({ total, from, play = true }: { total: number; from?: nu
   }, [total, from, play]);
   const l = heatLevel(total);
   // A level passed in one go starts from empty: the bar shows the way that is left.
-  const part = Math.max(0, Math.min(1, (shown - l.from) / (l.to - l.from)));
+  const part = Math.max(0, Math.min(1, l.to === null ? 1 : (shown - l.from) / (l.to - l.from)));
   return (
-    <span className="heat-bar" role="img" aria-label={`עוד ${heatNumber(l.to - total)} חריפות לרמה ${l.level + 1}`}>
+    <span className="heat-bar" role="img" aria-label={l.to === null ? 'הרמה הכי גבוהה' : `עוד ${heatNumber(l.to - total)} חריפות לרמה ${l.level + 1}`}>
       <span style={{ transform: `scaleX(${part})` }} />
     </span>
   );
@@ -31,6 +31,7 @@ const WHY: Partial<Record<HeatEvent['why'], string>> = { stage: 'פתרון רא
 /** What a finished game added, how it came to that, and the bar filling up. */
 export function HeatGain({ event, total, open }: { event: HeatEvent; total: number; open: boolean }) {
   const l = heatLevel(total);
+  const before = heatLevel(total - event.points).level;
   const own = event.points - (event.streak ?? 0);
   const parts = [`${event.base} רמה`, ...(event.perf !== 1 ? [`× ${event.perf} ביצוע`] : []), ...(event.times !== 1 ? [`× ${event.times} ${WHY[event.why] ?? ''}`] : []), ...(event.streak ? [`+ ${event.streak} רצף`] : [])];
   return (
@@ -39,8 +40,8 @@ export function HeatGain({ event, total, open }: { event: HeatEvent; total: numb
         <b>
           <bdi dir="ltr">+{event.points}</bdi> {HEAT_ICON}
         </b>
-        <span>
-          רמה {l.level} · {l.title}
+        <span className={l.level > before ? 'is-up' : ''}>
+          {l.level > before ? 'עלית ל' : ''}רמה {l.level} · {l.title}
         </span>
       </p>
       <HeatBar total={total} from={total - event.points} play={open} />
@@ -97,6 +98,7 @@ export function LevelUpCard() {
   const { levelUp, celebrated, heat } = useWallet();
   if (!levelUp) return null;
   const l = heatLevel(heat.total);
+  const next = HEAT_TITLES[l.rank];
   return (
     <div className="heat-up" role="alertdialog" aria-modal="true" aria-label={`רמה ${l.level}, ${l.title}`}>
       <Confetti pieces={24} balloons={0} />
@@ -104,9 +106,9 @@ export function LevelUpCard() {
         <span className="heat-up__icon" aria-hidden="true">
           {HEAT_ICON}
         </span>
-        <p>{levelUp.past ? 'חדש: חריפות, הרמה האישית שלך' : `עלית לרמה ${l.level}`}</p>
+        <p>{levelUp.past ? 'חדש: חריפות, הרמה האישית שלך' : `רמה ${l.level}, ותואר חדש`}</p>
         <h2>{l.title}!</h2>
-        <p>{levelUp.past ? `כל מה ששיחקת עד היום כבר נספר: ${heatNumber(heat.total)} חריפות, רמה ${l.level}. היא רק עולה, ולא מוציאים אותה.` : `${heatNumber(heat.total)} חריפות. עוד ${heatNumber(l.to - heat.total)} לרמה הבאה.`}</p>
+        <p>{levelUp.past ? `כל מה ששיחקת עד היום כבר נספר: ${heatNumber(heat.total)} חריפות, רמה ${l.level}. היא רק עולה, ולא מוציאים אותה.` : `${heatNumber(heat.total)} חריפות.${next ? ` התואר הבא, ״${next.title}״, ברמה ${next.level}.` : ' אין גבוה מזה.'}`}</p>
         <p className="heat-up__gift">
           מתנה: <bdi dir="ltr">+{levelUp.stars}</bdi> <IconStar size={16} filled />
         </p>

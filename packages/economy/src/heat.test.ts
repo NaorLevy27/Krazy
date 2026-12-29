@@ -1,6 +1,6 @@
 import type { GameCategory } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
-import { DAY_CAP, heatByCategory, heatForDuel, heatForResults, heatLevel, heatTotal, HEAT_LEVELS, winHeat, type HeatDuel, type HeatEvent, type HeatResult } from './heat';
+import { DAY_CAP, heatByCategory, heatForDuel, heatForResults, heatAt, heatLevel, heatTotal, HEAT_TITLES, levelStars, TOP_LEVEL, winHeat, type HeatDuel, type HeatEvent, type HeatResult } from './heat';
 import { HEAT_PLAYERS, simulateHeat } from './heatSim';
 
 const cat = (g: string) => ({ crossword: 'words', sudoku: 'logic', zip: 'spatial' })[g] as GameCategory | undefined;
@@ -85,14 +85,19 @@ describe('heat for a match', () => {
 });
 
 describe('levels and categories', () => {
-  it('climbs the ladder, and goes on past its end', () => {
-    expect(HEAT_LEVELS).toHaveLength(12);
-    for (const [i, l] of HEAT_LEVELS.entries()) {
-      expect(heatLevel(l.from)).toMatchObject({ level: i + 1, title: l.title });
-      if (i) expect(heatLevel(l.from - 1).level).toBe(i);
+  it('climbs 250 levels, each a little further than the last', () => {
+    expect([1, 2, 3, 10, 250].map(heatAt)).toEqual([0, 20, 45, 345, 148_555]);
+    for (let l = 2; l <= TOP_LEVEL; l++) {
+      expect(heatLevel(heatAt(l)).level).toBe(l);
+      expect(heatLevel(heatAt(l) - 1).level).toBe(l - 1);
+      if (l > 2) expect(heatAt(l) - heatAt(l - 1)).toBeGreaterThanOrEqual(heatAt(l - 1) - heatAt(l - 2) - 5);
     }
-    expect(heatLevel(11_000 + 3_499)).toMatchObject({ level: 12, to: 14_500 });
-    expect(heatLevel(14_500)).toMatchObject({ level: 13, title: 'קרייזי 13', from: 14_500, to: 18_000 });
+    expect(heatLevel(9_999_999)).toMatchObject({ level: 250, title: 'חריפות קרייזי', to: null });
+  });
+  it('twelve titles along the way, with a little more for each', () => {
+    expect(HEAT_TITLES).toHaveLength(12);
+    for (const [i, t] of HEAT_TITLES.entries()) expect(heatLevel(heatAt(t.level))).toMatchObject({ title: t.title, rank: i + 1 });
+    expect([2, 5, 6, 250].map(levelStars)).toEqual([2, 10, 2, 10]);
   });
   it('the categories add up to the whole', () => {
     const games = heatForResults([r('stage:zip:1', 1, 3, at(1)), r('free:sudoku:a', 3, 2, at(1, 5)), r('daily:crossword:1', 3, 3, at(3))], [], cat);
@@ -100,8 +105,10 @@ describe('levels and categories', () => {
     expect(Object.values(heatByCategory(all)).reduce((a, b) => a + b, 0)).toBe(heatTotal(all));
   });
   it('thirty days: a daily player passes level 5, and the busiest day never runs away', () => {
-    const [, steady, busy] = HEAT_PLAYERS.map((p) => simulateHeat(p, 'test'));
+    const [rare, steady, busy] = HEAT_PLAYERS.map((p) => simulateHeat(p, 'test'));
+    expect(rare!.reached[3]).toBeLessThanOrEqual(7);
     expect(steady!.reached[5]).toBeLessThanOrEqual(30);
+    expect(busy!.reached[100]).toBeUndefined();
     expect(Math.max(...busy!.perDay)).toBeLessThan(DAY_CAP + 120);
   });
 });

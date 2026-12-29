@@ -1,5 +1,5 @@
 import { opensAt } from '../world/cityText';
-import { CITY, ACHIEVEMENTS, achievementStars, COLLECTIONS, DAILY_BONUS, DAY_CAP, HEAT_BASE, HEAT_LEVELS, LEVEL_STARS, FURNITURE, MAX_LEVEL, PALETTES, PRIZE_ITEMS, TOWN_SIZES } from '@krazy/economy';
+import { CITY, ACHIEVEMENTS, achievementStars, COLLECTIONS, DAILY_BONUS, DAY_CAP, HEAT_BASE, HEAT_TITLES, TOP_LEVEL, FURNITURE, MAX_LEVEL, PALETTES, PRIZE_ITEMS, TOWN_SIZES } from '@krazy/economy';
 import { gx } from '../app/settings';
 import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
@@ -61,9 +61,10 @@ const PARTS: readonly Part[] = [
       'חריפות היא הרמה האישית שלך. היא רק עולה: לא מוציאים אותה, ולא מפסידים אותה.',
       `כל משחק שמסיימים נותן: ${([1, 2, 3, 4, 5] as const).map((d) => `${DIFFICULTY_LABEL[d]} ${HEAT_BASE[d]}`).join(', ')}. פחות כוכבים, קצת פחות חריפות, אבל תמיד מקבלים משהו.`,
       'שלב שנפתר בפעם הראשונה ומשחק יומי שווים פי 1.5. ימים ברצף מוסיפים עד 10 ליום.',
-      'ניצחון בקרב שווה 40, ועד 80 מול יריב חריף ממך. קרב חוזר מול אותו יריב באותו יום שווה פחות.',
+      'ניצחון בקרב שווה 40, ועד 80 מול יריב עם תואר גבוה משלך. קרב חוזר מול אותו יריב באותו יום שווה פחות.',
       `שלב שכבר נפתר, ומה שמעבר ל־${DAY_CAP} ביום ממשחקי יחיד, שווים עשירית.`,
-      `יש ${HEAT_LEVELS.length} רמות עם תואר, מ״${HEAT_LEVELS[0]!.title}״ ועד ״${HEAT_LEVELS[HEAT_LEVELS.length - 1]!.title}״, ובכל רמה חדשה ${LEVEL_STARS} ★ מתנה. שום משחק לא ננעל בגללה.`,
+      `יש ${TOP_LEVEL} רמות. בהתחלה עולים כמעט בכל משחק, ואחר כך לאט יותר. כל רמה נותנת 2 ★, וכל תואר חדש 10. שום משחק לא ננעל בגללן.`,
+      `התארים: ${HEAT_TITLES.map((t) => `${t.title} (${t.level})`).join(', ')}.`,
     ],
   },
   {

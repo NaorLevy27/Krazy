@@ -11,8 +11,8 @@ import {
   heatForResults,
   heatLevel,
   heatTotal,
-  LEVEL_STARS,
   levelBonus,
+  levelStars,
   EMPTY_BOOK,
   inventory,
   isCityKind,
@@ -116,7 +116,7 @@ interface Wallet {
   heat: { readonly events: readonly HeatEvent[]; readonly total: number };
   /** Writes down matches that are over. `rivalHeat` is unknown for ones from long ago. */
   heatDuels(duels: readonly (Omit<HeatDuel, 'gap'> & { rivalHeat: number | null })[]): Promise<void>;
-  /** Levels just reached and not celebrated yet; `past` when worked out from games played before. */
+  /** Titles just reached and not celebrated yet; `past` when worked out from games played before. */
   levelUp: LevelUp | null;
   celebrated(): void;
   /** Every star ever earned (puzzles and bonuses); never goes down. */
@@ -134,6 +134,8 @@ export interface LevelUp {
   readonly level: number;
   readonly stars: number;
   readonly past: boolean;
+  /** A new title, and not only a new level. */
+  readonly title: boolean;
 }
 
 const categoryOf = (game: string) => (registry.has(game) ? registry.get(game).meta.category : undefined);
@@ -149,15 +151,16 @@ function settleHeat(more?: (have: readonly HeatEvent[]) => HeatEvent[]): Promise
     const extra = more?.(all) ?? [];
     await store.addHeat([...games, ...extra]);
     if (!begun) await store.markSeen('heat:start');
-    const { level } = heatLevel(heatTotal([...all, ...extra]));
+    const before = heatLevel(heatTotal(have)).rank;
+    const { level, rank } = heatLevel(heatTotal([...all, ...extra]));
     const paid = new Set(bonuses.map((b) => b.id));
     let stars = 0;
     for (let l = 2; l <= level; l++) {
       if (paid.has(levelBonus(l))) continue;
-      await store.addBonus({ id: levelBonus(l), stars: LEVEL_STARS, at: Date.now(), reason: 'heat' });
-      stars += LEVEL_STARS;
+      await store.addBonus({ id: levelBonus(l), stars: levelStars(l), at: Date.now(), reason: 'heat' });
+      stars += levelStars(l);
     }
-    return stars ? { level, stars, past: !begun && games.length > 1 } : null;
+    return stars ? { level, stars, past: !begun && games.length > 1, title: rank > before } : null;
   };
   return (heatQueue = heatQueue.then(run, run));
 }
@@ -186,7 +189,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     const reached = await settleHeat().catch(() => null);
-    if (reached) setLevelUp(reached);
+    if (reached?.title || reached?.past) setLevelUp(reached);
     const [r, p, all, b, rb, h] = await Promise.all([store.results(), store.purchases(), store.layout(), store.bonuses(), store.requestBook(), store.heat()]);
     setHeatEvents(h as unknown as HeatEvent[]);
     // Only what is owned stands in the city.
@@ -420,12 +423,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         for (const { rivalHeat, ...d } of [...duels].sort((a, b) => a.at - b.at)) {
           const all = [...have, ...out];
           if (all.some((e) => e.id === d.id)) continue;
-          const gap = rivalHeat === null ? 0 : heatLevel(rivalHeat).level - heatLevel(heatTotal(all)).level;
+          const gap = rivalHeat === null ? 0 : heatLevel(rivalHeat).rank - heatLevel(heatTotal(all)).rank;
           out.push(heatForDuel({ ...d, gap }, all, categoryOf));
         }
         return out;
       });
-      if (reached) setLevelUp(reached);
+      if (reached?.title || reached?.past) setLevelUp(reached);
       await refresh();
     },
     [refresh],
