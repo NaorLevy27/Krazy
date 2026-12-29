@@ -1,3 +1,5 @@
+import { createRng } from '@krazy/game-sdk';
+import { RARITY_ORDER, rarityOf, type DollRarity } from './claw';
 import { trickOf, type KTrick } from './krazyks';
 
 /*
@@ -55,3 +57,23 @@ export function secondTrick(series: string, i: number): KTrick {
 }
 /** How a won match ends, by how rare the companion is. */
 export const WIN_FINISH = { common: '', rare: 'neon', epic: 'fireworks', wonderful: 'parade', legendary: 'gold' } as const;
+
+/* ---------- what a companion does, by how rare ---------- */
+
+/** Each rarity does all that the ones below it do. */
+export const doesAsMuchAs = (i: number, r: DollRarity) => RARITY_ORDER.indexOf(rarityOf(i)) >= RARITY_ORDER.indexOf(r);
+export const COMPANION: Readonly<Record<DollRarity, string>> = {
+  common: 'מגיב לניצחון, לטעות ולהמתנה, לפי האופי שלו',
+  rare: 'רוקד, עוקב אחרי האצבע, והרמז הראשון בכל משחק לבד לא מוריד כוכבים',
+  epic: 'אוסף איתך את המטבעות, מביא לפעמים מתנה קטנה, ומציל רצף שנקטע פעם בחודש',
+  wonderful: 'מרקיד את כל המדף, ומופיע בדואט עם קרייזיקים אחרים',
+  legendary: 'הילה, כניסה לקרב וסיום ניצחון משלו, ופרצופים ליריב',
+};
+/** A small thing it brings from the hall after a game: once a day at most, and not every day. */
+export const palGiftId = (day: string) => `palgift:${day}`;
+export function palGift(day: string, key: string): { readonly coins: number; readonly tickets?: number } | null {
+  const rng = createRng(`palgift:${day}:${key}`);
+  if (rng.next() > 0.4) return null;
+  return rng.next() < 0.6 ? { coins: 100 + 50 * rng.int(0, 3) } : { coins: 0, tickets: 5 + rng.int(0, 5) };
+}
+export const palMendItem = (day: string) => `palmend:${day.slice(0, 7)}`;

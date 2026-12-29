@@ -309,3 +309,20 @@
 .kcard__bond b { display: block; font-size: 15px; }
 .kcard__bond small { color: var(--ink-2); font-size: 13px; }
 .kcard__bond .k-btn { width: auto; min-height: 44px; padding: 0 12px; }
+.buddy.is-small .buddy__body { width: 34px; height: 34px; }
+.buddy__body.is-yawn { animation: yawn 1.8s ease-in-out; }
+@keyframes yawn { 30%, 60% { transform: scale(1.06, 0.88); } 80% { transform: scale(0.95, 1.08); } }
+.is-legend > .buddy__body::before, .pal.is-legend::before { content: ''; position: absolute; z-index: -1; inset: -6px; background: radial-gradient(closest-side, rgba(255, 210, 63, 0.75), transparent); animation: halo 2.4s ease-in-out infinite; }
+.kcard__does { margin: 0; padding: 7px 10px; background: rgba(255, 255, 255, 0.06); color: var(--ink-2); font-size: 13.5px; line-height: 1.4; }
+.kcard__duet { display: inline-block; margin-inline-start: -14px; animation: hop 0.42s ease-out 5; }
+.pal { position: relative; z-index: 1; display: inline-block; line-height: 0; }
+.versus > button { position: relative; }
+.versus .pal { position: absolute; top: 58px; inset-inline-end: -20px; }
+.duel-bar__pop .pal, .duel-end__pop .pal { margin-inline-end: 4px; vertical-align: middle; }
+.entrance { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 8px; background: radial-gradient(circle, rgba(255, 200, 40, 0.42), rgba(8, 4, 32, 0.86) 62%); pointer-events: none; animation: say 2.3s forwards; }
+.entrance .kzk { animation: enter 0.75s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.entrance b { font: 400 34px/1.1 var(--font-arcade); color: var(--gold); animation: enter 0.6s 0.35s both; }
+.entrance small { color: #fff; font-size: 16px; animation: enter 0.6s 0.5s both; }
+@keyframes enter { from { opacity: 0; transform: translateY(-70vh) rotate(-24deg) scale(0.4); } }
+@media (prefers-reduced-motion: reduce) { .entrance .kzk, .entrance b, .entrance small, .is-legend > .buddy__body::before { animation: none; } }
+@keyframes halo { 50% { opacity: 0.35; transform: scale(1.18); } }

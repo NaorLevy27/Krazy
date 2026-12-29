@@ -1,6 +1,8 @@
 import { Finish } from '../arcade/Finish';
 import { useBuddy } from '../arcade/Buddy';
-import { cleanAvatar, RARITIES, RARITY_NAME, rarityOf, wearById, WIN_FINISH, type WearItem } from '@krazy/economy';
+import { KrazykPic } from '../arcade/KrazykPic';
+import { sfx } from '../app/sound';
+import { doesAsMuchAs, krazykAt, readKrazyk, cleanAvatar, RARITIES, RARITY_NAME, rarityOf, wearById, WIN_FINISH, type WearItem } from '@krazy/economy';
 import { createPortal } from 'react-dom';
 import { Sheet } from '../components/Sheet';
 import { badgeLine, bestBadge } from './badge';
@@ -60,6 +62,8 @@ export function DuelLobby({ view }: { view: DuelView }) {
   if (!d || !view.boardReady) return <Notice title="מכינים את החדר…" />;
   if (d.status === 'declined') return <Notice title="הפעם לא" text={`ל${iso(d.rival.name)} לא מתאים עכשיו. אפשר להזמין שוב אחר כך.`} onOut={out} />;
   if (d.status === 'cancelled') {
+    // It had begun: both were away for long, so nobody lost.
+    if (d.startAt && new Date(d.startAt).getTime() < Date.now()) return <Notice title="הקרב בוטל" text="שניכם התנתקתם, אז אף אחד לא הפסיד. אפשר להזמין שוב." onOut={out} />;
     const silent = d.mine && !mineToCancel;
     return <Notice title={silent ? 'אין תשובה' : 'ההזמנה נסגרה'} text={silent ? `${iso(d.rival.name)} לא ליד הטלפון כרגע. אפשר לנסות שוב.` : 'אפשר להזמין שוב ממסך החברים.'} onOut={out} again={silent ? d : undefined} />;
   }
@@ -122,6 +126,7 @@ export function DuelLobby({ view }: { view: DuelView }) {
   return (
     <div className="duel-lobby" role="status">
       <Versus rival={d.rival} />
+      <Entrance rival={d.rival} />
       {waits ? <h2>מחכים ל{iso(d.rival.name)}…</h2> : <h2 className="duel-lobby__count">{Math.ceil((view.startsIn ?? 0) / 1000)}</h2>}
       <p>{waits ? 'הקרב יתחיל רק כששניכם על המסך.' : 'מוכנים?'}</p>
       <Drawn games={games} spin={pickOf(d) !== 'choose'} />
@@ -207,6 +212,39 @@ function useInviteAgain(d: Duel | null | undefined) {
 }
 
 /** The two of them face to face. */
+/** Whoever comes along with a player, seen by both. */
+const palOf = (avatar: unknown) => readKrazyk((avatar as { buddy?: string | null } | null)?.buddy);
+function Pal({ of, happy = false, size = 46 }: { of: unknown; happy?: boolean; size?: number }) {
+  const k = palOf(of);
+  if (!k) return null;
+  return (
+    <span className={`pal ${doesAsMuchAs(k.i, 'legendary') ? 'is-legend' : ''}`}>
+      <KrazykPic machine={k.series} i={k.i} size={size} face={happy ? 'happy' : ''} mute />
+    </span>
+  );
+}
+/** A legendary companion comes in before the match, mine first and then theirs. */
+export function Entrance({ rival }: { rival: { readonly name: string; readonly avatar?: unknown } }) {
+  const me = useAvatar();
+  const all = [{ k: palOf(me), who: 'איתך' }, { k: palOf(rival.avatar), who: `עם ${iso(rival.name)}` }].filter((x) => x.k && doesAsMuchAs(x.k.i, 'legendary'));
+  const [at, setAt] = useState(0), now = all[at];
+  useEffect(() => {
+    if (!now) return;
+    sfx.reveal('legendary');
+    const t = window.setTimeout(() => setAt(at + 1), 2300);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at, !now]);
+  if (!now) return null;
+  return (
+    <div className="entrance" key={at} role="status">
+      <KrazykPic machine={now.k!.series} i={now.k!.i} size={190} face="happy" mute />
+      <b>{krazykAt(now.k!.series, now.k!.i).name}</b>
+      <small>{now.who} בקרב הזה</small>
+    </div>
+  );
+}
+
 export function Versus({ rival, cheer, away }: { rival: { readonly name: string; readonly avatar?: unknown }; cheer?: 'me' | 'rival' | null; away?: boolean }) {
   const me = useAvatar();
   const [look, setLook] = useState<unknown>(null);
@@ -215,12 +253,14 @@ export function Versus({ rival, cheer, away }: { rival: { readonly name: string;
     <div className="versus">
       <button className={cheer === 'me' ? 'is-up' : ''} onClick={() => setLook(me)} aria-label="מה אני לובש">
         <Face avatar={me} full cheer={cheer === 'me'} />
+        <Pal of={me} happy={cheer === 'me'} />
         <b>אני</b>
         {best && <em>{best}</em>}
       </button>
       <i aria-hidden="true">VS</i>
       <button className={cheer === 'rival' ? 'is-up' : away ? 'is-away' : ''} onClick={() => setLook(rival.avatar ?? {})} aria-label={`מה לובשים אצל ${rival.name}`}>
         <Face avatar={rival.avatar} full cheer={cheer === 'rival'} />
+        <Pal of={rival.avatar} happy={cheer === 'rival'} />
         <b>{iso(rival.name)}</b>
         {theirs && <em>{theirs}</em>}
       </button>
@@ -281,6 +321,7 @@ export function DuelBar({ view }: { view: DuelView }) {
   const incoming = useIncoming(d?.players[d.rival.id]);
   if (!d) return null;
   const best = d.format === 'best';
+  const legendary = palOf(d.rival.avatar), legend = legendary !== null && doesAsMuchAs(legendary.i, 'legendary');
   const rival = d.players[d.rival.id];
   const theirs = view.theirs;
   const [won, lost] = roundsWon(view.rounds, theirs);
@@ -319,6 +360,7 @@ export function DuelBar({ view }: { view: DuelView }) {
       )}
       {incoming && (
         <span className="duel-bar__pop" role="status" aria-label={`${iso(d.rival.name)}: ${incoming}`}>
+          {legend && <Pal of={d.rival.avatar} happy size={40} />}
           {incoming}
         </span>
       )}

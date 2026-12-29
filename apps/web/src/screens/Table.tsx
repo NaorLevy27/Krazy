@@ -1,5 +1,6 @@
 import { COINS_PER_STAR } from '@krazy/economy';
 import { Coins } from '../components/Coin';
+import { Buddy } from '../arcade/Buddy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -64,9 +65,12 @@ function Room({ id }: { id: string }) {
   return (
     <div className="page tb">
       <header className="playbar">
-        <button className="icon-btn" onClick={() => void leave()} aria-label="יציאה">
-          <IconBack />
-        </button>
+        <span className="playbar__start">
+          <button className="icon-btn" onClick={() => void leave()} aria-label="יציאה">
+            <IconBack />
+          </button>
+          <Buddy mistakes={t.kind === 'hangman' ? (t.misses ?? 0) : 0} progress={(score(me) ?? 0) / 12} hinted={false} won={over ? d.winner === me : null} />
+        </span>
         <div className="playbar__title">
           <span className="playbar__name">{game.name}</span>
           <span className="playbar__level">מול {rival}</span>

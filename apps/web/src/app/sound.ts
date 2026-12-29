@@ -117,6 +117,11 @@ const FANFARE: Readonly<Record<string, readonly number[]>> = {
 };
 
 export const sfx = {
+  /** A Krazyk's own little voice, from its name: two or three notes that are always the same. */
+  voice: (key: string, up = true) => {
+    const n = [...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7), base = 380 + (n % 9) * 55;
+    [1, 1 + ((n % 4) + 1) / 8, up ? 1.5 : 0.75].slice(0, 2 + (n % 2)).forEach((m, i) => tone(base * m, 90, n % 3 ? 'triangle' : 'square', 0.035, i * 0.09));
+  },
   /** The claw machine, step by step. */
   coinIn: () => (tone(1319, 60, 'square', 0.03), tone(1760, 160, 'square', 0.03, 0.06), noise(50, 5000, 0.05, 0.12)),
   bump: () => (noise(130, 420, 0.22), tone(92, 130, 'sine', 0.12)),

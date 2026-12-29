@@ -14,10 +14,10 @@ export interface Reward {
 const hints = (n: number) => (n === 1 ? 'רמז אחד' : `${n} רמזים`);
 
 /** Stars for one finished puzzle: rating by par time or attempts, times the level multiplier. */
-export function rewardFor(game: AnyGameModule, difficulty: Difficulty, played: GameResult, seed = ''): Reward {
-  // While a game is being learnt, the first hint is on the house.
-  const learning = isLearning(seed) && played.hintsUsed > 0;
-  const result = learning ? { ...played, hintsUsed: played.hintsUsed - 1 } : played;
+export function rewardFor(game: AnyGameModule, difficulty: Difficulty, played: GameResult, seed = '', spare = false): Reward {
+  // While a game is being learnt, or with a rare companion, the first hint is on the house.
+  const learning = isLearning(seed) && played.hintsUsed > 0, given = !learning && spare && played.hintsUsed > 0;
+  const result = learning || given ? { ...played, hintsUsed: played.hintsUsed - 1 } : played;
   const rule = game.competition.rule;
   // A target time is shown only where time is what earns the stars.
   const parMs = rule === 'first-to-solve' && !game.competition.rate ? game.meta.parMs?.[difficulty] : undefined;
@@ -33,5 +33,6 @@ export function rewardFor(game: AnyGameModule, difficulty: Difficulty, played: G
     else if (result.hintsUsed === 0 && rating === 3) why.unshift(result.mistakes === 0 ? 'בלי רמזים ובלי טעויות. מושלם' : 'בלי רמזים');
   }
   if (learning && result.solved) why.push('שלב לימוד: הרמז הראשון חינם');
+  if (given && result.solved) why.push('הרמז הראשון מתנה מהמלווה');
   return { rating, stars: starsEarned(rating, difficulty), parMs, multiplier: DIFFICULTY_MULTIPLIER[difficulty], why };
 }

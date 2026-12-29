@@ -3,7 +3,9 @@ import { formatClock, formatDuration, Heart, IconShare, IconStar, krazyBoxUrl, S
 import type { Reward } from '../app/rewards';
 import { useEffect, useRef, useState } from 'react';
 import { registry } from '../app/games';
-import { COINS_PER_STAR, GAME_DUST } from '@krazy/economy';
+import { useBuddy } from '../arcade/Buddy';
+import { KrazykPic } from '../arcade/KrazykPic';
+import { COINS_PER_STAR, doesAsMuchAs, GAME_DUST, krazykAt } from '@krazy/economy';
 import { howFar, usePass } from '../screens/Trail';
 import { useNavigate } from 'react-router-dom';
 import { Coins } from './Coin';
@@ -43,7 +45,7 @@ interface Props {
 export function CompletionSheet({ open, game, seed, difficulty, result, reward, paid, balance, puzzle, rival, onAgain, againLabel, goal, onReplay, onBack, backLabel, onClose }: Props) {
   const { heat, shelf, badges, badgesTold } = useWallet();
   useEffect(() => () => badgesTold(), [badgesTold]);
-  const navigate = useNavigate();
+  const navigate = useNavigate(), pal = useBuddy();
   const earned = heat.events.find((e) => e.id === seed);
   const [copied, setCopied] = useState(false);
   const [more, setMore] = useState(false);
@@ -77,6 +79,11 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
           <div className="done__meter">
             <span>המטבעות שלך</span>
             <StarMeter from={balance.from} to={balance.to} source={gainRef} start={open} />
+            {pal && doesAsMuchAs(pal.i, 'epic') && (
+              <span className="done__catch">
+                <KrazykPic machine={pal.series} i={pal.i} size={46} face="happy" mute />
+              </span>
+            )}
           </div>
         )}
         {reward && reward.rating > 0 && (
@@ -117,6 +124,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
           </p>
         ))}
         {earned && <HeatGain event={earned} total={heat.total} open={open} />}
+        <Brought />
         <PassGain seed={seed} solved={result.solved} />
         <p className="done__eyebrow">{verdictTitle(verdict, result.solved, seed.startsWith('daily:'))}</p>
         {byAttempts ? (
@@ -223,6 +231,21 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
         </div>
       </div>
     </Sheet>
+  );
+}
+
+/** What an epic companion dragged in from the hall. */
+function Brought() {
+  const { brought, broughtTold } = useWallet(), k = useBuddy();
+  useEffect(() => () => broughtTold(), [broughtTold]);
+  if (!brought || !k) return null;
+  return (
+    <p className="done__pal">
+      <KrazykPic machine={k.series} i={k.i} size={44} face="happy" mute />
+      <span>
+        {krazykAt(k.series, k.i).name} מביא לך משהו מהאולם: {brought.coins > 0 ? <Coins n={brought.coins} sign="+" size={15} /> : <b>+{brought.tickets} 🎟️</b>}
+      </span>
+    </p>
   );
 }
 
