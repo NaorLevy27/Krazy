@@ -1,32 +1,33 @@
 import { createRng, type Difficulty } from '@krazy/game-sdk';
-import { dealPile, HALLS, POWDER, BREW, pull, RARITY_ORDER, SET, type DollRarity } from './claw';
+import { WEAR } from './avatar';
+import { BREW, dealPile, HALLS, pull, pullPrice, POWDER, rarityOf, RARITY_ORDER, SEASON_DAYS, SEASONS, SET, SHINE, SPARKS_FOR_NIGHT } from './claw';
 import { coinsForPuzzle } from './coins';
-import { HEAT_PLAYERS, simulateHeat, type HeatPlayer } from './heatSim';
 import { heatLevel } from './heat';
+import { HEAT_PLAYERS, simulateHeat, type HeatPlayer } from './heatSim';
 
 /*
- * Thirty days in the arcade, by the real rules: what comes in, what goes out, and how full the
- * shelf gets. `npx tsx packages/economy/scripts/arcade.ts` prints the table.
+ * A month (or more) in the arcade, by the real rules: what comes in, what goes out and where,
+ * and how full the shelf gets. `npx tsx packages/economy/scripts/arcade.ts` prints the table.
  */
-/** Coins outside the puzzles. */
-export const FULL_DAY = 500, STATION = 800, DUEL_WON = 600, DUEL_LOST = 200, PACK_PRICE = 2_400;
+/** Coins outside the puzzles. A station of the trail comes in a later stage. */
+export const FULL_DAY = 500, STATION = 800, DUEL_WON = 600, DUEL_LOST = 200;
+const PACK = { price: 4_500, count: 3 };
 
 export interface ArcadeRun {
-  readonly earned: { readonly games: number; readonly daily: number; readonly stations: number; readonly duels: number };
-  readonly spent: { readonly claw: number; readonly packs: number };
+  readonly earned: number;
+  readonly games: number;
+  readonly spent: { readonly claw: number; readonly packs: number; readonly shop: number; readonly shine: number };
   readonly left: number;
   readonly pulls: number;
   readonly caught: number;
   readonly dolls: number;
   readonly sets: number;
+  readonly wear: number;
   readonly firstSet: number | null;
-  readonly firstLegendary: number | null;
-  readonly packs: number;
-  /** The longest run of tries with nothing. */
-  readonly drought: number;
+  readonly wonderful: number | null;
+  readonly legendary: number | null;
 }
-
-/** How well each aims, on average; and the share of coins that goes to packs. */
+/** How well each aims, on average. */
 const HAND: Readonly<Record<string, number>> = { מזדמן: 0.62, קבוע: 0.72, פעיל: 0.8 };
 
 export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0): ArcadeRun {
@@ -37,63 +38,77 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
     return i < 0 ? odds.length - 1 : i;
   };
   const heat = simulateHeat(p, seed, days).perDay;
-  const earned = { games: 0, daily: 0, stations: 0, duels: 0 }, spent = { claw: 0, packs: 0 };
-  const have = new Map<string, Set<number>>();
-  let coins = start, savings = 0, powder = 0, pulls = 0, caught = 0, packs = 0, misses = 0, drought = 0, total = 0, done = 0;
-  let firstSet: number | null = null, firstLegendary: number | null = null;
+  const spent = { claw: 0, packs: 0, shop: 0, shine: 0 };
+  const have = new Map<string, Set<number>>(), shining = new Set<string>(), misses = new Map<string, number>();
+  let packLeft = WEAR.filter((w) => w.pack).length;
+  const sold = WEAR.filter((w) => !w.pack && !w.arcade && w.price > 0).map((w) => w.price).sort((a, b) => a - b);
+  // Coins go into three pockets: 60% the claw, 25% packs, 15% clothes and shine.
+  let claw = start, packs = 0, rest = 0;
+  let earned = 0, games = 0, powder = 0, pulls = 0, caught = 0, heatSum = 0, done = 0, sparks = 0, wear = 0;
+  let firstSet: number | null = null, wonderful: number | null = null, legendary: number | null = null;
   for (let day = 0; day < days; day++) {
     const n = p.games(day);
     let income = 0;
     for (let i = 0; i < n; i++) {
       const daily = rand() < p.daily;
-      const c = coinsForPuzzle(Math.max(1, 3 - pick(p.marks)), (daily ? 3 : pick(p.levels) + 1) as Difficulty);
-      earned.games += c, (income += c);
+      income += coinsForPuzzle(Math.max(1, 3 - pick(p.marks)), (daily ? 3 : pick(p.levels) + 1) as Difficulty);
     }
-    if (n >= 5) (earned.daily += FULL_DAY), (income += FULL_DAY);
-    // A station of the trail: about one for every eight games.
+    games += income;
+    if (n >= 5) income += FULL_DAY;
     done += n;
-    while (done >= 8) (done -= 8), (earned.stations += STATION), (income += STATION);
-    if (rand() < p.duels) {
-      const c = rand() < 0.5 ? DUEL_WON : DUEL_LOST;
-      (earned.duels += c), (income += c);
-    }
-    total += heat[day] ?? 0;
-    const level = heatLevel(total).level;
-    const machines = HALLS.filter((h) => h.level <= level).flatMap((h) => h.machines.map((id) => ({ id, price: h.price })));
-    // A third is put by for packs, the rest goes into the claw.
-    savings += Math.round(income / 3), (coins += income - Math.round(income / 3));
-    while (savings >= PACK_PRICE) (savings -= PACK_PRICE), (spent.packs += PACK_PRICE), packs++;
-    let free = n > 0 ? 1 : 0;
+    while (done >= 8) (done -= 8), (income += STATION);
+    if (rand() < p.duels) income += rand() < 0.5 ? DUEL_WON : DUEL_LOST;
+    earned += income;
+    (claw += income * 0.6), (packs += income * 0.25), (rest += income * 0.15);
+    while (packs >= PACK.price && packLeft > 0) (packs -= PACK.price), (spent.packs += PACK.price), (wear += Math.min(PACK.count, packLeft)), (packLeft -= PACK.count);
+    if (packLeft <= 0) (rest += packs), (packs = 0);
+    while (sold.length && rest >= sold[0]!) (rest -= sold[0]!), (spent.shop += sold.shift()!), wear++;
+
+    heatSum += heat[day] ?? 0;
+    const level = heatLevel(heatSum).level;
+    const machines = [SEASONS[Math.floor(day / SEASON_DAYS) % SEASONS.length]!, ...HALLS.filter((h) => h.level <= level).flatMap((h) => h.machines)];
+    let free = n > 0 ? 1 : 0, today = 0, hit = false;
     for (;;) {
-      const next = machines.find((x) => (have.get(x.id)?.size ?? 0) < SET.length);
-      if (!next || (!free && coins < next.price)) break;
-      const m = next.id;
+      // With everything full, the free try still goes in, for the spark.
+      const m = machines.find((x) => SET.some((_, i) => !have.get(x)?.has(i))) ?? (free ? machines[0] : undefined);
+      if (!m || (!free && claw < pullPrice(m))) break;
       if (free) free--;
-      else (coins -= next.price), (spent.claw += next.price);
+      else (claw -= pullPrice(m)), (spent.claw += pullPrice(m));
+      if (!today++) sparks++;
       const mine = have.get(m) ?? new Set<number>();
       have.set(m, mine);
-      // Goes for something missing, the easiest first; once near a sure catch, for the best.
-      const pile = dealPile(rand), missing = pile.filter((i) => !mine.has(i)), from = missing.length ? missing : pile;
-      const order = (i: number) => RARITY_ORDER.indexOf(SET[i]!);
-      const target = [...from].sort((a, b) => order(a) - order(b))[0]!;
+      // Goes for something missing, the easiest first.
+      const pile = dealPile(rand), missing = pile.filter((i) => !mine.has(i));
+      const target = [...(missing.length ? missing : pile)].sort((a, b) => RARITY_ORDER.indexOf(SET[a]!) - RARITY_ORDER.indexOf(SET[b]!))[0]!;
       const aim = Math.max(0, Math.min(1, (HAND[p.name] ?? 0.7) + (rand() - 0.5) * 0.6));
-      const r = SET[target] as DollRarity;
       pulls++;
-      if (pull(r, aim, misses, rand, pulls === 1) !== 'hold') {
-        misses++;
-        drought = Math.max(drought, misses);
+      if (pull(SET[target]!, aim, misses.get(m) ?? 0, rand, pulls === 1) !== 'hold') {
+        misses.set(m, (misses.get(m) ?? 0) + 1);
         continue;
       }
-      misses = 0;
+      misses.set(m, 0);
       caught++;
-      if (mine.has(target)) powder += POWDER[r];
+      if (!hit) (hit = true), sparks++;
+      if (mine.has(target)) powder += POWDER[SET[target]!];
       else mine.add(target);
-      if (r === 'legendary') firstLegendary ??= day + 1;
+      if (SET[target] === 'wonderful') wonderful ??= day + 1;
       const lack = SET.findIndex((_, i) => !mine.has(i));
       if (lack >= 0 && powder >= BREW[SET[lack]!]) (powder -= BREW[SET[lack]!]), mine.add(lack);
-      if (mine.size === SET.length) firstSet ??= day + 1;
+      if (SET.every((_, i) => mine.has(i))) firstSet ??= day + 1;
     }
+    if (sparks >= SPARKS_FOR_NIGHT) (sparks -= SPARKS_FOR_NIGHT), (legendary ??= day + 1);
+    // With every set full, or clothes all bought, what is left makes the dolls shine.
+    for (const [m, set] of have)
+      for (const i of set) {
+        const price = SHINE[rarityOf(i)], key = `${m}:${i}`;
+        const full = !machines.some((x) => SET.some((_, j) => !have.get(x)?.has(j)));
+        const purse = (sold.length ? 0 : rest) + (full ? claw : 0);
+        if (shining.has(key) || purse < price) continue;
+        const fromRest = Math.min(sold.length ? 0 : rest, price);
+        (rest -= fromRest), (claw -= price - fromRest), (spent.shine += price), shining.add(key);
+      }
   }
-  return { earned, spent, left: coins + savings, pulls, caught, dolls: [...have.values()].reduce((n, s) => n + s.size, 0), sets: [...have.values()].filter((s) => s.size === SET.length).length, firstSet, firstLegendary, packs, drought };
+  const sets = [...have.values()].filter((s) => SET.every((_, i) => s.has(i))).length;
+  return { earned, games, spent, left: claw + packs + rest, pulls, caught, dolls: [...have.values()].reduce((n, s) => n + s.size, 0), sets, wear, firstSet, wonderful, legendary };
 }
 export const ARCADE_PLAYERS = HEAT_PLAYERS;

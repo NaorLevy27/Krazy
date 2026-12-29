@@ -1,6 +1,6 @@
 /*
  * The player's own character. Looks (hair, face, skin) are free choices; clothes and
- * companions are bought with stars, or found in packs. How a piece is drawn is plain data
+ * companions are bought with coins, or found in packs. How a piece is drawn is plain data
  * (`art`): a shape the pixel painter knows, and its colours. A new piece is one line here.
  */
 
@@ -63,7 +63,7 @@ export interface WearItem {
   readonly arcade?: boolean;
 }
 
-const sold = (slot: WearSlot, id: string, name: string, price: number, art: WearArt, rarity: Rarity4 = price >= 30 ? 'rare' : 'common'): WearItem => ({ id, slot, name, price, art, rarity });
+const sold = (slot: WearSlot, id: string, name: string, stars: number, art: WearArt, rarity: Rarity4 = stars >= 30 ? 'rare' : 'common'): WearItem => ({ id, slot, name, price: stars * 100, art, rarity });
 const packed = (slot: WearSlot, id: string, name: string, rarity: Rarity4, art: WearArt): WearItem => ({ id, slot, name, price: 0, art, rarity, pack: true });
 
 /** Pieces with price 0 that are not from a pack are the free basics. */

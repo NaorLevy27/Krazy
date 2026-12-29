@@ -1,5 +1,6 @@
 import type { Difficulty } from '@krazy/game-sdk';
 import { CITY, type CityKind } from './cityConfig';
+import { spentFor } from './journey';
 
 /*
  * Arcade coins 🪙: what the games pay, and all there is to spend. They come from playing alone,
@@ -18,15 +19,27 @@ export const coinsForPuzzle = (rating: number, difficulty: Difficulty) => rating
 
 /** Wood and stone, in stock or in the walls: a coin each. */
 export const COINS_PER_MATERIAL = 1;
-/** One bonus each per account, by its id, however many phones it is worked out on. */
-export const REFUND_ID = 'arcade:city', STOCK_ID = 'arcade:stock';
+/** One bonus per account, by its id, however many phones it is worked out on. */
+export const STOCK_ID = 'arcade:stock';
 /** Got far enough in the city for the founder's jacket. */
 export const FOUNDER_STARS = 100;
 
-const KEEPS = /^(wear:|pack:)/;
-/** Stars spent on the city: buildings, levels, land, decorations. Clothes and packs stay, so they are not paid back. */
-export const cityStars = (purchases: readonly { readonly itemId: string; readonly price: number; readonly coins?: number }[]) =>
-  purchases.reduce((n, p) => n + (KEEPS.test(p.itemId) || p.coins !== undefined ? 0 : p.price), 0);
+interface Bought {
+  readonly id?: string;
+  readonly itemId: string;
+  readonly price: number;
+  readonly coins?: number;
+}
+/** Clothes, packs and colours stay with whoever bought them. Everything else was the city's. */
+const KEEPS = /^(wear|pack|palette):/;
+const isCity = (p: Bought) => !KEEPS.test(p.itemId) && p.coins === undefined;
+/**
+ * Stars that went into the city. They simply stop counting as spent, so there is nothing to pay
+ * out twice, and nothing to lose if two phones hear of it at different times.
+ */
+export const cityStars = (purchases: readonly Bought[]) => spentFor(purchases.filter(isCity).map((p) => ({ id: p.id ?? p.itemId, price: p.price }))).reduce((n, p) => n + p.price, 0);
+/** Coins spent on what is still there. */
+export const coinsSpent = (purchases: readonly Bought[]) => purchases.reduce((n, p) => n + (isCity(p) ? 0 : inCoins(p)), 0);
 
 export interface CityStock {
   readonly wood: number;
@@ -39,7 +52,4 @@ export function materialsOf(c: CityStock): number {
   for (const [k, level] of Object.entries(c.levels) as [CityKind, number][]) for (const l of CITY.buildings[k]?.levels.slice(0, level) ?? []) n += (l.wood ?? 0) + (l.stone ?? 0);
   return Math.round(n);
 }
-export function refund(purchases: Parameters<typeof cityStars>[0], stock: CityStock | null): { readonly coins: number; readonly stock: number; readonly founder: boolean } {
-  const stars = cityStars(purchases);
-  return { coins: stars * COINS_PER_STAR, stock: stock ? materialsOf(stock) * COINS_PER_MATERIAL : 0, founder: stars >= FOUNDER_STARS };
-}
+export const stockCoins = (c: CityStock) => materialsOf(c) * COINS_PER_MATERIAL;

@@ -1,7 +1,7 @@
 import { WEAR, type Rarity4, type WearItem } from './avatar';
 
 /*
- * Packs: a few surprise pieces for the character, for stars won in the games. Stars cannot be
+ * Packs: a few surprise pieces for the character, for coins won in the games. Coins cannot be
  * bought with money, so neither can a pack. Fair by rule: the odds are shown before buying,
  * nothing comes twice, and each pack has one place that is sure to be good.
  */
@@ -21,9 +21,9 @@ export const RARITIES: readonly Rarity4[] = ['common', 'rare', 'epic', 'legendar
 export const RARITY_NAME: Readonly<Record<Rarity4, string>> = { common: 'רגיל', rare: 'נדיר', epic: 'אפי', legendary: 'אגדי' };
 
 export const PACKS: readonly Pack[] = [
-  { id: 'small', name: 'חבילה קטנה', price: 20, count: 2, odds: { common: 72, rare: 22, epic: 5, legendary: 1 }, sure: 'common' },
-  { id: 'silver', name: 'חבילת כסף', price: 45, count: 3, odds: { common: 50, rare: 35, epic: 12, legendary: 3 }, sure: 'rare' },
-  { id: 'gold', name: 'חבילת זהב', price: 110, count: 4, odds: { common: 20, rare: 45, epic: 25, legendary: 10 }, sure: 'epic' },
+  { id: 'small', name: 'חבילה קטנה', price: 2_000, count: 2, odds: { common: 72, rare: 22, epic: 5, legendary: 1 }, sure: 'common' },
+  { id: 'silver', name: 'חבילת כסף', price: 4_500, count: 3, odds: { common: 50, rare: 35, epic: 12, legendary: 3 }, sure: 'rare' },
+  { id: 'gold', name: 'חבילת זהב', price: 11_000, count: 4, odds: { common: 20, rare: 45, epic: 25, legendary: 10 }, sure: 'epic' },
 ];
 
 export const PACK_PREFIX = 'pack:';
