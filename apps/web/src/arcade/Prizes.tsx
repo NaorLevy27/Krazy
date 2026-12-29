@@ -1,4 +1,4 @@
-import { hasKrazyk, inSet, krazykAt, PERK_KIND, PERKS, prizeFor, RARITY_LABEL, rarityOf, RARITY_ORDER, SET, type Perk, type PerkKind } from '@krazy/economy';
+import { hasKrazyk, krazykAt, PERK_KIND, PERKS, prizeFor, RARITY_LABEL, rarityOf, RARITY_ORDER, readKrazyk, type Perk, type PerkKind } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -21,10 +21,11 @@ export function Prizes() {
   const [box, setBox] = useState<Catch | null>(null);
   const list = useMemo(
     () =>
-      wallet.machines
-        .flatMap((m) => SET.flatMap((_, i) => (hasKrazyk(wallet.shelf, m, i) ? [] : [{ m, i, price: prizeFor(m, i) }])))
+      wallet.pool
+        .map((k) => readKrazyk(k)!)
+        .flatMap(({ series: m, i }) => (hasKrazyk(wallet.shelf, m, i) ? [] : [{ m, i, price: prizeFor(i) }]))
         .sort((a, b) => a.price - b.price || RARITY_ORDER.indexOf(rarityOf(a.i)) - RARITY_ORDER.indexOf(rarityOf(b.i))),
-    [wallet.machines, wallet.shelf],
+    [wallet.pool, wallet.shelf],
   );
   const use = (p: Perk) => {
     const on = settings[FIELD[p.kind]] === p.id;
@@ -55,7 +56,7 @@ export function Prizes() {
             {list.map(({ m, i, price }) => {
               const lack = price - wallet.tickets, r = rarityOf(i);
               return (
-                <button key={`${m}${i}`} className={`shf__one is-${r} ${lack <= 0 ? 'is-mine' : ''}`} disabled={lack > 0} onClick={() => void wallet.prize(m, i).then((ok) => ok && setBox({ result: 'hold', machine: m, doll: i, fresh: true, full: inSet(wallet.shelf, m) === SET.length - 1 }))}>
+                <button key={`${m}${i}`} className={`shf__one is-${r} ${lack <= 0 ? 'is-mine' : ''}`} disabled={lack > 0} onClick={() => void wallet.prize(m, i).then((ok) => ok && setBox({ result: 'hold', machine: m, doll: i, fresh: true }))}>
                   <KrazykPic machine={m} i={i} size={60} mute />
                   <b>{krazykAt(m, i).name}</b>
                   <small>
@@ -67,7 +68,7 @@ export function Prizes() {
             })}
           </div>
         ) : (
-          <p className="shf__empty">כל מי שבדלפק כבר אצלך. אולמות חדשים מביאים עוד.</p>
+          <p className="shf__empty">כל מי שבדלפק כבר אצלך. עם רמת החריפות מצטרפים עוד.</p>
         )
       ) : (
         <div className="prz__perks">

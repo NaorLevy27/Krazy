@@ -1,5 +1,5 @@
-import { HALLS, pullPrice, rarityOf } from './claw';
-import { PRIZE, TICKETS } from './krazyks';
+import { rarityOf } from './claw';
+import { EVERY, EVERY_TICKETS, PRIZE, TICKETS } from './krazyks';
 
 /*
  * Coins play, tickets buy. Three small machines take coins and give tickets by how well they were
@@ -33,11 +33,7 @@ export const BALLS = 6, POCKETS: readonly number[] = [1, 3, 0, 7, 0, 3, 1];
 export const funItem = (id: FunId) => `fun:${id}`;
 export const wonItem = (id: FunId, tickets: number) => `won:${id}:${Math.max(0, Math.min(200, Math.round(tickets)))}`;
 
-/** What a Krazyk costs at the counter: more in the halls where a try costs more. */
-export function prizeFor(series: string, i: number): number {
-  const p = PRIZE[rarityOf(i)];
-  return Number.isFinite(p) ? Math.round((p * pullPrice(series)) / HALLS[0]!.price / 5) * 5 : p;
-}
+export const prizeFor = (i: number) => PRIZE[rarityOf(i)];
 
 /* ---------- prizes that do something ---------- */
 
@@ -73,7 +69,9 @@ export function ticketsOf(purchases: readonly { readonly itemId: string }[], due
     const [kind, a, b] = itemId.split(':');
     if (kind === 'won') n += Number(b) || 0;
     else if (kind === 'perk') n -= perkById(a!)?.tickets ?? 0;
-    else if (kind === 'prize') n -= prizeFor(a!, Number(b));
+    else if (kind === 'prize') n -= prizeFor(Number(b));
   }
-  return Math.max(0, n);
+  // The collection pays too: every ten different ones, once.
+  const met = new Set(purchases.flatMap(({ itemId }) => (/^(krazyk|brew|prize|got):/.test(itemId) ? [itemId.split(':').slice(1, 3).join(':')] : [])));
+  return Math.max(0, n + Math.floor(met.size / EVERY) * EVERY_TICKETS);
 }

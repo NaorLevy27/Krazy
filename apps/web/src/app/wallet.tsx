@@ -21,7 +21,12 @@ import {
   wonItem,
   FOUNDER_STARS,
   FOUNDER_WEAR,
-  HALLS,
+  familiesAt,
+  legendsLeft,
+  NIGHT_ITEM,
+  poolOf,
+  PULL_PRICE,
+  readKrazyk,
   hasKrazyk,
   heatForDuel,
   heatForResults,
@@ -31,7 +36,6 @@ import {
   LEGEND,
   levelBonus,
   levelStars,
-  nightItem,
   openBox,
   openCapsule,
   capsuleItem,
@@ -44,10 +48,7 @@ import {
   paletteId,
   prizeItemId,
   pull as clawPull,
-  pullPrice,
   rarityOf,
-  seasonAt,
-  SET,
   SHINE,
   shelfOf,
   shineItem,
@@ -80,10 +81,10 @@ export interface Catch {
   readonly doll: number;
   /** Not had before. */
   readonly fresh: boolean;
-  /** This one filled the set. */
-  readonly full: boolean;
   /** It was a capsule, with this in it; null when there is nothing left to find, and powder came instead. */
   readonly wear?: WearItem | null;
+  /** The colour of the box it came in. */
+  readonly color?: string;
 }
 
 interface Wallet {
@@ -95,16 +96,17 @@ interface Wallet {
   refresh(): Promise<void>;
   /** Krazyks, sparks, powder: everything the claw machines left behind. */
   shelf: Shelf;
-  /** Machines this player may use now, the season's first. */
-  machines: readonly string[];
+  /** Everyone who may be in a box now, as "s1:3"; and the families they are kept in. */
+  pool: readonly string[];
+  families: readonly string[];
   /** Free tries left today. */
   freePulls: number;
   /** Tickets for the prize counter. */
   tickets: number;
   /** One try: paid and written down before the claw is even up, so a closed app changes nothing. Null when it can't be paid. */
-  pull(machine: string, target: Target, grip: number, slot?: number): Promise<Catch | null>;
+  pull(target: Target, grip: number, slot?: number): Promise<Catch | null>;
   /** Spends the sparks: the lights go down, and the glass opens. */
-  openNight(machine: string): Promise<boolean>;
+  openNight(): Promise<boolean>;
   brew(machine: string, i: number): Promise<boolean>;
   prize(machine: string, i: number): Promise<boolean>;
   /** Doubles into powder: `n` of them, never the last one. */
@@ -241,7 +243,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const shelf = useMemo(() => shelfOf(purchases), [purchases]);
   const level = heatLevel(heatTotal(heatEvents)).level;
-  const machines = useMemo(() => [seasonAt(Date.now()).id, ...HALLS.filter((h) => h.level <= level).flatMap((h) => h.machines)], [level]);
+  const families = useMemo(() => familiesAt(level, Date.now()), [level]);
+  const pool = useMemo(() => poolOf(families), [families]);
   const freeADay = isBirthday() ? 3 : 1;
   const freePulls = freeLeft(shelf, freeADay);
   const tickets = useMemo(() => ticketsOf(purchases, heatEvents), [purchases, heatEvents]);
@@ -249,39 +252,38 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   purse.current = tickets;
 
   const pull = useCallback(
-    async (machine: string, target: Target, grip: number, slot = 0): Promise<Catch | null> => {
+    async (target: Target, grip: number, slot = 0): Promise<Catch | null> => {
       const s = shelfOf(list.current);
-      const night = s.night?.machine === machine;
+      const night = target === 'gold' && s.night !== null;
       const free = !night && freeLeft(s, freeADay) > 0;
-      const price = night || free ? 0 : pullPrice(machine);
+      const price = night || free ? 0 : PULL_PRICE;
       if (live.current < price) return null;
       step('pull');
       const at = Date.now(), first = !s.pulls && !night;
-      const result = clawPull(target, grip, night ? s.night!.misses : (s.misses.get(machine) ?? 0), first);
+      const result = clawPull(target, grip, night ? s.night!.misses : s.misses, first);
       const caught = result === 'hold';
-      const paid = thing(clawItem(machine, result, night ? 'night' : free ? 'free' : ''), price, at);
+      const paid = thing(clawItem(result, night ? 'night' : free ? 'free' : ''), price, at);
       if (caught && target !== 'box' && target !== 'gold') {
         const wear = openCapsule(target, wardrobe(list.current), Math.random);
-        await add(paid, thing(capsuleItem(machine, slot), 0, at + 1), ...(wear ? [thing(wearId(wear.id), 0, at + 2, wearId(wear.id))] : []));
-        return { result, machine, doll: 0, fresh: true, full: false, wear };
+        await add(paid, thing(capsuleItem(slot), 0, at + 1), ...(wear ? [thing(wearId(wear.id), 0, at + 2, wearId(wear.id))] : []));
+        return { result, machine: 's1', doll: 0, fresh: true, wear };
       }
       // Who is in the box is settled now, and seen only when it opens.
-      const mine = new Set(SET.flatMap((_, i) => (hasKrazyk(s, machine, i) ? [i] : [])));
-      const doll = night ? LEGEND : openBox(mine, s.dry.get(machine) ?? 0, Math.random);
+      const legends = legendsLeft(s, families), who = night ? `${legends[Math.floor(Math.random() * legends.length)] ?? families[0]!}:${LEGEND}` : openBox(pool, new Set(s.count.keys()), s.dry, Math.random);
+      const { series: machine, i: doll } = readKrazyk(who)!;
       await add(paid, ...(caught ? [thing(krazykItem(machine, doll), 0, at + 1)] : []));
-      const after = shelfOf(list.current);
-      return { result, machine, doll, fresh: caught && !hasKrazyk(s, machine, doll), full: caught && !hasKrazyk(s, machine, 6) && hasKrazyk(after, machine, 6) };
+      return { result, machine, doll, fresh: caught && !hasKrazyk(s, machine, doll) };
     },
-    [add, freeADay],
+    [add, freeADay, pool, families],
   );
   const openNight = useCallback(
-    async (machine: string) => {
+    async () => {
       const s = shelfOf(list.current);
-      if (s.night || s.sparks < SPARKS_FOR_NIGHT || hasKrazyk(s, machine, LEGEND)) return false;
-      await add(thing(nightItem(machine), 0));
+      if (s.night || s.sparks < SPARKS_FOR_NIGHT || !legendsLeft(s, families).length) return false;
+      await add(thing(NIGHT_ITEM, 0));
       return true;
     },
-    [add],
+    [add, families],
   );
   const brew = useCallback(
     async (machine: string, i: number) => {
@@ -294,8 +296,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
   const prize = useCallback(
     async (machine: string, i: number) => {
-      if (hasKrazyk(shelfOf(list.current), machine, i) || purse.current < prizeFor(machine, i)) return false;
-      purse.current -= prizeFor(machine, i);
+      if (hasKrazyk(shelfOf(list.current), machine, i) || purse.current < prizeFor(i)) return false;
+      purse.current -= prizeFor(i);
       await add(thing(prizeItemId(machine, i), 0));
       return true;
     },
@@ -418,8 +420,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [ready, city.founder, purchases, add]);
 
   const value = useMemo(
-    () => ({ ready, coins, results, purchases, refresh, shelf, machines, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
-    [ready, coins, results, purchases, refresh, shelf, machines, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
+    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
+    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

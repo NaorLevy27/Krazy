@@ -1,6 +1,7 @@
 import { createRng, type Difficulty } from '@krazy/game-sdk';
 import { WEAR } from './avatar';
-import { BREW, HALLS, openBox, pull, pullPrice, POWDER, rarityOf, SEASON_DAYS, SEASONS, SET, SHINE, SPARKS_FOR_NIGHT, STOCK_BOXES, WELCOME } from './claw';
+import { BREW, familiesAt, openBox, poolOf, pull, PULL_PRICE, POWDER, rarityOf, SHINE, SPARKS_FOR_NIGHT, STOCK_BOXES, WELCOME } from './claw';
+import { EVERY, EVERY_TICKETS } from './krazyks';
 import { coinsForPuzzle } from './coins';
 import { heatLevel } from './heat';
 import { FUN, PERKS, prizeFor } from './tickets';
@@ -12,6 +13,7 @@ import { HEAT_PLAYERS, simulateHeat, type HeatPlayer } from './heatSim';
  */
 /** Coins outside the puzzles. A station of the trail comes in a later stage. */
 export const FULL_DAY = 500, STATION = 800, DUEL_WON = 600, DUEL_LOST = 200;
+const SEASON_START = Date.UTC(2026, 11, 29);
 const PACK = { price: 4_500, count: 3 };
 
 export interface ArcadeRun {
@@ -25,9 +27,9 @@ export interface ArcadeRun {
   readonly pulls: number;
   readonly caught: number;
   readonly dolls: number;
-  readonly sets: number;
   readonly wear: number;
-  readonly firstSet: number | null;
+  /** The day of the tenth different one. */
+  readonly firstTen: number | null;
   readonly wonderful: number | null;
   readonly legendary: number | null;
 }
@@ -48,14 +50,15 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
   };
   const heat = simulateHeat(p, seed, days).perDay;
   const spent = { claw: 0, fun: 0, packs: 0, shop: 0, shine: 0 };
-  const have = new Map<string, Set<number>>(), shining = new Set<string>(), misses = new Map<string, number>(), dry = new Map<string, number>();
+  const have = new Set<string>(), shining = new Set<string>();
+  let misses = 0, dry = 0;
   let packLeft = WEAR.filter((w) => w.pack).length;
   const sold = WEAR.filter((w) => !w.pack && !w.arcade && w.price > 0).map((w) => w.price).sort((a, b) => a - b);
   const perks = PERKS.map((x) => x.tickets).sort((a, b) => a - b);
   // Coins go into four pockets: 48% the claw, 12% the ticket machines, 25% packs, 15% clothes and shine.
   let claw = start, fun = 0, ticketsNow = 0, tickets = 0, chosen = 0, packs = 0, rest = 0;
   let earned = 0, games = 0, powder = 0, pulls = 0, caught = 0, heatSum = 0, done = 0, sparks = 0, wear = 0;
-  let firstSet: number | null = null, wonderful: number | null = null, legendary: number | null = null;
+  let firstTen: number | null = null, wonderful: number | null = null, legendary: number | null = null;
   for (let day = 0; day < days; day++) {
     const n = p.games(day);
     let income = 0;
@@ -80,42 +83,38 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
 
     heatSum += heat[day] ?? 0;
     const level = heatLevel(heatSum).level;
-    const machines = [SEASONS[Math.floor(day / SEASON_DAYS) % SEASONS.length]!, ...HALLS.filter((h) => h.level <= level).flatMap((h) => h.machines)];
-    const stock = new Map(machines.map((x) => [x, STOCK_BOXES * (VISITS[p.name] ?? 2)]));
+    const pool = poolOf(familiesAt(level, SEASON_START + day * 86_400_000));
+    let stock = STOCK_BOXES * (VISITS[p.name] ?? 2);
     let free = n > 0 ? (pulls ? 1 : WELCOME) : 0, today = 0, hit = false;
     for (;;) {
-      // With everything full, the free try still goes in, for the spark.
-      const m = machines.find((x) => stock.get(x)! > 0 && SET.some((_, i) => !have.get(x)?.has(i))) ?? (free ? machines[0] : undefined);
-      if (!m || (!free && claw < pullPrice(m))) break;
+      const more = stock > 0 && pool.some((k) => !have.has(k));
+      if (!free && (!more || claw < PULL_PRICE)) break;
       if (free) free--;
-      else (claw -= pullPrice(m)), (spent.claw += pullPrice(m));
+      else (claw -= PULL_PRICE), (spent.claw += PULL_PRICE);
       if (!today++) sparks++;
-      const mine = have.get(m) ?? new Set<number>();
-      have.set(m, mine);
       const capsule = packLeft > 0 && pulls > 0 && rand() < FOR_CAPSULE;
       const aim = Math.max(0, Math.min(1, (HAND[p.name] ?? 0.7) + (rand() - 0.5) * 0.9));
       pulls++;
-      if (pull(capsule ? 'rare' : 'box', aim, misses.get(m) ?? 0, pulls === 1) !== 'hold') {
-        misses.set(m, (misses.get(m) ?? 0) + 1);
+      if (pull(capsule ? 'rare' : 'box', aim, misses, pulls === 1) !== 'hold') {
+        misses++;
         continue;
       }
-      misses.set(m, 0);
+      misses = 0;
       caught++;
+      if (!hit) (hit = true), sparks++;
       if (capsule) {
         packLeft--, wear++;
-        if (!hit) (hit = true), sparks++;
         continue;
       }
-      stock.set(m, stock.get(m)! - 1);
-      const target = openBox(mine, dry.get(m) ?? 0, rand);
-      dry.set(m, SET[target] === 'wonderful' ? 0 : (dry.get(m) ?? 0) + 1);
-      if (!hit) (hit = true), sparks++;
-      if (mine.has(target)) powder += POWDER[SET[target]!];
-      else mine.add(target);
-      if (SET[target] === 'wonderful') wonderful ??= day + 1;
-      const lack = SET.findIndex((_, i) => !mine.has(i));
-      if (lack >= 0 && powder >= BREW[SET[lack]!]) (powder -= BREW[SET[lack]!]), mine.add(lack);
-      if (SET.every((_, i) => mine.has(i))) firstSet ??= day + 1;
+      stock--;
+      const target = openBox(pool, have, dry, rand), r = rarityOf(Number(target.split(':')[1]));
+      dry = r === 'wonderful' ? 0 : dry + 1;
+      if (have.has(target)) powder += POWDER[r];
+      else have.add(target), have.size % EVERY === 0 && (ticketsNow += EVERY_TICKETS);
+      if (r === 'wonderful') wonderful ??= day + 1;
+      const lack = pool.filter((k) => !have.has(k)).map((k) => ({ k, cost: BREW[rarityOf(Number(k.split(':')[1]))] })).sort((x, y) => y.cost - x.cost).find((x) => x.cost <= powder);
+      if (lack) (powder -= lack.cost), have.add(lack.k);
+      if (have.size >= 10) firstTen ??= day + 1;
     }
     // Tickets, by about how well each plays; then whoever is missing, the rarest that can be had.
     for (let i = 0; ; i++) {
@@ -126,23 +125,20 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
     }
     for (let bought = true; bought; ) {
       bought = false;
-      const wish = machines.flatMap((m) => SET.flatMap((r, i) => (r !== 'common' && !have.get(m)?.has(i) ? [{ m, i, price: prizeFor(m, i) }] : []))).sort((a, b) => b.price - a.price).find((x) => x.price <= ticketsNow);
-      if (wish) (ticketsNow -= wish.price), have.set(wish.m, (have.get(wish.m) ?? new Set()).add(wish.i)), chosen++, (bought = true);
+      const wish = pool.flatMap((k) => (have.has(k) || rarityOf(Number(k.split(':')[1])) === 'common' ? [] : [{ k, price: prizeFor(Number(k.split(':')[1])) }])).sort((a, b) => b.price - a.price).find((x) => x.price <= ticketsNow);
+      if (wish) (ticketsNow -= wish.price), have.add(wish.k), chosen++, (bought = true);
       else if (perks.length && ticketsNow >= perks[0]! * 1.5) (ticketsNow -= perks.shift()!), (bought = true);
     }
     if (sparks >= SPARKS_FOR_NIGHT) (sparks -= SPARKS_FOR_NIGHT), (legendary ??= day + 1);
-    // With every set full, or clothes all bought, what is left makes the dolls shine.
-    for (const [m, set] of have)
-      for (const i of set) {
-        const price = SHINE[rarityOf(i)], key = `${m}:${i}`;
-        const full = !machines.some((x) => SET.some((_, j) => !have.get(x)?.has(j)));
-        const purse = (sold.length ? 0 : rest) + (full ? claw : 0);
-        if (shining.has(key) || purse < price) continue;
-        const fromRest = Math.min(sold.length ? 0 : rest, price);
-        (rest -= fromRest), (claw -= price - fromRest), (spent.shine += price), shining.add(key);
-      }
+    // With everyone here, or clothes all bought, what is left makes them shine.
+    for (const key of have) {
+      const price = SHINE[rarityOf(Number(key.split(':')[1]))], full = pool.every((k) => have.has(k));
+      const purse = (sold.length ? 0 : rest) + (full ? claw : 0);
+      if (shining.has(key) || purse < price) continue;
+      const fromRest = Math.min(sold.length ? 0 : rest, price);
+      (rest -= fromRest), (claw -= price - fromRest), (spent.shine += price), shining.add(key);
+    }
   }
-  const sets = [...have.values()].filter((s) => SET.every((_, i) => s.has(i))).length;
-  return { earned, games, spent, left: claw + fun + packs + rest, tickets, chosen, pulls, caught, dolls: [...have.values()].reduce((n, s) => n + s.size, 0), sets, wear, firstSet, wonderful, legendary };
+  return { earned, games, spent, left: claw + fun + packs + rest, tickets, chosen, pulls, caught, dolls: have.size, wear, firstTen, wonderful, legendary };
 }
 export const ARCADE_PLAYERS = HEAT_PLAYERS;

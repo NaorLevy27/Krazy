@@ -1,32 +1,26 @@
-import { CAPSULES, HALLS, heatLevel, isSeason, isTight, NEED, needFor, ODDS, pullPrice, RARITY_LABEL, refillAt, seasonAt, SERIES, seriesById, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, untilWonderful, WONDERFUL_IN, type Boxed, type CapsuleRarity, type Target } from '@krazy/economy';
+import { CAPSULES, isTight, NEED, needFor, ODDS, PULL_PRICE, RARITY_LABEL, refillAt, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, untilWonderful, WONDERFUL_IN, type Boxed, type CapsuleRarity, type Target } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { buzz } from '../app/haptics';
 import { useSettings } from '../app/settings';
 import { motor, sfx } from '../app/sound';
 import { useWallet, type Catch } from '../app/wallet';
 import { Coins } from '../components/Coin';
 import { Sheet } from '../components/Sheet';
-import { useRail } from '../components/useRail';
 import { WalletCoins } from '../components/WalletCoins';
-import { nextMissing } from './next';
+import { BOX_COLORS } from './colors';
 import { Pit, type Load } from './pit';
 import { PitView } from './pitView';
 import { Reveal } from './Reveal';
 import { Stick } from './Stick';
 
-/** The one machine. The series are what it is filled with, and the player picks which. */
+/** The one machine, and one heap: who is in the boxes is anybody's guess. */
 export function ClawMachine() {
-  const { id = '' } = useParams();
-  const wallet = useWallet();
-  const [picked, setPicked] = useState<string | null>(null);
-  if (!wallet.ready) return null;
-  const night = wallet.shelf.night?.machine;
-  const at = picked ?? (wallet.machines.includes(id) ? id : (night ?? nextMissing(wallet.shelf, wallet.machines)?.series ?? wallet.machines[0]!));
-  return <Machine key={at} id={at} onPick={setPicked} />;
+  return useWallet().ready ? <Machine /> : null;
 }
 
+const COLOR = '#ff5ca8';
 const clock = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -38,13 +32,12 @@ const GRIP = [
   [0, 'בקושי נוגע…'],
 ] as const;
 
-function Machine({ id, onPick }: { id: string; onPick(id: string): void }) {
+function Machine() {
   const navigate = useNavigate();
   const wallet = useWallet();
   const { motion } = useSettings();
-  const series = seriesById(id)!;
   // For the whole visit: the night ends the moment the box is caught, and its lights stay on until it opens.
-  const [night] = useState(() => wallet.shelf.night?.machine === id);
+  const [night] = useState(() => wallet.shelf.night !== null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pit = useRef<Pit | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,28 +54,28 @@ function Machine({ id, onPick }: { id: string; onPick(id: string): void }) {
   useEffect(() => {
     if (!busy && !won && stockRound(now) !== round) setRound(stockRound(now));
   }, [now, busy, won, round]);
-  const stock = useMemo(() => stockOf(wallet.purchases, id, round * STOCK_HOURS * 3_600_000 + 1), [wallet.purchases, id, round]);
+  const stock = useMemo(() => stockOf(wallet.purchases, round * STOCK_HOURS * 3_600_000 + 1), [wallet.purchases, round]);
   const left = night ? 1 : stock.boxes + stock.capsules.length;
   const caught = useRef<Catch | null>(null);
   const live = useRef(wallet);
   live.current = wallet;
-  const misses = night ? (wallet.shelf.night?.misses ?? 0) : (wallet.shelf.misses.get(id) ?? 0);
-  const price = night || wallet.freePulls ? 0 : pullPrice(id);
+  const misses = night ? (wallet.shelf.night?.misses ?? 0) : wallet.shelf.misses;
+  const price = night || wallet.freePulls ? 0 : PULL_PRICE;
   const can = wallet.coins >= price;
-  const dry = wallet.shelf.dry.get(id) ?? 0;
+  const dry = wallet.shelf.dry;
   const [failed, setFailed] = useState(false);
 
   // What is in the machine as it is walked up to, and again whenever it is refilled.
   useEffect(() => {
     const el = canvas.current!, box = el.parentElement!;
-    const s0 = stockOf(live.current.purchases, id, Date.now());
+    const s0 = stockOf(live.current.purchases, Date.now());
     const load: Load[] = night ? [{ kind: 'gold' }] : [...Array.from({ length: s0.boxes }, () => ({ kind: 'box' }) as const), ...s0.capsules.map((c) => ({ kind: 'capsule', rarity: c.rarity, slot: c.slot }) as const)].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'capsule' ? 1 : -1));
     // Capsules lie among the boxes, one always near the top.
     if (!night) for (let i = 0; i < s0.capsules.length - 1; i++) load.splice(2 + i * 3, 0, load.pop()!);
     const still = motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let view: PitView;
     try {
-      view = new PitView(el, night ? '#ffc21a' : series.color, night, still);
+      view = new PitView(el, night ? '#ffc21a' : COLOR, night, still);
     } catch {
       return setFailed(true);
     }
@@ -95,7 +88,7 @@ function Machine({ id, onPick }: { id: string; onPick(id: string): void }) {
         if (e === 'strain') sfx.near(), buzz([8, 40, 8, 40, 8]), setSay('מחליק… מחזיק…');
         if (e === 'slip' && t) sfx.slip(), buzz([40, 30, 60]), view.knock(0.3), view.burst(t.body.position, '#ff8fb1', 12), setSay('איי! ברח מהצבתות');
         if (e === 'out' && caught.current) {
-          const c = caught.current;
+          const c = { ...caught.current, color: t?.kind === 'box' ? BOX_COLORS[t.key % BOX_COLORS.length] : undefined };
           caught.current = null;
           sfx.fall();
           buzz([20, 30, 20]);
@@ -107,10 +100,10 @@ function Machine({ id, onPick }: { id: string; onPick(id: string): void }) {
       },
       ({ thing, grip }) => {
         // The claw is closing. What comes of it is settled and written down now.
-        const w = live.current, tries = night ? (w.shelf.night?.misses ?? 0) : (w.shelf.misses.get(id) ?? 0);
+        const w = live.current, tries = night ? (w.shelf.night?.misses ?? 0) : w.shelf.misses;
         const target: Target = !thing || thing.kind !== 'capsule' ? (night ? 'gold' : 'box') : (thing.rarity as CapsuleRarity);
         setSay(thing ? (isTight(tries) ? 'המנוף מהודק: זה שלך!' : GRIP.find(([k]) => grip >= k)![1]) : 'רק אוויר. לכוון מעל קופסה');
-        void w.pull(id, target, thing ? grip : 0, thing?.slot).then((c) => {
+        void w.pull(target, thing ? grip : 0, thing?.slot).then((c) => {
           if (c?.result === 'hold') caught.current = c;
           p.decide(c?.result ?? 'air', w.shelf.pulls ? needFor(target, tries) : 0.01);
         });
@@ -142,7 +135,7 @@ function Machine({ id, onPick }: { id: string; onPick(id: string): void }) {
       pit.current = null;
       setBusy(false);
     };
-  }, [id, night, series.color, motion, round]);
+  }, [night, motion, round]);
 
   const drop = () => {
     const p = pit.current;
@@ -175,17 +168,12 @@ function Machine({ id, onPick }: { id: string; onPick(id: string): void }) {
   /** A finger on the glass works like the stick, from wherever it was put down. */
   const from = useRef<{ x: number; y: number } | null>(null);
   const after = () => {
-    const c = won!;
     setWon(null);
-    if (night || c.full) navigate(`/arcade/shelf?series=${id}`, { replace: night });
+    if (night) navigate('/arcade/shelf', { replace: true });
   };
-  const level = heatLevel(wallet.heat.total).level;
-  const rail = useRail<HTMLElement>(id);
   const wonder = untilWonderful(dry);
-  const season = seasonAt(now).id;
-  const list = SERIES.filter((s) => !isSeason(s.id) || s.id === season).sort((a, b) => Number(isSeason(b.id)) - Number(isSeason(a.id)));
   return (
-    <div className={`page mach ${night ? 'is-night' : ''}`} style={{ '--claw': night ? '#ffc21a' : series.color } as React.CSSProperties}>
+    <div className={`page mach ${night ? 'is-night' : ''}`} style={{ '--claw': night ? '#ffc21a' : COLOR } as React.CSSProperties}>
       <header className="mach__top">
         <button className="icon-btn" onClick={() => navigate('/arcade')} aria-label="חזרה לאולם">
           <IconBack />
@@ -193,19 +181,6 @@ function Machine({ id, onPick }: { id: string; onPick(id: string): void }) {
         <h1>{night ? '🌙 ליל האגדי' : 'מכונת המנוף'}</h1>
         <WalletCoins />
       </header>
-      {!night && (
-        <nav {...rail} className="mach__series" role="tablist" aria-label="איזו סדרה בתוך המכונה">
-          {list.map((s) => {
-            const open = wallet.machines.includes(s.id), at = HALLS.find((h) => h.machines.includes(s.id))?.level ?? 1;
-            return (
-              <button key={s.id} role="tab" aria-selected={s.id === id} className={s.id === id ? 'is-on' : ''} style={{ '--c': s.color } as React.CSSProperties} disabled={!open || busy} onClick={() => onPick(s.id)}>
-                <b>{s.label}</b>
-                <small>{open ? s.name : `🔒 רמה ${at} 🌶️ (עכשיו ${level})`}</small>
-              </button>
-            );
-          })}
-        </nav>
-      )}
       <div className="mach__glass is-deep">
         <canvas
           ref={canvas}
@@ -226,7 +201,6 @@ function Machine({ id, onPick }: { id: string; onPick(id: string): void }) {
             <b>רוקנת את המכונה!</b>
             <span>מתמלאת מחדש בעוד</span>
             <strong dir="ltr">{clock(refillAt(now) - now)}</strong>
-            {list.some((s) => s.id !== id && wallet.machines.includes(s.id)) && <span>סדרות אחרות מחכות למעלה</span>}
           </div>
         )}
       </div>
@@ -289,7 +263,7 @@ function Machine({ id, onPick }: { id: string; onPick(id: string): void }) {
                   </span>
                 ))}
               </div>
-              <p>מופלא מובטח תוך {WONDERFUL_IN} קופסאות שנפתחו באותה סדרה. החלקה לא נספרת, והמונה נשמר גם כשהמכונה מתמלאת. שלוש הראשונות בסדרה אף פעם לא כפולות.</p>
+              <p>מופלא מובטח תוך {WONDERFUL_IN} קופסאות שנפתחו. החלקה לא נספרת, והמונה נשמר גם כשהמכונה מתמלאת. שש הראשונות אף פעם לא כפולות.</p>
               <h3>קפסולה: משהו לדמות, לפי הצבע</h3>
               <div className="odds__row">
                 {(Object.keys(CAPSULES) as CapsuleRarity[]).map((r) => (
@@ -313,7 +287,7 @@ function Machine({ id, onPick }: { id: string; onPick(id: string): void }) {
           )}
         </div>
       </Sheet>
-      {won && <Reveal c={won} onClose={after} action={night || won.full ? undefined : { label: 'עוד משיכה', go: after }} />}
+      {won && <Reveal c={won} onClose={after} action={night ? undefined : { label: 'עוד משיכה', go: after }} />}
     </div>
   );
 }

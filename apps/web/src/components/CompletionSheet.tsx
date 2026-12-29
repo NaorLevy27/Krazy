@@ -165,7 +165,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
 
         <div className="done__actions">
           {result.solved && shelf.pulls === 0 && (
-            <button className="done__claw" onClick={() => navigate('/arcade/s1')}>
+            <button className="done__claw" onClick={() => navigate('/arcade/claw')}>
               <img className="kzk" src={krazyBoxUrl('#ff5ca8')} width={52} height={52} alt="" />
               <span>
                 <b>מחכה לך קופסה ראשונה!</b>

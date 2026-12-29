@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BOX_COLORS, CAPSULE_COLOR } from './colors';
 import { HALF_X, HALF_Z, HOLE_X, HOLE_Z, LIP, RAIL_Y, BALL, SIDE, TALL, type Pit, type Thing } from './pit';
 
 /*
@@ -6,7 +7,6 @@ import { HALF_X, HALF_Z, HOLE_X, HOLE_Z, LIP, RAIL_Y, BALL, SIDE, TALL, type Pit
  * with the rest of Krazy's pixels. The camera leans with the claw, moves in when it goes down,
  * and shakes when it lands.
  */
-export const CAPSULE_COLOR: Readonly<Record<string, string>> = { common: '#b9c4e8', rare: '#3fd6e0', epic: '#a855ff', legendary: '#ffc21a' };
 
 function pixels(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
   const el = document.createElement('canvas');
@@ -190,7 +190,7 @@ export class PitView {
       if (t.rarity === 'legendary') g.add(new THREE.PointLight(0xffc21a, 5, 2.4));
       return g;
     }
-    const c = t.kind === 'gold' ? '#ffc21a' : this.color;
+    const c = t.kind === 'gold' ? '#ffc21a' : BOX_COLORS[t.key % BOX_COLORS.length]!;
     if (!this.skins.has(c)) {
       const s = boxSkin(c);
       s.forEach((m) => (this.keep(m), this.keep((m as THREE.MeshLambertMaterial).map!)));

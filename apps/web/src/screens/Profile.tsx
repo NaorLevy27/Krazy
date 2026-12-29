@@ -1,5 +1,5 @@
 import { IconGear } from '@krazy/ui';
-import { SERIES, COINS_PER_STAR, hasKrazyk, heatLevel, HEAT_ICON } from '@krazy/economy';
+import { COINS_PER_STAR, heatLevel, HEAT_ICON } from '@krazy/economy';
 import { streak } from '@krazy/storage';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -45,12 +45,11 @@ export function Profile() {
   const fromGames = wallet.results.reduce((s, r) => s + r.stars, 0) * COINS_PER_STAR;
   const days = streak(wallet.results);
   const dolls = wallet.shelf.count.size;
-  const sets = SERIES.filter((m) => hasKrazyk(wallet.shelf, m.id, 6)).length;
   const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 12);
 
   const tiles: Tile[] = [
     { to: '/achievements', emoji: '🏆', title: 'הישגים', meta: ach ? `${ach.done} מתוך ${ach.all}` : '…' },
-    { to: '/arcade/shelf', emoji: '👾', title: 'הקרייזיקים שלי', meta: dolls ? `${dolls} מתוך ${ALL_KRAZYKS}${sets ? ` · ${sets === 1 ? 'סדרה שלמה' : `${sets} סדרות שלמות`}` : ''}` : 'עוד ריק' },
+    { to: '/arcade/shelf', emoji: '👾', title: 'הקרייזיקים שלי', meta: dolls ? `${dolls} מתוך ${ALL_KRAZYKS}` : 'עוד ריק' },
   ];
 
 

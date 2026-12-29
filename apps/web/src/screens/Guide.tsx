@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAY_CAP, HALLS, HEAT_BASE, HEAT_TITLES, ODDS, PALETTES, POWDER, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN } from '@krazy/economy';
+import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAY_CAP, EVERY, EVERY_TICKETS, HEAT_BASE, HEAT_TITLES, ODDS, PALETTES, POWDER, PULL_PRICE, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN } from '@krazy/economy';
 import { coinsText } from '../components/Coin';
 import { gx } from '../app/settings';
 import { IconBack } from '@krazy/ui';
@@ -102,9 +102,9 @@ const PARTS: readonly Part[] = [
       'במכונת המנוף מזיזים לצדדים ולעומק, מחכים שהנדנוד יירגע, ומורידים. הצל על הערמה מראה איפה המנוף ינחת.',
       `האחיזה היא מיומנות, בלי הגרלה: כמה קרוב למרכז, כמה ישר מונחת הקופסה וכמה המנוף יציב. אחרי ${TIGHT_AFTER} החמצות ברצף הוא מתהדק ובטוח תופס.`,
       `בכל ${STOCK_HOURS} שעות המכונה מתמלאת מחדש. יש בה גם קפסולות עם פריטים לדמות, והצבע אומר כמה הם נדירים.`,
-      `מי בקופסה רואים רק כשפותחים אותה: ${(['common', 'rare', 'epic', 'wonderful'] as const).map((r) => `${RARITY_LABEL[r]} ${ODDS[r]}%`).join(', ')}. מופלא מובטח תוך ${WONDERFUL_IN} קופסאות באותה סדרה.`,
+      `מי בקופסה רואים רק כשפותחים אותה: ${(['common', 'rare', 'epic', 'wonderful'] as const).map((r) => `${RARITY_LABEL[r]} ${ODDS[r]}%`).join(', ')}. מופלא מובטח תוך ${WONDERFUL_IN} קופסאות.`,
       'שלוש המשיכות הראשונות חינם, ואחר כך אחת בכל יום. הראשונה בכלל בטוח תופסת. ביום ההולדת יש שלוש.',
-      `הסדרות נפתחות עם רמת החריפות: ${HALLS.map((h) => `רמה ${h.level}, ${coinsText(h.price)} למשיכה`).join(' · ')}. ובכל עונה סדרה מיוחדת שמתחלפת.`,
+      `משיכה עולה ${coinsText(PULL_PRICE)} מטבעות. עם רמת החריפות מצטרפים למכונה קרייזיקים חדשים, ובכל עונה מגיעים אורחים.`,
       'מכונות הכרטיסים (גלגל, קליעה, פצ׳ינקו) נותנות 🎟️ לפי ביצוע. בדלפק מחליפים אותם בפרס שבוחרים, בלי מזל. גם קרבות נותנים כרטיסים.',
     ],
   },
@@ -113,8 +113,8 @@ const PARTS: readonly Part[] = [
     icon: '👾',
     title: 'קרייזיקים',
     lines: [
-      `מפלצות קטנות שגרות באולם. יש ${SERIES.reduce((n, m) => n + m.krazyks.length, 0)}, בסדרות של שמונה, ולכל אחד שם ואופי.`,
-      'בכל מכונה שישה. מי שאוסף את כולם מקבל שביעי, שאי אפשר להשיג אחרת.',
+      `מפלצות קטנות שגרות באולם. יש ${SERIES.reduce((n, m) => n + m.krazyks.length, 0)}, ולכל אחד שם, אופי וטריק. כולם באותה ערמה, ומי בקופסה מתגלה רק כשפותחים.`,
+      `כל ${EVERY} קרייזיקים שונים על המדף נותנים ${EVERY_TICKETS} כרטיסים לדלפק.`,
       `כפילות נשארת על המדף: נותנים אותה במתנה לחבר, או ממיסים לאבקת צ׳ילי (${(['common', 'rare', 'epic', 'wonderful'] as const).map((r) => `${RARITY_LABEL[r]} ${POWDER[r]}`).join(', ')}). באבקה מבשלים אחד שחסר.`,
       `האגדי עומד מאחורי הזכוכית. כל יום שמושכים בו נותן ניצוץ, ועם תפיסה שניים. ${SPARKS_FOR_NIGHT} ניצוצות פותחים את ליל האגדי.`,
       'מלווה: בוחרים קרייזיק אחד מהמדף, והוא בא למשחקים ומגיב לפי האופי שלו. בלי רמזים ובלי יתרון.',
