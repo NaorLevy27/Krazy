@@ -1,0 +1,14 @@
+/* The profile fits one screen: what is left between the numbers and the two doors goes to the radar. */
+.page.prof { gap: 12px; }
+.prof__stats > button { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; background: var(--surface); text-align: center; }
+.prof__stats > button:disabled { opacity: 1; }
+.prof .heat-radar { padding: 14px 8px 10px; }
+.prof .heat-radar__map { width: min(100%, 340px, max(200px, (100dvh - 590px) * 1.57)); }
+.prof__recent ul { max-height: 52dvh; overflow-y: auto; }
+@media (max-height: 700px) {
+  .page.prof { gap: 8px; }
+  .prof .prof__card { padding: 8px 14px; }
+  .prof .prof__avatar { width: 78px; height: 90px; }
+  .prof .prof__stats :is(div, button) { padding: 5px 4px; }
+  .prof .prof__tile { min-height: 0; padding-block: 8px; }
+}

@@ -11,6 +11,7 @@ import { useWallet } from '../app/wallet';
 import { HeatBar, heatNumber, HeatRadar } from '../components/Heat';
 import { TabBar } from '../components/TabBar';
 import { HelpButton } from '../components/HelpButton';
+import { Sheet } from '../components/Sheet';
 import { Tour } from '../components/Tour';
 import { FIRST, PROFILE_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
@@ -28,6 +29,7 @@ export function Profile() {
   const wallet = useWallet();
   const level = heatLevel(wallet.heat.total);
   const tour = useTour('profile', true);
+  const [history, setHistory] = useState(false);
   const [ach, setAch] = useState<{ done: number; all: number } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -43,7 +45,7 @@ export function Profile() {
   const days = streak(wallet.results);
   const cols = useMemo(() => collectionStatus(wallet.owned, wallet.bonusIds), [wallet.owned, wallet.bonusIds]);
   const colsDone = cols.filter((c) => c.done).length;
-  const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 3);
+  const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 12);
 
   // Only what is about her: places of the city (house, wardrobe, arcade, museum) open from
   // the city's places menu; settings from the gear.
@@ -69,7 +71,7 @@ export function Profile() {
 
       <section className="prof__card">
         <button className="prof__avatar" onClick={() => navigate('/me')} aria-label="לעצב את הדמות">
-          <svg viewBox="-36 -80 72 86" aria-hidden="true">
+          <svg viewBox="-44 -88 88 96" aria-hidden="true">
             <AvatarArt a={avatar} wave />
           </svg>
         </button>
@@ -90,10 +92,10 @@ export function Profile() {
       </section>
 
       <section className="prof__stats" aria-label="סטטיסטיקה">
-        <div>
+        <button onClick={() => setHistory(true)} disabled={!recent.length}>
           <b>{solved}</b>
-          <span>פאזלים נפתרו</span>
-        </div>
+          <span>פאזלים נפתרו{recent.length > 0 && ' ‹'}</span>
+        </button>
         <div>
           <b>{heatNumber(wallet.lifetime)}</b>
           <span>כוכבים שהרווחת</span>
@@ -112,21 +114,6 @@ export function Profile() {
 
       <HeatRadar events={wallet.heat.events} />
 
-      {recent.length > 0 && (
-        <section className="prof__recent" aria-label="פעילות אחרונה">
-          <h2 className="prof__h">לאחרונה</h2>
-          <ul>
-            {recent.map((r) => (
-              <li key={`${r.gameId}-${r.finishedAt}`}>
-                <span>{registry.get(r.gameId)?.meta.name ?? r.gameId}</span>
-                <b>{r.stars ? `+${r.stars} ★` : r.result.solved ? '✓' : '—'}</b>
-                <time>{ago(r.finishedAt)}</time>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       <section className="prof__grid">
         {tiles.map((t) => (
           <button key={t.to} className="prof__tile" onClick={() => navigate(t.to)}>
@@ -141,6 +128,20 @@ export function Profile() {
           </button>
         ))}
       </section>
+      <Sheet open={history} onClose={() => setHistory(false)} label="לאחרונה">
+        <section className="prof__recent">
+          <h2 className="store-sheet__title">לאחרונה</h2>
+          <ul>
+            {recent.map((r) => (
+              <li key={`${r.gameId}-${r.finishedAt}`}>
+                <span>{registry.get(r.gameId)?.meta.name ?? r.gameId}</span>
+                <b>{r.stars ? `+${r.stars} ★` : r.result.solved ? '✓' : '—'}</b>
+                <time>{ago(r.finishedAt)}</time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </Sheet>
       <TabBar />
       <Tour steps={tour.first ? FIRST.profile : PROFILE_TOUR} open={tour.open} onClose={tour.close} />
     </div>

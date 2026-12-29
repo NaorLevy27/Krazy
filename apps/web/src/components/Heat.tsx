@@ -68,6 +68,7 @@ export function HeatRadar({ events }: { events: readonly HeatEvent[] }) {
   const ring = (r: number) => ORDER.map((_, i) => at(i, r).map((n) => n.toFixed(1)).join()).join(' ');
   return (
     <section className="heat-radar" aria-label="חריפות לפי קטגוריה">
+      <div className="heat-radar__map">
       <svg viewBox="-138 -88 276 176" role="img" aria-label={ORDER.map((c) => `${CATEGORY_LABEL[c]} ${by[c] ?? 0}`).join(', ')}>
         {[R / 3, (2 * R) / 3, R].map((r) => (
           <polygon key={r} points={ring(r)} className="heat-radar__ring" />
@@ -76,18 +77,19 @@ export function HeatRadar({ events }: { events: readonly HeatEvent[] }) {
           <line key={c} x2={at(i, R)[0]} y2={at(i, R)[1]} className="heat-radar__ring" />
         ))}
         <polygon points={ORDER.map((c, i) => at(i, Math.max(3, Math.sqrt((by[c] ?? 0) / top) * R)).map((n) => n.toFixed(1)).join()).join(' ')} className="heat-radar__shape" />
-        {ORDER.map((c, i) => {
-          const [x, y] = at(i, R + 11);
-          return (
-            <text key={c} x={x} y={y + (y < -50 ? -8 : y > 50 ? 8 : 0)} textAnchor={Math.abs(x) < 8 ? 'middle' : x > 0 ? 'start' : 'end'} direction="ltr" className={c === best && by[c] ? 'is-best' : ''}>
-              <tspan>{CATEGORY_LABEL[c]}</tspan>
-              <tspan x={x} dy="12" className="heat-radar__n">
-                {heatNumber(by[c] ?? 0)}
-              </tspan>
-            </text>
-          );
-        })}
       </svg>
+      {/* Plain text over the drawing: Safari breaks Hebrew words apart inside an SVG text of several lines. */}
+      {ORDER.map((c, i) => {
+        const [x, y] = at(i, R + 11);
+        const side = Math.abs(x) < 8 ? 'is-mid' : x > 0 ? 'is-right' : 'is-left';
+        return (
+          <span key={c} aria-hidden="true" className={`heat-radar__label ${side} ${c === best && by[c] ? 'is-best' : ''}`} style={{ left: `${((x + 138) / 276) * 100}%`, top: `${((y + (y < -50 ? -4 : y > 50 ? 4 : 0) + 88) / 176) * 100}%` }}>
+            <b>{CATEGORY_LABEL[c]}</b>
+            <small>{heatNumber(by[c] ?? 0)}</small>
+          </span>
+        );
+      })}
+      </div>
       <p>{by[best] ? <>הקטגוריה החזקה שלך: <b>{CATEGORY_LABEL[best]}</b></> : 'כל משחק שמסיימים מחמם את הקטגוריה שלו.'}</p>
     </section>
   );
