@@ -1,4 +1,4 @@
-import { heatLevel, HEAT_ICON, wardrobe, COINS_PER_STAR, DAILY_BONUS } from '@krazy/economy';
+import { heatLevel, HEAT_ICON, COINS_PER_STAR, DAILY_BONUS } from '@krazy/economy';
 import type { AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { formatClock, Heart, IconCheck, IconPlay, PrimaryButton, IconGear } from '@krazy/ui';
@@ -13,7 +13,6 @@ import { isBirthday, useSettings } from '../app/settings';
 import { calledBack, ringing, useOnline, waitingFor } from '../online/account';
 import { useAvatar } from '../app/avatar';
 import { AvatarArt } from '../world/AvatarArt';
-import { Packs } from '../components/Packs';
 import { Opening } from '../arcade/Opening';
 import { Coins } from '../components/Coin';
 import { WalletCoins } from '../components/WalletCoins';
@@ -28,7 +27,6 @@ import { FIRST, HOME_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { store } from '../app/store';
 import { useWallet } from '../app/wallet';
-import { Sheet } from '../components/Sheet';
 import { VersionChip } from '../components/VersionChip';
 import { TabBar } from '../components/TabBar';
 import { playPath } from '../session/challenge';
@@ -71,7 +69,6 @@ export function Home() {
   // Short on a day the wheel's present stands beside it, so it is never squeezed.
   // The greeting is said by her own character, in its speech bubble beside the card.
   const hello = bday ? `🎂 יום הולדת שמח${name ? `, ${name}` : ''}!` : wallet.freePulls > 0 ? `היי${name ? `, ${name}` : ''} 👋` : name ? `${greeting()}, ${name}! 👋` : `${greeting()} 👋`;
-  const [packs, setPacks] = useState(false);
   // The news that the hall is open is told before anything else is explained.
   const [news, setNews] = useState(false);
   const tour = useTour('home', true);
@@ -209,22 +206,14 @@ export function Home() {
           <b>השביל</b>
           <small>{trail.line}</small>
         </button>
-        <button onClick={() => setPacks(true)}>
+        <button onClick={() => navigate('/shop')}>
           <span aria-hidden="true">🎁</span>
-          <b>חבילות</b>
-          <small>בגדים לדמות</small>
+          <b>החנות</b>
+          <small>חבילות ובגדים</small>
         </button>
       </nav>
 
       {bday && <Confetti pieces={28} balloons={3} />}
-      <Sheet open={packs} onClose={() => setPacks(false)} label="חבילות הפתעה">
-        {packs && (
-          <>
-            <h2 className="store-sheet__title">חבילות הפתעה</h2>
-            <Packs avatar={avatar} owned={wardrobe(wallet.purchases)} />
-          </>
-        )}
-      </Sheet>
       <Opening onShow={setNews} />
       <TabBar />
       <Tour open={tour.open && !news} steps={tour.first ? FIRST.home : HOME_TOUR} onClose={tour.close} finish={tour.first ? undefined : { label: 'למדריך המלא', onClick: () => navigate('/guide') }} />

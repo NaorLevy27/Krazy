@@ -27,3 +27,4 @@ export * from './tickets';
 export * from './trail';
 export * from './drops';
 export * from './days';
+export * from './shop';

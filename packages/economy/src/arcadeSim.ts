@@ -54,7 +54,8 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
   const spent = { claw: 0, fun: 0, packs: 0, shop: 0, shine: 0 };
   const have = new Set<string>(), shining = new Set<string>();
   let misses = 0, dry = 0;
-  let packLeft = WEAR.filter((w) => w.pack).length;
+  const packAll = WEAR.filter((w) => w.pack).length;
+  let packLeft = packAll, packsOpened = 0;
   const sold = WEAR.filter((w) => !w.pack && !w.arcade && w.price > 0).map((w) => w.price).sort((a, b) => a - b);
   const perks = PERKS.map((x) => x.tickets).sort((a, b) => a - b);
   // Coins go into four pockets: 48% the claw, 12% the ticket machines, 25% packs, 15% clothes and shine.
@@ -86,7 +87,12 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
     }
     earned += income;
     (claw += income * 0.48), (fun += income * 0.12), (packs += income * 0.25), (rest += income * 0.15);
-    while (packs >= PACK.price && packLeft > 0) (packs -= PACK.price), (spent.packs += PACK.price), (wear += Math.min(PACK.count, packLeft)), (packLeft -= PACK.count);
+    while (packs >= PACK.price && packLeft > 0) {
+      (packs -= PACK.price), (spent.packs += PACK.price);
+      // After the first five, half the places may be a double, by how much is owned already.
+      const fresh = packsOpened++ < 5 ? PACK.count : PACK.count * (1 - 0.5 * (1 - packLeft / packAll));
+      (wear += Math.min(fresh, packLeft)), (packLeft -= fresh);
+    }
     if (packLeft <= 0) (rest += packs), (packs = 0);
     while (sold.length && rest >= sold[0]!) (rest -= sold[0]!), (spent.shop += sold.shift()!), wear++;
 
