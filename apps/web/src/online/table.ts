@@ -1,5 +1,4 @@
-import { cleanName, findCountry } from '@krazy/geo';
-import { ANIMALS, CITIES, FOODS, NAMES, PLANTS, THINGS } from '@krazy/lexicon';
+import { fits, HEADINGS, isKnown as known, type Heading } from '@krazy/game-places';
 import type { Difficulty } from '@krazy/game-sdk';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { noteTime, rpc, serverNow, useOnline, type Duel } from './account';
@@ -20,33 +19,20 @@ export interface TableGame {
   readonly how: string;
 }
 export const TABLES: readonly TableGame[] = [
-  { kind: 'pairs', icon: '🃏', name: 'זיכרון', line: 'לוח אחד, תור אחרי תור', levels: ['16 קלפים', '20 קלפים', '24 קלפים', '30 קלפים', '36 קלפים'], how: 'הופכים שני קלפים בתור. זוג שמצאת שלך, ומקבלים עוד תור. מי שאוסף יותר זוגות מנצח.' },
+  { kind: 'pairs', icon: '🃏', name: 'זיכרון בתורות', line: 'לוח אחד, תור אחרי תור', levels: ['16 קלפים', '20 קלפים', '24 קלפים', '30 קלפים', '36 קלפים'], how: 'הופכים שני קלפים בתור. זוג שמצאת שלך, ומקבלים עוד תור. מי שאוסף יותר זוגות מנצח.' },
   { kind: 'places', icon: '🌍', name: 'ארץ עיר', line: '3 אותיות, 6 קטגוריות', levels: ['2 דקות לאות', '105 שניות לאות', '90 שניות לאות', '75 שניות לאות', 'דקה לאות'], how: 'ממלאים מילה בכל קטגוריה באות שיצאה. מי שמסיים אומר ״סטופ״, ולשני נשארות 10 שניות.' },
   { kind: 'hangman', icon: '🎈', name: 'איש תלוי', line: 'מילה סודית אחד לשני', levels: ['', '', '', '', ''], how: 'כל אחד כותב מילה סודית לשני, ואז שניכם מנחשים. מי שמגלה עם פחות טעויות מנצח.' },
 ];
 const PREFIX = 'table-';
 export const tableOf = (d: Pick<Duel, 'gameId'>): TableGame | undefined => TABLES.find((t) => PREFIX + t.kind === d.gameId);
 
-export type Category = 'land' | 'city' | 'animal' | 'plant' | 'thing' | 'name';
-export const CATEGORIES: readonly { readonly id: Category; readonly name: string }[] = [
-  { id: 'land', name: 'ארץ' },
-  { id: 'city', name: 'עיר' },
-  { id: 'animal', name: 'חי' },
-  { id: 'plant', name: 'צומח' },
-  { id: 'thing', name: 'דומם' },
-  { id: 'name', name: 'שם' },
-];
+export type Category = Heading;
+export const CATEGORIES = HEADINGS;
 export type Answers = Partial<Record<Category, string>>;
 
-const LISTS: Readonly<Record<Exclude<Category, 'land'>, readonly string[]>> = { city: CITIES, animal: ANIMALS, plant: PLANTS, thing: [...THINGS, ...FOODS], name: NAMES };
-const cleaned = new Map<Category, ReadonlySet<string>>();
 /** Certainly right: in our own lists, so there is nothing to argue about. */
-export function isKnown(c: Category, answer: string): boolean {
-  if (c === 'land') return Boolean(findCountry(answer));
-  if (!cleaned.has(c)) cleaned.set(c, new Set(LISTS[c].map(cleanName)));
-  return cleaned.get(c)!.has(cleanName(answer));
-}
-export const startsWith = (answer: string | undefined, letter: string) => cleanName(answer ?? '').length > 1 && cleanName(answer!)[0] === letter;
+export const isKnown = (c: Category, answer: string): boolean => known(c, answer);
+export const startsWith = fits;
 
 interface Common {
   /** When this part ends, by the server's clock, in milliseconds. */

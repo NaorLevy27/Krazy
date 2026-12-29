@@ -23,7 +23,7 @@ export function Table() {
 function Room({ id }: { id: string }) {
   const navigate = useNavigate();
   const { d, me, failed, now, move } = useTable(id);
-  const out = () => navigate('/games/versus', { replace: true });
+  const out = () => navigate('/games/friends', { replace: true });
   const over = d?.status === 'done';
   const [card, setCard] = useState(true);
   const rang = useRef(false);

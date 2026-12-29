@@ -287,7 +287,7 @@ function Machine() {
           )}
         </div>
       </Sheet>
-      {won && <Reveal c={won} onClose={after} action={night ? undefined : { label: 'עוד משיכה', go: after }} />}
+      {won && <Reveal c={won} onClose={after} action={night ? undefined : { label: <>עוד משיכה · {wallet.freePulls > 0 ? 'חינם' : <Coins n={PULL_PRICE} size={14} />}</>, go: after }} />}
     </div>
   );
 }

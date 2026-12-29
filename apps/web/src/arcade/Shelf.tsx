@@ -1,3 +1,4 @@
+import { What } from '../components/What';
 import { allDoubles, BREW, doublesOf, EVERY, EVERY_TICKETS, hasKrazyk, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, RARITY_ORDER, rarityOf, readKrazyk, SERIES, shelfOf, SHINE, SPARKS_FOR_NIGHT, TRICK_LINE, trickOf, WAVES, type DollRarity, type Shelf } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useState } from 'react';
@@ -74,9 +75,11 @@ export function ShelfScreen() {
         </span>
       </header>
       {!friend && (
-        <p className="shf__powder">
-          ✨ {wallet.shelf.powder} אבקת צ׳ילי מכפילויות{doubles > 0 && ` (${doubles} להמסה)`} · עוד {EVERY - (met % EVERY)} שונים ל־{EVERY_TICKETS} 🎟️
-        </p>
+        <What id="powder" className="shf__powder">
+          <span>
+            ✨ {wallet.shelf.powder} אבקת צ׳ילי{doubles > 0 && ` (${doubles} כפולים להמסה)`} · עוד {EVERY - (met % EVERY)} לפרס
+          </span>
+        </What>
       )}
       <nav {...rail} className="shop-tabs" role="tablist" aria-label="לפי נדירות">
         {(['all', ...RARITY_ORDER] as const).map((r) => {

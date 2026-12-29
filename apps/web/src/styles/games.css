@@ -1,5 +1,9 @@
-/* The three doors: alone, a battle, or one table for two. */
-.page.doors { grid-template-rows: auto repeat(3, minmax(0, 1fr)); align-content: stretch; height: calc(100dvh - env(safe-area-inset-bottom) - 96px); min-height: 0; }
+/* The two doors: alone, or with a friend. */
+.page.doors { grid-template-rows: auto repeat(2, minmax(0, 1fr)); align-content: stretch; height: calc(100dvh - env(safe-area-inset-bottom) - 96px); min-height: 0; }
 .doors .door { gap: 4px; min-height: 0; padding: 8px 12px; overflow: hidden; }
-.doors .door > span { font-size: clamp(34px, 6.4dvh, 54px); }
-.doors .door b { font-size: 24px; }
+/* Finding a game by its name, beside the kinds. */
+.lib__find { display: flex; align-items: center; gap: 6px; margin: 0 var(--gutter); padding: 0 12px; background: var(--surface-2); }
+:root .lib__find input { box-shadow: none !important; border: 0 !important; background: none !important; flex: 1; min-width: 0; height: 44px; border: 0; background: none; color: var(--ink-strong); font: inherit; font-size: 16px; }
+.lib__find input:focus { outline: none; }
+.lib__find:focus-within { box-shadow: inset 0 0 0 2px var(--gold); }
+.lib__find button { width: 44px; height: 44px; color: var(--ink-2); }

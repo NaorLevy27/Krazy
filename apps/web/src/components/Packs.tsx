@@ -55,6 +55,13 @@ export function Packs({ avatar, owned }: { avatar: Avatar; owned: ReadonlySet<st
             <small>
               {Math.min(p.count, left)} פריטים{p.sure !== 'common' && ` · לפחות אחד ${RARITY_NAME[p.sure]}`}
             </small>
+            <span className="pack__odds" aria-label="הסיכויים לכל פריט">
+              {RARITIES.map((r) => (
+                <span key={r}>
+                  {RARITY_NAME[r]} {p.odds[r]}%
+                </span>
+              ))}
+            </span>
           </span>
           <em className={wallet.coins >= p.price ? 'is-ok' : ''}>
             <Coins n={p.price} />

@@ -44,6 +44,13 @@ const ART: Record<GameId, ReactNode> = {
       <Line d="M20 10c4-3 9-2 12 3m0-5v5h-5" w={2.2} c={rose} />
     </>
   ),
+  places: (
+    <>
+      <circle cx="19" cy="22" r="11" fill={sky} />
+      <path d="M12 17c4-2 6 1 9 0s4 3 1 5-5 1-6 5-6-3-4-10z" fill={sage} />
+      <Tile x={26} y={22} s={16} f={paper} t="א" />
+    </>
+  ),
   hangman: (
     <>
       <circle cx="17" cy="14" r="6" fill={rose} />

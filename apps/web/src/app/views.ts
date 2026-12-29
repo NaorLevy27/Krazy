@@ -10,6 +10,7 @@ import { FlowView } from '../games/flow/FlowView';
 import { GlanceView } from '../games/glance/GlanceView';
 import { GlobleView } from '../games/globle/GlobleView';
 import { HangmanView } from '../games/hangman/HangmanView';
+import { PlacesView } from '../games/places/PlacesView';
 import { PairsView } from '../games/pairs/PairsView';
 import { SequenceView } from '../games/sequence/SequenceView';
 import { TriviaView } from '../games/trivia/TriviaView';
@@ -82,6 +83,7 @@ export const views: Record<GameId, AnyView> = {
   'nachshir-en': NachshirView,
   travle: TravleView,
   hangman: HangmanView,
+  places: PlacesView,
 };
 
 /**

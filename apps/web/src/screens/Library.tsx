@@ -30,6 +30,7 @@ export function Library() {
   // A category chosen on the home screen arrives as ?cat=.
   const [params] = useSearchParams();
   const [filter, setFilter] = useState<Filter>(() => (params.get('cat') as Filter | null) ?? 'all');
+  const [find, setFind] = useState('');
   const [favorites, setFavorites] = useState<string[]>([]);
 
   useEffect(() => {
@@ -44,7 +45,8 @@ export function Library() {
 
   // Favourites first, then by kind.
   const all = ORDER.flatMap((c) => registry.byCategory(c));
-  const shown = (filter === 'favorites' ? all : all.filter((g) => filter === 'all' || g.meta.category === filter))
+  const said = find.trim();
+  const shown = said ? all.filter((g) => g.meta.name.includes(said) || g.meta.tagline.includes(said)) : (filter === 'favorites' ? all : all.filter((g) => filter === 'all' || g.meta.category === filter))
     .filter((g) => filter !== 'favorites' || favorites.includes(g.meta.id))
     .sort((a, b) => Number(favorites.includes(b.meta.id)) - Number(favorites.includes(a.meta.id)) || Number(b.meta.id === PICK) - Number(a.meta.id === PICK));
   const chips: { id: Filter; label: string }[] = [
@@ -59,9 +61,19 @@ export function Library() {
         <button className="icon-btn" onClick={() => navigate('/games')} aria-label="חזרה">
           <IconBack />
         </button>
-        <h1 className="guide__title">Casual</h1>
+        <h1 className="guide__title">לבד</h1>
         <HelpButton onClick={tour.start} />
       </header>
+
+      <div className="lib__find">
+        <span aria-hidden="true">🔍</span>
+        <input type="text" inputMode="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="לחפש משחק" aria-label="לחפש משחק" autoComplete="off" autoCorrect="off" enterKeyHint="search" />
+        {find && (
+          <button aria-label="לנקות" onClick={() => setFind('')}>
+            ✕
+          </button>
+        )}
+      </div>
 
       <div {...rail} className="chips" role="tablist" aria-label="סינון משחקים">
         {chips.map((c) => (
@@ -84,7 +96,7 @@ export function Library() {
           ))}
         </div>
       ) : (
-        <p className="empty">עוד אין מועדפים. פותחים משחק ונוגעים בלב.</p>
+        <p className="empty">{said ? `אין משחק בשם ״${said}״.` : 'עוד אין מועדפים. פותחים משחק ונוגעים בלב.'}</p>
       )}
 
       <DifficultySheet

@@ -1,5 +1,5 @@
 import type { Entry } from '@krazy/game-crossword';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sheet } from '../../components/Sheet';
 import { sayError, useOnline } from '../../online/account';
 import { reportClue, type Reason } from '../../online/measure';
@@ -11,12 +11,25 @@ const REASONS: readonly [Reason, string][] = [
   ['other', 'משהו אחר'],
 ];
 
-/** A small flag beside the clue: something is off with it. */
-export function ClueFlag({ entry }: { entry: Entry }) {
+/** A press that stays: half a second, and the finger has not moved away. */
+export function useHold(then: () => void) {
+  const timer = useRef(0);
+  const stop = () => window.clearTimeout(timer.current);
+  useEffect(() => stop, []);
+  return {
+    onPointerDown: () => (stop(), (timer.current = window.setTimeout(then, 500))),
+    onPointerUp: stop,
+    onPointerCancel: stop,
+    onPointerLeave: stop,
+    onContextMenu: (e: { preventDefault(): void }) => e.preventDefault(),
+  };
+}
+
+/** Something is off with a clue: what, in one tap. */
+export function ClueReport({ entry: on, onClose }: { entry: Entry | null; onClose(): void }) {
   const { session } = useOnline();
-  // The clue it was opened on stays, whatever the cursor does behind it.
-  const [on, setOn] = useState<Entry | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  useEffect(() => setNote(null), [on]);
   if (!session) return null;
   const send = (reason: Reason) =>
     void reportClue(on!, reason).then(
@@ -24,11 +37,7 @@ export function ClueFlag({ entry }: { entry: Entry }) {
       (e: unknown) => setNote(sayError(e)),
     );
   return (
-    <>
-      <button className="cw__flag" onClick={() => (setNote(null), setOn(entry))} aria-label="הגדרה בעייתית">
-        ⚑
-      </button>
-      <Sheet open={on !== null} onClose={() => setOn(null)} label="הגדרה בעייתית">
+      <Sheet open={on !== null} onClose={onClose} label="הגדרה בעייתית">
         {on && (
           <div className="cw__report">
             <h2 className="levels__title">הגדרה בעייתית?</h2>
@@ -36,7 +45,7 @@ export function ClueFlag({ entry }: { entry: Entry }) {
             {note ? (
               <>
                 <p role="status">{note}</p>
-                <button className="k-btn k-btn--primary" onClick={() => setOn(null)}>
+                <button className="k-btn k-btn--primary" onClick={onClose}>
                   להמשיך
                 </button>
               </>
@@ -50,6 +59,5 @@ export function ClueFlag({ entry }: { entry: Entry }) {
           </div>
         )}
       </Sheet>
-    </>
   );
 }

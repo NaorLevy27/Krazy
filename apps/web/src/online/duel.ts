@@ -22,7 +22,7 @@ export interface Format {
   readonly by: 'best' | 'points';
 }
 export const FORMATS: readonly Format[] = [
-  { id: 'one', icon: '⚡', name: 'משחקון אחד', line: 'הכי מהיר מנצח', rounds: 1, by: 'best' },
+  { id: 'one', icon: '⚡', name: 'משחק יחיד', line: 'הכי מהיר מנצח', rounds: 1, by: 'best' },
   { id: 'three', icon: '🥊', name: 'הטוב משלוש', line: 'הראשון עם 2', rounds: 3, by: 'best' },
   { id: 'five', icon: '🏆', name: 'הטוב מחמש', line: 'הראשון עם 3', rounds: 5, by: 'best' },
 ];
@@ -54,7 +54,7 @@ export const canPlay = (d: Pick<Duel, 'games' | 'gameId'>) => Boolean(tableOf(d)
 export function gamesLine(d: Kind & Pick<Duel, 'status'>): string {
   const table = tableOf(d);
   if (table) return table.name;
-  if (pickOf(d) !== 'choose' && d.status !== 'done') return d.draw ? 'מבטלים ומגרילים' : 'משחקונים בהגרלה';
+  if (pickOf(d) !== 'choose' && d.status !== 'done') return d.draw ? 'מבטלים ומגרילים' : 'משחקים בהגרלה';
   const names = [...new Set(gamesOf(d))].map((g) => registry.get(g).meta.name);
   return names.length <= 2 ? names.join(' ו') : `${names.slice(0, 2).join(', ')} ועוד ${names.length - 2}`;
 }
@@ -71,7 +71,7 @@ async function lastMet(): Promise<Map<string, number>> {
   return met;
 }
 /** Games by luck: each once, those not met lately first. */
-const mix = async (n: number) => drawGames(registry.list().map((g) => ({ id: g.meta.id, category: g.meta.category, minutes: g.meta.minutes })), n, await lastMet());
+const mix = async (n: number) => drawGames(registry.list().filter((g) => SHARED(g.meta.id)).map((g) => ({ id: g.meta.id, category: g.meta.category, minutes: g.meta.minutes })), n, await lastMet());
 /** How the games of a match are set: by luck alone, by luck after each strikes one out, or by hand. */
 export type GamePick = 'draw' | 'strike' | 'choose';
 /** What a match by luck alone is filed under, so that both sides, and another match, know it. */
@@ -81,6 +81,10 @@ type Kindred = Readonly<{ draw?: boolean; gameId: string }>;
 
 /** The chosen games over the rounds, starting again from the first when there are fewer. */
 export const spread = (chosen: readonly string[], n: number): string[] => Array.from({ length: n }, (_, i) => chosen[i % chosen.length]!);
+
+/** Games that make sense for one player only: they stay out of everything with friends. */
+const ALONE = new Set(['escape-room', 'flow', 'water-sort', 'loops', 'magic-square', 'word-square']);
+export const SHARED = (id: string) => registry.has(id) && !ALONE.has(id);
 
 /* ---------- making and answering ---------- */
 

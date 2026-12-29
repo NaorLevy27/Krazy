@@ -1,3 +1,4 @@
+import { What } from '../components/What';
 import { hasKrazyk, krazykAt, PERK_KIND, PERKS, prizeFor, RARITY_LABEL, rarityOf, RARITY_ORDER, readKrazyk, type Perk, type PerkKind } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useMemo, useState } from 'react';
@@ -40,7 +41,7 @@ export function Prizes() {
           <IconBack />
         </button>
         <h1>דלפק הפרסים</h1>
-        <span className="shf__sum">{wallet.tickets} 🎟️</span>
+        <What id="tickets" className="shf__sum">{wallet.tickets} 🎟️</What>
       </header>
       <div className="prz__tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'krazyks'} onClick={() => setTab('krazyks')}>

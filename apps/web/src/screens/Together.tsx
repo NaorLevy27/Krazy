@@ -1,0 +1,398 @@
+import { COINS_PER_STAR } from '@krazy/economy';
+import { DIFFICULTIES, type Difficulty } from '@krazy/game-sdk';
+import { IconBack } from '@krazy/ui';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { registry } from '../app/games';
+import { DIFFICULTY_LABEL } from '../app/labels';
+import { AccountForm } from '../components/AccountForm';
+import { Coins } from '../components/Coin';
+import { GameIcon } from '../components/GameIcon';
+import { Sheet } from '../components/Sheet';
+import { TabBar } from '../components/TabBar';
+import { calledBack, refreshSocial, ringing, sayError, useOnline, type Duel, type Social } from '../online/account';
+import { answerDuel, challenge, duelPath, formatOf, FORMATS, gamesLine, outcomeOf, resultPair, SHARED, type GamePick } from '../online/duel';
+import { Face } from '../online/faces';
+import { iso } from '../online/names';
+import { usePush } from '../online/push';
+import { stateOf, STATE_LINE } from '../online/state';
+import { inviteToTable, TABLES, tableOf, type TableKind } from '../online/table';
+import '../styles/together.css';
+
+const PICKS: readonly { id: GamePick; name: string; line: string }[] = [
+  { id: 'strike', name: 'מבטלים', line: 'כל אחד מבטל משחק אחד, והשאר בהגרלה' },
+  { id: 'draw', name: 'הגרלה', line: 'המשחקים נבחרים במקרה' },
+  { id: 'choose', name: 'בוחרים', line: 'אתם קובעים אילו משחקים ובאיזה סדר' },
+];
+/** The tables stand for their game: one entry each, so there is a single ארץ עיר and a single איש תלוי. */
+const TABLED = ['places', 'hangman'];
+const SINGLES: readonly { id: string; name: string; table?: TableKind }[] = [
+  ...TABLES.map((t) => ({ id: `table:${t.kind}`, name: t.name, table: t.kind })),
+  ...registry.list().filter((g) => SHARED(g.meta.id) && !TABLED.includes(g.meta.id)).map((g) => ({ id: g.meta.id, name: g.meta.name })),
+];
+
+const LAST = 'krazy.together';
+interface Choice {
+  readonly kind: 'series' | 'single';
+  readonly rounds: 3 | 5;
+  readonly pick: GamePick;
+  /** Of a series, by hand. */
+  readonly games: readonly string[];
+  readonly single: string;
+  readonly level: Difficulty;
+}
+const USUAL: Choice = { kind: 'series', rounds: 3, pick: 'strike', games: [], single: 'table:pairs', level: 2 };
+/** What was played last, offered again. */
+function lastChoice(): Choice {
+  try {
+    const c = { ...USUAL, ...(JSON.parse(localStorage.getItem(LAST) ?? '{}') as Partial<Choice>) };
+    const ok = DIFFICULTIES.includes(c.level) && (c.rounds === 3 || c.rounds === 5) && PICKS.some((p) => p.id === c.pick) && SINGLES.some((s) => s.id === c.single);
+    return ok ? { ...c, kind: c.kind === 'single' ? 'single' : 'series', games: c.games.filter(SHARED) } : USUAL;
+  } catch {
+    return USUAL;
+  }
+}
+
+/** Everything that is played with a friend, in one place: what waits, a new game, and what was. */
+export function Together() {
+  const navigate = useNavigate();
+  const { session, social } = useOnline();
+  const [error, setError] = useState<string | null>(null);
+  const [history, setHistory] = useState(false);
+  useEffect(() => void (session && refreshSocial().catch((e: unknown) => setError(sayError(e)))), [session]);
+  return (
+    <div className="page page--tabs together">
+      <header className="guide__top">
+        <button className="icon-btn" onClick={() => navigate('/games')} aria-label="חזרה">
+          <IconBack />
+        </button>
+        <h1 className="guide__title">עם חברים</h1>
+        {social && social.duels.some((d) => stateOf(d, social.me.id, Date.parse(social.now)).past) && (
+          <button className="tg__past" onClick={() => setHistory(true)}>
+            היסטוריה
+          </button>
+        )}
+      </header>
+      {!session ? (
+        <Peek />
+      ) : !social ? (
+        <p className="fr-empty">{error ?? 'טוענים…'}</p>
+      ) : (
+        <>
+          <Live social={social} onError={setError} />
+          {social.friends.length ? <NewGame social={social} /> : <NoFriends />}
+          {error && (
+            <p className="fr-error" role="alert">
+              {error}
+            </p>
+          )}
+          <Sheet open={history} onClose={() => setHistory(false)} label="היסטוריה">
+            <History social={social} />
+          </Sheet>
+        </>
+      )}
+      <TabBar />
+    </div>
+  );
+}
+
+/** For someone without an account: what is here, before anything is asked. */
+function Peek() {
+  const [form, setForm] = useState(false);
+  return (
+    <div className="tg__peek">
+      <ul>
+        <li>
+          <b>🏆 סדרה</b>
+          <span>שניכם מקבלים אותו לוח באותו רגע. מי שמסיים ראשון לוקח את הסיבוב.</span>
+        </li>
+        <li>
+          <b>🃏 משחק יחיד</b>
+          <span>זיכרון בתורות, ארץ עיר, איש תלוי ועוד, על שולחן אחד.</span>
+        </li>
+        <li>
+          <b>📊 מאזן</b>
+          <span>מי ניצח כמה פעמים, מול כל חבר וחברה.</span>
+        </li>
+      </ul>
+      <div className="tg__strip" aria-label={`${SINGLES.length} משחקים לשניים`}>
+        {SINGLES.slice(0, 12).map((s) => (
+          <span key={s.id}>
+            <SingleIcon id={s.id} size={34} />
+            <small>{s.name}</small>
+          </span>
+        ))}
+      </div>
+      <p>כדי למצוא זה את זה צריך שם משתמש וסיסמה. בלי מייל, והכול בחינם.</p>
+      <button className="k-btn k-btn--primary fr-go" onClick={() => setForm(true)}>
+        להתחיל
+      </button>
+      <Sheet open={form} onClose={() => setForm(false)} label="חשבון">
+        <div className="fr-pick">
+          <AccountForm onDone={(mode) => mode === 'in' && window.location.reload()} />
+        </div>
+      </Sheet>
+    </div>
+  );
+}
+
+function NoFriends() {
+  const navigate = useNavigate();
+  return (
+    <div className="tg__peek">
+      <p>עוד אין כאן חברים. שולחים קישור, והצד השני מצטרף בלחיצה.</p>
+      <button className="k-btn k-btn--primary fr-go" onClick={() => navigate('/friends')}>
+        להוסיף חבר או חברה
+      </button>
+    </div>
+  );
+}
+
+/** What is open now, each with the one thing to do about it. */
+function Live({ social, onError }: { social: Social; onError(e: string): void }) {
+  const navigate = useNavigate();
+  const now = Date.parse(social.now);
+  const open = social.duels.filter((d) => stateOf(d, social.me.id, now).open);
+  const answer = (d: Duel, yes: boolean) =>
+    void answerDuel(d.id, yes)
+      .then(() => (yes ? navigate(duelPath(d)) : refreshSocial()))
+      .catch((e: unknown) => onError(sayError(e)));
+  if (!open.length) return null;
+  return (
+    <section className="tg__live" aria-label="פתוח עכשיו">
+      {open.map((d) => (
+        <div key={d.id} className="fr-row">
+          <span className="fr-row__main">
+            <b>{iso(d.rival.name)}</b>
+            <small>
+              <em className="fr-tag">{STATE_LINE[stateOf(d, social.me.id, now).state]}</em> {nameOf(d)}
+            </small>
+          </span>
+          {ringing(d) ? (
+            <>
+              <button className="k-btn k-btn--primary" onClick={() => answer(d, true)}>
+                לשחק
+              </button>
+              <button className="fr-x" aria-label={`לדחות את ההזמנה של ${iso(d.rival.name)}`} onClick={() => answer(d, false)}>
+                ✕
+              </button>
+            </>
+          ) : (
+            <button className={`k-btn ${calledBack(d) || d.status === 'playing' ? 'k-btn--primary' : 'k-btn--secondary'}`} onClick={() => navigate(duelPath(d))}>
+              לחדר
+            </button>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
+const nameOf = (d: Duel) => tableOf(d)?.name ?? (d.total === 1 ? gamesLine(d) : `${formatOf(d).name} · ${gamesLine(d)}`);
+
+function NewGame({ social }: { social: Social }) {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const push = usePush();
+  const [picked, setPicked] = useState<string | null>(params.get('friend'));
+  const [choice, setChoice] = useState(lastChoice);
+  const [sheet, setSheet] = useState<'series' | 'single' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const friends = [...social.friends].sort((a, b) => Number(b.online) - Number(a.online));
+  const friend = friends.find((f) => f.id === picked) ?? friends[0]!;
+  const series = choice.kind === 'series';
+  const single = SINGLES.find((s) => s.id === choice.single)!;
+  const table = TABLES.find((t) => t.kind === single.table);
+  const games = choice.games.slice(0, choice.rounds);
+  const pick = PICKS.find((p) => p.id === choice.pick)!;
+  const set = (c: Partial<Choice>) => setChoice({ ...choice, ...c });
+  const levels = series || !table || Boolean(table.levels[0]);
+
+  const start = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      localStorage.setItem(LAST, JSON.stringify({ ...choice, games }));
+      const d = series
+        ? await challenge(friend.id, choice.pick === 'choose' && !games.length ? 'draw' : choice.pick, games, choice.level, choice.rounds)
+        : table
+          ? await inviteToTable(friend.id, table.kind, choice.level)
+          : await challenge(friend.id, 'choose', [single.id], choice.level, 1);
+      navigate(duelPath(d));
+    } catch (e) {
+      setError(sayError(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="tg__new" aria-label="משחק חדש">
+      <div className="fr-crew" role="radiogroup" aria-label="מול מי">
+        {friends.map((f) => (
+          <button key={f.id} role="radio" aria-checked={f.id === friend.id} className={f.id === friend.id ? 'is-on' : ''} onClick={() => setPicked(f.id)}>
+            <span className="fr-table__face">
+              <Face avatar={f.avatar} />
+              {f.online && <i />}
+            </span>
+            <b dir="auto">{f.name}</b>
+          </button>
+        ))}
+      </div>
+      <p className="tg__score">
+        {friend.wins + friend.losses ? (
+          <>
+            המאזן מול <bdi>{friend.name}</bdi>: אני <b>{friend.wins}</b>, <bdi>{friend.name}</bdi> <b>{friend.losses}</b>
+          </>
+        ) : (
+          <>
+            עוד לא שיחקתם. מי ייקח את הראשון?
+          </>
+        )}
+      </p>
+
+      <div className="tg__kinds" role="radiogroup" aria-label="סדרה או משחק יחיד">
+        <button role="radio" aria-checked={series} className={series ? 'is-on' : ''} onClick={() => set({ kind: 'series' })}>
+          🏆 סדרה
+        </button>
+        <button role="radio" aria-checked={!series} className={series ? '' : 'is-on'} onClick={() => set({ kind: 'single' })}>
+          🃏 משחק יחיד
+        </button>
+      </div>
+
+      <button className="tg__sum" onClick={() => setSheet(choice.kind)}>
+        {series ? (
+          <span className="tg__sum-icon" aria-hidden="true">
+            {choice.rounds === 3 ? '🥊' : '🏆'}
+          </span>
+        ) : (
+          <SingleIcon id={single.id} size={46} />
+        )}
+        <span>
+          <b>{series ? FORMATS.find((f) => f.rounds === choice.rounds)!.name : single.name}</b>
+          <small>{series ? (choice.pick === 'choose' && games.length ? [...new Set(games)].map((g) => registry.get(g).meta.name).join(', ') : pick.line) : table ? table.how : 'אותו לוח לשניכם, באותו רגע. מי שפותר ראשון מנצח.'}</small>
+        </span>
+        <em>לשנות</em>
+      </button>
+
+      {levels && (
+        <div className="fr-levels" role="radiogroup" aria-label="רמה">
+          {DIFFICULTIES.map((d) => (
+            <button key={d} role="radio" aria-checked={choice.level === d} className={choice.level === d ? 'is-on' : ''} onClick={() => set({ level: d })}>
+              {DIFFICULTY_LABEL[d]}
+            </button>
+          ))}
+        </div>
+      )}
+      {error && (
+        <p className="fr-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="k-btn k-btn--primary fr-go" disabled={busy} onClick={() => void start()}>
+        {busy ? 'מכינים לוחות…' : `להזמין את ${iso(friend.name)}`}
+      </button>
+      {push === 'off' && (
+        <button className="welcome__skip" onClick={() => navigate('/settings?s=alerts')}>
+          🔔 להפעיל התראות, כדי לדעת כשמזמינים אותך
+        </button>
+      )}
+
+      <Sheet open={sheet === 'single'} onClose={() => setSheet(null)} label="בחירת משחק">
+        <div className="fr-pick">
+          <h2 className="levels__title">איזה משחק?</h2>
+          <div className="fr-games">
+            {SINGLES.map((s) => (
+              <button key={s.id} aria-pressed={s.id === single.id} className={s.id === single.id ? 'is-on' : ''} onClick={() => (set({ single: s.id }), setSheet(null))}>
+                <SingleIcon id={s.id} size={36} />
+                <span>{s.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </Sheet>
+
+      <Sheet open={sheet === 'series'} onClose={() => setSheet(null)} label="הסדרה">
+        <div className="fr-pick">
+          <h2 className="levels__title">איזו סדרה?</h2>
+          <div className="tg__kinds" role="radiogroup" aria-label="אורך הסדרה">
+            {([3, 5] as const).map((n) => (
+              <button key={n} role="radio" aria-checked={choice.rounds === n} className={choice.rounds === n ? 'is-on' : ''} onClick={() => set({ rounds: n })}>
+                {FORMATS.find((f) => f.rounds === n)!.name}
+              </button>
+            ))}
+          </div>
+          <div className="tg__picks" role="radiogroup" aria-label="איך נקבעים המשחקים">
+            {PICKS.map((p) => (
+              <button key={p.id} role="radio" aria-checked={p.id === choice.pick} className={p.id === choice.pick ? 'is-on' : ''} onClick={() => set({ pick: p.id })}>
+                <b>{p.name}</b>
+                <small>{p.line}</small>
+              </button>
+            ))}
+          </div>
+          {choice.pick === 'choose' && (
+            <div className="fr-games">
+              {registry.list().filter((g) => SHARED(g.meta.id)).map((g) => {
+                const id = g.meta.id, place = games.indexOf(id);
+                return (
+                  // Full: the newest choice takes the last place.
+                  <button key={id} aria-pressed={place >= 0} className={place >= 0 ? 'is-on' : ''} onClick={() => set({ games: place >= 0 ? games.filter((x) => x !== id) : [...games.slice(0, choice.rounds - 1), id] })}>
+                    <GameIcon id={id} size={36} />
+                    <span>{g.meta.name}</span>
+                    {place >= 0 && <i aria-hidden="true">{place + 1}</i>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="fr-start">
+            <button className="k-btn k-btn--primary fr-go" onClick={() => setSheet(null)}>
+              זהו
+            </button>
+          </div>
+        </div>
+      </Sheet>
+    </section>
+  );
+}
+
+function SingleIcon({ id, size }: { id: string; size: number }) {
+  const s = SINGLES.find((x) => x.id === id)!;
+  return <GameIcon id={s.table ?? s.id} size={size} />;
+}
+
+function History({ social }: { social: Social }) {
+  const navigate = useNavigate();
+  const now = Date.parse(social.now);
+  const past = social.duels.filter((d) => stateOf(d, social.me.id, now).past).slice(0, 12);
+  return (
+    <div className="fr-pick">
+      <h2 className="levels__title">היסטוריה</h2>
+      {past.map((d) => {
+        const { state } = stateOf(d, social.me.id, now);
+        if (state !== 'done')
+          return (
+            <div key={d.id} className="fr-row is-waiting">
+              <span className="fr-tag">{STATE_LINE[state]}</span>
+              <span className="fr-row__main">
+                <b>{iso(d.rival.name)}</b>
+                <small>{nameOf(d)}</small>
+              </span>
+            </div>
+          );
+        const o = outcomeOf(d, social.me.id), [my, their] = resultPair(d, social.me.id);
+        return (
+          <button key={d.id} className="fr-row" onClick={() => navigate(duelPath(d))}>
+            <span className={`fr-tag ${o.mine === 'won' ? 'is-won' : ''}`}>{o.mine === 'won' ? 'ניצחון' : o.mine === 'lost' ? 'הפסד' : 'תיקו'}</span>
+            <span className="fr-row__main">
+              <b>{tableOf(d) ? iso(d.rival.name) : `אני ${my}, ${iso(d.rival.name)} ${their}`}</b>
+              <small>
+                {nameOf(d)} · <Coins n={o.stars * COINS_PER_STAR} sign="+" />
+              </small>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

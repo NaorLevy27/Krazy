@@ -80,6 +80,9 @@ importers:
       '@krazy/game-pairs':
         specifier: workspace:*
         version: link:../../packages/games/pairs
+      '@krazy/game-places':
+        specifier: workspace:*
+        version: link:../../packages/games/places
       '@krazy/game-sdk':
         specifier: workspace:*
         version: link:../../packages/game-sdk
@@ -300,6 +303,18 @@ importers:
       '@krazy/game-sdk':
         specifier: workspace:*
         version: link:../../game-sdk
+
+  packages/games/places:
+    dependencies:
+      '@krazy/game-sdk':
+        specifier: workspace:*
+        version: link:../../game-sdk
+      '@krazy/geo':
+        specifier: workspace:*
+        version: link:../../geo
+      '@krazy/lexicon':
+        specifier: workspace:*
+        version: link:../../lexicon
 
   packages/games/sequence:
     dependencies:

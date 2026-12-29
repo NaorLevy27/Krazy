@@ -1,29 +1,28 @@
 import { useNavigate } from 'react-router-dom';
 import { registry } from '../app/games';
-import { useOnline } from '../online/account';
+import { useOnline, waitingFor } from '../online/account';
 import { TabBar } from '../components/TabBar';
 
-/** The one question before a game: alone, or against a friend. */
+/** The one question before a game: alone, or with a friend. */
 export function Games() {
   const navigate = useNavigate();
-  const here = useOnline().social?.friends.find((f) => f.online);
+  const { social } = useOnline();
+  const here = social?.friends.find((f) => f.online);
+  const waiting = waitingFor(social);
   return (
     <div className="page page--tabs doors">
       <h1 className="page__title">איך משחקים?</h1>
-      <button className="door is-casual" onClick={() => navigate('/games/casual')}>
+      <button className="door is-casual" onClick={() => navigate('/games/alone')}>
         <span aria-hidden="true">🎯</span>
-        <b>Casual</b>
-        <small>לבד, בקצב שלך. {registry.list().length} משחקים</small>
+        <b>לבד</b>
+        <small>{registry.list().length} משחקים, בקצב שלך</small>
       </button>
-      <button className="door is-battle" onClick={() => navigate('/games/battle')}>
+      <button className="door is-battle" onClick={() => navigate('/games/friends')}>
         <span aria-hidden="true">⚔️</span>
-        <b>קרב נגד חברים</b>
-        <small>{here ? `🟢 ${here.name} באפליקציה עכשיו` : 'בלייב. הראשון שפותר עוצר את הסבב'}</small>
-      </button>
-      <button className="door is-versus" onClick={() => navigate('/games/versus')}>
-        <span aria-hidden="true">🃏</span>
-        <b>אחד על אחד</b>
-        <small>זיכרון, ארץ עיר ואיש תלוי, על אותו שולחן</small>
+        <b>עם חברים</b>
+        <small>
+          {waiting ? 'מחכים לך!' : here ? <>🟢 <bdi>{here.name}</bdi> באפליקציה עכשיו</> : 'סדרה או משחק יחיד, באותו רגע'}
+        </small>
       </button>
       <TabBar />
     </div>

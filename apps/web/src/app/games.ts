@@ -9,6 +9,7 @@ import { flow } from '@krazy/game-flow';
 import { glance } from '@krazy/game-glance';
 import { globle } from '@krazy/game-globle';
 import { hangman } from '@krazy/game-hangman';
+import { places } from '@krazy/game-places';
 import { loops } from '@krazy/game-loops';
 import { magicSquare } from '@krazy/game-magic-square';
 import { magnitudle } from '@krazy/game-magnitudle';
@@ -55,4 +56,5 @@ export const registry = new GameRegistry()
   .register(nachshir)
   .register(nachshirEnglish)
   .register(travle)
-  .register(hangman);
+  .register(hangman)
+  .register(places);
