@@ -78,13 +78,11 @@ export interface Placed extends Word {
   readonly arrow: Arrow;
 }
 
-/**
- * Grid sizes per level, always taller than wide so squares stay big on a phone: about 24 clues
- * on 9x7 and 31 on 10x8.
- */
+/** Ten by ten at every level, about 37 clues: levels differ in how the words are clued, not in size. */
+const SIZE = [10, 10] as const;
 const GRID: Record<ClueMode, Record<Difficulty, readonly [number, number]>> = {
-  mixed: { 1: [9, 7], 2: [9, 7], 3: [10, 8], 4: [10, 8], 5: [10, 8] },
-  english: { 1: [8, 7], 2: [8, 7], 3: [9, 8], 4: [9, 8], 5: [9, 8] },
+  mixed: { 1: SIZE, 2: SIZE, 3: SIZE, 4: SIZE, 5: SIZE },
+  english: { 1: SIZE, 2: SIZE, 3: SIZE, 4: SIZE, 5: SIZE },
 };
 
 /** Where a clue for a word starting at (r, c) may sit, best first, with the arrow it needs. */

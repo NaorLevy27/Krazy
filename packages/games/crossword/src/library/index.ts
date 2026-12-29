@@ -1,10 +1,9 @@
-import english8x7 from './english-8x7.json';
-import english9x8 from './english-9x8.json';
-import mixed9x7 from './mixed-9x7.json';
-import mixed10x8 from './mixed-10x8.json';
+import english10x10 from './english-10x10.json';
+import mixed10x10 from './mixed-10x10.json';
 
 /*
- * Ready-made full fills, built offline by scripts/build-library.ts. Each grid word is
+ * Ready-made full fills, built offline by scripts/fill.c and picked by
+ * scripts/select.py (scripts/README.md). Each grid word is
  * [word, row, col, 0 across | 1 down, clue row, clue col, arrow]. Clues are not stored:
  * they are chosen when a puzzle is dealt, to suit the level.
  */
@@ -17,6 +16,6 @@ export interface Library {
 
 const asLib = (x: unknown) => x as Library;
 export const LIBRARY: Record<'mixed' | 'english', Record<string, Library>> = {
-  mixed: { '9x7': asLib(mixed9x7), '10x8': asLib(mixed10x8) },
-  english: { '8x7': asLib(english8x7), '9x8': asLib(english9x8) },
+  mixed: { '10x10': asLib(mixed10x10) },
+  english: { '10x10': asLib(english10x10) },
 };
