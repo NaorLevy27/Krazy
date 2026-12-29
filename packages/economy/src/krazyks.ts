@@ -1,4 +1,4 @@
-import { capsulesOf, STOCK_BOXES, stockRound, type CapsuleRarity, BREW, EXTRA, LEGEND, POWDER, rarityOf, SET, SPARKS_FOR_NIGHT, type DollRarity } from './claw';
+import { TOURER_FROM, capsulesOf, STOCK_BOXES, stockRound, type CapsuleRarity, BREW, EXTRA, LEGEND, POWDER, rarityOf, SET, SPARKS_FOR_NIGHT, type DollRarity } from './claw';
 
 /*
  * The Krazyks: Krazy's own little monsters. Each has a body, a face, colours, a name and a
@@ -177,7 +177,19 @@ export const SERIES: readonly Series[] = [
     ['גלשנוע', 'bean', '#00c0b0', '#ff5ca8', 'wink', 'whistle', 'tuft', 'wheels', 'stripes', 'hyper', 'הגל הבא תמיד הכי טוב'],
     ['מלך החוף', 'ring', '#ff7a2a', '#ffe14a', 'three', 'tache', 'crown', 'tentacles', 'stars', 'proud', 'השטח שלו משתנה עם הגאות']) },
 ];
-const BY = new Map(SERIES.map((m) => [m.id, m]));
+/* One a month, at the end of the journey and nowhere else: never in the machine, at the counter or in a gift. */
+export const TOURER_SERIES = 'tour';
+export const tourers: readonly Krazyk[] = all(
+  ['שלגיאון', 'peanut', '#dff4ff', '#3f8cff', 'googly', 'smile', 'antlers', 'boots', 'stitch', 'proud', 'הלך חודש שלם ברגל, וטוען שזה היה קיצור דרך', 'lights'],
+  ['מפתון', 'wide', '#e8c98a', '#c2412d', 'visor', 'whistle', 'cap', 'wheels', 'patch', 'brainy', 'יש לו מפה. היא הפוכה', 'look'],
+  ['ניווטה', 'orb', '#43d6b0', '#fff3a6', 'cross', 'tongue', 'bolt', 'up', 'rings', 'hyper', 'המצפן שלה מצביע תמיד על חטיפים', 'dance'],
+  ['תרמילון', 'cube', '#ff8a3d', '#ffe14a', 'dots', 'teeth', 'spikes', 'down', 'patch', 'hungry', 'ארז הכול, ושכח למה', 'sneeze'],
+  ['דגלון', 'flame', '#ff4fa3', '#ffffff', 'many', 'smile', 'fin', 'long', 'stripes', 'proud', 'הגיע ראשון. ספר לכולם. פעמיים', 'fire'],
+  ['כוכב הדרך', 'star', '#7a5cff', '#ffe14a', 'giant', 'fang', 'halo', 'tentacles', 'stars', 'dreamy', 'כשהולכים אחריו מגיעים. לא תמיד לאן שרצו', 'king'],
+);
+/** Their places begin at eight, and the ones before are empty. */
+const TOUR_GROUP: Series = { id: TOURER_SERIES, label: 'המסע', name: 'אנשי המסע', color: '#ffc928', krazyks: [...Array.from({ length: TOURER_FROM }, () => tourers[0]!), ...tourers] };
+const BY = new Map([...SERIES, TOUR_GROUP].map((m) => [m.id, m]));
 export const seriesById = (id: string) => BY.get(id);
 export const krazykAt = (series: string, i: number): Krazyk => BY.get(series)!.krazyks[i]!;
 /** Its own trick, or its rarity's: the rarer, the livelier. */
@@ -189,7 +201,7 @@ export const krazykKey = (series: string, i: number) => `${series}:${i}`;
 /** Reads "s1:3". Null for anything that is no Krazyk. */
 export function readKrazyk(key: string | null | undefined): { readonly series: string; readonly i: number } | null {
   const [series, i] = (key ?? '').split(':');
-  return series && i !== undefined && BY.get(series)?.krazyks[Number(i)] ? { series, i: Number(i) } : null;
+  return series && i !== undefined && BY.get(series)?.krazyks[Number(i)] && (series !== TOURER_SERIES || Number(i) >= TOURER_FROM) ? { series, i: Number(i) } : null;
 }
 export const FOUNDER_WEAR = 'founder';
 
@@ -245,9 +257,10 @@ const dayOf = (at: number) => {
 /** When the families stopped being sets. */
 const ONE_HEAP = Date.UTC(2026, 11, 29, 18, 30);
 const MINE = /^(claw|krazyk|brew|prize|melt|gave|got|shine|night|dust|cook):/;
-export function shelfOf(purchases: readonly Bought[], now = Date.now()): Shelf {
+/** `dust`: chili powder from ordinary games, on top of what melted. */
+export function shelfOf(purchases: readonly Bought[], now = Date.now(), dust = 0): Shelf {
   const count = new Map<string, number>(), early = new Set<string>(), shining = new Set<string>(), days = new Map<string, number>(), once = new Set<string>();
-  let powder = 0, misses = 0, dry = 0, pulls = 0, nights = 0, freeUsed = 0, freeEver = 0;
+  let powder = dust, misses = 0, dry = 0, pulls = 0, nights = 0, freeUsed = 0, freeEver = 0;
   let night: { misses: number } | null = null;
   const today = dayOf(now);
   const mine = purchases.filter((p) => MINE.test(p.itemId)).map((p, i) => ({ p, i })).sort((a, b) => a.p.at - b.p.at || a.i - b.i);
@@ -281,7 +294,7 @@ export function shelfOf(purchases: readonly Bought[], now = Date.now()): Shelf {
       if (kind === 'melt') powder += POWDER[rarityOf(i)];
       count.set(key, (count.get(key) ?? 0) + (out ? -1 : 1));
       if (!out && p.at < ONE_HEAP) early.add(key);
-      if (kind === 'krazyk' && i !== LEGEND) dry = rarityOf(i) === 'wonderful' ? 0 : dry + 1;
+      if (kind === 'krazyk' && i < LEGEND) dry = rarityOf(i) === 'wonderful' ? 0 : dry + 1;
       if (i === LEGEND) night = null;
     }
   }

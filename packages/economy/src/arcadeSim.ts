@@ -5,7 +5,6 @@ import { EVERY, EVERY_TICKETS } from './krazyks';
 import { coinsForPuzzle } from './coins';
 import { heatLevel } from './heat';
 import { DROP_ODDS, DROP_ORDER, DROP_PRIZE } from './drops';
-import { STATION_COINS } from './trail';
 import { FUN, PERKS, prizeFor } from './tickets';
 import { HEAT_PLAYERS, simulateHeat, type HeatPlayer } from './heatSim';
 
@@ -13,8 +12,8 @@ import { HEAT_PLAYERS, simulateHeat, type HeatPlayer } from './heatSim';
  * A month (or more) in the arcade, by the real rules: what comes in, what goes out and where,
  * and how full the shelf gets. `npx tsx packages/economy/scripts/arcade.ts` prints the table.
  */
-/** Coins outside the puzzles. A station of the trail takes about eight games. */
-export const FULL_DAY = 500, STATION = STATION_COINS, DUEL_WON = 600, DUEL_LOST = 200;
+/** Coins outside the puzzles. The month's journey gives about this much for every eight games, its bank included. */
+export const FULL_DAY = 500, STATION = 600, DUEL_WON = 600, DUEL_LOST = 200;
 const SEASON_START = Date.UTC(2026, 11, 29);
 const PACK = { price: 4_500, count: 3 };
 

@@ -48,8 +48,8 @@ export function heatLevel(heat: number): HeatLevel {
   return { level, title: HEAT_TITLES[rank - 1]!.title, rank, from: heatAt(level), to: level < TOP_LEVEL ? heatAt(level + 1) : null };
 }
 
-/** Stars for reaching a level, once each: a small thank-you, and a little more with a new title. */
-export const levelStars = (level: number) => (HEAT_TITLES.some((t) => t.level === level) ? 10 : 2);
+/** Stars for reaching a level, once each. They grow as the way to a level does, and a new title is worth five levels. */
+export const levelStars = (level: number) => (2 + Math.floor(level / 10)) * (HEAT_TITLES.some((t) => t.level === level) ? 5 : 1);
 export const levelBonus = (level: number) => `heat:level:${level}`;
 
 /* ---------- one puzzle ---------- */

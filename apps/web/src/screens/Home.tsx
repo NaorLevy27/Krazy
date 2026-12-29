@@ -1,5 +1,5 @@
-import { COINS_PER_STAR, DAILY_BONUS, HEAT_ICON, heatLevel, krazykAt, levelStars, seasonAt, themeAt, weekNo } from '@krazy/economy';
-import type { AnyGameModule } from '@krazy/game-sdk';
+import { COINS_PER_STAR, DAILY_BONUS, groupOf, heatLevel, krazykAt, seasonAt, themeAt, TOUR_STEP, weekNo } from '@krazy/economy';
+import { localDay, type AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { formatClock, IconPlay } from '@krazy/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -21,7 +21,6 @@ import { Confetti } from '../components/Confetti';
 import { Days } from '../components/Days';
 import { DropChip } from '../components/Drop';
 import { GameIcon } from '../components/GameIcon';
-import { HeatBar, heatNumber } from '../components/Heat';
 import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
 import { calledBack, ringing, useOnline } from '../online/account';
@@ -30,7 +29,7 @@ import { Face } from '../online/faces';
 import { playPath } from '../session/challenge';
 import { wasWon } from '../session/stages';
 import { AvatarArt } from '../world/AvatarArt';
-import { useTrailLine } from './Trail';
+import { howFar, PrizePic, usePass } from './Trail';
 import '../styles/home.css';
 
 /** Offered until four games were really played. */
@@ -54,7 +53,7 @@ export function Home() {
   const { social } = useOnline();
   const call = social?.duels.find((d) => ringing(d) || calledBack(d));
   const { birthday } = useSettings();
-  const trail = useTrailLine();
+  const pass = usePass();
 
   useEffect(() => {
     let alive = true;
@@ -84,8 +83,6 @@ export function Home() {
   // One place for news, and only the most urgent of it.
   const banner: ReactNode = wallet.drops.length ? (
     <DropChip className="hx__banner is-hot" />
-  ) : trail.to ? (
-    <Banner hot icon="🎁" title={trail.month ? 'עברת תחנה בשביל!' : 'פרסים בעונה!'} line="מחכים לך" onOpen={() => navigate(trail.to!)} />
   ) : isBirthday(birthday) ? (
     <Banner icon="🎂" title="יום הולדת שמח!" line="שלוש משיכות חינם מחכות במנוף" onOpen={() => navigate('/arcade')} />
   ) : season.daysLeft <= 7 || weekNo(now) % 2 ? (
@@ -133,20 +130,24 @@ export function Home() {
         )}
       </section>
 
-      <button className="hx__heat" onClick={() => navigate('/trail')} aria-label={`השביל. רמה ${level.level}${level.to === null ? '' : `, עוד ${level.to - wallet.heat.total} חריפות לפרס הבא`}`}>
+      {/* One line for all that is on the way: the next prize, and how many games it takes. */}
+      <button className={`hx__heat ${pass.waits ? 'is-hot' : ''}`} onClick={() => navigate('/trail')}>
+        <span className="hx__prize">{pass.waits || (pass.choice && pass.prize.kind !== 'krazyk') ? <i aria-hidden="true">🎁</i> : <PrizePic p={pass.prize} size={30} />}</span>
         <span>
-          <b>רמה {level.level}</b> · {level.title}
+          <b>{pass.waits ? (pass.waits === 1 ? 'פרס מחכה לך!' : `${pass.waits} פרסים מחכים לך!`) : `${howFar(pass)} לפרס הבא`}</b>
+          <i className="hx__bar">
+            <i style={{ transform: `scaleX(${1 - pass.left / TOUR_STEP})` }} />
+          </i>
+          <small>
+            היום: {pass.today.group.name}
+            {pass.today.done[1] && ' ✓'} · מחר: {groupOf(localDay(new Date(new Date().setHours(36, 0, 0, 0)))).name}
+          </small>
         </span>
-        <span>
-          {level.to === null ? 'הגעת לפסגה' : (
-            <>
-              עוד {heatNumber(level.to - wallet.heat.total)} {HEAT_ICON} ל־
-              <Coins n={levelStars(level.level + 1) * COINS_PER_STAR} sign="+" size={14} />
-            </>
-          )}
-        </span>
-        <HeatBar total={wallet.heat.total} />
-        <em>לשביל ‹</em>
+        <em>
+          קרייזי
+          <br />
+          פס ‹
+        </em>
       </button>
 
       <button className="hx__play" onClick={act.go}>

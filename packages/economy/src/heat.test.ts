@@ -97,7 +97,10 @@ describe('levels and categories', () => {
   it('twelve titles along the way, with a little more for each', () => {
     expect(HEAT_TITLES).toHaveLength(12);
     for (const [i, t] of HEAT_TITLES.entries()) expect(heatLevel(heatAt(t.level))).toMatchObject({ title: t.title, rank: i + 1 });
-    expect([2, 5, 6, 250].map(levelStars)).toEqual([2, 10, 2, 10]);
+    expect([2, 5, 6, 45, 100, 250].map(levelStars)).toEqual([2, 10, 2, 30, 12, 135]);
+    // What a level gives keeps up with what it asks: never less for more.
+    const plain = Array.from({ length: TOP_LEVEL - 1 }, (_, i) => i + 2).filter((l) => !HEAT_TITLES.some((t) => t.level === l)).map(levelStars);
+    expect([...plain].sort((a, b) => a - b)).toEqual(plain);
   });
   it('the categories add up to the whole', () => {
     const games = heatForResults([r('stage:zip:1', 1, 3, at(1)), r('free:sudoku:a', 3, 2, at(1, 5)), r('daily:crossword:1', 3, 3, at(3))], [], cat);

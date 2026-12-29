@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAY_CAP, EVERY, EVERY_TICKETS, HEAT_BASE, HEAT_TITLES, ODDS, PALETTES, POWDER, PULL_PRICE, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN } from '@krazy/economy';
+import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAY_CAP, EVERY, EVERY_TICKETS, HEAT_BASE, HEAT_TITLES, ODDS, PALETTES, POWDER, PULL_PRICE, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN, BANK_COINS, BANK_POINTS, DAILY_POINTS, FINISHED, FREEZES, FULL_A_DAY, GAME_DUST, LAST_WEEK, PAST_FULL, SOLVED, TOUR_STEP, TOUR_STEPS, tourers, WEEKLY_POINTS } from '@krazy/economy';
 import { coinsText } from '../components/Coin';
 import { gx } from '../app/settings';
 import { IconBack } from '@krazy/ui';
@@ -64,7 +64,7 @@ const PARTS: readonly Part[] = [
       'שלב שנפתר בפעם הראשונה ומשחק יומי שווים פי 1.5. ימים ברצף מוסיפים עד 10 ליום.',
       'ניצחון בקרב שווה 40, ועד 80 מול יריב עם תואר גבוה משלך. קרב חוזר מול אותו יריב באותו יום שווה פחות.',
       `שלב שכבר נפתר, ומה שמעבר ל־${DAY_CAP} ביום ממשחקי יחיד, שווים עשירית.`,
-      `יש ${TOP_LEVEL} רמות. בהתחלה עולים כמעט בכל משחק, ואחר כך לאט יותר. כל רמה נותנת 200 מטבעות, וכל תואר חדש 1,000. שום משחק לא ננעל בגללן.`,
+      `יש ${TOP_LEVEL} רמות. בהתחלה עולים כמעט בכל משחק, ואחר כך לאט יותר. הפרס גדל עם הרמה: 200 מטבעות בהתחלה ועד 2,600 למעלה, ותואר חדש שווה פי חמישה. שום משחק לא ננעל בגללן.`,
       `התארים: ${HEAT_TITLES.map((t) => `${t.title} (${t.level})`).join(', ')}.`,
     ],
   },
@@ -76,7 +76,19 @@ const PARTS: readonly Part[] = [
       'כל יום יש שלושה משחקים קבועים, אותם לכולם: התשחץ ועוד שניים שמתחלפים.',
       `אפשר לשחק אותם ברמה רגועה או מאתגרת. פותרים את שלושתם ומקבלים בונוס של ${DAILY_BONUS * COINS_PER_STAR} מטבעות.`,
       'לכל משחק יש גם פאזל יומי משלו, כתוספת. הם נותנים מטבעות כרגיל אבל לא נחשבים לאתגר.',
-      'ימים ברצף נספרים ופותחים הישגים.',
+      `ימים ברצף נספרים ופותחים הישגים. בכל חודש יש ${FREEZES} הקפאות במתנה: יום בלי משחק לא שובר את הרצף.`,
+    ],
+  },
+  {
+    id: 'pass',
+    icon: '🎁',
+    title: 'קרייזי פס',
+    lines: [
+      `המסלול של החודש: ${TOUR_STEPS} צמתים, ${TOUR_STEP} נקודות לכל אחד, ופרס בכל צומת. בחמישה מהם בוחרים את הפרס, ובסוף מחכה קרייזיק שיש רק כאן.`,
+      `כל משחק מקדם: ${FINISHED} נקודות על סיום ועוד ${SOLVED} אם פתרת, גם מול חבר. אחרי ${FULL_A_DAY} נקודות ביום ממשחקים, כל משחק נוסף שווה ${PAST_FULL}.`,
+      `המשימות רק מזרזות: שלוש ביום, ${DAILY_POINTS} נקודות לכל אחת, ואחת מהן אפשר להחליף. משימה שבועית שווה ${WEEKLY_POINTS} ונשארת עד סוף החודש.`,
+      `בשבוע האחרון של החודש משחקים ומשימות יומיות שווים פי ${LAST_WEEK}. מה שלא לקחת מגיע לבד בתחילת החודש הבא.`,
+      `סיימת? כל ${BANK_POINTS} נקודות נוספות הופכות ל־${BANK_COINS} מטבעות.`,
     ],
   },
   {
@@ -113,9 +125,9 @@ const PARTS: readonly Part[] = [
     icon: '👾',
     title: 'קרייזיקים',
     lines: [
-      `מפלצות קטנות שגרות באולם. יש ${SERIES.reduce((n, m) => n + m.krazyks.length, 0)}, ולכל אחד שם, אופי וטריק. כולם באותה ערמה, ומי בקופסה מתגלה רק כשפותחים.`,
+      `מפלצות קטנות שגרות באולם. יש ${SERIES.reduce((n, m) => n + m.krazyks.length, tourers.length)}, ולכל אחד שם, אופי וטריק. כולם באותה ערמה, ומי בקופסה מתגלה רק כשפותחים.`,
       `כל ${EVERY} קרייזיקים שונים על המדף נותנים ${EVERY_TICKETS} כרטיסים לדלפק.`,
-      `כפילות נשארת על המדף: נותנים אותה במתנה לחבר, או ממיסים לאבקת צ׳ילי (${(['common', 'rare', 'epic', 'wonderful'] as const).map((r) => `${RARITY_LABEL[r]} ${POWDER[r]}`).join(', ')}). באבקה מבשלים אחד שחסר.`,
+      `כפילות נשארת על המדף: נותנים אותה במתנה לחבר, או ממיסים לאבקת צ׳ילי (${(['common', 'rare', 'epic', 'wonderful'] as const).map((r) => `${RARITY_LABEL[r]} ${POWDER[r]}`).join(', ')}). באבקה מבשלים אחד שחסר. גם כל משחק נותן אבקה: ${GAME_DUST.solved} על פתרון, עד ${GAME_DUST.aDay} ביום.`,
       `האגדי עומד מאחורי הזכוכית. כל יום שמושכים בו נותן ניצוץ, ועם תפיסה שניים. ${SPARKS_FOR_NIGHT} ניצוצות פותחים את ליל האגדי.`,
       'מלווה: בוחרים קרייזיק אחד מהמדף, והוא בא למשחקים ומגיב לפי האופי שלו. בלי רמזים ובלי יתרון.',
       'במטבעות אפשר להבריק קרייזיק, ואז הוא נוצץ על המדף.',

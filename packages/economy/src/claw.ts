@@ -17,7 +17,9 @@ export const RARITY_LABEL: Readonly<Record<DollRarity, string>> = { common: '×¨×
 /** What each place in a family of eight is; the seventh is one more epic, the eighth the legendary. */
 export const SET: readonly DollRarity[] = ['common', 'common', 'rare', 'rare', 'epic', 'wonderful'];
 export const EXTRA = 6, LEGEND = 7;
-export const rarityOf = (i: number): DollRarity => (i === LEGEND ? 'legendary' : i === EXTRA ? 'epic' : SET[i]!);
+/** Those that come only at the end of a month's journey stand from here on. */
+export const TOURER_FROM = 8;
+export const rarityOf = (i: number): DollRarity => (i >= LEGEND ? 'legendary' : i === EXTRA ? 'epic' : SET[i]!);
 
 /* ---------- the claw ---------- */
 

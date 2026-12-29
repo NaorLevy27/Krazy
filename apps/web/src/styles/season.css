@@ -1,35 +1,6 @@
-/* The season's pass, badges of mastery, and frames for boards. */
-.ps__top { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 10px; }
-.ps__top h2 { margin: 0; font-size: 21px; }
-.ps__top > span { color: var(--gold); font-size: 14px; font-weight: 700; }
-.ps__top p { display: grid; grid-column: 1 / -1; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin: 0; font-size: 14px; font-weight: 700; }
-.ps__top p > i, .mst span > i { display: block; height: 12px; overflow: hidden; background: rgba(255, 255, 255, 0.15); }
-.ps__top p > i > i, .mst span > i > i { display: block; height: 100%; background: linear-gradient(90deg, #ffb52e, #ff5c3a); transform-origin: right; }
-.ps__top small { color: var(--ink-2); font-size: 13.5px; }
-.ps__track { display: grid; grid-template-columns: 40px 1fr; margin-inline: 0 calc(var(--gutter) * -1); background: #160d45; }
-.ps__names { display: grid; grid-template-rows: 74px 26px 74px; align-items: center; justify-items: center; font-size: 12.5px; }
-.ps__names b:last-child { color: var(--gold); }
-.ps__track ol { display: flex; gap: 0; margin: 0; padding: 0; overflow-x: auto; overscroll-behavior-x: contain; list-style: none; scrollbar-width: none; }
-.ps__track li { display: grid; flex: none; grid-template-rows: 74px 26px 74px; align-items: center; justify-items: center; width: 68px; }
-.ps__track li > b { position: relative; z-index: 1; display: grid; place-items: center; min-width: 28px; height: 22px; background: #3a2596; color: #cfc6f7; font: 700 13px/1 var(--font-digits); }
-.ps__track li { background: linear-gradient(#3a2596, #3a2596) 0 85px / 100% 5px no-repeat; }
-.ps__track li.is-past { background-image: linear-gradient(#ff8a3d, #ff8a3d); }
-.ps__track li.is-past > b { background: #ff8a3d; color: #1c124d; }
-.ps__prize { position: relative; display: grid; align-content: center; justify-items: center; gap: 2px; width: 60px; height: 64px; background: var(--surface-2); }
-.ps__prize i { font-size: 25px; font-style: normal; line-height: 1; }
-.ps__prize i.is-rare { filter: hue-rotate(-70deg); } .ps__prize i.is-legendary { filter: hue-rotate(130deg) saturate(1.6); }
-.ps__prize svg:not(.coin) { width: 58px; height: 62px; }
-.ps__prize small { font: 700 12.5px/1 var(--font-digits); color: var(--gold); }
-.ps__prize.is-wear { box-shadow: inset 0 0 0 2px var(--gold); }
-.ps__prize.is-wear small { position: absolute; bottom: 3px; }
-.ps__prize.is-open { background: #b8226f; box-shadow: inset 0 0 0 2px var(--gold); }
-.ps__prize.is-got { opacity: 0.45; }
-.ps__prize.is-got small { color: #5fd38d; font-size: 15px; }
-.ps__prize.is-shut { filter: saturate(0.55) brightness(0.8); }
-.ps__gold { display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 10px; min-height: 66px; padding: 4px 14px 4px 10px; background: linear-gradient(90deg, #b86a00, #7a3b00); box-shadow: inset 0 0 0 2px var(--gold); color: #fff; text-align: start; }
-.ps__gold > svg { width: 56px; height: 60px; }
-.ps__gold b { display: block; font-size: 17px; }
-.ps__gold small { font-size: 13.5px; }
+/* Badges of mastery, and frames for boards. */
+.mst span > i { display: block; height: 12px; overflow: hidden; background: rgba(255, 255, 255, 0.15); }
+.mst span > i > i { display: block; height: 100%; background: linear-gradient(90deg, #ffb52e, #ff5c3a); transform-origin: right; }
 .mst { display: flex; align-items: center; gap: 10px; margin: 0; padding: 9px 12px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); }
 .mst ol { display: flex; flex: none; gap: 0; margin: 0; padding: 0; font-size: 21px; line-height: 1; list-style: none; }
 .mst li { filter: grayscale(1) brightness(0.55); }
@@ -53,3 +24,6 @@
 .outfit li { display: flex; justify-content: space-between; padding: 9px 12px; background: var(--surface-2); border-inline-start: 5px solid var(--r); }
 .outfit small { color: var(--r); font-weight: 700; }
 @media (max-height: 740px) { .ps__names, .ps__track li { grid-template-rows: 64px 24px 64px; } .ps__track li { background-position: 0 74px; } .ps__prize { height: 58px; } .ps__gold { min-height: 56px; } .ps__gold > svg { height: 50px; } }
+.done__pass { margin: 0; padding: 8px 10px; background: var(--surface-2); font-size: 14.5px; line-height: 1.4; }
+.done__pass b { color: var(--gold); }
+.done__pass small { display: block; color: var(--ink-2); font-size: 13px; }
