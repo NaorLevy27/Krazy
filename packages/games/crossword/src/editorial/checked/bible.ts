@@ -71,7 +71,7 @@ export const BIBLE = `
 סדום|עיר חטאים מקראית|1|fact|verified|tanakh:Genesis 13:13|
 לוט|אחיין אברהם|2|fact|verified|tanakh:Genesis 12:5|
 פתן|נחש חרש, בתהילים|4|fact|verified|tanakh:Psalms 58:5|שם נחש מקראי
-לוויתן|מפלצת ים מקראית|2|fact|verified|tanakh:Isaiah 27:1|
+לווייתן|מפלצת ים מקראית|2|fact|verified|tanakh:Isaiah 27:1|
 מן|מזון במדבר|1|fact|verified|tanakh:Exodus 16:35|
 שליו|ציפור שהאכילה במדבר|3|fact|verified|tanakh:Exodus 16:13|
 ארון|כלי הברית|2|fact|verified|tanakh:Numbers 10:33|
@@ -228,7 +228,7 @@ export const BIBLE = `
 מלכים|ספר אחרי שמואל|2|def|editorial||
 סב|הפך פניו|3|def|editorial||
 מרים|באר נדדה בזכותה|3|fact|verified|talmud:Taanit 9a|
-לוויתן|ייאכל בסעודת הצדיקים|4|fact|verified|talmud:Bava Batra 75a|מסורת אגדית
+לווייתן|ייאכל בסעודת הצדיקים|4|fact|verified|talmud:Bava Batra 75a|מסורת אגדית
 יונה|ספר שנקרא ביום כיפור|3|fact|verified|talmud:Megillah 31a|
 יון|האויב בסיפור חנוכה|3|fact|verified|wp:חנוכה|
 איכה|מגילה בתשעה באב|2|fact|verified|wp:מגילת איכה|

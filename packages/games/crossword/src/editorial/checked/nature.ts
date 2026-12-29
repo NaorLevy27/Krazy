@@ -54,7 +54,7 @@ export const NATURE = `
 חמור|בהמת משא|1|def|editorial||
 נמר|חתול מנומר|1|def|editorial||
 ברדלס|היונק המהיר בעולם|2|fact|verified|wp:ברדלס|
-קרנף|בעל קרן על האף|1|def|editorial||
+קרנף|חיה כבדה עם חוד על האף|1|def|editorial||
 זברה|סוס מפוספס|1|def|editorial||
 גורילה|קוף גדול|1|def|editorial||
 עטלף|יונק מעופף|1|def|editorial||

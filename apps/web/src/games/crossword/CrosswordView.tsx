@@ -317,7 +317,7 @@ const LINE = 1.06;
 /** The largest size at which a definition fits its square with no word broken. */
 function defSize(text: string, w: number, h: number): number {
   const words = text.split(' ').map(widthOf);
-  for (let size = 14; size > 7; size -= 0.25) {
+  for (let size = 14; size > 6.25; size -= 0.25) {
     let lines = 1, x = 0, fits = true;
     for (const em of words) {
       const own = em * size;
@@ -327,7 +327,7 @@ function defSize(text: string, w: number, h: number): number {
     }
     if (fits && lines * LINE * size <= h) return size;
   }
-  return 7;
+  return 6.25;
 }
 
 /** Two definitions in a square: where to cut it so that the smaller one of them is as large as it can be. */
