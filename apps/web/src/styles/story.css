@@ -68,5 +68,3 @@
 .hc__row b { display: block; font-size: 15px; line-height: 1.2; }
 .hc .heat-radar { margin: 0; padding: 6px; }
 .hc .heat-radar__map { width: min(100%, 270px); }
-.hc__go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.hc__go .k-btn { padding-inline: 6px; }
