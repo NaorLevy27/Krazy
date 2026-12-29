@@ -256,8 +256,8 @@ export const crossword = makeCrossword('mixed', {
     ],
   daily: true,
   category: 'words',
-  minutes: 6,
-  parMs: { 1: 300_000, 2: 360_000, 3: 480_000, 4: 600_000, 5: 720_000 },
+  minutes: 9,
+  parMs: { 1: 450_000, 2: 520_000, 3: 600_000, 4: 750_000, 5: 900_000 },
 });
 
 export const englishCrossword = makeCrossword('english', {
@@ -271,8 +271,8 @@ export const englishCrossword = makeCrossword('english', {
       'מילה שכתבת במלואה נבדקת: נכונה מקבלת ✓ וננעלת. ',
     ],
   category: 'words',
-  minutes: 5,
-  parMs: { 1: 240_000, 2: 300_000, 3: 390_000, 4: 450_000, 5: 540_000 },
+  minutes: 8,
+  parMs: { 1: 400_000, 2: 480_000, 3: 540_000, 4: 620_000, 5: 750_000 },
 });
 
 /** True if a cell's letter is the last of every word through it: then it shows in final form. */
