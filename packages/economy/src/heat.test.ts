@@ -91,8 +91,8 @@ describe('levels and categories', () => {
       expect(heatLevel(l.from)).toMatchObject({ level: i + 1, title: l.title });
       if (i) expect(heatLevel(l.from - 1).level).toBe(i);
     }
-    expect(heatLevel(10_500 + 3_499)).toMatchObject({ level: 12, to: 14_000 });
-    expect(heatLevel(14_000)).toMatchObject({ level: 13, title: 'קרייזי 13', from: 14_000, to: 17_500 });
+    expect(heatLevel(11_000 + 3_499)).toMatchObject({ level: 12, to: 14_500 });
+    expect(heatLevel(14_500)).toMatchObject({ level: 13, title: 'קרייזי 13', from: 14_500, to: 18_000 });
   });
   it('the categories add up to the whole', () => {
     const games = heatForResults([r('stage:zip:1', 1, 3, at(1)), r('free:sudoku:a', 3, 2, at(1, 5)), r('daily:crossword:1', 3, 3, at(3))], [], cat);

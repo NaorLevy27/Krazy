@@ -12,7 +12,7 @@ export const HEAT_ICON = '🌶️';
 export const HEAT_LEVELS: readonly { readonly from: number; readonly title: string }[] = [
   { from: 0, title: 'מתון' },
   { from: 100, title: 'עם נגיעה' },
-  { from: 250, title: 'פיקנטי' },
+  { from: 200, title: 'פיקנטי' },
   { from: 500, title: 'חריף' },
   { from: 900, title: 'חריף אש' },
   { from: 1_400, title: 'שורף' },
@@ -21,7 +21,7 @@ export const HEAT_LEVELS: readonly { readonly from: number; readonly title: stri
   { from: 4_200, title: 'לאבה' },
   { from: 5_800, title: 'שמש' },
   { from: 7_800, title: 'סופרנובה' },
-  { from: 10_500, title: 'חריפות קרייזי' },
+  { from: 11_000, title: 'חריפות קרייזי' },
 ];
 /** Past the last title, one more level for every so many. */
 const BEYOND = 3_500;
