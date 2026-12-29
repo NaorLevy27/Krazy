@@ -32,7 +32,7 @@ export function NachshirView({ puzzle, state, onMove, disabled, controls }: Game
             <li key={i} className={`ns__clue ${open ? 'is-open' : ''} ${c.big ? 'is-big' : ''} ${i === shown - 1 && i > 0 && !over ? 'is-new' : ''}`}>
               <span className="ns__label">{open ? c.label : `רמז ${i + 1}`}</span>
               {open ? (
-                <span className="ns__text" dir={en && (c.big || i === 4) ? 'ltr' : undefined}>
+                <span className="ns__text" dir={en && (c.big || i === 4) ? 'ltr' : 'rtl'}>
                   {c.text}
                 </span>
               ) : (

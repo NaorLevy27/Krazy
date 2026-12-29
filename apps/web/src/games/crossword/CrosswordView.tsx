@@ -19,8 +19,8 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
   // The grid takes exactly the room left between the clue bar and the keyboard.
   const fit = useFit<HTMLDivElement>(cols, rows, 64, 1);
   // Start (or come back) on the unfinished word with the most letters in it.
-  /** Squares too small for words: numbers in the grid, the definitions in the bar above. */
-  const tiny = fit.u > 0 && fit.u < 36;
+  /** Squares too small for words (a small phone, or the keyboard is up): numbers in the grid, the definitions in the bar above. */
+  const tiny = fit.u > 0 && fit.u < 34;
   const [cursor, setCursor] = useState(() => {
     const finished = new Set(state.done ?? []);
     const have = (e: Entry) => e.cells.filter((c) => state.letters[c]).length;
@@ -191,7 +191,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
           ‹
         </button>
         <p className="cw__text">
-          <span className="cw__num">{tiny ? `${active.number} · ` : ''}{DIR_LABEL[active.dir]}</span>
+          <span className="cw__num">{tiny ? `${active.number} · ` : ''}{DIR_LABEL[active.dir]} {active.dir === 'across' ? '←' : '↓'}</span>
           {active.short}{' '}
           {active.parts ? (
             // Laid out left to right with the first word's count on the right, like the slots below.
@@ -201,16 +201,6 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
           ) : (
             <span className="cw__len">({active.cells.length})</span>
           )}
-          <span className="cw__pattern" dir="rtl" aria-label="האותיות שכבר במילה">
-            {active.cells.map((c, k) => (
-              <span key={c} className="cw__slot-wrap">
-                <span className={`cw__slot ${state.letters[c] ? 'is-filled' : ''} ${c === (pin ?? cursor.cell) ? 'is-here' : ''} ${wrong.has(c) ? 'is-wrong' : ''}`}>
-                  {state.letters[c] ? displayLetter(state.letters[c]!, k === active.cells.length - 1, active.answer) : '_'}
-                </span>
-                {breaksOf(active).has(k) && <span className="cw__gap" aria-label="רווח בין מילים" />}
-              </span>
-            ))}
-          </span>
         </p>
         <button className="cw__nav" onClick={() => goEntry(1)} aria-label="ההגדרה הבאה">
           ›
@@ -235,8 +225,9 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
             if (!ch) {
               const here = clueAt.get(cell);
               if (!here) return <div key={cell} className="cw__spare" />;
+              const cut = here.length > 1 && !tiny && fit.u ? cutAt(entries[here[0]!]!.short, entries[here[1]!]!.short, fit.u) : 0.5;
               return (
-                <div key={cell} className={`cw__clues ${here.length > 1 ? 'is-two' : ''}`}>
+                <div key={cell} className={`cw__clues ${here.length > 1 ? 'is-two' : ''}`} style={here.length > 1 ? { gridTemplateRows: `${cut}fr ${1 - cut}fr` } : undefined}>
                   {here.map((i, slot) => {
                     const e = entries[i]!;
                     return (
@@ -246,7 +237,9 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
                           setPin(null);
                           setCursor({ cell: startOf(e), dir: e.dir });
                         }}>
-                        <span className={`cw__def-text ${tiny ? 'is-number' : e.short.length > (here.length > 1 ? 11 : 16) || Math.max(...e.short.split(' ').map((w) => w.length)) > 7 ? 'is-long' : ''}`}>{tiny ? e.number : e.short}</span>
+                        <span className={`cw__def-text ${tiny ? 'is-number' : ''}`} style={tiny || !fit.u ? undefined : { fontSize: defSize(e.short, fit.u - 3, (here.length > 1 ? fit.u * (slot ? 1 - cut : cut) : fit.u) - 2) }}>
+                          {tiny ? e.number : e.short}
+                        </span>
                         {done.has(i) && (
                           <span className={`cw__tick ${here.length > 1 ? (slot === 0 ? 'is-top' : 'is-bottom') : ''}`} aria-label="נפתרה">
                             ✓
@@ -313,7 +306,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
         }}
       >
         <ToolButton
-          label={pin !== null ? 'בודקת אות' : 'בדיקת אות'}
+          label={pin !== null ? 'בודקים אות' : 'בדיקת אות'}
           onClick={() => setPin(pin !== null ? null : cursor.cell)}
           disabled={disabled || (pin === null && locked.has(cursor.cell))}
           active={pin !== null}
@@ -326,6 +319,42 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
       </GameTools>
     </div>
   );
+}
+
+let pen: CanvasRenderingContext2D | null | undefined;
+const widths = new Map<string, number>();
+/** How wide a word is, in ems, in the face the definitions are set in. */
+function widthOf(word: string): number {
+  const known = widths.get(word);
+  if (known !== undefined) return known;
+  pen ??= document.createElement('canvas').getContext('2d');
+  if (!pen) return word.length * 0.56;
+  pen.font = "600 100px 'Rubik Variable', sans-serif";
+  const w = pen.measureText(word).width / 100;
+  widths.set(word, w);
+  return w;
+}
+const LINE = 1.06;
+/** The largest size at which a definition fits its square with no word broken. */
+function defSize(text: string, w: number, h: number): number {
+  const words = text.split(' ').map(widthOf);
+  for (let size = 14; size > 7; size -= 0.25) {
+    let lines = 1, x = 0, fits = true;
+    for (const em of words) {
+      const own = em * size;
+      if (own > w) fits = false;
+      if (x && x + 0.27 * size + own > w) (lines++), (x = own);
+      else x += (x ? 0.27 * size : 0) + own;
+    }
+    if (fits && lines * LINE * size <= h) return size;
+  }
+  return 7;
+}
+
+/** Two definitions in a square: where to cut it so that the smaller one of them is as large as it can be. */
+function cutAt(a: string, b: string, u: number): number {
+  const worst = (r: number) => Math.min(defSize(a, u - 3, u * r - 2), defSize(b, u - 3, u * (1 - r) - 2));
+  return [0.5, 0.42, 0.58, 0.35, 0.65].reduce((best, r) => (worst(r) > worst(best) + 0.4 ? r : best));
 }
 
 /** Keyboard letters as the game stores them: final forms count as regular ones. */
@@ -397,7 +426,7 @@ interface Placed {
 /** Lays every arrow out: a stem and a solid head. */
 function layArrows(puzzle: CrosswordPuzzle, u: number, gap: number): Placed[] {
   const pitch = u + gap;
-  const h = Math.max(4, u * 0.1);
+  const h = Math.max(4.5, u * 0.12);
   return puzzle.entries.map((e) => {
     const cr = Math.floor(e.clueCell / puzzle.cols), cc = e.clueCell % puzzle.cols;
     const [dr, dc] = STEP[e.arrow];
@@ -423,7 +452,7 @@ function Arrows({ puzzle, u, active, done }: { puzzle: CrosswordPuzzle; u: numbe
   return (
     <svg className="cw__arrows" width={w} height={hgt} viewBox={`0 0 ${w} ${hgt}`} aria-hidden="true">
       {puzzle.entries.map((e, i) => {
-        const cls = e === active ? 'is-on' : done.has(i) ? 'is-done' : '';
+        const cls = `${e === active ? 'is-on' : done.has(i) ? 'is-done' : ''} ${slotOf(puzzle, e) === 1 ? 'is-lower' : ''}`;
         return (
           <g key={i} className={cls}>
             <path className="cw__arrow-line" d={arrows[i]!.stem} />

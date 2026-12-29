@@ -44,7 +44,7 @@ export const HOME_TOUR: readonly TourStep[] = [
   {
     target: '.hm__corner',
     title: 'הגדרות ועזרה',
-    text: 'גלגל השיניים פותח הגדרות: החשבון, איך לפנות [אלייך|אליך], מראה וגודל טקסט. סימן השאלה מפעיל את ההסבר שוב, במסכים הראשיים ובכל משחק.',
+    text: 'גלגל השיניים פותח הגדרות: החשבון, מראה וגודל טקסט. סימן השאלה מפעיל את ההסבר שוב, במסכים הראשיים ובכל משחק.',
   },
 ];
 
@@ -72,7 +72,7 @@ export const WHEEL_TOUR: readonly TourStep[] = [
 
 export const PROFILE_TOUR: readonly TourStep[] = [
   { target: '.prof__card', title: 'זה הפרופיל שלך', text: 'הדמות, והרמה שלך בחריפות 🌶️: היא עולה עם כל משחק שמסיימים, ואף פעם לא יורדת. נגיעה בדמות פותחת את הארון.' },
-  { target: '.heat-radar', title: 'במה [את חזקה|אתה חזק]', text: 'החריפות לפי סוגי המשחקים. ככל שהצורה עגולה יותר, כך [את טובה|אתה טוב] בהכול.', optional: true },
+  { target: '.heat-radar', title: 'הצד החזק שלך', text: 'החריפות לפי סוגי המשחקים. ככל שהצורה עגולה יותר, כך יש איזון בין כולם.', optional: true },
   { target: '.prof__grid', title: 'הישגים ואוספים', text: 'מה שהשגת. הבית, הארון והמוזיאון נמצאים בעיר, בכפתור ״מקומות״. ההגדרות בגלגל השיניים למעלה.' },
 ];
 
@@ -106,10 +106,10 @@ const TOOLS = ['.page--play .gt', '.page--play .sdk-tools'];
 /** Game-specific stops, shown after the rules. */
 const EXTRAS: Partial<Record<string, readonly TourStep[]>> = {
   crossword: [
-    { target: '.cw__clue', title: 'ההגדרה', text: 'ההגדרה שבחרת, ומתחתיה התבנית: כמה אותיות ומה כבר ידוע.', optional: true },
+    { target: '.cw__clue', title: 'ההגדרה', text: 'ההגדרה שבחרת, כמה אותיות יש בתשובה ולאן היא הולכת. החצים בצדדים עוברים להגדרה הבאה.', optional: true },
     { target: ['[data-tool="מנעול"]', '[data-tool="נעולה"]'], title: 'מנעול', text: 'נועלים משבצת אחת ומנחשים בה אותיות, בלי שהסמן יזוז.', optional: true },
   ],
-  'english-crossword': [{ target: '.cw__clue', title: 'ההגדרה', text: 'המילה באנגלית, ומתחתיה כמה אותיות יש בתרגום.', optional: true }],
+  'english-crossword': [{ target: '.cw__clue', title: 'ההגדרה', text: 'המילה באנגלית, וכמה אותיות יש בתרגום.', optional: true }],
   connections: [
     { target: '.cn__actions', title: 'שליחה', text: 'בוחרים ארבע מילים ושולחים. ערבוב מסדר מחדש, ניקוי מבטל את הבחירה.', optional: true },
     { target: '.cn__lives', title: 'טעויות', text: 'כמה ניחושים שגויים נשארו.', optional: true },
@@ -122,6 +122,46 @@ function ruleTarget(line: string): readonly string[] {
   if (/רמז/.test(line)) return [...TOOLS, ...BOARD];
   return BOARD;
 }
+
+/** What to do, in a breath. Shown over the board the first time a game is opened. */
+const QUICK: Readonly<Record<string, string>> = {
+  crossword: 'נוגעים במשבצת, וכותבים את התשובה להגדרה שלמעלה. החץ מראה לאן התשובה הולכת.',
+  'english-crossword': 'כל הגדרה היא מילה באנגלית. נוגעים במשבצת, וכותבים את התרגום בעברית.',
+  wordle: 'כותבים מילה של חמש אותיות ולוחצים אישור. ירוק: במקום. זהב: במילה, אבל במקום אחר.',
+  'word-search': 'המילים שלמטה מסתתרות בלוח. מעבירים אצבע על כל מילה שמוצאים.',
+  'word-ladder': 'בכל צעד מחליפים אות אחת ומקבלים מילה חדשה, עד המילה שלמטה.',
+  'word-square': 'כל שורה וכל טור הם מילה. נוגעים במשבצת וכותבים לפי ההגדרה.',
+  nachshir: 'האימוג׳ים הם שם של שיר. כותבים ניחוש, ובוחרים מהרשימה.',
+  'nachshir-en': 'האימוג׳ים הם שם של שיר באנגלית. כותבים ניחוש, ובוחרים מהרשימה.',
+  connections: 'בוחרים ארבע מילים שיש ביניהן קשר, ולוחצים שליחה.',
+  sudoku: 'בכל שורה, עמודה וריבוע כל ספרה מופיעה פעם אחת. נוגעים במשבצת ובוחרים ספרה.',
+  nonogram: 'המספרים אומרים כמה משבצות צבועות ברצף בכל שורה ועמודה. נוגעים, וצובעים.',
+  flow: 'גוררים קו בין שתי נקודות באותו צבע, ישר ובפניות ולא באלכסון. הקווים לא נחתכים, והלוח מתמלא.',
+  loops: 'נוגעים באריח כדי לסובב אותו, עד שכל הקווים מחוברים ולא נשאר קצה פתוח.',
+  zip: 'מתחילים במספר 1, וגוררים קו אחד דרך כל המשבצות לפי סדר המספרים.',
+  'water-sort': 'נוגעים במבחנה, ואז באחרת, כדי למזוג. המטרה: צבע אחד בכל מבחנה.',
+  'magic-square': 'ממלאים מספרים כך שכל שורה, טור ואלכסון יגיעו לסכום שכתוב למעלה.',
+  sequence: 'מסתכלים באיזה סדר הלוחיות נדלקות, ואז נוגעים בהן באותו סדר.',
+  pairs: 'הופכים שני קלפים בכל תור, ומחפשים זוגות זהים.',
+  glance: 'כמה משבצות נדלקות לרגע. כשהן נעלמות, נוגעים בהן.',
+  trivia: 'נוגעים בתשובה הנכונה, מתוך ארבע.',
+  'escape-room': 'כל מנעול הוא חידה. פותרים, כותבים את הקוד ולוחצים לפתוח.',
+  travle: 'כותבים מדינות שמחברות ביבשה בין שתי המדינות המסומנות.',
+  globle: 'מנחשים מדינה סודית. ככל שהניחוש קרוב יותר, הוא נצבע אדום יותר.',
+  worldle: 'איזו מדינה זו? כותבים ניחוש, ומקבלים מרחק וכיוון.',
+  bordle: 'כותבים את כל המדינות שגובלות במדינה המסומנת.',
+  magnitudle: 'מנחשים את המספר בערך. ככל שמתקרבים, מקבלים יותר נקודות.',
+  dartle: 'לכל תשובה בקטגוריה יש מספר. כותבים תשובות, והמספרים צריכים להגיע בדיוק אל היעד.',
+};
+export const quickTour = (meta: GameMeta): readonly TourStep[] => [{ target: BOARD, title: meta.name, text: QUICK[meta.id] ?? meta.howTo[0] ?? meta.tagline }];
+
+/** The first visit to a screen: one card. The question mark walks over the rest. */
+export const FIRST = {
+  home: [{ target: '.hm__hero', title: 'ברוכים הבאים ל־Krazy', text: 'כאן תמיד מחכה המשחק הבא. סימן השאלה למעלה מסביר את כל השאר.' }],
+  city: [{ target: '.goal', title: 'העיר שלך', text: 'הכוכבים מהמשחקים בונים כאן עיר. זה הצעד הבא: נוגעים, ומתחילים לבנות.' }],
+  profile: [{ target: '.prof__card', title: 'זה הפרופיל שלך', text: 'הדמות והרמה שלך. היא עולה עם כל משחק שמסיימים 🌶️' }],
+  wheel: [{ title: 'גלגל המזל', text: 'סיבוב אחד במתנה בכל יום.' }],
+} satisfies Record<string, readonly TourStep[]>;
 
 /** A game's tour: its rules, each over the part of the screen it is about, then the controls. */
 /** `controls`: also explain keys, tools and clock. Once, with the first game she opens. */
@@ -137,7 +177,7 @@ export function gameTour(meta: GameMeta, controls = false): readonly TourStep[] 
     {
       target: TOOLS,
       title: 'כלים',
-      text: 'הרמז נותן קודם כיוון. אם עדיין [תקועה|תקוע] אפשר לבקש ״להראות לי״. כל שני כיוונים, או כל גילוי, נחשבים רמז אחד.',
+      text: 'הרמז נותן קודם כיוון. אם זה לא מספיק, אפשר לבקש ״להראות לי״. כל שני כיוונים, או כל גילוי, נחשבים רמז אחד.',
       optional: true,
     },
     {

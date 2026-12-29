@@ -350,12 +350,12 @@
 
 .cw__arrow-line {
   stroke: var(--chocolate-strong);
-  stroke-width: 2;
+  stroke-width: 2.6;
 }
 
 .cw__arrows .is-on .cw__arrow-line {
   stroke: var(--rose-ink);
-  stroke-width: 2.6;
+  stroke-width: 3.2;
 }
 
 .cw__arrows .cw__arrow-head {
@@ -497,4 +497,47 @@
   font-family: var(--font-digits);
   font-size: calc(var(--u) * 0.36);
   font-weight: 700;
+}
+
+/* Definitions: sized to the square they are in (see defSize), whole words only. */
+.cw .cw__def-text:not(.is-number) {
+  display: block;
+  font-weight: 600;
+  line-height: 1.06;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.cw .cw__clues.is-two { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+
+.cw .cw__def,
+.cw .cw__clues.is-two .cw__def {
+  padding: 0;
+}
+
+/* Two definitions in one square: each half and its own arrow share a colour. */
+.cw__clues.is-two .cw__def {
+  box-shadow: inset -2.5px 0 0 #8f6bff;
+}
+
+.cw__clues.is-two .cw__def + .cw__def {
+  box-shadow: inset -2.5px 0 0 #2fd6b4;
+}
+
+/* The board gets the height: a clue bar of two lines, and the tools in one. */
+.cw .cw__clue {
+  min-height: 52px;
+  padding: 4px;
+}
+
+.cw .gt__btn {
+  flex-direction: row;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cw .gt__icon {
+  width: 38px;
+  height: 38px;
 }

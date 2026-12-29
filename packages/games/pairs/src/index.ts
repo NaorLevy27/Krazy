@@ -109,7 +109,7 @@ export function pairsNudge(p: PairsPuzzle, s: PairsState, level = 0): string | n
     const twin = half.find((c) => c !== at)!;
     return level === 1 ? `קלף אחד מזוג כבר נפתח בשורה ${row(at)}. בן הזוג שלו עוד מוסתר.` : `בן הזוג של ${p.cards[at]} מסתתר בשורה ${row(twin)}.`;
   }
-  if (level === 0) return 'את שני הקלפים של זוג אחד כבר [ראית|ראית]! [נסי|נסה] להיזכר איפה.';
+  if (level === 0) return 'את שני הקלפים של זוג אחד כבר ראית! איפה הם היו?';
   const [a, b] = known as [number, number];
   return level === 1 ? `אחד מהם בשורה ${row(a)}.` : `אחד בשורה ${row(a)}, והשני בשורה ${row(b)}.`;
 }

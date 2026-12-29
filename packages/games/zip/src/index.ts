@@ -191,7 +191,7 @@ export function zipNudge(p: ZipPuzzle, s: ZipState, level = 0): string | null {
   if (k < s.path.length) {
     if (level === 0) return 'מהמקום הזה כבר אי אפשר לעבור בכל המשבצות. כדאי לחזור קצת על הקו.';
     const dot = p.checkpoints.filter((c) => line.slice(0, k).includes(c)).length;
-    return `עד המשבצת ה־${k} הדרך טובה (קצת אחרי המספר ${dot}). [חזרי|חזור] לשם ו[נסי|נסה] כיוון אחר.`;
+    return `עד המשבצת ה־${k} הדרך טובה (קצת אחרי המספר ${dot}). משם כדאי לנסות כיוון אחר.`;
   }
   const at = line[k - 1] ?? line[0]!;
   const next = line[k]!;

@@ -115,7 +115,7 @@ export function glanceNudge(p: GlancePuzzle, s: GlanceState, level = 0): string 
   const target = current(p, s);
   const left = target.filter((c) => !s.hit.includes(c));
   if (!left.length) return null;
-  if (level === 0) return `נשארו עוד ${left.length} משבצות מוארות. [עצמי|עצום] עיניים ו[נסי|נסה] לראות את הצורה.`;
+  if (level === 0) return `נשארו עוד ${left.length} משבצות מוארות. כדאי לעצום עיניים ולדמיין את הצורה.`;
   if (level === 1) return `אחת מהן בשורה ${Math.floor(left[0]! / p.size) + 1} מלמעלה.`;
   return `בשורה ${Math.floor(left[0]! / p.size) + 1} מלמעלה, ${(left[0]! % p.size) < p.size / 2 ? 'בצד ימין' : 'בצד שמאל'}.`;
 }

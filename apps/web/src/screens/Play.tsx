@@ -15,7 +15,8 @@ import { Tour } from '../components/Tour';
 import { usePhoneKeyboard } from '../app/phoneKeyboard';
 import { gx } from '../app/settings';
 import { HelpButton } from '../components/HelpButton';
-import { gameTour } from '../app/tours';
+import { gameTour, quickTour } from '../app/tours';
+import { offerAccount } from './Onboarding';
 import { decodeResult, playPath } from '../session/challenge';
 import { backFrom, stagePath } from '../session/stages';
 import { freshSeed } from '../worker/client';
@@ -185,23 +186,22 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   };
 
   const loaded = session.phase === 'playing' || session.phase === 'solved';
-  const [firstEver, setFirstEver] = useState(false);
-  const tour = useMemo(() => gameTour(game.meta, firstEver), [game.meta, firstEver]);
-  // First time with a game: walk over its rules before the clock starts counting.
+  // First time with a game: one card says what to do, before the clock starts. The whole walk is a tap away.
+  const [quick, setQuick] = useState(false);
+  const tour = useMemo(() => (quick ? quickTour(game.meta) : gameTour(game.meta, true)), [game.meta, quick]);
   useEffect(() => {
     if (!loaded) return;
     // In a race the rules were in the lobby, and the clock is already running.
     if (racing) return setReady(true);
     let live = true;
     const key = `howto:${game.meta.id}`;
-    void Promise.all([store.seen(key), store.seen('howto:controls')])
-      .then(([seen, controls]) => {
+    void store
+      .seen(key)
+      .then((seen) => {
         if (!live || seen) return;
-        // Tools and clock are explained once, with the first game; after that, only the rules.
-        setFirstEver(!controls);
+        setQuick(true);
         setRulesOpen(true);
         void store.markSeen(key);
-        void store.markSeen('howto:controls');
       })
       .catch(() => undefined)
       .finally(() => live && setReady(true));
@@ -257,7 +257,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           <span className="playbar__clock" aria-label="זמן">
             {formatClock(session.elapsedMs)}
           </span>
-          <HelpButton onClick={() => setRulesOpen(true)} label="איך משחקים" />
+          <HelpButton onClick={() => (setQuick(false), setRulesOpen(true))} label="איך משחקים" />
         </div>
       </header>
 
@@ -353,7 +353,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
             </button>
             {session.canReveal ? (
               <button className="nudge__more" onClick={session.reveal}>
-                {gx('עדיין [תקועה|תקוע]? להראות לי')}
+                להראות לי
               </button>
             ) : (
               <button className="nudge__more" onClick={session.moreHint}>
@@ -366,7 +366,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
 
       {celebrate && <LevelUpCard />}
 
-      <Tour open={rulesOpen} steps={tour} onClose={() => setRulesOpen(false)} />
+      <Tour key={quick ? 'quick' : 'full'} open={rulesOpen} steps={tour} onClose={() => setRulesOpen(false)} start={quick ? 'מתחילים' : undefined} finish={quick ? { label: 'עוד הסבר', onClick: () => (setQuick(false), setRulesOpen(true)) } : undefined} />
 
       {!racing && session.result && (
         <CompletionSheet
@@ -381,11 +381,12 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           puzzle={session.puzzle}
           rival={rival}
           onClose={() => setSheetOpen(false)}
-          onBack={() => navigate(back, { replace: true })}
+          onBack={() => (navigate(back, { replace: true }), offerAccount())}
           backLabel={stage !== null ? 'לכל השלבים' : seed.startsWith('daily:') ? 'לאתגר היומי' : 'למשחקים'}
           onReplay={stage !== null && session.result.solved ? () => void stagePath(game.meta.id, stage, true).then((to) => navigate(to, { replace: true })) : undefined}
           againLabel={stage === null ? 'עוד אחד' : session.result.solved ? (stage < STAGE_COUNT ? `לשלב ${stage + 1}` : 'לכל השלבים') : 'לנסות שוב'}
           onAgain={() => {
+            offerAccount();
             // From a stage, "again" is the next stage once this one is solved.
             if (stage !== null) {
               // After a loss it's the same stage with a new board.

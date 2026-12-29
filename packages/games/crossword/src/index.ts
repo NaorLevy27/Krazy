@@ -325,8 +325,8 @@ export function crosswordNudge(p: CrosswordPuzzle, s: CrosswordState, level = 0)
   const best = open.sort((a, b) => b.have / b.e.cells.length - a.have / a.e.cells.length || a.e.cells.length - b.e.cells.length)[0]!;
   if (level > 0) return wordNudge(p, s, best.i, level);
   const field = best.e.subject ? ` (מתחום ${SUBJECTS[best.e.subject]})` : '';
-  if (best.have > 0) return `[נסי|נסה] את ״${best.e.short}״${field}: כבר יש בה ${best.have} מתוך ${best.e.cells.length} אותיות, והן יעזרו לנחש.`;
-  return `[התחילי|התחל] מ״${best.e.short}״${field}, מילה של ${best.e.cells.length} אותיות. מילים קצרות פותחות את הלוח.`;
+  if (best.have > 0) return `כדאי לנסות את ״${best.e.short}״${field}: כבר יש בה ${best.have} מתוך ${best.e.cells.length} אותיות, והן יעזרו לנחש.`;
+  return `כדאי להתחיל מ״${best.e.short}״${field}, מילה של ${best.e.cells.length} אותיות. מילים קצרות פותחות את הלוח.`;
 }
 
 const HEB = 'אבגדהוזחטיכלמנסעפצקרשת';
@@ -343,7 +343,7 @@ export function wordNudge(p: CrosswordPuzzle, s: CrosswordState, index: number, 
   const filled = e.cells.map((c) => s.letters[c] || '');
   // Only a full word is judged, and only as a whole: no counting letters that are off.
   if (filled.every(Boolean) && filled.some((ch, i) => ch !== answer[i])) return `המילה ב״${e.short}״ לא מתאימה. אולי מילה נרדפת באותו אורך?`;
-  if (filled.every(Boolean)) return 'המילה הזאת כבר נכונה! [עברי|עבור] להגדרה אחרת.';
+  if (filled.every(Boolean)) return 'המילה הזאת כבר נכונה! אפשר לעבור להגדרה אחרת.';
   if (level === 0) {
     const field = e.subject ? `מתחום ${SUBJECTS[e.subject]}, ` : '';
     return `״${e.short}״: ${field}מילה של ${answer.length} אותיות${filled.some(Boolean) ? `, ויש לך כבר ${filled.filter(Boolean).length}` : ''}.`;

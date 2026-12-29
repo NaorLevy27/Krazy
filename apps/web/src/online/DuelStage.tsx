@@ -255,7 +255,7 @@ export function DuelBar({ view }: { view: DuelView }) {
     <div className={`duel-bar__row ${cls}`} role="group" aria-label={`${name}: ${note}`}>
       <span className="duel-bar__name">
         {leads && <span aria-hidden="true">👑 </span>}
-        {name}
+        <bdi>{name}</bdi>
       </span>
       <span className="duel-bar__track">
         <span style={{ width: `${Math.round(Math.min(1, share) * 100)}%` }} />
@@ -539,8 +539,8 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
                   <th scope="row">
                     {i + 1}. {registry.get(g).meta.name}
                   </th>
-                  <td className={w < 0 ? 'is-took' : ''}>{best ? said(a, g) : a ? a.base + a.speed : '–'}</td>
-                  <td className={w > 0 ? 'is-took' : ''}>{best ? said(b, g) : b ? b.base + b.speed : '–'}</td>
+                  <td dir="rtl" className={w < 0 ? 'is-took' : ''}>{best ? said(a, g) : a ? a.base + a.speed : '–'}</td>
+                  <td dir="rtl" className={w > 0 ? 'is-took' : ''}>{best ? said(b, g) : b ? b.base + b.speed : '–'}</td>
                 </tr>
               );
             })}

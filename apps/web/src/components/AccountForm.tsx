@@ -103,7 +103,7 @@ export function AccountForm({ start = 'up', askName = false, onDone, onError }: 
         </div>
       )}
       <h1 className="welcome__title">{!up ? 'טוב לראות אותך' : at === 'shown' ? 'איך לקרוא לך?' : at === 'name' ? 'שם משתמש' : 'ובוחרים סיסמה'}</h1>
-      <p className="welcome__sub">{!up ? 'מתחברים, והכול חוזר.' : at === 'shown' ? 'השם שיופיע במשחק.' : at === 'name' ? 'איתו מתחברים, ולפיו חברים מוצאים אותך.' : '8 תווים לפחות. אין שחזור סיסמה, אז כדאי לשמור אותה בטלפון.'}</p>
+      <p className="welcome__sub">{!up ? 'מתחברים, והכול חוזר.' : at === 'shown' ? 'השם שיופיע במשחק.' : at === 'name' ? 'בלי אימייל. איתו מתחברים, ולפיו חברים מוצאים אותך.' : '8 תווים לפחות. אין שחזור סיסמה, אז כדאי לשמור אותה בטלפון.'}</p>
       {up && at === 'shown' && <input key="shown" className="ask__input" value={shown} onChange={(e) => setShown(e.target.value)} name="given-name" aria-label="השם שלך" placeholder="השם שלך" autoComplete="given-name" maxLength={20} required autoFocus />}
       {(!up || at === 'name') && username}
       {(!up || at === 'password') && (

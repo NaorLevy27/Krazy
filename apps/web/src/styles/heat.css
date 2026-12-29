@@ -45,5 +45,5 @@
 .prof__level small { font-size: 12px; font-weight: 400; }
 
 /* The greeting beside the chips: whole, on two lines when it has to be, and never over them. */
-.hm .hm__hi { max-width: calc(100% - 72px - 150px); font-size: 12.5px; line-height: 1.2; white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; }
+.hm .hm__hi { max-width: calc(100% - 72px - 150px); font-size: 12.5px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; text-wrap: balance; }
 .hm:has(.hm__gift + .hm__gift) .hm__hi { max-width: calc(100% - 72px - 200px); }

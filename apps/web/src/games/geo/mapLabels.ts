@@ -4,7 +4,7 @@ import { geoArea } from 'd3-geo';
 /* Shared by the map games (Bordle, דרכון): which part of a country to frame, and where its
    name goes so every name can be read. */
 
-export const LABEL_SIZE = 8.5;
+export const LABEL_SIZE = 10.5;
 
 type Geometry = NonNullable<ReturnType<ReturnType<typeof globeFeatures>['get']>>['geometry'];
 

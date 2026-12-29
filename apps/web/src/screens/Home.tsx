@@ -20,7 +20,7 @@ import { HeatBar } from '../components/Heat';
 import { Confetti } from '../components/Confetti';
 import { Tour } from '../components/Tour';
 import { HelpButton } from '../components/HelpButton';
-import { HOME_TOUR } from '../app/tours';
+import { FIRST, HOME_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { store } from '../app/store';
 import { useWallet } from '../app/wallet';
@@ -61,8 +61,9 @@ export function Home() {
   const bday = isBirthday(settings.birthday);
   const avatar = useAvatar();
   // Said once as she comes in; the bubble fades by itself.
+  // Short on a day the wheel's present stands beside it, so it is never squeezed.
   // The greeting is said by her own character, in its speech bubble beside the card.
-  const hello = bday ? `🎂 יום הולדת שמח${name ? `, ${name}` : ''}!` : name ? `${greeting()}, ${name}! 👋` : `${greeting()} 👋`;
+  const hello = bday ? `🎂 יום הולדת שמח${name ? `, ${name}` : ''}!` : wallet.freeSpin ? `היי${name ? `, ${name}` : ''} 👋` : name ? `${greeting()}, ${name}! 👋` : `${greeting()} 👋`;
   const [gift, setGift] = useState(false);
   const [packs, setPacks] = useState(false);
   useEffect(() => {
@@ -230,7 +231,7 @@ export function Home() {
         </div>
       </Sheet>
       <TabBar />
-      <Tour open={tour.open && !gift} steps={HOME_TOUR} onClose={tour.close} finish={{ label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
+      <Tour open={tour.open && !gift} steps={tour.first ? FIRST.home : HOME_TOUR} onClose={tour.close} finish={tour.first ? undefined : { label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
     </div>
   );
 }
