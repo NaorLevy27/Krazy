@@ -7847,8 +7847,8 @@ svg image {
 
 .story__games {
   display: grid;
-  grid-template-columns: repeat(4, 56px);
-  gap: 12px;
+  grid-template-columns: repeat(6, 44px);
+  gap: 10px;
 }
 
 .story__city {
@@ -9376,4 +9376,11 @@ svg image {
 
 .battle .fr-formats button {
   min-height: 96px;
+}
+
+/* Two quiet ways in under the big one. */
+.story__more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }

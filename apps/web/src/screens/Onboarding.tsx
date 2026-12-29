@@ -17,6 +17,9 @@ import { GenderPicker } from './Welcome';
 
 const Logo = () => <img className="welcome__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=4`} alt="Krazy" width={900} height={417} decoding="async" />;
 
+/** The first game anyone meets: the one the opening pages promise. */
+const FIRST_GAME = '#/play/crossword?seed=stage%3Acrossword%3A1&d=1';
+
 /** Set once the account question was answered on this device: it is asked by itself only once. */
 const ASKED = 'krazy.seen.account';
 export const accountAsked = () => {
@@ -26,6 +29,10 @@ export const accountAsked = () => {
     return true;
   }
 };
+/** A guest has something to save, or taps something that needs an account: the shell offers one. */
+export const OFFER = 'krazy:offer';
+export const offerAccount = () => void (!online().session && !accountAsked() && window.dispatchEvent(new Event(OFFER)));
+
 const markAsked = () => {
   try {
     localStorage.setItem(ASKED, '1');
@@ -37,15 +44,21 @@ const markAsked = () => {
 type Step = 'story' | 'account' | 'about';
 
 /**
- * The way in: a few pages about the game to swipe through, an account, and what to call the
- * player. Someone already playing without an account (`playing`) is only offered one, and may pass.
+ * The way in: a few pages about the game to swipe through, and straight into a first game. An
+ * account comes after it, to keep what was won; or right away, for whoever wants one. Someone
+ * already playing without an account (`playing`) is only offered one, and may pass.
  */
 export function Onboarding({ playing, onDone }: { playing: boolean; onDone(): void }) {
   // Signed in but never got to the last step: that is where it goes on.
   const [step, setStep] = useState<Step>(() => (playing || signedOut() ? 'account' : online().session ? 'about' : 'story'));
   const [out] = useState(signedOut);
   const [mode, setMode] = useState<'in' | 'up'>(out ? 'in' : 'up');
-  const { welcomed } = useSettings();
+  const { welcomed, name } = useSettings();
+  const play = () => {
+    updateSettings({ welcomed: true });
+    window.location.hash = FIRST_GAME;
+    onDone();
+  };
   const finish = () => {
     markAsked();
     onDone();
@@ -55,17 +68,18 @@ export function Onboarding({ playing, onDone }: { playing: boolean; onDone(): vo
     if (mode === 'up' && shownName) updateSettings({ name: shownName });
     // An existing account brings its own name, city and settings: the app starts again with them.
     if (mode === 'in') return window.location.reload();
-    if (welcomed) finish();
+    // Someone who played as a guest still has no name and no character.
+    if (welcomed && name) finish();
     else setStep('about');
   };
-  if (step === 'story') return <Story onPick={(m) => (setMode(m), setStep('account'))} />;
-  if (step === 'account') return <Account playing={playing && !out} out={out} mode={mode} onBack={() => setStep('story')} onEntered={entered} onSkip={() => (welcomed ? finish() : (markAsked(), setStep('about')))} />;
-  return <About onDone={finish} />;
+  if (step === 'story') return <Story onPlay={play} onPick={(m) => (setMode(m), setStep('account'))} />;
+  if (step === 'account') return <Account playing={playing && !out} named={!!name} out={out} mode={mode} onBack={() => setStep('story')} onEntered={entered} onSkip={() => (welcomed ? finish() : (markAsked(), setStep('about')))} />;
+  return <About played={welcomed} onDone={finish} />;
 }
 
 /* ---------- the story ---------- */
 
-function Story({ onPick }: { onPick(mode: 'in' | 'up'): void }) {
+function Story({ onPlay, onPick }: { onPlay(): void; onPick(mode: 'in' | 'up'): void }) {
   const rail = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const me = DEFAULT_AVATAR;
@@ -79,11 +93,11 @@ function Story({ onPick }: { onPick(mode: 'in' | 'up'): void }) {
     },
     {
       title: `${games.length} משחקים שונים`,
-      text: 'תשחץ, סודוקו, וורדל, נחשיר ועוד. מאות שלבים בכל משחק, מקליל ועד Krazy.',
+      text: 'תשחץ, סודוקו, וורדל, נחשיר ועוד, לבד או בקרב מול חבר. מקליל ועד Krazy.',
       art: (
         <div className="story__games">
-          {games.slice(0, 16).map((g) => (
-            <GameIcon key={g.meta.id} id={g.meta.id} size={56} />
+          {games.map((g) => (
+            <GameIcon key={g.meta.id} id={g.meta.id} size={44} />
           ))}
         </div>
       ),
@@ -144,12 +158,18 @@ function Story({ onPick }: { onPick(mode: 'in' | 'up'): void }) {
         ))}
       </div>
       <div className="story__foot">
-        <PrimaryButton block onClick={() => onPick('up')}>
-          הרשמה
+        {/* A friend's link needs an account to answer it; anyone else plays first. */}
+        <PrimaryButton block onClick={() => (from ? onPick('up') : onPlay())}>
+          {from ? 'הרשמה' : 'לשחק עכשיו'}
         </PrimaryButton>
-        <button className="k-btn k-btn--secondary k-btn--block" onClick={() => onPick('in')}>
-          התחברות
-        </button>
+        <div className="story__more">
+          <button className="k-btn k-btn--secondary" onClick={() => (from ? onPlay() : onPick('up'))}>
+            {from ? 'קודם לשחק' : 'הרשמה'}
+          </button>
+          <button className="k-btn k-btn--secondary" onClick={() => onPick('in')}>
+            התחברות
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -157,7 +177,7 @@ function Story({ onPick }: { onPick(mode: 'in' | 'up'): void }) {
 
 /* ---------- the account ---------- */
 
-function Account({ playing, out, mode, onBack, onEntered, onSkip }: { playing: boolean; out: boolean; mode: 'in' | 'up'; onBack(): void; onEntered(mode: 'in' | 'up', shownName: string): void; onSkip(): void }) {
+function Account({ playing, named, out, mode, onBack, onEntered, onSkip }: { playing: boolean; named: boolean; out: boolean; mode: 'in' | 'up'; onBack(): void; onEntered(mode: 'in' | 'up', shownName: string): void; onSkip(): void }) {
   // With no connection there is no way to sign up: the game is still there to play.
   const [offline, setOffline] = useState(() => navigator.onLine === false);
   const [note, setNote] = useState<string | null>(null);
@@ -178,9 +198,9 @@ function Account({ playing, out, mode, onBack, onEntered, onSkip }: { playing: b
   return (
     <div className="welcome">
       <Logo />
-      {playing && <p className="welcome__sub">עם חשבון, הכוכבים והעיר נשמרים גם אם הטלפון מתחלף, ואפשר להתחרות בחברים.</p>}
+      {playing && <p className="welcome__sub">לשמור את מה שהרווחת? שם משתמש וסיסמה, בלי אימייל. ההתקדמות נשמרת בענן, ואפשר להתחרות בחברים.</p>}
       <div className="welcome__account">
-        <AccountForm start={mode} askName={!playing} onDone={onEntered} onError={(e) => setOffline(e instanceof ServerError && (e.code === 'offline' || e.status >= 500))} />
+        <AccountForm start={mode} askName={!playing || !named} onDone={onEntered} onError={(e) => setOffline(e instanceof ServerError && (e.code === 'offline' || e.status >= 500))} />
       </div>
       {note && (
         <p className="welcome__sub" role="alert">
@@ -211,7 +231,7 @@ const TOPS = WEAR.filter((w) => w.slot === 'top' && w.price === 0);
 const pick = <T,>(list: readonly T[], now: T, by: number) => list[(list.indexOf(now) + by + list.length) % list.length]!;
 
 /** The character, then how the town speaks to it, then notifications: one thing on each page. */
-function About({ onDone }: { onDone(): void }) {
+function About({ played, onDone }: { played: boolean; onDone(): void }) {
   const settings = useSettings();
   const push = usePush();
   const [page, setPage] = useState<'look' | 'words' | 'push'>('look');
@@ -226,8 +246,8 @@ function About({ onDone }: { onDone(): void }) {
   ];
   const finish = () => {
     updateSettings({ name: name.slice(0, 20), gender, welcomed: true });
-    // Straight into a first short game, unless a friend's link is waiting to be opened.
-    if (!invitedBy()) window.location.hash = '#/play/zip?seed=stage%3Azip%3A1&d=1';
+    // Straight into a first game, unless there was one already or a friend's link is waiting to be opened.
+    if (!played && !invitedBy()) window.location.hash = FIRST_GAME;
     onDone();
   };
   if (page === 'look')
@@ -269,7 +289,7 @@ function About({ onDone }: { onDone(): void }) {
           <p className="welcome__sub">כדי שהמשחק ידבר נכון.</p>
           <GenderPicker value={gender} onChange={setGender} />
           <button className="k-btn k-btn--primary ask__go" onClick={() => (push === 'off' && online().session ? setPage('push') : finish())}>
-            {push === 'off' ? 'הלאה' : invitedBy() ? 'יאללה, מתחילים' : 'למשחק הראשון'}
+            {push === 'off' ? 'הלאה' : played || invitedBy() ? 'יאללה, מתחילים' : 'למשחק הראשון'}
           </button>
         </div>
       </div>
@@ -279,7 +299,7 @@ function About({ onDone }: { onDone(): void }) {
       <div className="ask">
         <PushCard onDone={finish} />
         <button className="welcome__skip" onClick={finish}>
-          {push === 'off' ? 'אולי אחר כך' : 'למשחק הראשון'}
+          {push === 'off' ? 'אולי אחר כך' : played ? 'יאללה, ממשיכים' : 'למשחק הראשון'}
         </button>
       </div>
     </div>

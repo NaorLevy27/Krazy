@@ -12,7 +12,7 @@ import { HeatBar, heatNumber, HeatRadar } from '../components/Heat';
 import { TabBar } from '../components/TabBar';
 import { HelpButton } from '../components/HelpButton';
 import { Tour } from '../components/Tour';
-import { PROFILE_TOUR } from '../app/tours';
+import { FIRST, PROFILE_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { WalletStars } from '../components/WalletStars';
 import { AvatarArt } from '../world/AvatarArt';
@@ -136,7 +136,7 @@ export function Profile() {
         ))}
       </section>
       <TabBar />
-      <Tour steps={PROFILE_TOUR} open={tour.open} onClose={tour.close} />
+      <Tour steps={tour.first ? FIRST.profile : PROFILE_TOUR} open={tour.open} onClose={tour.close} />
     </div>
   );
 }

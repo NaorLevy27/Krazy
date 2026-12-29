@@ -2,7 +2,7 @@ import { itemById, PRIZE_ITEMS, WHEEL } from '@krazy/economy';
 import { IconBack, IsoThumb, PixelSign, PixelSignAt, PrimaryButton, SecondaryButton } from '@krazy/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { WHEEL_TOUR } from '../app/tours';
+import { FIRST, WHEEL_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { useWallet } from '../app/wallet';
 import { plus } from '../world/cityText';
@@ -164,7 +164,7 @@ export function Wheel() {
         </div>
       </section>
 
-      <Tour open={tour.open} steps={WHEEL_TOUR} onClose={tour.close} />
+      <Tour open={tour.open} steps={tour.first ? FIRST.wheel : WHEEL_TOUR} onClose={tour.close} />
     </div>
   );
 }

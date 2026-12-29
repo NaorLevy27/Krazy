@@ -12,7 +12,7 @@ import { nameOf, type ChatterContext } from '../world/chatter';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { Tour } from '../components/Tour';
-import { WORLD_TOUR } from '../app/tours';
+import { FIRST, WORLD_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { gx, isBirthday, useSettings } from '../app/settings';
 import { Confetti } from '../components/Confetti';
@@ -1126,7 +1126,7 @@ export function World() {
       )}
       {(bday || party) && <Confetti />}
       <TabBar />
-      <Tour open={tour.open} steps={WORLD_TOUR} onClose={tour.close} finish={{ label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
+      <Tour open={tour.open} steps={tour.first ? FIRST.city : WORLD_TOUR} onClose={tour.close} finish={tour.first ? undefined : { label: 'למדריך המלא', onClick: () => navigate('/guide') }} />
     </div>
   );
 }

@@ -27,6 +27,8 @@ interface Props {
   onClose(): void;
   /** An extra button on the last step ("the full guide"). */
   readonly finish?: TourFinish;
+  /** What the button that ends it says. */
+  readonly start?: string;
 }
 
 interface Box {
@@ -63,7 +65,7 @@ function boxOf(el: Element): Box {
 }
 
 /** Coach marks: dims the screen, lights one thing at a time and explains it. */
-export function Tour({ open, steps, onClose, finish }: Props) {
+export function Tour({ open, steps, onClose, finish, start = 'הבנתי' }: Props) {
   const [live, setLive] = useState<readonly TourStep[]>([]);
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
@@ -158,21 +160,24 @@ export function Tour({ open, steps, onClose, finish }: Props) {
       )}
       <div ref={bubble} className="tour__bubble" style={{ top, left, width }} aria-live="polite">
         {pointer && <span className={`tour__arrow is-${pointer}`} style={{ left: arrowX }} />}
-        <div className="tour__head">
+        {/* One card alone needs no counting, no dots and no second way out. */}
+        {live.length > 1 && <div className="tour__head">
           <span className="tour__count">
             {index + 1}/{live.length}
           </span>
           <button className="tour__skip" onClick={onClose}>
             {last ? 'סגירה' : 'דילוג'}
           </button>
-        </div>
+        </div>}
         <h2 className="tour__title">{step.title}</h2>
         <div className="tour__text">{typeof step.text === 'string' ? gx(step.text) : step.text}</div>
-        <div className="tour__dots" aria-hidden="true">
-          {live.map((_, i) => (
-            <span key={i} className={i === index ? 'is-on' : i < index ? 'is-past' : ''} />
-          ))}
-        </div>
+        {live.length > 1 && (
+          <div className="tour__dots" aria-hidden="true">
+            {live.map((_, i) => (
+              <span key={i} className={i === index ? 'is-on' : i < index ? 'is-past' : ''} />
+            ))}
+          </div>
+        )}
         <div className="tour__nav">
           {index > 0 && (
             <button className="tour__btn" onClick={() => go(-1)}>
@@ -191,7 +196,7 @@ export function Tour({ open, steps, onClose, finish }: Props) {
             </button>
           )}
           <button ref={next} className="tour__btn is-primary" onClick={() => go(1)}>
-            {last ? 'הבנתי' : 'הבא'}
+            {last ? start : 'הבא'}
           </button>
         </div>
       </div>
