@@ -14,7 +14,7 @@ export type DollRarity = 'common' | 'rare' | 'epic' | 'wonderful' | 'legendary';
 export const RARITY_ORDER: readonly DollRarity[] = ['common', 'rare', 'epic', 'wonderful', 'legendary'];
 export const RARITY_LABEL: Readonly<Record<DollRarity, string>> = { common: 'רגיל', rare: 'נדיר', epic: 'אפי', wonderful: 'מופלא', legendary: 'אגדי' };
 
-/** A machine's set, then the doll only a full set brings, then the one behind the glass. */
+/** What each place in a family of eight is; the seventh is one more epic, the eighth the legendary. */
 export const SET: readonly DollRarity[] = ['common', 'common', 'rare', 'rare', 'epic', 'wonderful'];
 export const EXTRA = 6, LEGEND = 7;
 export const rarityOf = (i: number): DollRarity => (i === LEGEND ? 'legendary' : i === EXTRA ? 'epic' : SET[i]!);
@@ -53,8 +53,8 @@ export const refillAt = (now: number) => (stockRound(now) + 1) * STOCK_MS;
 /** Of a hundred capsules. */
 export const CAPSULES: Readonly<Record<CapsuleRarity, number>> = { common: 52, rare: 30, epic: 14, legendary: 4 };
 /** The capsules of one filling: the same whoever looks, and however often. */
-export function capsulesOf(series: string, round: number): readonly CapsuleRarity[] {
-  const rng = createRng(`capsules:${series}:${round}`);
+export function capsulesOf(round: number): readonly CapsuleRarity[] {
+  const rng = createRng(`capsules:${round}`);
   return Array.from({ length: STOCK_CAPSULES }, () => {
     let roll = rng.next() * 100;
     return (['common', 'rare', 'epic', 'legendary'] as const).find((r) => (roll -= CAPSULES[r]) < 0) ?? 'common';
@@ -66,24 +66,24 @@ export function capsulesOf(series: string, round: number): readonly CapsuleRarit
 export type Boxed = Exclude<DollRarity, 'legendary'>;
 /** Out of a hundred boxes. Shown on the machine. */
 export const ODDS: Readonly<Record<Boxed, number>> = { common: 52, rare: 32, epic: 12, wonderful: 4 };
-/** A box this many after the last wonderful one, in the same series, is a wonderful one for certain. */
+/** A box this many after the last wonderful one is a wonderful one for certain. */
 export const WONDERFUL_IN = 10;
-/** The first boxes of a series are never doubles. */
-export const NO_DOUBLES = 3;
+/** The first boxes are never doubles. */
+export const NO_DOUBLES = 6;
+/** How often a box holds someone new, when there is someone new of that rarity to be had. */
+export const NEW_FIRST = 0.2;
 /**
- * Opens a box. `dry`: boxes since the last wonderful one; `mine`: who is on the shelf already.
- * Among the two of a rarity, one still missing comes first.
+ * Opens a box. `pool`: everyone who may be inside; `mine`: who is on the shelf already; `dry`:
+ * boxes since the last wonderful one.
  */
-export function openBox(mine: ReadonlySet<number>, dry: number, rand: () => number): number {
-  const of = (r: DollRarity) => SET.flatMap((x, i) => (x === r ? [i] : []));
-  if (dry + 1 >= WONDERFUL_IN) return SET.indexOf('wonderful');
+export function openBox(pool: readonly string[], mine: ReadonlySet<string>, dry: number, rand: () => number): string {
   const early = mine.size < NO_DOUBLES;
   for (;;) {
     let roll = rand() * 100;
-    const r = (['common', 'rare', 'epic', 'wonderful'] as const).find((x) => (roll -= ODDS[x]) < 0) ?? 'common';
-    const list = of(r), fresh = list.filter((i) => !mine.has(i));
-    if (early && !fresh.length) continue;
-    const from = fresh.length ? fresh : list;
+    const r = dry + 1 >= WONDERFUL_IN ? 'wonderful' : ((['common', 'rare', 'epic', 'wonderful'] as const).find((x) => (roll -= ODDS[x]) < 0) ?? 'common');
+    const list = pool.filter((k) => rarityOf(Number(k.split(':')[1])) === r), fresh = list.filter((k) => !mine.has(k));
+    if (early && !fresh.length && r !== 'wonderful') continue;
+    const from = fresh.length && (early || rand() < NEW_FIRST) ? fresh : list;
     return from[Math.floor(rand() * from.length)]!;
   }
 }
@@ -99,37 +99,34 @@ export const SPARKS_FOR_NIGHT = 45;
 
 /** Chilli powder from a double, and what a missing doll costs at the still. A legendary can't be brewed. */
 export const POWDER: Readonly<Record<DollRarity, number>> = { common: 5, rare: 12, epic: 30, wonderful: 70, legendary: 0 };
-export const BREW: Readonly<Record<DollRarity, number>> = { common: 20, rare: 50, epic: 140, wonderful: 400, legendary: Infinity };
+export const BREW: Readonly<Record<DollRarity, number>> = { common: 40, rare: 110, epic: 300, wonderful: 800, legendary: Infinity };
 /** Coins to make a doll shine on the shelf, once. */
 export const SHINE: Readonly<Record<DollRarity, number>> = { common: 1_500, rare: 3_000, epic: 6_000, wonderful: 12_000, legendary: 25_000 };
 
-/* ---------- halls and machines ---------- */
+/* ---------- who is in the machine ---------- */
 
-export interface Hall {
-  readonly id: 'small' | 'neon' | 'gold';
-  readonly name: string;
-  /** Heat level that opens it. */
-  readonly level: number;
-  /** Coins for a try. */
-  readonly price: number;
-  readonly machines: readonly string[];
-}
-export const HALLS: readonly Hall[] = [
-  { id: 'small', name: 'האולם הקטן', level: 1, price: 600, machines: ['s1', 's2', 's3'] },
-  { id: 'neon', name: 'אולם הניאון', level: 18, price: 2_000, machines: ['s4', 's5', 's6'] },
-  { id: 'gold', name: 'אולם הזהב', level: 60, price: 5_500, machines: ['s7', 's8', 's9'] },
+/** Coins for a try. */
+export const PULL_PRICE = 1_000;
+/**
+ * New Krazyks join the heap as heat grows. The families are only how they are kept here: a
+ * player sees one heap and one collection.
+ */
+export const WAVES: readonly { readonly level: number; readonly families: readonly string[] }[] = [
+  { level: 1, families: ['s1', 's2', 's3'] },
+  { level: 18, families: ['s4', 's5', 's6'] },
+  { level: 60, families: ['s7', 's8', 's9'] },
 ];
-/** The season's machine stands in the first hall, for everyone, for six weeks. Each comes back half a year later. */
+/** Guests of the season join for six weeks, for everyone, and come back half a year later. */
 export const SEASONS = ['winter', 'carnival', 'spring', 'summer'] as const;
 export type Season = (typeof SEASONS)[number];
 export const SEASON_DAYS = 42;
-export const SEASON_PRICE = 1_000;
 const SEASON_ONE = Date.UTC(2026, 11, 29);
 const DAY = 86_400_000;
 export function seasonAt(now: number): { readonly id: Season; readonly daysLeft: number; readonly round: number } {
   const day = Math.max(0, Math.floor((now - SEASON_ONE) / DAY)), round = Math.floor(day / SEASON_DAYS);
   return { id: SEASONS[round % SEASONS.length]!, daysLeft: SEASON_DAYS - (day % SEASON_DAYS), round };
 }
-export const isSeason = (machine: string): machine is Season => (SEASONS as readonly string[]).includes(machine);
-export const hallOf = (machine: string): Hall => HALLS.find((h) => h.machines.includes(machine)) ?? HALLS[0]!;
-export const pullPrice = (machine: string) => (isSeason(machine) ? SEASON_PRICE : hallOf(machine).price);
+export const isSeason = (family: string): family is Season => (SEASONS as readonly string[]).includes(family);
+export const familiesAt = (level: number, now: number): readonly string[] => [...WAVES.filter((w) => w.level <= level).flatMap((w) => w.families), seasonAt(now).id];
+/** Everyone who may be in a box now. The legendary ones come only on their night. */
+export const poolOf = (families: readonly string[]): readonly string[] => families.flatMap((f) => Array.from({ length: LEGEND }, (_, i) => `${f}:${i}`));

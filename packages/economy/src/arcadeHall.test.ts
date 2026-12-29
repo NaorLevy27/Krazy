@@ -1,7 +1,7 @@
 import { createRng } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { ARCADE_PLAYERS, simulateArcade, type ArcadeRun } from './arcadeSim';
-import { HALLS, NEED, needFor, NO_DOUBLES, openBox, pull, refillAt, seasonAt, SEASONS, SET, STOCK_BOXES, TIGHT_AFTER, WONDERFUL_IN, type Target } from './claw';
+import { familiesAt, NEED, needFor, NO_DOUBLES, openBox, poolOf, pull, rarityOf, refillAt, seasonAt, SEASONS, STOCK_BOXES, TIGHT_AFTER, WONDERFUL_IN, type Target } from './claw';
 import { capsuleItem, stockOf } from './krazyks';
 import { cityStars, coinsForPuzzle, coinsSpent, inCoins, stockCoins } from './coins';
 
@@ -39,29 +39,35 @@ describe('the claw', () => {
   });
   it('the stock is the same for everyone, runs out, and is filled every three hours', () => {
     const at = Date.UTC(2027, 0, 5, 9, 10), buy = (...ids: string[]) => ids.map((itemId, i) => ({ itemId, at: at + i }));
-    const full = stockOf([], 's1', at);
+    const full = stockOf([], at);
     expect(full.boxes).toBe(STOCK_BOXES);
-    expect(stockOf([], 's1', at + 3_600_000)).toEqual(full);
-    const some = buy('claw:s1:hold', 'krazyk:s1:0', 'claw:s1:slip', 'claw:s1:hold:free', capsuleItem('s1', 1), 'claw:s2:hold', 'claw:s1:hold:night');
-    expect(stockOf(some, 's1', at).boxes).toBe(STOCK_BOXES - 1);
-    expect(stockOf(some, 's1', at).capsules.map((c) => c.slot)).toEqual([0, 2]);
-    expect(stockOf(some, 's1', refillAt(at)).boxes).toBe(STOCK_BOXES);
+    expect(stockOf([], at + 3_600_000)).toEqual(full);
+    const some = buy('claw:s1:hold', 'krazyk:s1:0', 'claw:s1:slip', 'claw:s1:hold:free', capsuleItem(1), 'claw:s1:hold:night');
+    expect(stockOf(some, at).boxes).toBe(STOCK_BOXES - 1);
+    expect(stockOf(some, at).capsules.map((c) => c.slot)).toEqual([0, 2]);
+    expect(stockOf(some, refillAt(at)).boxes).toBe(STOCK_BOXES);
     expect(refillAt(at) - at).toBeLessThanOrEqual(3 * 3_600_000);
   });
-  it('a box never holds the legendary, the first ones are never doubles, and a wonderful one comes in time', () => {
-    const rng = createRng('box'), best = SET.indexOf('wonderful');
+  it('a box never holds a legendary one, the first are never doubles, and a wonderful one comes in time', () => {
+    const rng = createRng('box'), pool = poolOf(familiesAt(1, Date.UTC(2027, 0, 1)));
+    expect(new Set(pool).size).toBe(28);
     for (let run = 0; run < 200; run++) {
-      const mine = new Set<number>();
+      const mine = new Set<string>();
       let dry = 0;
       for (let n = 0; n < 40; n++) {
-        const i = openBox(mine, dry, () => rng.next());
-        expect(i).toBeLessThan(SET.length);
-        if (mine.size < NO_DOUBLES) expect(mine.has(i)).toBe(false);
-        mine.add(i);
-        dry = i === best ? 0 : dry + 1;
+        const k = openBox(pool, mine, dry, () => rng.next()), r = rarityOf(Number(k.split(':')[1]));
+        expect(pool).toContain(k);
+        expect(r).not.toBe('legendary');
+        if (mine.size < NO_DOUBLES) expect(mine.has(k)).toBe(false);
+        mine.add(k);
+        dry = r === 'wonderful' ? 0 : dry + 1;
         expect(dry).toBeLessThan(WONDERFUL_IN);
       }
     }
+  });
+  it('more join as heat grows, and nobody who was in it leaves but the guests of the season', () => {
+    const at = Date.UTC(2027, 0, 1);
+    for (const l of [18, 60]) expect(familiesAt(l, at)).toEqual(expect.arrayContaining([...familiesAt(l - 1, at)])), expect(familiesAt(l, at).length).toBeGreaterThan(familiesAt(l - 1, at).length);
   });
   it('the season’s machine changes every six weeks, and comes back half a year later', () => {
     const at = (d: number) => seasonAt(Date.UTC(2026, 11, 29) + d * 86_400_000);
@@ -77,7 +83,7 @@ describe('a month in the arcade', () => {
   const runs = (i: number, days = 30, start = 0) => Array.from({ length: RUNS }, (_, n) => simulateArcade(ARCADE_PLAYERS[i]!, `t${n}`, days, start));
   const mean = (all: readonly ArcadeRun[], f: (r: ArcadeRun) => number) => all.reduce((n, r) => n + f(r), 0) / all.length;
   const median = (all: readonly ArcadeRun[], f: (r: ArcadeRun) => number | null) => all.map((r) => f(r) ?? 999).sort((a, b) => a - b)[Math.floor(all.length / 2)]!;
-  const shelf = (HALLS.reduce((n, h) => n + h.machines.length, 0) + 1) * SET.length;
+  const shelf = poolOf(familiesAt(250, Date.UTC(2026, 11, 29))).length;
 
   it('the legendary is a goal of a season: days 20 to 30 for whoever plays daily, and within eight weeks for whoever plays ten a week', () => {
     for (const i of [1, 2]) {

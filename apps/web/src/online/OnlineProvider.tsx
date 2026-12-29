@@ -181,7 +181,7 @@ export function OnlineRuntime() {
           </span>
         </p>
         <div className="invite__row">
-          <button className="k-btn k-btn--primary" onClick={() => (setPresent(null), navigate(`/arcade/shelf?series=${k.series}`))}>
+          <button className="k-btn k-btn--primary" onClick={() => (setPresent(null), navigate('/arcade/shelf'))}>
             לראות
           </button>
           <button className="k-btn k-btn--ghost" onClick={() => setPresent(null)}>

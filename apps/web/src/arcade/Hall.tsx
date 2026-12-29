@@ -1,4 +1,4 @@
-import { FUN, HALLS, hasKrazyk, heatLevel, inSet, isSeason, krazykAt, LEGEND, nightChoices, pullPrice, readKrazyk, seasonAt, seriesById, SET, SPARKS_FOR_NIGHT } from '@krazy/economy';
+import { EVERY, EVERY_TICKETS, FUN, heatLevel, krazykAt, PULL_PRICE, readKrazyk, SPARKS_FOR_NIGHT, WAVES } from '@krazy/economy';
 import { krazyBoxUrl } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -15,8 +15,8 @@ import { Tour } from '../components/Tour';
 import { WalletCoins } from '../components/WalletCoins';
 import { AvatarArt } from '../world/AvatarArt';
 import { useBuddy } from './Buddy';
+import { BOX_COLORS } from './colors';
 import { KrazykPic } from './KrazykPic';
-import { nextMissing } from './next';
 
 const HELLO = ['יאללה, למנוף!', 'היום זה היום של הקופסה הטובה', 'ראית את הקפסולה הזהובה?', 'עוד משיכה אחת ודי. אולי שתיים', 'מי שמייצב את המנוף, מנצח'];
 
@@ -29,11 +29,11 @@ export function Hall() {
   const level = heatLevel(wallet.heat.total).level;
   const [night, setNight] = useState(false);
   const tour = useTour('arcade', true);
-  const hall = [...HALLS].reverse().find((h) => h.level <= level) ?? HALLS[0]!;
+  /** The room is lit by how hot the player is. */
+  const light = level >= WAVES[2]!.level ? 'gold' : level >= WAVES[1]!.level ? 'neon' : 'small';
   /** What the character says when it is tapped. */
   const [hello, setHello] = useState('');
   const greet = () => (setHello(HELLO[Math.floor(Math.random() * HELLO.length)]!), setCheer(true));
-  const goal = nextMissing(shelf, wallet.machines);
   const mine = useMemo(() => [...shelf.count.keys()].reverse().slice(0, 9), [shelf]);
   const [cheer, setCheer] = useState(false);
   useEffect(() => {
@@ -43,7 +43,7 @@ export function Hall() {
   }, [cheer]);
   const ready = shelf.sparks >= SPARKS_FOR_NIGHT;
   return (
-    <div className={`page page--tabs hall is-${hall.id}`}>
+    <div className={`page page--tabs hall is-${light}`}>
       <header className="hall__top">
         <h1>
           <span>אולם</span> הארקייד
@@ -54,7 +54,7 @@ export function Hall() {
         </span>
       </header>
 
-      <section className={`hall__room`} aria-label={hall.name}>
+      <section className="hall__room" aria-label="האולם">
         <div className="hall__lamps" aria-hidden="true" />
         <button className="hall__ledge" onClick={() => navigate('/arcade/shelf')} aria-label="למדף שלי">
           {mine.length ? (
@@ -67,7 +67,7 @@ export function Hall() {
           )}
         </button>
         <div className="hall__row">
-          <Hero series={goal?.series ?? wallet.machines[0]!} count={wallet.machines.length} free={freePulls} night={!!shelf.night} onOpen={() => (sfx.coinIn(), navigate('/arcade/claw'))} />
+          <Hero free={freePulls} night={!!shelf.night} onOpen={() => (sfx.coinIn(), navigate('/arcade/claw'))} />
         </div>
         <div className="hall__floor">
           <button className="hall__me" onClick={greet} aria-label="הדמות שלי">
@@ -87,18 +87,14 @@ export function Hall() {
               'המשיכה הראשונה חינם, ובטוח תופסת!'
             ) : freePulls > 0 ? (
               freePulls > 1 ? `יש לך ${freePulls} משיכות חינם!` : 'יש לך משיכה חינם!'
-            ) : goal ? (
-              <>
-                {goal.have ? `עוד ${SET.length - goal.have} לסדרה` : 'סדרה חדשה'}: {seriesById(goal.series)!.name}
-              </>
             ) : (
-              'כל הסדרות כאן שלמות. איזה אוסף!'
+              `עוד ${EVERY - (shelf.count.size % EVERY)} קרייזיקים חדשים ל־${EVERY_TICKETS} 🎟️`
             )}
           </p>
         </div>
       </section>
 
-      <button className={`hall__night ${ready || shelf.night ? 'is-ready' : ''}`} onClick={() => (shelf.night ? navigate(`/arcade/${shelf.night.machine}`) : setNight(true))}>
+      <button className={`hall__night ${ready || shelf.night ? 'is-ready' : ''}`} onClick={() => (shelf.night ? navigate('/arcade/claw') : setNight(true))}>
         <span aria-hidden="true">🌙</span>
         <span>
           <b>{shelf.night ? 'ליל האגדי פתוח עכשיו!' : ready ? 'אפשר לפתוח את ליל האגדי!' : 'ליל האגדי'}</b>
@@ -140,14 +136,10 @@ export function Hall() {
         <div className="nightly">
           <h2 className="store-sheet__title">🌙 ליל האגדי</h2>
           <p>כל יום שמושכים בו נותן ניצוץ, ועם תפיסה שניים. עם {SPARKS_FOR_NIGHT} ניצוצות האורות כבים, הזכוכית נפתחת, והאגדי שלך: אחרי 3 החמצות המנוף מהודק ובטוח תופס.</p>
-          <div className="nightly__pick">
-            {nightChoices(shelf, wallet.machines).map((m) => (
-              <button key={m} disabled={!ready} onClick={() => void wallet.openNight(m).then((ok) => ok && navigate(`/arcade/${m}`))}>
-                <img className="kzk" src={krazyBoxUrl('#ffc21a')} width={64} height={64} alt="" />
-                <b>{seriesById(m)!.label}</b>
-              </button>
-            ))}
-          </div>
+          <button className="nightly__box" disabled={!ready} onClick={() => void wallet.openNight().then((ok) => ok && navigate('/arcade/claw'))}>
+            <img className="kzk" src={krazyBoxUrl('#ffc21a')} width={104} height={104} alt="" />
+            <b>{ready ? 'לכבות את האורות' : 'מי בפנים? רק בלילה ההוא'}</b>
+          </button>
           {!ready && <p className="nightly__left">עוד {SPARKS_FOR_NIGHT - shelf.sparks} ניצוצות</p>}
         </div>
       </Sheet>
@@ -161,10 +153,9 @@ const PILE = [
   [4, 0], [27, 1], [50, 2], [73, 3], [15, 4], [38, 5], [61, 6], [28, 7], [50, 8],
 ] as const;
 /** The one claw machine, as it stands in the hall: lit, moving, and full of closed boxes. */
-function Hero({ series, count, free, night, onOpen }: { series: string; count: number; free: number; night: boolean; onOpen(): void }) {
-  const s = seriesById(series)!;
+function Hero({ free, night, onOpen }: { free: number; night: boolean; onOpen(): void }) {
   return (
-    <button className={`cab hall__star is-hero ${night ? 'is-gold' : ''}`} style={{ '--c': night ? '#ffc21a' : s.color } as React.CSSProperties} onClick={onOpen} aria-label={`מכונת המנוף. ${count} סדרות. ${free ? 'משיכה חינם' : `${pullPrice(series)} מטבעות`}`}>
+    <button className={`cab hall__star is-hero ${night ? 'is-gold' : ''}`} style={{ '--c': night ? '#ffc21a' : '#ff5ca8' } as React.CSSProperties} onClick={onOpen} aria-label={`מכונת המנוף. ${free ? 'משיכה חינם' : `${PULL_PRICE} מטבעות`}`}>
       <span className="cab__sign">{night ? 'ליל האגדי' : 'KRAZYIKS'}</span>
       <span className="cab__glass" aria-hidden="true">
         <span className="cab__claw">
@@ -172,13 +163,13 @@ function Hero({ series, count, free, night, onOpen }: { series: string; count: n
         </span>
         {PILE.map(([x, n]) => (
           <span key={n} className={`cab__spot is-row${n < 4 ? 0 : n < 7 ? 1 : 2}`} style={{ insetInlineStart: `${x}%` }}>
-            {n === 5 || n === 2 ? <i className="cab__ball" style={{ '--b': n === 5 ? '#ffc21a' : '#a855ff' } as React.CSSProperties} /> : <img className="kzk" src={krazyBoxUrl(s.color)} width={46} height={46} alt="" />}
+            {n === 5 || n === 2 ? <i className="cab__ball" style={{ '--b': n === 5 ? '#ffc21a' : '#a855ff' } as React.CSSProperties} /> : <img className="kzk" src={krazyBoxUrl(night ? '#ffc21a' : BOX_COLORS[n % BOX_COLORS.length]!)} width={46} height={46} alt="" />}
           </span>
         ))}
       </span>
       <span className="cab__panel">
         <b>מכונת המנוף</b>
-        <small>{free ? (free > 1 ? `${free} משיכות חינם!` : 'משיכה חינם!') : <>החל מ־<Coins n={HALLS[0]!.price} size={13} /></>}</small>
+        <small>{free ? (free > 1 ? `${free} משיכות חינם!` : 'משיכה חינם!') : <Coins n={PULL_PRICE} size={13} />}</small>
       </span>
     </button>
   );
