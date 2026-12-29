@@ -11,12 +11,11 @@ import { Stages } from '../screens/Stages';
 import { Play } from '../screens/Play';
 import { Guide } from '../screens/Guide';
 import { Settings } from '../screens/Settings';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { accountAsked, OFFER, Onboarding } from '../screens/Onboarding';
 import { online, signedOut } from '../online/account';
 import { isVeteran, step } from '../online/measure';
 import { Hall } from '../arcade/Hall';
-import { ClawMachine } from '../arcade/ClawMachine';
 import { ShelfScreen } from '../arcade/Shelf';
 import { Prizes } from '../arcade/Prizes';
 import { LightWheel } from '../arcade/Wheel';
@@ -33,6 +32,9 @@ import { OnlineRuntime } from '../online/OnlineProvider';
 import { WalletProvider } from './wallet';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { UpdatePrompt } from '../components/UpdatePrompt';
+
+// The machine brings a physics engine with it: fetched only when someone walks up to one.
+const ClawMachine = lazy(() => import('../arcade/ClawMachine').then((m) => ({ default: m.ClawMachine })));
 
 /**
  * All of Krazy. Hash routing: works on any static host and inside the installed PWA without
@@ -92,7 +94,7 @@ export function FullApp() {
         <Route path="/arcade/wheel" element={<LightWheel />} />
         <Route path="/arcade/shoot" element={<Shoot />} />
         <Route path="/arcade/push" element={<Push />} />
-        <Route path="/arcade/:id" element={<ClawMachine />} />
+        <Route path="/arcade/:id" element={<Suspense fallback={null}><ClawMachine /></Suspense>} />
         <Route path="/guide" element={<Guide />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/me" element={<Me />} />

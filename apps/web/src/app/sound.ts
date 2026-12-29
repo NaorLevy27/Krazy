@@ -125,6 +125,7 @@ export const sfx = {
   slip: () => (slide(900, 130, 520, 'triangle', 0.08), noise(160, 380, 0.2, 0.5)),
   /** The lid of a box. */
   pop: () => (slide(180, 720, 110, 'square', 0.06), noise(110, 2600, 0.14)),
+  thud: () => noise(60, 260, 0.09),
   tick: () => tone(1180, 22, 'square', 0.018),
   fall: () => slide(500, 1200, 260, 'triangle', 0.05),
   /** Before a doll or a piece is shown: longer and higher the rarer it is. */

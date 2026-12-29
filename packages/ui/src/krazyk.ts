@@ -13,7 +13,7 @@ export interface KrazykLook {
   readonly limbs?: string;
   readonly mark?: string;
 }
-export type KrazykFace = '' | 'blink' | 'happy' | 'sad' | 'wow';
+export type KrazykFace = '' | 'left' | 'right' | 'blink' | 'happy' | 'sad' | 'wow';
 export type KrazykLight = '' | 'shadow' | 'shine';
 export const KRAZYK = 28;
 const INK = '#150d3a', MID = 14;
@@ -67,6 +67,8 @@ const BODIES: Readonly<Record<string, { readonly is: In; readonly plan: Plan }>>
   spiky: { is: polar(MID, 15, (a) => 7.4 + 2.6 * (((a / (Math.PI * 2)) * 11 + 20) % 1 < 0.5 ? 1 : 0) * 0.9), plan: { fy: 13, gap: 3, top: 6, foot: 23, side: 8, arm: 16 } },
   puddle: { is: any(oval(MID, 20, 11.6, 4.6), oval(13, 15, 6.6, 6), oval(20, 17.6, 3, 2.6)), plan: { fy: 14, gap: 3, top: 9, foot: 24, side: 9, arm: 19 } },
   fluff: { is: polar(MID, 15, (a) => 8.6 + 1.3 * Math.sin(a * 9) + 0.7 * Math.sin(a * 5 + 1)), plan: { fy: 13, gap: 3, top: 6, foot: 23, side: 8, arm: 16 } },
+  pepper: { is: any(oval(13.4, 12, 7.6, 6.4), oval(14.6, 17, 5.6, 5.4), oval(17, 21, 3.4, 2.8), oval(19.6, 22.6, 1.8, 1.2)), plan: { fy: 12, gap: 3, top: 6, foot: 22, side: 7, arm: 15 } },
+  orb: { is: oval(MID, 15, 9.4, 9.4), plan: { fy: 14, gap: 3, top: 6, foot: 24, side: 9, arm: 16 } },
   bell: { is: any(oval(MID, 13, 6.6, 7.4), (x, y) => y >= 13 && y < 23 && Math.abs(x + 0.5 - MID) <= 6.4 + Math.max(0, y - 17) * 0.75), plan: { fy: 12, gap: 3, top: 6, foot: 23, side: 7, arm: 17 } },
 };
 
@@ -125,7 +127,16 @@ function paint(k: KrazykLook, face: KrazykFace): Grid {
     return y > fy + 3 && (r < 1.4 || (r > 2.7 && r < 3.9)) ? soft : null;
   });
 
+  if (k.mark === 'glass') {
+    // Thin and full of light: a pale rim, a hollow middle and stars floating in it.
+    each((x, y) => (oval(MID, 15, 7.8, 7.8)(x, y) ? mix(c, '#5a7be0', 0.42) : null));
+    [[9, 20, '#ffd23f'], [18, 21, '#ff9ecb'], [13, 21, '#ffffff'], [20, 11, '#ffd23f'], [16, 8, '#ffffff'], [7, 14, '#ff9ecb']].forEach(([x, y, col]) => (on(+x!, +y!, String(col)), [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => on(+x! + i!, +y! + j!, mix(String(col), '#5a7be0', 0.45)))));
+    box(8, 9, 3, 2, '#ffffff'), box(7, 11, 2, 2, '#ffffff');
+  }
+
   /* ---- limbs in front ---- */
+  if (k.limbs === 'pillow') (both(2, foot - 1, 4, 3, c), both(2, foot + 1, 4, 1, dark), box(MID + 3, foot - 8, 9, 7, d), box(MID + 4, foot - 9, 7, 9, d), box(MID + 4, foot - 3, 8, 2, mix(d, '#8f9bd9', 0.4)), box(MID + 6, foot - 6, 2, 2, '#ffd23f'), box(MID + 2, foot - 5, 3, 2, c));
+  if (k.limbs === 'point') (box(MID + side - 1, arm - 1, 4, 2, c), box(MID + side + 3, arm - 1, 3, 1, c), box(MID + side + 2, arm - 2, 2, 3, c), box(MID - side - 2, arm + 1, 3, 3, c), both(1, foot, 3, 2, dark));
   if (k.limbs === 'feet') (both(2, foot - 1, 4, 3, c), both(2, foot + 1, 4, 1, dark));
   if (k.limbs === 'boots') (both(2, foot - 1, 3, 2, dark), both(2, foot, 5, 3, d), both(2, foot + 2, 5, 1, mix(d, INK, 0.35)));
   if (k.limbs === 'wheels') (both(3, foot - 1, 5, 5, INK), both(4, foot, 3, 3, d), both(5, foot + 1, 1, 1, INK));
@@ -151,6 +162,10 @@ function paint(k: KrazykLook, face: KrazykFace): Grid {
     case 'crown': box(MID - 5, top - 1, 10, 3, '#ffd23f'), [-5, -2, 1, 4].forEach((x) => (box(MID + x, top - 3, 1, 2, '#ffd23f'), dot(MID + x, top - 4, '#fff3a6'))), box(MID - 5, top + 1, 10, 1, '#c98a00'), box(MID - 1, top - 1, 2, 2, '#ff4fa3'); break;
     case 'cap': box(MID - 5, top - 1, 10, 3, d), box(MID - 4, top - 3, 8, 2, d), box(MID + 3, top + 1, 6, 1, mix(d, INK, 0.3)), box(MID - 1, top - 4, 2, 1, mix(d, INK, 0.3)); break;
     case 'drip': box(MID - 5, top, 10, 2, d), box(MID - 5, top + 2, 2, 3, d), box(MID, top + 2, 1, 2, d), box(MID + 3, top + 2, 2, 4, d), box(MID - 3, top - 1, 6, 1, mix(d, '#ffffff', 0.5)); break;
+    case 'stem': box(MID - 3, top - 1, 7, 2, '#2f7a3a'), box(MID, top - 3, 2, 3, '#2f7a3a'), box(MID + 1, top - 5, 3, 2, '#2f7a3a'), box(MID - 4, top + 1, 2, 1, '#2f7a3a'), box(MID + 3, top + 1, 2, 1, '#2f7a3a'), box(MID - 2, top - 1, 3, 1, '#5fd38d'); break;
+    case 'phones': box(MID - side, top - 3, side * 2, 2, INK), both(side - 2, top - 3, 2, 5, INK), both(side - 1, fy - 3, 4, 7, d), both(side + 1, fy - 2, 1, 5, mix(d, INK, 0.35)), box(MID - side + 2, top - 3, 4, 1, '#8f9bd9'); break;
+    case 'tiara': box(MID - 5, top, 10, 2, d), [-5, -3, 0, 3, 5].forEach((x, i) => box(MID + x - (i > 2 ? 1 : 0), top - 2 - (i === 2 ? 2 : i % 2), 1, 3 + (i === 2 ? 2 : i % 2), d)), box(MID - 1, top - 5, 2, 2, '#ffffff'), box(MID - 1, top, 2, 1, '#ffd23f'); break;
+    case 'halo': box(MID - 6, 0, 12, 1, '#fff3a6'), box(MID - 7, 1, 2, 1, '#fff3a6'), box(MID + 5, 1, 2, 1, '#fff3a6'), box(MID - 5, top, 10, 2, '#ff8a1f'), [-5, -2, 1, 4].forEach((x) => box(MID + x, top - 2, 1, 2, '#ff8a1f')), box(MID - 1, top, 2, 2, '#5ce1e6'); break;
     case 'bow': both(1, top - 3, 4, 5, '#ff4fa3'), both(1, top - 1, 1, 1, '#c01f78'), box(MID - 1, top - 2, 2, 3, '#ffd23f'); break;
   }
 
@@ -158,7 +173,8 @@ function paint(k: KrazykLook, face: KrazykFace): Grid {
   const white = '#ffffff';
   const shut = face === 'blink', joy = face === 'happy', low = face === 'sad' ? 1 : 0;
   /** One eye with its white. Closed it is a line; glad, an arch. */
-  const eye = (x: number, y: number, w: number, h: number, px = 0, py = 0) => {
+  const eye = (x: number, y: number, w: number, h: number, px0 = 0, py = 0) => {
+    const px = face === 'left' ? -1 - (w > 5 ? 1 : 0) : face === 'right' ? 1 + (w > 5 ? 1 : 0) : px0;
     if (shut) return box(x, y + Math.floor(h / 2), w, 1, line);
     if (joy) return box(x + 1, y + 1, w - 2, 1, line), dot(x, y + 2, line), dot(x + w - 1, y + 2, line);
     box(x, y, w, h, white);
@@ -171,6 +187,7 @@ function paint(k: KrazykLook, face: KrazykFace): Grid {
   const bead = (x: number, y: number) => (shut || joy ? box(x - (joy ? 1 : 0), y + 1, joy ? 3 : 2, 1, line) : (box(x, y, 2, 2 + (face === 'wow' ? 1 : 0), line), bright >= 62 && dot(x, y, white)));
   switch (k.eyes) {
     case 'one': eye(MID - 3, fy - 3, 6, 6); break;
+    case 'giant': eye(MID - 5, fy - 4, 10, 9); break;
     case 'three': eye(MID - gap - 3, fy - 1, 4, 4), eye(MID + gap - 1, fy - 1, 4, 4), eye(MID - 2, fy - 5, 4, 4); break;
     case 'stalks': both(gap - 1, top - 3, 1, fy - top + 2, dark), eye(MID - gap - 2, top - 6, 4, 4, 1), eye(MID + gap - 2, top - 6, 4, 4, -1); break;
     case 'sleepy': shut || joy || face === 'wow' ? pair(4, 4) : (pair(4, 4, 0, 1), box(MID - gap - 2, fy - 2, 4, 2, dark), box(MID + gap - 2, fy - 2, 4, 2, dark)); break;

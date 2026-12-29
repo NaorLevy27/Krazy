@@ -10,7 +10,7 @@ import { Sheet } from '../components/Sheet';
 import { WalletCoins } from '../components/WalletCoins';
 import { KrazykPic } from './KrazykPic';
 import { Reveal } from './Reveal';
-import { CHUTE, FLOOR, H, LEFT, R, RAIL, RIGHT, Scene, W, WALL } from './scene';
+import { CHUTE, FLOOR, H, RAIL, Scene, W, WALL, type Body } from './scene';
 
 const GLOW = { common: '#b9c4e8', rare: '#5ce1e6', epic: '#b06bff', wonderful: '#ff5ca8', legendary: '#ffd23f' } as const;
 const INK = '#150d3a';
@@ -74,9 +74,10 @@ function Machine({ id }: { id: string }) {
       pile,
       (e, body) => {
         if (e === 'bump') (sfx.bump(), buzz(18), (shake.current = 5), burst(s.tip().x, s.tip().y + 18, '#ffffff', 8, 90));
+        if (e === 'thud') sfx.thud();
         if (e === 'closed') (sfx.clamp(), buzz(10));
         if (e === 'near') (sfx.near(), buzz([8, 40, 8, 40, 8]), setSay('מחזיק… מחזיק…'));
-        if (e === 'slip' && body) (sfx.slip(), buzz([40, 30, 60]), (shake.current = 4), setSay('איי! ממש ברגע האחרון'), burst(body.x, body.y, '#ff8fb1', 10));
+        if (e === 'slip' && body) (sfx.slip(), buzz([40, 30, 60]), (shake.current = 4), setSay('איי! ממש ברגע האחרון'), burst(body.m.position.x, body.m.position.y, '#ff8fb1', 10));
         if (e === 'out' && caught.current) {
           const c = caught.current;
           caught.current = null;
@@ -325,17 +326,18 @@ function draw(ctx: CanvasRenderingContext2D, s: Scene, id: string, color: string
     // One light on the one doll.
     const it = s.bodies.find((b) => b.doll === LEGEND);
     if (it) {
-      const g = ctx.createRadialGradient(it.x, it.y, 6, it.x, it.y, 120);
+      const { x, y } = it.m.position;
+      const g = ctx.createRadialGradient(x, y, 6, x, y, 120);
       g.addColorStop(0, `rgba(255,210,63,${0.5 + Math.sin(t * 3) * 0.12})`);
       g.addColorStop(1, 'rgba(255,210,63,0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = 'rgba(255,240,170,.09)';
       ctx.beginPath();
-      ctx.moveTo(it.x - 12, RAIL);
-      ctx.lineTo(it.x + 12, RAIL);
-      ctx.lineTo(it.x + 60, FLOOR);
-      ctx.lineTo(it.x - 60, FLOOR);
+      ctx.moveTo(x - 12, RAIL);
+      ctx.lineTo(x + 12, RAIL);
+      ctx.lineTo(x + 60, FLOOR);
+      ctx.lineTo(x - 60, FLOOR);
       ctx.fill();
     }
   }
@@ -349,19 +351,20 @@ function draw(ctx: CanvasRenderingContext2D, s: Scene, id: string, color: string
   box(CHUTE - 4, WALL, 6, H - WALL, '#cfe0ff');
   box(CHUTE - 4, WALL, 2, H - WALL, '#ffffff');
 
-  const doll = (b: { x: number; y: number; a: number; doll: number; vy: number; held: boolean }) => {
+  const doll = (b: Body) => {
+    const { x, y } = b.m.position;
     const r = rarityOf(b.doll);
     ctx.save();
-    ctx.translate(b.x, b.y);
+    ctx.translate(x, y);
     if (r === 'wonderful' || r === 'legendary') {
       const g = ctx.createRadialGradient(0, 0, 8, 0, 0, 40);
-      g.addColorStop(0, `${GLOW[r]}${Math.round(110 + Math.sin(t * 4 + b.x) * 50).toString(16).padStart(2, '0')}`);
+      g.addColorStop(0, `${GLOW[r]}${Math.round(110 + Math.sin(t * 4 + x) * 50).toString(16).padStart(2, '0')}`);
       g.addColorStop(1, `${GLOW[r]}00`);
       ctx.fillStyle = g;
       ctx.fillRect(-40, -40, 80, 80);
     }
-    ctx.rotate(b.a);
-    ctx.drawImage(krazyBox(b.doll === LEGEND ? '#ffc928' : color), -29, -31, 58, 58);
+    ctx.rotate(b.m.angle);
+    ctx.drawImage(krazyBox(b.doll === LEGEND ? '#ffc928' : color), -25, -27, 50, 50);
     ctx.restore();
   };
   for (const b of s.bodies) if (!b.held) doll(b);
@@ -397,7 +400,7 @@ function draw(ctx: CanvasRenderingContext2D, s: Scene, id: string, color: string
     ctx.save();
     ctx.scale(side, 1);
     ctx.translate(6, -2);
-    ctx.rotate(-(0.2 + s.open * 0.55));
+    ctx.rotate(-(0.12 + s.open * 0.62));
     box(-1, 0, 6, 20, INK), box(0, 0, 4, 19, metal), box(3, 0, 1, 19, dark);
     ctx.translate(2, 18);
     ctx.rotate(0.95);
@@ -420,4 +423,3 @@ function draw(ctx: CanvasRenderingContext2D, s: Scene, id: string, color: string
     box(6 + (i * (W - 18)) / (lamps - 1), 4, 6, 6, lit ? '#fff3a6' : night ? '#4a3300' : '#5b2b8f');
   }
 }
-export const machineEdge = { LEFT, RIGHT, R };
