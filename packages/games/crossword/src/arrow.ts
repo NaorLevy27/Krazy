@@ -298,11 +298,14 @@ const NAMES = new Set(['world', 'hist', 'lit', 'myth', 'art', 'il', 'sport', 'bi
 function unfriendly(grid: readonly LibraryWord[], clues: ReadonlyMap<string, readonly Clue[]>): number {
   return grid.reduce((n, [w]) => {
     const all = clues.get(w) ?? [], best = Math.min(5, ...all.map((c) => c.tier));
-    return n + (w.length === 2 ? 0.8 : 0) + (all.every((c) => NAMES.has(c.subject)) ? 1.4 : 0) + (best > 1 ? (best - 1) * 2.5 : 0);
+    return n + (w.length === 2 ? 2 : 0) + (all.every((c) => NAMES.has(c.subject)) ? 1.4 : 0) + (best > 1 ? (best - 1) * 2.5 : 0);
   }, 0) / grid.length;
 }
 /** How many of its words can lead the wrong way first. */
 const playful = (grid: readonly LibraryWord[], clues: ReadonlyMap<string, readonly Clue[]>) => grid.filter(([w]) => clues.get(w)?.some((c) => c.kind === 'play' || c.kind === 'double' || c.tier === 5)).length / grid.length;
+
+/** Fit for the last level: wordplay in it, and few words that have only the plainest clue. */
+const tough = (grid: readonly LibraryWord[], clues: ReadonlyMap<string, readonly Clue[]>) => playful(grid, clues) - (3 * grid.filter(([w]) => (clues.get(w) ?? []).every((c) => c.tier === 1)).length) / grid.length;
 
 /** The grids a level deals from. Levels that share a size split its shelf, so no grid is met twice. */
 function makeShelf(mode: ClueMode, difficulty: Difficulty) {
@@ -323,14 +326,12 @@ function makeShelf(mode: ClueMode, difficulty: Difficulty) {
     // Friendlier grids go to the first levels: fewer names, fewer two-letter words, and a plain
     // clue for every word. Of the rest, those with the most wordplay in them are the last level's.
     const size = Math.floor(grids.length / sharing.length), clues = clueIndex();
-    const easy = [...grids].sort((a, b) => unfriendly(a, clues) - unfriendly(b, clues));
-    if (place < 2) grids = easy.slice(place * size, (place + 1) * size);
-    else {
-      const rest = easy.slice(2 * size).sort((a, b) => playful(b, clues) - playful(a, clues));
-      // One board per stage for the last level: more would only thin out its wordplay.
-      const last = Math.min(size, STAGES_PER_LEVEL);
-      grids = place === 4 ? rest.slice(0, last) : rest.slice(last).filter((_, i) => i % 2 === place - 2);
-    }
+    // The last level picks first: one board per stage.
+    const witty = [...grids].sort((a, b) => tough(b, clues) - tough(a, clues)).slice(0, Math.min(size, STAGES_PER_LEVEL));
+    const easy = grids.filter((g) => !witty.includes(g)).sort((a, b) => unfriendly(a, clues) - unfriendly(b, clues));
+    if (place === 4) grids = witty;
+    else if (place < 2) grids = easy.slice(place * size, (place + 1) * size);
+    else grids = easy.slice(2 * size).filter((_, i) => i % 2 === place - 2);
   }
   return { rows, cols, grids };
 }
