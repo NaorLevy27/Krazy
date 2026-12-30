@@ -28,6 +28,9 @@ self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   // Only a place inside the app.
   const hash = /^#\//.test(e.notification.data?.url || '') ? e.notification.data.url : '';
+  // Also written down: an iPhone may open the app at its front door, or wake it without the message.
+  const kept = hash ? caches.open('krazy-tap').then((c) => c.put('tap', new Response(JSON.stringify({ hash, at: Date.now() })))).catch(() => undefined) : undefined;
+  e.waitUntil(kept);
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (pages) => {
       const page = pages[0];

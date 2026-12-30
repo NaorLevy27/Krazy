@@ -17,6 +17,7 @@ import { tableOf } from './table';
 import { useCountdown, Versus } from './DuelStage';
 import { claimCityStock } from './cityStock';
 import { keepOn, turnOff } from './push';
+import { takeTap } from './tap';
 
 /** Keeps the save in the cloud and the friends list fresh, and shows a duel invitation on any screen. */
 export function OnlineRuntime() {
@@ -92,11 +93,45 @@ export function OnlineRuntime() {
   const near = pathname === '/friends' || pathname === '/together';
   useEffect(() => {
     if (!signedIn) return;
-    const ask = () => document.visibilityState === 'visible' && void refreshSocial().catch(() => undefined);
+    // Looked at often and asked seldom: a phone may start the app while it still counts as hidden,
+    // and an invitation must not wait for the round after it is seen.
+    let last = 0;
+    const ask = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < (near ? 4_000 : 8_000) - 100) return;
+      last = Date.now();
+      void refreshSocial().catch(() => (last = 0));
+    };
     ask();
-    const timer = window.setInterval(ask, near ? 4_000 : 8_000);
-    return () => window.clearInterval(timer);
+    const back = () => ((last = 0), ask());
+    const timer = window.setInterval(ask, 1_000), events = ['focus', 'pageshow', 'online'] as const;
+    document.addEventListener('visibilitychange', back);
+    events.forEach((e) => window.addEventListener(e, back));
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', back);
+      events.forEach((e) => window.removeEventListener(e, back));
+    };
   }, [signedIn, near]);
+
+  // Where a tapped notification leads, when the phone opened the app somewhere else.
+  useEffect(() => {
+    if (!signedIn) return;
+    const go = () =>
+      void takeTap().then((hash) => {
+        const id = hash?.split('room=')[1];
+        // Already on its way there.
+        if (hash && !(id && decodeURIComponent(window.location.hash).includes(id))) window.location.hash = hash;
+      });
+    go();
+    const again = window.setTimeout(go, 900);
+    document.addEventListener('visibilitychange', go);
+    window.addEventListener('focus', go);
+    return () => {
+      window.clearTimeout(again);
+      document.removeEventListener('visibilitychange', go);
+      window.removeEventListener('focus', go);
+    };
+  }, [signedIn]);
 
   // This phone's notifications: written down for whoever is signed in, and dropped on the way out.
   useEffect(() => {

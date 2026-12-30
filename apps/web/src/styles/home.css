@@ -57,3 +57,7 @@
 @media (max-height: 740px) { .hx { gap: 6px; padding-bottom: calc(env(safe-area-inset-bottom) + 84px); } .hx__play { min-height: 70px; } .hx__play b { font-size: 28px; } .hx__play small { font-size: 14px; } .hx__heat { min-height: 58px; padding: 3px 11px; } .hx__prize { height: 44px; } .hx__day > button:first-child { min-height: 48px; } .hx__banner { min-height: 44px; } .hx .lgc { min-height: 54px; } .hx__hero { padding-bottom: 22px; } }
 .hx__pal { position: relative; display: inline-block; transform: scale(var(--big, 1)); transform-origin: 50% 100%; }
 .hx__pal .bond-mark { top: -4px; font-size: 20px; }
+.hx__doors { position: absolute; top: 4px; inset-inline-end: 0; display: grid; gap: 6px; }
+.hx__doors button { display: grid; justify-items: center; align-content: center; gap: 1px; width: 62px; min-height: 46px; padding: 3px 2px; background: #160d45; box-shadow: inset 0 0 0 2px #5a42c8; font-size: 12.5px; font-weight: 700; line-height: 1.15; }
+.hx__doors span { font-size: 19px; line-height: 1.1; }
+@media (max-height: 740px) { .hx__doors { gap: 4px; } .hx__doors button { min-height: 44px; } .hx__doors span { font-size: 16px; } }

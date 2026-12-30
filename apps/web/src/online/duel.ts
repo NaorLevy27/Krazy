@@ -1,5 +1,5 @@
 import type { AnyGameModule, Difficulty, GameResult } from '@krazy/game-sdk';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { registry } from '../app/games';
 import { ServerError } from './api';
 import { store } from '../app/store';
@@ -105,12 +105,22 @@ export const RING_MS = 180_000;
  * they have Krazy open the server says no, since it shows in the game itself. Asked again while it
  * waits, so the phone does ring if they put the app away without answering. It rings once at most.
  */
+/** Invitations that no phone took, for the room to say so. */
+const silent = new Set<string>(), told = new Set<() => void>();
+export const useSilent = (id: string) => useSyncExternalStore((f) => (told.add(f), () => told.delete(f)), () => silent.has(id));
+const hush = (id: string, on: boolean) => {
+  if (silent.has(id) === on) return;
+  if (on) silent.add(id);
+  else silent.delete(id);
+  told.forEach((f) => f());
+};
 export function ringPhone(kind: 'invite' | 'ready', id: string, until = Date.now() + RING_MS): void {
   const d = online().social?.duels.find((x) => x.id === id);
   if (Date.now() >= until || (d && (d.status !== 'invited' || (kind === 'invite' && d.acceptedAt)))) return;
   void callPush<{ sent: number }>(kind, id)
     .catch(() => ({ sent: 0 }))
     .then(({ sent }) => {
+      if (kind === 'invite') hush(id, !sent);
       if (!sent) window.setTimeout(() => ringPhone(kind, id, until), 10_000);
     });
 }
