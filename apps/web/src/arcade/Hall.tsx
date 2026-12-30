@@ -17,6 +17,7 @@ import { useOnline, type Friend } from '../online/account';
 import { Face } from '../online/faces';
 import { lookOf } from '../world/AvatarArt';
 import { useBuddy } from './Buddy';
+import { BOX_COLOR } from './colors';
 import { BACK, COLS, free, GATES, inWing, LOW_WALLS, nearest, path, PEDESTALS, PLANTS, ROWS, solidMap, spotById, SPOTS, type SpotId } from './hallMap';
 import { advance, aim, calm, feetAt, fit, follow, foot, keepSigns, S, shadow, standing, type Walker } from './walk';
 import '../styles/world.css';
@@ -117,14 +118,14 @@ export function Hall() {
       PEDESTALS[w].forEach(([x, y], i) => {
         const family = WAVES[n + 1]!.families[Math.floor(i / 2)]!, key = `${family}:${i % 2 ? 6 : 4}`, k = readKrazyk(key)!;
         out.push({ id: 'pedestal', x: x * T, foot: (y + 1) * T });
-        out.push({ id: shelf.count.has(key) ? krazyk(krazykAt(k.series, k.i)) : krazyBox(n ? '#ffc21a' : '#5ce1e6'), x: x * T - 5, foot: (y + 1) * T + 0.1, w: 26, h: 26 });
+        out.push({ id: shelf.count.has(key) ? krazyk(krazykAt(k.series, k.i), shelf.shining.has(key) ? 'shine' : '') : krazyBox(BOX_COLOR), x: x * T - 5, foot: (y + 1) * T + 0.1, w: 26, h: 26 });
       });
     return out;
   }, [wings, nightly, ready, shelf.count]);
 
   const look = useMemo(() => lookOf(avatar), [avatar]);
   const looks = useMemo(() => new Map(here.map((f) => [f.id, lookOf(cleanAvatar(f.avatar as never, { has: () => true } as never))])), [here]);
-  const art = useMemo(() => (buddy ? { calm: krazyk(krazykAt(buddy.series, buddy.i)), glad: krazyk(krazykAt(buddy.series, buddy.i), '', 'happy') } : null), [buddy]);
+  const art = useMemo(() => (buddy ? { calm: krazyk(krazykAt(buddy.series, buddy.i), buddy.how), glad: krazyk(krazykAt(buddy.series, buddy.i), buddy.how, 'happy') } : null), [buddy]);
 
   // Friends who are in the app now walk about too.
   useEffect(() => {

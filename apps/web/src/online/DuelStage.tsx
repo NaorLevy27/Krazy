@@ -212,20 +212,28 @@ function useInviteAgain(d: Duel | null | undefined) {
 }
 
 /** The two of them face to face. */
-/** Whoever comes along with a player, seen by both. */
-const palOf = (avatar: unknown) => readKrazyk((avatar as { buddy?: string | null } | null)?.buddy);
+/** Whoever comes along with a player, seen by both as it is on its own shelf. */
+const palOf = (avatar: unknown) => {
+  const a = avatar as { buddy?: string | null; shines?: boolean } | null, k = readKrazyk(a?.buddy);
+  return k && { ...k, how: a?.shines ? ('shine' as const) : ('' as const) };
+};
+/** Mine, as others get it. */
+function useMe() {
+  const me = useAvatar(), { shining } = useWallet().shelf;
+  return { ...me, shines: shining.has(me.buddy ?? '') };
+}
 function Pal({ of, happy = false, size = 46 }: { of: unknown; happy?: boolean; size?: number }) {
   const k = palOf(of);
   if (!k) return null;
   return (
     <span className={`pal ${doesAsMuchAs(k.i, 'legendary') ? 'is-legend' : ''}`}>
-      <KrazykPic machine={k.series} i={k.i} size={size} face={happy ? 'happy' : ''} mute />
+      <KrazykPic machine={k.series} i={k.i} how={k.how} size={size} face={happy ? 'happy' : ''} mute />
     </span>
   );
 }
 /** A legendary companion comes in before the match, mine first and then theirs. */
 export function Entrance({ rival }: { rival: { readonly name: string; readonly avatar?: unknown } }) {
-  const me = useAvatar();
+  const me = useMe();
   const all = [{ k: palOf(me), who: 'איתך' }, { k: palOf(rival.avatar), who: `עם ${iso(rival.name)}` }].filter((x) => x.k && doesAsMuchAs(x.k.i, 'legendary'));
   const [at, setAt] = useState(0), now = all[at];
   useEffect(() => {
@@ -238,7 +246,7 @@ export function Entrance({ rival }: { rival: { readonly name: string; readonly a
   if (!now) return null;
   return (
     <div className="entrance" key={at} role="status">
-      <KrazykPic machine={now.k!.series} i={now.k!.i} size={190} face="happy" mute />
+      <KrazykPic machine={now.k!.series} i={now.k!.i} how={now.k!.how} size={190} face="happy" mute />
       <b>{krazykAt(now.k!.series, now.k!.i).name}</b>
       <small>{now.who} בקרב הזה</small>
     </div>
@@ -246,7 +254,7 @@ export function Entrance({ rival }: { rival: { readonly name: string; readonly a
 }
 
 export function Versus({ rival, cheer, away }: { rival: { readonly name: string; readonly avatar?: unknown }; cheer?: 'me' | 'rival' | null; away?: boolean }) {
-  const me = useAvatar();
+  const me = useMe();
   const [look, setLook] = useState<unknown>(null);
   const best = badgeLine(bestBadge(useWallet().mastery)), theirs = badgeLine((rival.avatar as { badge?: unknown } | null)?.badge);
   return (

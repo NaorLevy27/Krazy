@@ -4,6 +4,7 @@ import type { Reward } from '../app/rewards';
 import { useEffect, useRef, useState } from 'react';
 import { registry } from '../app/games';
 import { useBuddy } from '../arcade/Buddy';
+import { BOX_COLOR } from '../arcade/colors';
 import { KrazykPic } from '../arcade/KrazykPic';
 import { COINS_PER_STAR, doesAsMuchAs, GAME_DUST, krazykAt } from '@krazy/economy';
 import { howFar, usePass } from '../screens/Trail';
@@ -81,7 +82,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
             <StarMeter from={balance.from} to={balance.to} source={gainRef} start={open} />
             {pal && doesAsMuchAs(pal.i, 'epic') && (
               <span className="done__catch">
-                <KrazykPic machine={pal.series} i={pal.i} size={46} face="happy" mute />
+                <KrazykPic machine={pal.series} i={pal.i} how={pal.how} size={46} face="happy" mute />
               </span>
             )}
           </div>
@@ -166,7 +167,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
         <div className="done__actions">
           {result.solved && shelf.pulls === 0 && (
             <button className="done__claw" onClick={() => navigate('/arcade/claw')}>
-              <img className="kzk" src={krazyBoxUrl('#ff5ca8')} width={52} height={52} alt="" />
+              <img className="kzk" src={krazyBoxUrl(BOX_COLOR)} width={52} height={52} alt="" />
               <span>
                 <b>מחכה לך קופסה ראשונה!</b>
                 <small>משיכה חינם במכונת המנוף, ובטוח תופסת</small>
@@ -241,7 +242,7 @@ function Brought() {
   if (!brought || !k) return null;
   return (
     <p className="done__pal">
-      <KrazykPic machine={k.series} i={k.i} size={44} face="happy" mute />
+      <KrazykPic machine={k.series} i={k.i} how={k.how} size={44} face="happy" mute />
       <span>
         {krazykAt(k.series, k.i).name} מביא לך משהו מהאולם: {brought.coins > 0 ? <Coins n={brought.coins} sign="+" size={15} /> : <b>+{brought.tickets} 🎟️</b>}
       </span>

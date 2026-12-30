@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BOX_COLORS, CAPSULE_COLOR } from './colors';
+import { BOX_COLOR, CAPSULE_COLOR } from './colors';
 import { HALF_X, HALF_Z, HOLE_X, HOLE_Z, LIP, RAIL_Y, BALL, SIDE, TALL, type Pit, type Thing } from './pit';
 
 /*
@@ -190,7 +190,7 @@ export class PitView {
       if (t.rarity === 'legendary') g.add(new THREE.PointLight(0xffc21a, 5, 2.4));
       return g;
     }
-    const c = t.kind === 'gold' ? '#ffc21a' : BOX_COLORS[t.key % BOX_COLORS.length]!;
+    const c = t.kind === 'gold' ? '#ffc21a' : BOX_COLOR;
     if (!this.skins.has(c)) {
       const s = boxSkin(c);
       s.forEach((m) => (this.keep(m), this.keep((m as THREE.MeshLambertMaterial).map!)));

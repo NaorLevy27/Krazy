@@ -27,7 +27,7 @@ export function OnlineRuntime() {
   const { session, social, syncedAt } = useOnline();
   const signedIn = session !== null;
   // The server and older versions count in stars.
-  setTotals({ stars: Math.round(wallet.lifetime / COINS_PER_STAR), avatar: { ...avatar, badge: bestBadge(wallet.mastery) } });
+  setTotals({ stars: Math.round(wallet.lifetime / COINS_PER_STAR), avatar: { ...avatar, shines: wallet.shelf.shining.has(avatar.buddy ?? ''), badge: bestBadge(wallet.mastery) } });
 
   const refresh = useRef(wallet.refresh);
   refresh.current = wallet.refresh;

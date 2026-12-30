@@ -1,6 +1,6 @@
 import { bondOf, doesAsMuchAs, hasKrazyk, krazykAt, readKrazyk } from '@krazy/economy';
 import type { KrazykFace } from '@krazy/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { useAvatar } from '../app/avatar';
 import { useSettings } from '../app/settings';
 import { sfx } from '../app/sound';
@@ -9,11 +9,13 @@ import { LINES, type Moment } from './buddyLines';
 import { Performer } from './Performer';
 
 /** The Krazyk chosen to come along, if it is still on the shelf. */
+/** Whoever comes along, looking as it does on the shelf. */
 export function useBuddy() {
   const { buddy } = useAvatar();
   const { shelf } = useWallet();
   const k = readKrazyk(buddy);
-  return k && hasKrazyk(shelf, k.series, k.i) ? k : null;
+  const shines = shelf.shining.has(buddy ?? '');
+  return useMemo(() => (k && hasKrazyk(shelf, k.series, k.i) ? { ...k, how: shines ? ('shine' as const) : ('' as const) } : null), [k?.series, k?.i, shelf, shines]);
 }
 const FACE: Readonly<Record<Moment, KrazykFace>> = { hi: 'happy', good: 'happy', miss: 'sad', hint: 'wow', win: 'happy', lose: 'sad', tap: 'wow', wait: 'blink' };
 
@@ -108,7 +110,7 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
   return (
     <span className={`buddy ${quietPal ? 'is-small' : ''} ${doesAsMuchAs(k.i, 'legendary') ? 'is-legend' : ''}`}>
       <button ref={body} className={`buddy__body ${act}`} key={now?.at ?? 0} onClick={() => say('tap', true)} aria-label={`${krazykAt(k.series, k.i).name}, המלווה שלך`}>
-        <Performer machine={k.series} i={k.i} face={now ? FACE[now.m] : blink ? 'blink' : gaze} size={quietPal ? 30 : 42 + bond.rank} turn={now && (now.m === 'win' || now.m === 'tap') ? now.at : 0} />
+        <Performer machine={k.series} i={k.i} how={k.how} face={now ? FACE[now.m] : blink ? 'blink' : gaze} size={quietPal ? 30 : 42 + bond.rank} turn={now && (now.m === 'win' || now.m === 'tap') ? now.at : 0} />
         {bond.now && <em className="bond-mark">{bond.now.icon}</em>}
       </button>
       {show === 'bubbles' && (now?.m === 'win' || now?.m === 'tap') && [0, 1, 2, 3, 4].map((i) => <i key={i} className="buddy__bubble" style={{ '--i': i } as React.CSSProperties} />)}

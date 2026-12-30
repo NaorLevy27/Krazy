@@ -4,8 +4,8 @@ import { trickOf, type KTrick } from './krazyks';
 
 /*
  * Two more things coins are for, and neither helps in a game: a view behind the board, and
- * treats for a Krazyk. A day of playing together brings it closer, and so does a treat; closer
- * ones show it, and learn another trick.
+ * being close to a Krazyk. Food brings it closer, and so does a day of playing together; closer
+ * ones learn another trick and find small things in the garden.
  */
 export interface Scene {
   readonly id: string;
@@ -22,8 +22,21 @@ export const SCENES: readonly Scene[] = [
 ];
 export const sceneItem = (id: string) => `scene:${id}`;
 
-export const TREAT_PRICE = 300;
-/** One a day for each; the day in the id makes two phones agree. */
+/* ---------- closer: food, days together, and coins ---------- */
+
+export type SnackId = 'berry' | 'cookie' | 'pizza' | 'melon';
+export const SNACKS: readonly { readonly id: SnackId; readonly name: string }[] = [
+  { id: 'berry', name: 'תות' },
+  { id: 'cookie', name: 'עוגייה' },
+  { id: 'pizza', name: 'פיצה' },
+  { id: 'melon', name: 'אבטיח' },
+];
+export const MEAL_PRICE = 150, MEALS = 3;
+/** Each likes one snack best; which one is found out by trying. */
+export const favourite = (key: string): SnackId => SNACKS[[...key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % SNACKS.length]!.id;
+/** The day and its place in it are in the id, so two phones agree. */
+export const mealItem = (key: string, day: string, n: number, snack: SnackId) => `meal:${key}:${day}:${n}:${snack}`;
+/** From before there was food: one a day, counted like a meal. */
 export const treatItem = (key: string, day: string) => `treat:${key}:${day}`;
 /** A day they played together, for nothing. */
 export const withItem = (key: string, day: string) => `with:${key}:${day}`;
@@ -31,24 +44,76 @@ export interface Bond {
   readonly name: string;
   readonly at: number;
   readonly icon: string;
+  /** What comes with it. */
+  readonly gives: string;
 }
 export const BONDS: readonly Bond[] = [
-  { name: 'מכרים', at: 1, icon: '💗' },
-  { name: 'חברים', at: 3, icon: '🎀' },
-  { name: 'חברים טובים', at: 7, icon: '⭐' },
-  { name: 'החבר הכי טוב', at: 15, icon: '👑' },
+  { name: 'מכרים', at: 1, icon: '💗', gives: 'מתחיל למצוא לך דברים בגן' },
+  { name: 'חברים', at: 3, icon: '🎀', gives: 'לומד טריק שני, ומוצא יותר' },
+  { name: 'חברים טובים', at: 7, icon: '⭐', gives: 'מוצא לך הרבה יותר מטבעות' },
+  { name: 'החבר הכי טוב', at: 15, icon: '👑', gives: 'מוצא גם כרטיסים' },
+  { name: 'אגדת הגן', at: 30, icon: '🌟', gives: 'ניצוצות סביבו, והמציאות הכי גדולות' },
 ];
+/** Straight to the next one for coins, whatever is still missing. */
+export const GROW_PRICE = 250;
+export const growItem = (key: string, rank: number, points: number) => `grow:${key}:${rank}:${points}`;
 export interface Bonded {
   readonly treats: number;
   readonly rank: number;
   readonly now: Bond | null;
   readonly next: Bond | null;
 }
-export function bondOf(purchases: readonly { readonly itemId: string }[], key: string): Bonded {
-  const treats = new Set(purchases.filter((p) => p.itemId.startsWith(`treat:${key}:`) || p.itemId.startsWith(`with:${key}:`)).map((p) => p.itemId)).size;
+type Item = { readonly itemId: string; readonly at?: number };
+/** How close everyone is, in one pass over the list. */
+export function pointsOf(purchases: readonly Item[], before = Infinity): ReadonlyMap<string, number> {
+  const out = new Map<string, number>(), seen = new Set<string>();
+  for (const { itemId, at = 0 } of purchases) {
+    const [kind, series, i, a, b, snack] = itemId.split(':');
+    if ((kind !== 'treat' && kind !== 'with' && kind !== 'meal' && kind !== 'grow') || at >= before) continue;
+    const id = kind === 'grow' ? `grow:${series}:${i}:${a}` : itemId, key = `${series}:${i}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.set(key, (out.get(key) ?? 0) + (kind === 'grow' ? Number(b) || 0 : kind === 'meal' && snack === favourite(key) ? 2 : 1));
+  }
+  return out;
+}
+export function bondAt(treats: number): Bonded {
   const rank = BONDS.filter((b) => treats >= b.at).length;
   return { treats, rank, now: BONDS[rank - 1] ?? null, next: BONDS[rank] ?? null };
 }
+export const bondOf = (purchases: readonly Item[], key: string): Bonded => bondAt(pointsOf(purchases).get(key) ?? 0);
+export const mealsOn = (purchases: readonly Item[], key: string, day: string) => purchases.filter((p) => p.itemId.startsWith(`meal:${key}:${day}:`)).length;
+/** Its favourite is known once it was tried. */
+export const knowsFavourite = (purchases: readonly Item[], key: string) => purchases.some((p) => p.itemId.startsWith(`meal:${key}:`) && p.itemId.endsWith(`:${favourite(key)}`));
+
+/* ---------- what they do in the garden ---------- */
+
+/** Something one of them found, and waits with. */
+export interface Find {
+  readonly id: string;
+  readonly key: string;
+  readonly coins: number;
+  readonly tickets: number;
+}
+/** The hours at which the day's finds turn up: two are there in the morning. */
+export const FIND_HOURS: readonly number[] = [0, 0, 10, 13, 16, 19];
+const FOUND: readonly number[] = [40, 60, 90, 110, 150];
+/** The day's finds up to now. `ranks`: how close each was when the day began, so the list never moves under one's feet. */
+export function findsOf(day: string, ranks: ReadonlyMap<string, number>, hour: number): readonly Find[] {
+  return [...ranks]
+    .filter(([, rank]) => rank > 0)
+    .map(([key, rank]) => {
+      const rng = createRng(`find:${day}:${key}`);
+      return { key, rank, luck: rng.next() ** (1 / rank), ticket: rng.next() < 0.35 };
+    })
+    .sort((a, b) => b.luck - a.luck || (a.key < b.key ? -1 : 1))
+    .slice(0, FIND_HOURS.length)
+    .map(({ key, rank, ticket }, n) => ({ id: `find:${day}:${n}`, key, ...(rank > 3 && ticket ? { coins: 0, tickets: rank > 4 ? 10 : 6 } : { coins: FOUND[rank - 1]!, tickets: 0 }) }))
+    .filter((_, n) => hour >= FIND_HOURS[n]!);
+}
+/** Three who feel like something today: seen in the garden with their favourite on their mind. */
+export const cravers = (day: string, keys: readonly string[]): readonly string[] => [...keys].map((key) => [createRng(`crave:${day}:${key}`).next(), key] as const).sort((a, b) => a[0] - b[0]).slice(0, 3).map(([, key]) => key);
+
 /** The trick a Krazyk learns once it is a friend: never the one it came with. */
 export const SECOND_AT = 2;
 export function secondTrick(series: string, i: number): KTrick {

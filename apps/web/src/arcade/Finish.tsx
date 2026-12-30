@@ -3,11 +3,13 @@ import { krazyk } from '@krazy/ui';
 import { krazykAt } from '@krazy/economy';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useWallet } from '../app/wallet';
 
 const COLORS = ['#ff5ca8', '#ffd23f', '#5ce1e6', '#8f7bff', '#5fd38d', '#ff8a3d'];
 /** How a win ends: a prize from the counter, over the whole screen for two and a half seconds. */
 export function Finish({ kind, mine, onEnd }: { kind: string; mine: readonly string[]; onEnd?: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const { shining } = useWallet().shelf;
   const end = useRef(onEnd);
   end.current = onEnd;
   useEffect(() => {
@@ -55,7 +57,7 @@ export function Finish({ kind, mine, onEnd }: { kind: string; mine: readonly str
       } else if (kind === 'parade') {
         looks.forEach((k, i) => {
           const x = -90 + t * 300 - i * 62, hop = Math.abs(Math.sin(t * 9 + i)) * 26;
-          if (x > -90 && x < w + 90) ctx.drawImage(krazyk(krazykAt(k.series, k.i), '', 'happy'), x, h * 0.62 - hop, 84, 84);
+          if (x > -90 && x < w + 90) ctx.drawImage(krazyk(krazykAt(k.series, k.i), shining.has(`${k.series}:${k.i}`) ? 'shine' : '', 'happy'), x, h * 0.62 - hop, 84, 84);
         });
       }
       if (t * 1000 < LONG) raf = requestAnimationFrame(frame);

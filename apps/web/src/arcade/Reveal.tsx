@@ -2,7 +2,7 @@ import { RARITY_NAME, hasKrazyk, krazykAt, POWDER, RARITY_LABEL, RARITY_ORDER, r
 import { krazyBoxUrl } from '@krazy/ui';
 import { saveAvatar, useAvatar } from '../app/avatar';
 import { AvatarArt } from '../world/AvatarArt';
-import { BOX_COLORS, CAPSULE_COLOR } from './colors';
+import { BOX_COLOR, CAPSULE_COLOR } from './colors';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { buzz } from '../app/haptics';
@@ -27,7 +27,7 @@ export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; acti
   const rarity = capsule ? (wear?.rarity ?? 'common') : rarityOf(c.doll), rank = RARITY_ORDER.indexOf(rarity);
   const [stage, setStage] = useState<Stage>('closed');
   const doll = krazykAt(c.machine, c.doll);
-  const color = capsule ? CAPSULE_COLOR[rarity]! : rarity === 'legendary' ? '#ffc928' : (c.color ?? BOX_COLORS[c.doll % BOX_COLORS.length]!);
+  const color = capsule ? CAPSULE_COLOR[rarity]! : rarity === 'legendary' ? '#ffc928' : BOX_COLOR;
   const timers = useRef<number[]>([]);
   const later = (f: () => void, ms: number) => timers.current.push(window.setTimeout(f, ms));
   const open = () => {

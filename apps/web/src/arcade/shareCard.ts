@@ -4,7 +4,7 @@ import { krazyk } from '@krazy/ui';
 const COLOR = { common: '#b9c4e8', rare: '#5ce1e6', epic: '#b06bff', wonderful: '#ff5ca8', legendary: '#ffd23f' } as const;
 
 /** A picture of a Krazyk to send to a friend: who it is, how rare, and where from. */
-export async function shareKrazyk(series: string, i: number): Promise<'shared' | 'saved' | 'closed' | 'failed'> {
+export async function shareKrazyk(series: string, i: number, shines = false): Promise<'shared' | 'saved' | 'closed' | 'failed'> {
   const k = krazykAt(series, i), r = rarityOf(i), W = 1080, H = 1350;
   const el = document.createElement('canvas');
   el.width = W;
@@ -32,7 +32,7 @@ export async function shareKrazyk(series: string, i: number): Promise<'shared' |
   g.lineWidth = 22;
   g.strokeRect(24, 24, W - 48, H - 48);
   g.imageSmoothingEnabled = false;
-  g.drawImage(krazyk(k, '', 'happy'), W / 2 - 336, 270, 672, 672);
+  g.drawImage(krazyk(k, shines ? 'shine' : '', 'happy'), W / 2 - 336, 270, 672, 672);
   g.textAlign = 'center';
   g.direction = 'rtl';
   const say = (text: string, y: number, font: string, color: string) => ((g.font = font), (g.fillStyle = color), g.fillText(text, W / 2, y, W - 130));

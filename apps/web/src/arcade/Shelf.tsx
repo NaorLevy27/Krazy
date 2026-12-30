@@ -1,6 +1,5 @@
 import { What } from '../components/What';
-import { COMPANION, doesAsMuchAs, SECOND_AT, secondTrick, type KTrick, bondOf, TREAT_PRICE, treatItem, allDoubles, BREW, doublesOf, EVERY, EVERY_TICKETS, hasKrazyk, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, RARITY_ORDER, rarityOf, readKrazyk, SERIES, shelfOf, TOURER_SERIES, GUESTS, isGuest, STORY, STORY_SERIES, TOURER_FROM, SHINE, SPARKS_FOR_NIGHT, TRICK_LINE, trickOf, WAVES, type DollRarity, type Shelf } from '@krazy/economy';
-import { localDay } from '@krazy/game-sdk';
+import { COMPANION, doesAsMuchAs, SECOND_AT, secondTrick, type KTrick, bondAt, GROW_PRICE, allDoubles, BREW, doublesOf, EVERY, EVERY_TICKETS, hasKrazyk, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, RARITY_ORDER, rarityOf, readKrazyk, SERIES, shelfOf, TOURER_SERIES, GUESTS, isGuest, STORY, STORY_SERIES, TOURER_FROM, SHINE, SPARKS_FOR_NIGHT, TRICK_LINE, trickOf, WAVES, type DollRarity, type Shelf } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -162,7 +161,7 @@ export function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { se
     setBusy(false);
   };
   const price = prizeFor(i);
-  const bond = bondOf(wallet.purchases, key), fed = wallet.purchases.some((p) => p.itemId === treatItem(key, localDay()));
+  const bond = bondAt(wallet.points.get(key) ?? 0), step = bond.next ? (bond.next.at - bond.treats) * GROW_PRICE : 0;
   return (
     <div className={`kcard is-${r}`}>
       <button className="kcard__pic" onClick={() => (perform(), buzz(8))} aria-label={has ? k.name : 'עוד לא נתפס'}>
@@ -171,7 +170,7 @@ export function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { se
       {duo && hop > 0 && (
         <p className="kcard__line" key={hop}>
           <span className="kcard__duet">
-            <KrazykPic machine={duo.series} i={duo.i} size={54} face="happy" mute />
+            <KrazykPic machine={duo.series} i={duo.i} how={shelf.shining.has(krazykKey(duo.series, duo.i)) ? 'shine' : ''} size={54} face="happy" mute />
           </span>{' '}
           דואט עם {krazykAt(duo.series, duo.i).name}!
         </p>
@@ -207,16 +206,17 @@ export function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { se
           <div className="kcard__bond">
             <span>
               <b>{bond.now ? `${bond.now.icon} ${bond.now.name}` : 'עוד לא מכירים'}</b>
-              <small>{bond.next ? `${bond.next.name} ${bond.next.icon} בעוד ${bond.next.at - bond.treats === 1 ? 'יום משחק או פינוק אחד' : `${bond.next.at - bond.treats} ימי משחק יחד, או פינוקים`}` : 'אין קרוב מזה'}</small>
+              <small>{bond.next ? `${bond.next.name} ${bond.next.icon}: ${bond.next.gives}` : 'אין קרוב מזה'}</small>
             </span>
-            <button
-              className="k-btn k-btn--secondary"
-              disabled={fed || wallet.coins < TREAT_PRICE}
-              onClick={() => void wallet.treat(key).then((ok) => ok && (sfx.win(), setHop((h) => h + 1)))}
-            >
-              {fed ? 'מחר שוב' : <>לפנק <Coins n={TREAT_PRICE} size={13} /></>}
-            </button>
+            {bond.next && (
+              <button className="k-btn k-btn--secondary" disabled={wallet.coins < step} onClick={() => void wallet.grow(key).then((ok) => ok && (sfx.reveal('epic'), setHop((h) => h + 1)))}>
+                לשדרג <Coins n={step} size={13} />
+              </button>
+            )}
           </div>
+          <button className="k-btn k-btn--secondary k-btn--block" onClick={() => navigate(`/shelf?at=${key}`)}>
+            🍓 להאכיל ולשחק בגן
+          </button>
           <button className={`k-btn ${mine ? 'k-btn--ghost' : 'k-btn--primary'} k-btn--block`} onClick={() => (saveAvatar({ ...avatar, buddy: mine ? null : key }), setNote(mine ? null : `${k.name} בא איתך למשחקים`))}>
             {mine ? '✓ המלווה שלך · להוריד' : 'לקחת כמלווה למשחקים'}
           </button>
@@ -230,7 +230,7 @@ export function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { se
               </button>
             </div>
           )}
-          <button className="k-btn k-btn--ghost k-btn--block" onClick={() => void shareKrazyk(series, i).then((x) => x === 'saved' && setNote('התמונה נשמרה'))}>
+          <button className="k-btn k-btn--ghost k-btn--block" onClick={() => void shareKrazyk(series, i, shines).then((x) => x === 'saved' && setNote('התמונה נשמרה'))}>
             📸 לשתף תמונה
           </button>
           {!shines && (
