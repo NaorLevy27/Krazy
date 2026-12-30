@@ -20,7 +20,7 @@ export function TabBar() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const waiting = waitingFor(useOnline().social);
-  const { freePulls } = useWallet();
+  const { freePulls, finds } = useWallet();
   const here = tabOf(pathname);
   // Each screen is found scrolled as it was left.
   useEffect(() => {
@@ -33,6 +33,7 @@ export function TabBar() {
   }, [pathname]);
   const mark: Partial<Record<TabId, readonly [string, string]>> = {
     ...(waiting ? { friends: [String(waiting), `${waiting} מחכים לך`] } : {}),
+    ...(finds.length ? { shelf: [String(finds.length), 'קרייזיקים מצאו לך משהו בגן'] } : {}),
     ...(freePulls > 0 ? { arcade: [String(freePulls), 'משיכת מנוף חינם מוכנה'] } : {}),
   };
   const go = (id: TabId) => {

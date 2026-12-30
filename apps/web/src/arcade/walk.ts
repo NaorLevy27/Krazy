@@ -84,9 +84,9 @@ export function advance(w: Walker, dt: number, speed: number): boolean {
 export const foot = (w: Walker): 0 | 1 | 2 => (w.way.length ? ([1, 0, 2, 0] as const)[Math.floor(w.gone * 2.6) % 4]! : 0);
 export const feetAt = (w: { x: number; y: number }) => [Math.round((w.x + 0.5) * T), Math.round((w.y + 0.85) * T)] as const;
 
-/** One step of whoever keeps close to `lead`: a pace behind on the way, at their side when they stop. True while moving. */
-export function follow(p: Walker, lead: Walker, m: Uint8Array, dt: number, speed: number): boolean {
-  const side = lead.way.length ? 0 : free(m, Math.round(lead.x) - 1, Math.round(lead.y)) ? -1.05 : 1.05;
+/** One step of whoever keeps close to `lead`: a pace behind on the way, at their side when they stop (`hand`: which, if there is room). True while moving. */
+export function follow(p: Walker, lead: Walker, m: Uint8Array, dt: number, speed: number, hand: -1 | 1 = -1): boolean {
+  const side = lead.way.length ? 0 : (free(m, Math.round(lead.x) + hand, Math.round(lead.y)) ? hand : -hand) * 1.05;
   const gx = lead.x + side, gy = lead.y + (side ? 0.05 : 0), far = Math.hypot(gx - p.x, gy - p.y), moving = far > (side ? 0.06 : 1.25);
   if (moving) {
     const k = Math.min(1, (dt * speed * Math.max(0.8, far - 0.4)) / far);

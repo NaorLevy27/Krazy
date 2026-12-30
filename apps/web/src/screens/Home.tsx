@@ -114,7 +114,7 @@ export function Home() {
           </svg>
           {buddy && (
             <span className="hx__pal" style={{ '--big': 1 + bond.rank * 0.09 } as React.CSSProperties}>
-              <KrazykPic machine={buddy.series} i={buddy.i} size={76} className="is-bob" mute />
+              <KrazykPic machine={buddy.series} i={buddy.i} how={buddy.how} size={76} className="is-bob" mute />
               {bond.now && <em className="bond-mark">{bond.now.icon}</em>}
             </span>
           )}

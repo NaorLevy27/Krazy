@@ -36,7 +36,7 @@ export const MACHINE: Readonly<Record<MachineId, { readonly w: number; readonly 
   gateGold: { w: 8, h: 40 },
 };
 
-const BOXES = ['#ff5ca8', '#5ce1e6', '#8f6bff', '#5fd38d', '#ff9f45'];
+const BOX = '#c98a55';
 const PAINT: Readonly<Record<MachineId, (r: Draw, f: number, g: CanvasRenderingContext2D) => void>> = {
   claw(r, f, g) {
     r(0, 4, 64, 88, INK), r(1, 5, 62, 86, '#d1268b'), r(55, 5, 8, 86, '#96195f'), r(1, 5, 3, 86, '#ff7dbd');
@@ -48,7 +48,7 @@ const PAINT: Readonly<Record<MachineId, (r: Draw, f: number, g: CanvasRenderingC
     r(6, 17, 52, 48, INK), r(7, 18, 50, 46, '#3b1f8f'), r(7, 18, 50, 5, '#2a1470'), r(7, 50, 50, 14, '#241162');
     g.save(), g.beginPath(), g.rect(7, 18, 50, 46), g.clip();
     const put = (x: number, y: number, c: string) => g.drawImage(krazyBox(c), 0, 2, 28, 26, x, y, 15, 14);
-    put(8, 52, BOXES[0]!), put(22, 53, BOXES[1]!), put(36, 52, BOXES[2]!), put(47, 53, BOXES[4]!), put(15, 42, BOXES[3]!), put(30, 42, BOXES[0]!), put(42, 43, BOXES[1]!), put(24, 34, BOXES[2]!);
+    put(8, 52, BOX), put(22, 53, BOX), put(36, 52, BOX), put(47, 53, BOX), put(15, 42, BOX), put(30, 42, BOX), put(42, 43, BOX), put(24, 34, BOX);
     r(50, 45, 7, 7, '#ffd23f'), r(51, 45, 3, 2, '#fff3a6');
     // The claw swings with the lamps.
     const x = f ? 34 : 24;

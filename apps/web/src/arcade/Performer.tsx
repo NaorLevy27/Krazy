@@ -5,7 +5,7 @@ import { sfx } from '../app/sound';
 import { KrazykPic } from './KrazykPic';
 
 /** Faces of each trick: which one, and until when in milliseconds. */
-const ACT: Readonly<Record<KTrick, readonly (readonly [KrazykFace, number])[]>> = {
+export const ACT: Readonly<Record<KTrick, readonly (readonly [KrazykFace, number])[]>> = {
   hop: [['happy', 900], ['blink', 1050]],
   doze: [['blink', 1500], ['wow', 2100]],
   sneeze: [['sad', 500], ['blink', 700], ['wow', 1500]],
@@ -18,7 +18,7 @@ const ACT: Readonly<Record<KTrick, readonly (readonly [KrazykFace, number])[]>> 
   king: [['happy', 2600]],
 };
 const BITS: Partial<Record<KTrick, number>> = { doze: 3, sneeze: 12, dj: 1, bubbles: 9, fire: 10, lights: 5, king: 14 };
-const SOUND: Partial<Record<KTrick, () => void>> = { sneeze: () => window.setTimeout(sfx.pop, 650), dj: () => sfx.reveal('rare'), bubbles: sfx.melt, fire: () => window.setTimeout(sfx.slip, 300), lights: () => sfx.reveal('wonderful'), king: () => sfx.reveal('legendary') };
+export const SOUND: Partial<Record<KTrick, () => void>> = { sneeze: () => window.setTimeout(sfx.pop, 650), dj: () => sfx.reveal('rare'), bubbles: sfx.melt, fire: () => window.setTimeout(sfx.slip, 300), lights: () => sfx.reveal('wonderful'), king: () => sfx.reveal('legendary') };
 
 /** A Krazyk that can do its trick. Each change of `turn` plays it once. */
 export function Performer({ machine, i, size, how = '', turn, face = '', act, onDone }: { machine: string; i: number; size: number; how?: KrazykLight; turn: number; face?: KrazykFace; /** Another trick than its own. */ act?: KTrick; onDone?: () => void }) {
