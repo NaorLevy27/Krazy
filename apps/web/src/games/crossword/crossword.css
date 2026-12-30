@@ -34,34 +34,30 @@
   color: var(--rose-ink);
 }
 
+/* The word so far: a line for each letter, and the letters already there. */
 .cw__pattern {
   display: flex;
   justify-content: center;
-  gap: 7px;
-  margin-top: 3px;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0;
-  color: var(--chocolate-strong);
+  gap: 4px;
+  margin-top: 4px;
 }
 
 .cw__slot {
-  min-width: 0.8em;
-  text-align: center;
-  color: var(--ink-2);
+  display: grid;
+  place-items: center;
+  flex: 0 1 20px;
+  height: 22px;
+  border-bottom: 3px solid var(--ink-2);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
 }
 
-.cw__slot.is-filled {
-  color: var(--chocolate-strong);
-}
-
-.cw__slot.is-here {
-  color: var(--rose-ink);
-}
-
-.cw__slot.is-wrong {
-  color: #c0392b;
-}
+.cw__slot.is-filled { border-color: var(--cyan, #5ce1e6); }
+.cw__slot.is-here { border-color: var(--gold); }
+.cw__slot.is-wrong { border-color: #ff6b6b; color: #ff9a9a; }
+/* Where one word of the answer ends and the next begins. */
+.cw__slot.is-end { margin-inline-end: 14px; }
 
 .cw__len {
   color: var(--ink-2);
@@ -69,21 +65,7 @@
   font-size: 13px;
 }
 
-/* an answer of two words: "(5 + 3)" in the bar, a wide marked gap in the pattern, a bold line in the grid */
-.cw__slot-wrap {
-  display: inline-flex;
-  align-items: center;
-}
-
-.cw__gap {
-  display: inline-block;
-  width: 14px;
-  height: 4px;
-  margin: 0 12px;
-  border-radius: 2px;
-  background: var(--rose-ink);
-}
-
+/* an answer of two words: "(5 + 3)" in the bar, a wide gap in the pattern, a bold line in the grid */
 .cw__cell.is-split-across::before,
 .cw__cell.is-split-down::after {
   content: '';
@@ -462,11 +444,8 @@
     padding: 3px 4px;
   }
 
-  .cw__pattern {
-    gap: 5px;
-    margin-top: 1px;
-    font-size: 14px;
-  }
+  .cw__pattern { margin-top: 1px; }
+  .cw__slot { height: 18px; border-bottom-width: 2px; font-size: 15px; }
 
   .cw__keys {
     gap: 4px;
@@ -484,13 +463,8 @@
 
 /* the clue bar sits on blush: its small labels need the strong ink to stay legible */
 .cw__clue .cw__num,
-.cw__clue .cw__len,
-.cw__clue .cw__slot {
+.cw__clue .cw__len {
   color: var(--chocolate);
-}
-
-.cw__clue .cw__slot.is-here {
-  color: var(--chocolate-strong);
 }
 
 .cw .cw__def-text.is-number {
@@ -524,7 +498,7 @@
   box-shadow: inset -2.5px 0 0 #2fd6b4;
 }
 
-/* The board gets the height: a clue bar of two lines, and the tools in one. */
+/* The board gets the height: a clue bar of three short lines, and the tools in one. */
 .cw .cw__clue {
   min-height: 52px;
   padding: 4px;
