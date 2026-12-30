@@ -1,0 +1,174 @@
+// @vitest-environment node
+import { PGlite } from '@electric-sql/pglite';
+import { readdirSync, readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+const DIR = new URL('../../../supabase/migrations/', import.meta.url);
+const [A, B, C, D, E] = ['a', 'b', 'c', 'd', 'e'].map((x) => `00000000-0000-4000-8000-00000000000${x}`) as [string, string, string, string, string];
+let db: PGlite;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const as = <T = any,>(u: string, sql: string, args: unknown[] = []) =>
+  db.transaction(async (tx) => {
+    await tx.query("select set_config('request.uid', $1, true)", [u]);
+    await tx.exec('set local role authenticated');
+    return (await tx.query<{ r: T }>(sql, args)).rows[0]!.r;
+  });
+const deal = (n: number) => [Array(n).fill('zip'), Array(n).fill(30_000), JSON.stringify(Array(n).fill('board'))];
+const find = (u: string, mode: 'quick' | 'ranked') => as(u, 'select public.kz_party_find($1, 2, $2, $3, $4) r', [mode, ...deal(mode === 'ranked' ? 3 : 1)]);
+const look = (u: string, id: string) => as(u, 'select public.kz_party($1) r', [id]);
+/** Time passes: everything of the party moves back. */
+const pass = (id: string, s: number) =>
+  db.exec(`update krazy.parties set created_at = created_at - interval '${s} seconds', start_at = start_at - interval '${s} seconds', end_at = end_at - interval '${s} seconds' where id = '${id}'`);
+const report = (u: string, id: string, round: number, base = 100, speed = 30) => as(u, 'select public.kz_party_report($1, $2, 1, $3) r', [id, round, JSON.stringify({ base, speed, ms: 20_000, solved: base === 100 })]);
+const flames = async (u: string) => (await as(u, 'select public.kz_party_news() r')).flames as number;
+
+beforeAll(async () => {
+  db = new PGlite();
+  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key); create table auth.sessions(id int, user_id uuid);
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
+    grant usage on schema auth to public; grant execute on function auth.uid() to public;`);
+  for (const f of readdirSync(DIR).sort()) await db.exec(readFileSync(new URL(f, DIR), 'utf8'));
+  for (const [i, u] of [A, B, C, D, E].entries()) {
+    await db.query('insert into auth.users values ($1)', [u]);
+    await db.query('select public.kz_new_profile($1, $2)', [u, 'abcde'[i]!.repeat(3)]);
+  }
+  await as(A, "select public.kz_friend_ask('bbb') r");
+  await as(B, 'select public.kz_friend_set($1, true) r', [A]);
+}, 60_000);
+
+describe('a quick match', () => {
+  it('nobody else is there: a bot sits down within seconds, says it is one, and plays to the end', async () => {
+    const p = await find(A, 'quick');
+    expect(p).toMatchObject({ status: 'open', me: 0, total: 1, boards: ['board'] });
+    await pass(p.id, 5);
+    const on = await look(A, p.id);
+    expect(on.status).toBe('playing');
+    expect(on.seats[1]).toMatchObject({ bot: true, human: false });
+    expect((await report(A, p.id, 0)).seats[0].rounds).toHaveLength(0); // not before the start
+    await pass(p.id, 8);
+    await report(A, p.id, 0);
+    await pass(p.id, 60);
+    const end = await look(A, p.id);
+    expect(end.status).toBe('done');
+    expect(end.seats.every((s: { rounds: unknown[] }) => s.rounds.length === 1)).toBe(true);
+    expect(await flames(A)).toBe(0);
+  });
+  it('two who look at once meet, and get the same boards', async () => {
+    const a = await find(A, 'quick'), b = await find(B, 'quick');
+    expect(b.id).toBe(a.id);
+    expect(b).toMatchObject({ status: 'playing', me: 1 });
+    expect(b.seats.some((s: { bot: boolean }) => s.bot)).toBe(false);
+    await expect(look(C, a.id)).rejects.toThrow('no_room');
+    await as(A, 'select public.kz_party_leave($1) r', [a.id]);
+    await as(B, 'select public.kz_party_leave($1) r', [a.id]);
+  });
+});
+
+describe('a ranked match', () => {
+  const play = async (win: string, lose: string) => {
+    const p = await find(win, 'ranked');
+    expect((await find(lose, 'ranked')).id).toBe(p.id);
+    for (let r = 0; r < 3; r++) {
+      await pass(p.id, 10);
+      await report(win, p.id, r);
+      await report(lose, p.id, r, 20, 0);
+    }
+    return look(win, p.id);
+  };
+  it('gives flames to the winner, takes fewer from the other, and never goes below nothing', async () => {
+    const end = await play(A, B);
+    expect(end.status).toBe('done');
+    expect(end.seats[0]).toMatchObject({ flamesWas: 0, flames: 20 });
+    expect([await flames(A), await flames(B)]).toEqual([20, 0]);
+    await play(B, A);
+    expect([await flames(A), await flames(B)]).toEqual([8, 20]);
+  });
+  it('whoever walks out loses, a bot plays on, and the other can finish', async () => {
+    const before = await flames(C), p = await find(C, 'ranked');
+    await find(D, 'ranked');
+    await pass(p.id, 10);
+    await as(D, 'select public.kz_party_leave($1) r', [p.id]);
+    for (let r = 0; r < 3; r++) {
+      await report(C, p.id, r, 0, 0);
+      await pass(p.id, 200);
+      await look(C, p.id);
+      await pass(p.id, 10);
+    }
+    expect((await look(C, p.id)).status).toBe('done');
+    expect(await flames(C)).toBeGreaterThan(before);
+  });
+  it('far apart in flames do not meet, and against a bot nothing is lost', async () => {
+    await db.query('insert into krazy.flames (user_id, flames) values ($1, 900) on conflict (user_id) do update set flames = 900', [E]);
+    const p = await find(E, 'ranked'), q = await find(A, 'ranked');
+    expect(q.id).not.toBe(p.id);
+    await pass(p.id, 16);
+    expect((await look(E, p.id)).seats[1].bot).toBe(true);
+    for (let r = 0; r < 3; r++) (await pass(p.id, 10), await report(E, p.id, r, 0, 0), await pass(p.id, 160), await look(E, p.id));
+    expect((await look(E, p.id)).status).toBe('done');
+    expect(await flames(E)).toBe(900);
+    await as(A, 'select public.kz_party_leave($1) r', [q.id]);
+  });
+});
+
+describe('a room', () => {
+  const start = (u: string, id: string, n: number) => as(u, 'select public.kz_party_start($1, $2, $3, $4) r', [id, ...deal(n)]);
+  it('a code lets up to four in, two teams are even, and points add up', async () => {
+    const p = await as(A, 'select public.kz_party_new(2, 3, true) r');
+    expect(p.code).toMatch(/^[A-Z2-9]{5}$/);
+    for (const u of [B, C, D]) await as(u, 'select public.kz_party_join($1) r', [p.code.toLowerCase()]);
+    await expect(as(E, 'select public.kz_party_join($1) r', [p.code])).rejects.toThrow('room_full');
+    await expect(as(E, "select public.kz_party_join('ZZZZZ') r")).rejects.toThrow('no_room');
+    await as(B, 'select public.kz_party_set($1, $2) r', [p.id, JSON.stringify({ team: 0, level: 5 })]);
+    const set = await look(A, p.id);
+    expect(set.level).toBe(2); // only the host sets that
+    await expect(start(B, p.id, 3)).rejects.toThrow('not_host');
+    const on = await start(A, p.id, 3);
+    expect(on.seats.map((s: { team: number }) => s.team).sort()).toEqual([0, 0, 1, 1]);
+    await expect(as(E, 'select public.kz_party_join($1) r', [p.code])).rejects.toThrow('room_started');
+    for (let r = 0; r < 3; r++) {
+      await pass(p.id, 10);
+      for (const u of [A, B, C, D]) await report(u, p.id, r, 100, 10 * r);
+    }
+    const end = await look(D, p.id);
+    expect(end.status).toBe('done');
+    expect(end.seats[0].rounds.map((x: { speed: number }) => x.speed)).toEqual([0, 10, 20]);
+    // Once more, together: one opens, the rest come in.
+    const next = await as(A, 'select public.kz_party_again($1) r', [p.id]);
+    expect((await as(B, 'select public.kz_party_again($1) r', [p.id])).id).toBe(next.id);
+    expect((await look(C, p.id)).next).toBe(next.id);
+  });
+  it('a long game starts only when everyone agreed', async () => {
+    const p = await as(A, 'select public.kz_party_new(2, 1, false) r');
+    await as(B, 'select public.kz_party_join($1) r', [p.code]);
+    await as(A, 'select public.kz_party_set($1, $2) r', [p.id, JSON.stringify({ pick: ['sudoku'], long: true })]);
+    await expect(start(A, p.id, 1)).rejects.toThrow('not_agreed');
+    await as(B, 'select public.kz_party_set($1, $2) r', [p.id, JSON.stringify({ ok: true })]);
+    expect((await start(A, p.id, 1)).status).toBe('playing');
+  });
+  it('someone who drops off is played by a bot, and gets the seat back on return', async () => {
+    const p = await as(A, 'select public.kz_party_new(2, 3, false) r');
+    await as(B, 'select public.kz_party_join($1) r', [p.code]);
+    await start(A, p.id, 3);
+    await pass(p.id, 10);
+    await db.query("update krazy.party_seats set seen_at = now() - interval '40 seconds' where party = $1 and user_id = $2", [p.id, B]);
+    expect((await look(A, p.id)).seats[1].bot).toBe(true);
+    await report(A, p.id, 0);
+    await pass(p.id, 60);
+    expect((await look(A, p.id)).round).toBe(1);
+    expect((await look(B, p.id)).seats[1].bot).toBe(false);
+  });
+  it('friends are called to it, strangers are not; and an empty room closes', async () => {
+    const p = await as(A, 'select public.kz_party_new(2, 3, false) r');
+    await as(A, 'select public.kz_party_call($1, $2) r', [p.id, B]);
+    await expect(as(A, 'select public.kz_party_call($1, $2) r', [p.id, C])).rejects.toThrow('not_friends');
+    expect((await as(B, 'select public.kz_party_news() r')).calls).toMatchObject([{ code: p.code, name: 'aaa' }]);
+    await as(B, 'select public.kz_party_no($1) r', [p.id]);
+    expect((await as(B, 'select public.kz_party_news() r')).calls).toEqual([]);
+    await as(A, 'select public.kz_party_leave($1) r', [p.id]);
+    await expect(as(B, 'select public.kz_party_join($1) r', [p.code])).rejects.toThrow('no_room');
+  });
+  it('the phones to ring are for the server alone', async () => {
+    await expect(as(A, 'select public.kz_push_party($1, $2) r', [A, A])).rejects.toThrow('permission denied');
+    await expect(as(A, 'select count(*) r from krazy.flames')).rejects.toThrow('permission denied');
+  });
+});
