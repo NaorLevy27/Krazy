@@ -24,7 +24,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
   const fit = useFit<HTMLDivElement>(cols, rows, 64, 1);
   // Start (or come back) on the unfinished word with the most letters in it.
   /** Squares too small for words (a small phone, or the keyboard is up): numbers in the grid, the definitions in the bar above. */
-  const tiny = fit.u > 0 && fit.u < 34;
+  const tiny = fit.u > 0 && fit.u < 30;
   const [cursor, setCursor] = useState(() => {
     const finished = new Set(state.done ?? []);
     const have = (e: Entry) => e.cells.filter((c) => state.letters[c]).length;

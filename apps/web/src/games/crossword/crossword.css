@@ -521,3 +521,6 @@
 .cw__report { display: grid; gap: 10px; padding-bottom: 8px; text-align: center; }
 .cw__tell { min-height: 44px; margin: 0 var(--gutter); color: var(--ink-2); font-size: 14px; text-decoration: underline; }
 .cw__text { user-select: none; -webkit-user-select: none; }
+
+/* The clue sits right on the board it is about; any room to spare goes under. */
+.cw .cw__stage { align-items: start; align-content: start; }
