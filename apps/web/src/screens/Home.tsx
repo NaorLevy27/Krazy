@@ -120,6 +120,20 @@ export function Home() {
             👗 מלתחה{buddy && <span className="sr-only"> עם {krazykAt(buddy.series, buddy.i).name}</span>}
           </small>
         </button>
+        <nav className="hx__doors" aria-label="עוד">
+          <button onClick={() => navigate('/settings')}>
+            <span aria-hidden="true">⚙️</span>
+            הגדרות
+          </button>
+          <button onClick={() => navigate('/guide')}>
+            <span aria-hidden="true">📖</span>
+            הסברים
+          </button>
+          <button onClick={() => navigate('/profile')}>
+            <span aria-hidden="true">👤</span>
+            פרופיל
+          </button>
+        </nav>
         {/* Only a friend who waits right now: free pulls are marked on the arcade's own tab. */}
         {call && (
           <button className="hx__chip is-friend" onClick={() => navigate(ringing(call) ? '/together' : duelPath(call))}>

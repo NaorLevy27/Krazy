@@ -22,7 +22,7 @@ import { GameIcon } from '../components/GameIcon';
 import { useWallet } from '../app/wallet';
 import { HOLD_MS, holdsOnMistake, ROUND_MAX, SOLVE, SPEED, countsAnswers, pointsOf, prize, roundsWon, roundWinner, type Round } from './score';
 import { refreshSocial, sayError, serverNow, useOnline, type Duel, type DuelPlayer } from './account';
-import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, pickOf, resultPair, RING_MS, ringPhone, roundsToWin, type DuelView, type Format } from './duel';
+import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, pickOf, resultPair, RING_MS, ringPhone, roundsToWin, useSilent, type DuelView, type Format } from './duel';
 import { Face } from './faces';
 
 /** What the match is about, in the fewest words. The same in the lobby and wherever it is offered. */
@@ -82,6 +82,7 @@ export function DuelLobby({ view }: { view: DuelView }) {
         <p className="duel-lobby__ring" aria-hidden="true">
           {formatClock(ringLeft * 1000)}
         </p>
+        {!coming && d.mine && <NoRing d={d} />}
         <button className="k-btn k-btn--secondary" onClick={() => (setMineToCancel(true), void view.cancel().then(out, out))}>
           לבטל
         </button>
@@ -140,6 +141,25 @@ export function DuelLobby({ view }: { view: DuelView }) {
       </p>
       {view.game && <p>{rulesOf(view.game, 1)[0]}</p>}
       {games.some(holdsOnMistake) && <p>טעות עוצרת את הלוח ל־{HOLD_MS / 1000} שניות ב{[...new Set(games.filter(holdsOnMistake))].map((g) => registry.get(g).meta.name).join(', ')}.</p>}
+    </div>
+  );
+}
+
+/** Their phone has no notifications, so nothing rang: said plainly, with another way to call. */
+export function NoRing({ d }: { d: Duel }) {
+  const { social } = useOnline(), silent = useSilent(d.id);
+  if (!silent || social?.friends.find((f) => f.id === d.rival.id)?.online || d.players[d.rival.id]?.here) return null;
+  const text = 'מחכה לך עכשיו ב־Krazy! נכנסים לאפליקציה, וההזמנה שם ⚔️';
+  return (
+    <div className="noring">
+      <p>
+        🔕 הטלפון של {iso(d.rival.name)} לא צלצל, כנראה ההתראות שם כבויות. ההזמנה תופיע ברגע ש־Krazy ייפתח שם.
+      </p>
+      {'share' in navigator && (
+        <button className="k-btn k-btn--primary" onClick={() => void navigator.share({ text }).catch(() => undefined)}>
+          💬 לשלוח הודעה
+        </button>
+      )}
     </div>
   );
 }

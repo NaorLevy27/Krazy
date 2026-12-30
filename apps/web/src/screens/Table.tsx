@@ -9,7 +9,7 @@ import { HangmanTable } from '../games/tables/HangmanTable';
 import { PairsTable } from '../games/tables/PairsTable';
 import { PlacesTable } from '../games/tables/PlacesTable';
 import { answerDuel, outcomeOf, RING_MS } from '../online/duel';
-import { useCountdown, Versus } from '../online/DuelStage';
+import { useCountdown, Versus, NoRing } from '../online/DuelStage';
 import { refreshSocial, sayError } from '../online/account';
 import { iso } from '../online/names';
 import { inviteToTable, tableOf, useTable, type Board, type TableDuel } from '../online/table';
@@ -134,6 +134,7 @@ function Lobby({ d, onOut }: { d: TableDuel; onOut(): void }) {
           {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
         </p>
       )}
+      {!closed && !d.acceptedAt && d.mine && <NoRing d={d} />}
       <button className="k-btn k-btn--secondary" onClick={() => void (closed ? Promise.resolve() : answerDuel(d.id, false)).then(onOut, onOut)}>
         {closed ? 'חזרה' : 'לבטל'}
       </button>

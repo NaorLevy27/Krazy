@@ -81,3 +81,5 @@
 .lc__names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 var(--gutter); }
 .lc__names input { min-width: 0; height: 50px; padding: 0 12px; border: 0; background: var(--surface-2); color: var(--ink-strong); font: inherit; font-size: 17px; font-weight: 700; text-align: center; }
 @media (max-width: 385px) { .sub__back .page__title { font-size: 22px; } }
+.hc__doors { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
+.hc__doors button { min-height: 46px; padding: 0 4px; border: 0; background: var(--surface-2); box-shadow: inset 0 0 0 2px #5a42c8; color: #fff; font-family: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; }

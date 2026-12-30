@@ -43,3 +43,5 @@
 .ghost i { position: relative; height: 8px; background: #2a1a78; }
 .ghost i i { position: absolute; inset-block: 0; inset-inline-start: 0; background: #ff5ca8; transition: width 0.4s linear; }
 .ghost .is-ghost i i { background: #b7a9f5; }
+.noring { display: grid; gap: 9px; padding: 11px 13px; background: #160d45; box-shadow: inset 0 0 0 2px #ffb52e; }
+.noring p { margin: 0; font-size: 14.5px; line-height: 1.4; }

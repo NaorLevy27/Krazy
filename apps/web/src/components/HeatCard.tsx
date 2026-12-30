@@ -38,6 +38,13 @@ export function HeatCard({ open, onClose }: { open: boolean; onClose(): void }) 
             </span>
             <em>{heatNumber(heat.total)}</em>
           </header>
+          <nav className="hc__doors" aria-label="עוד">
+            {([['👤', 'הפרופיל שלי', '/profile'], ['⚙️', 'הגדרות', '/settings'], ['📖', 'הסברים', '/guide']] as const).map(([icon, name, to]) => (
+              <button key={to} onClick={go(to)}>
+                <span aria-hidden="true">{icon}</span> {name}
+              </button>
+            ))}
+          </nav>
           <HeatBar total={heat.total} />
           <button className="hc__row" onClick={go('/friends')}>
             <i aria-hidden="true">🏅</i>
@@ -69,9 +76,6 @@ export function HeatCard({ open, onClose }: { open: boolean; onClose(): void }) 
             </button>
           )}
           <HeatRadar events={heat.events} />
-          <button className="k-btn k-btn--primary" onClick={go('/profile')}>
-            הפרופיל שלי
-          </button>
         </div>
       )}
     </Sheet>
