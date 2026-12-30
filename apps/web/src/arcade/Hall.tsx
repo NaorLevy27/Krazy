@@ -18,44 +18,15 @@ import { Face } from '../online/faces';
 import { lookOf } from '../world/AvatarArt';
 import { useBuddy } from './Buddy';
 import { BACK, COLS, free, GATES, inWing, LOW_WALLS, nearest, path, PEDESTALS, PLANTS, ROWS, solidMap, spotById, SPOTS, type SpotId } from './hallMap';
+import { advance, aim, calm, feetAt, fit, follow, foot, keepSigns, S, shadow, standing, type Walker } from './walk';
 import '../styles/world.css';
 
-/** Page pixels for one art pixel. */
-const S = 2;
 /** Tiles a second: a brisk walk across the hall takes about three. */
 const SPEED = 7.5, RUN = 13;
-const ROUTE: Partial<Record<SpotId, string>> = { claw: '/arcade/claw', wheel: '/arcade/wheel', shoot: '/arcade/shoot', pins: '/arcade/pins', prizes: '/arcade/prizes', shelf: '/shelf', packs: '/shop' };
+const ROUTE: Partial<Record<SpotId, string>> = { claw: '/arcade/claw', wheel: '/arcade/wheel', shoot: '/arcade/shoot', pins: '/arcade/pins', prizes: '/arcade/prizes', shelf: '/shelf/all', packs: '/shop' };
 const HELLO = ['יאללה, למנוף!', 'היום זה היום של הקופסה הטובה', 'ראית את הקפסולה הזהובה?', 'עוד משיכה אחת ודי. אולי שתיים', 'מי שמייצב את המנוף, מנצח'];
-const calm = () => document.documentElement.dataset.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Where the player went from here: back from a machine, they stand by it. */
 let last: SpotId | null = null;
-
-interface Walker {
-  x: number;
-  y: number;
-  way: (readonly [number, number])[];
-  look: 'back' | 'left' | 'right' | undefined;
-  /** Distance walked, for the feet. */
-  gone: number;
-}
-const standing = (x: number, y: number): Walker => ({ x, y, way: [], look: undefined, gone: 0 });
-/** One step of the clock along the way. True on arrival. */
-function advance(w: Walker, dt: number, speed: number): boolean {
-  let left = dt * speed;
-  while (left > 0 && w.way.length) {
-    const [tx, ty] = w.way[0]!, dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy);
-    if (d > 0.001) w.look = Math.abs(dx) > Math.abs(dy) * 1.1 ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'back' : undefined;
-    const step = Math.min(left, d);
-    if (d <= left) (w.x = tx), (w.y = ty), w.way.shift();
-    else (w.x += (dx / d) * step), (w.y += (dy / d) * step);
-    w.gone += step;
-    left -= Math.max(step, 0.0001);
-    if (!w.way.length) return true;
-  }
-  return false;
-}
-const foot = (w: Walker): 0 | 1 | 2 => (w.way.length ? ([1, 0, 2, 0] as const)[Math.floor(w.gone * 2.6) % 4]! : 0);
-const feetAt = (w: { x: number; y: number }) => [Math.round((w.x + 0.5) * T), Math.round((w.y + 0.85) * T)] as const;
 
 /** The arcade: a big lit room one walks about in. Tap a machine to go to it, tap again to be there at once. */
 export function Hall() {
@@ -241,15 +212,7 @@ export function Hall() {
     const g = cv.getContext('2d');
     if (!g) return;
     let raf = 0, was = performance.now(), W = 0, H = 0;
-    const size = () => {
-      W = Math.ceil(v.clientWidth / S);
-      H = Math.ceil(v.clientHeight / S);
-      cv.width = W;
-      cv.height = H;
-      cv.style.width = `${W * S}px`;
-      cv.style.height = `${H * S}px`;
-      g.imageSmoothingEnabled = false;
-    };
+    const size = () => void ({ W, H } = fit(cv, v));
     size();
     const seen = new ResizeObserver(size);
     seen.observe(v);
@@ -265,14 +228,7 @@ export function Hall() {
         if (id) act.current.arrive(id);
       }
       // The companion keeps a step behind.
-      const p = pal.current;
-      // On the way it follows; when they stop it comes to stand at their side.
-      const side = w.way.length ? 0 : free(q.solid, Math.round(w.x) - 1, Math.round(w.y)) ? -1.05 : 1.05;
-      const gx = w.x + side, gy = w.y + (side ? 0.05 : 0), far = Math.hypot(gx - p.x, gy - p.y), moving = far > (side ? 0.06 : 1.25);
-      if (moving) {
-        const k = Math.min(1, (dt * SPEED * Math.max(0.8, far - 0.4)) / far);
-        (p.x += (gx - p.x) * k), (p.y += (gy - p.y) * k), (p.gone += dt * 6);
-      }
+      const p = pal.current, moving = follow(p, w, q.solid, dt, SPEED);
       // The sign of whatever one stands at would cover the player.
       const at = w.way.length ? undefined : SPOTS.find((t) => t.stand[0] === Math.round(w.x) && t.stand[1] === Math.round(w.y))?.id;
       if (at !== near.current) {
@@ -288,12 +244,7 @@ export function Hall() {
         if (at && at[1] > BACK) f.way = [...path(q.solid, [Math.round(f.x), Math.round(f.y)], at)];
       }
 
-      // The camera: on the player, a little above, never past the walls.
-      const [px, py] = feetAt(w), worldW = COLS * T, worldH = ROWS * T;
-      const clamp = (n: number, view: number, all: number) => (view >= all ? (all - view) / 2 : Math.max(0, Math.min(all - view, n)));
-      const tx = clamp(px - W / 2, W, worldW), ty = clamp(py - 18 - H / 2, H, worldH);
-      const c = (cam.current ??= { x: tx, y: ty }), ease = 1 - Math.exp(-dt * 7);
-      (c.x += (tx - c.x) * ease), (c.y += (ty - c.y) * ease);
+      const [px, py] = feetAt(w), c = (cam.current = aim(cam.current, w, { W, H }, ROWS, dt));
       const cx = Math.round(c.x), cy = Math.round(c.y);
 
       g.fillStyle = '#0b0626';
@@ -309,20 +260,15 @@ export function Hall() {
           if (x < W && x + wide > 0 && y < H && y + h > 0) g.drawImage(pic, x, y, wide, h);
         },
       }));
-      const shadow = (x: number, y: number, r: number) => {
-        g.fillStyle = 'rgba(8,3,30,.4)';
-        g.fillRect(x - r, y - 2, r * 2, 3);
-        g.fillRect(x - r + 2, y - 3, r * 2 - 4, 5);
-      };
       const person = (who: Walker, face: ReturnType<typeof lookOf>, glad: boolean) => {
         const [x, y] = feetAt(who);
-        list.push({ foot: y, draw: () => (shadow(x - cx, y - cy, 9), g.drawImage(walker(face, { ...(who.look ? { look: who.look } : {}), foot: foot(who) }, glad), x - WALKER.cx - cx, y - WALKER.h - cy - (foot(who) ? 1 : 0))) });
+        list.push({ foot: y, draw: () => (shadow(g, x - cx, y - cy, 9), g.drawImage(walker(face, { ...(who.look ? { look: who.look } : {}), foot: foot(who) }, glad), x - WALKER.cx - cx, y - WALKER.h - cy - (foot(who) ? 1 : 0))) });
       };
       person(w, q.look, now < cheer.current);
       for (const [id, f] of guests.current) if (q.looks.has(id)) person(f, q.looks.get(id)!, false);
       if (q.art) {
         const [x, y] = feetAt(p), hop = Math.abs(Math.sin(p.gone * 2.2)) * (moving ? 5 : now < cheer.current ? 8 : 0), pic = now < cheer.current ? q.art.glad : q.art.calm;
-        list.push({ foot: y - 0.5, draw: () => (shadow(x - cx, y - cy, 7), g.drawImage(pic, x - 11 - cx, Math.round(y - 23 - hop) - cy, 22, 22)) });
+        list.push({ foot: y - 0.5, draw: () => (shadow(g, x - cx, y - cy, 7), g.drawImage(pic, x - 11 - cx, Math.round(y - 23 - hop) - cy, 22, 22)) });
       }
       // The one behind the counter.
       list.push({ foot: 11 * T, draw: () => g.drawImage(krazyk(krazykAt('s2', 3), '', blink ? 'happy' : ''), 18 * T - cx, 11 * T - 34 - cy + blink, 30, 30) });
@@ -331,13 +277,8 @@ export function Hall() {
       const move = `translate3d(${-cx * S}px, ${-cy * S}px, 0)`;
       if (world.current) {
         world.current.style.transform = move;
-        // A sign stays whole at the edge of the screen; a machine that is mostly outside has none.
         if (!signs.current.length) signs.current = [...world.current.querySelectorAll<HTMLElement>('.hw__spot > span')];
-        for (const el of signs.current) {
-          const box = el.parentElement!, mid = box.offsetLeft + box.offsetWidth / 2 - cx * S, half = el.offsetWidth / 2 + 4;
-          el.style.translate = `${Math.round(Math.max(half, Math.min(W * S - half, mid)) - mid)}px 0`;
-          el.style.visibility = mid < 0 || mid > W * S ? 'hidden' : '';
-        }
+        keepSigns(signs.current, cx, W);
       }
       if (bubble.current) bubble.current.style.transform = `translate(-50%, -100%) translate(${(cx + Math.max(56, Math.min(W - 56, px - cx))) * S}px, ${(py - 44) * S}px)`;
       for (const [id, f] of guests.current) {
@@ -462,7 +403,7 @@ export function Hall() {
             <button className="k-btn k-btn--primary" onClick={() => navigate(`/together?friend=${met.id}`)}>
               ⚔️ לשחק
             </button>
-            <button className="k-btn k-btn--ghost" onClick={() => navigate(`/shelf?friend=${met.id}`)}>
+            <button className="k-btn k-btn--ghost" onClick={() => navigate(`/shelf/all?friend=${met.id}`)}>
               👾 המדף: מי יש ומי חסר
             </button>
           </div>

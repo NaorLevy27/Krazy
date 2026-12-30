@@ -11,7 +11,7 @@ const TABS: readonly { id: TabId; name: string; icon: React.ReactNode }[] = [
   { id: 'games', name: 'לשחק', icon: <IconGrid size={23} /> },
   { id: 'arcade', name: 'ארקייד', icon: <svg {...line}><path d="M4 3h16M12 3v5M9 8h6v3H9zM9 11l-3.5 4 1.5 4M15 11l3.5 4-1.5 4M12 11v3" /></svg> },
   { id: 'home', name: 'בית', icon: <IconHome size={28} /> },
-  { id: 'shelf', name: 'מדף', icon: <svg {...line}><path d="M3 11h18M3 20h18M5 11V6h5v5M14 11V4h5v7M7 20v-5h4v5M15 20v-4h4v4" /></svg> },
+  { id: 'shelf', name: 'קרייזיקים', icon: <svg {...line}><path d="M3 11h18M3 20h18M5 11V6h5v5M14 11V4h5v7M7 20v-5h4v5M15 20v-4h4v4" /></svg> },
   { id: 'friends', name: 'חברים', icon: <svg {...line}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.4-3.8 3-6 6.5-6s6.1 2.2 6.5 6M16 4.8a3.4 3.4 0 010 6.4M18 14.4c2 .8 3.2 2.8 3.5 5.6" /></svg> },
 ];
 

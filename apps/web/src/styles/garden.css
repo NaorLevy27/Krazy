@@ -1,0 +1,15 @@
+/* The garden: the hall's walking, on grass. */
+.page.gdn { display: flex; flex-direction: column; gap: 8px; height: 100dvh; padding-inline: 12px; overflow: hidden; }
+.gdn .hw { background: #0f3d2b; }
+/* Written on the shelf's own board. */
+.gdn .hw__spot.is-case > span { top: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0; background: none; box-shadow: none; transform: translateX(-50%); }
+.gdn .hw__spot.is-case b { font-size: 19px; text-shadow: 0 2px 0 #7d1252; }
+.gdn .hw__spot.is-case small { font-size: 13px; }
+.gdn__bar { display: flex; flex: none; align-items: center; gap: 8px; min-height: 52px; }
+.gdn__bar button { flex: 1; min-height: 48px; padding: 0 10px; border: 0; background: var(--panel); box-shadow: inset 0 0 0 2px #5a42c8; color: #fff; font-family: inherit; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.gdn__bar .is-main { background: #d1268b; box-shadow: inset 0 0 0 2px #ff7dbd; }
+.gdn__bar.is-met button { flex: none; }
+.gdn__bar > span { display: grid; flex: 1; min-width: 0; line-height: 1.2; }
+.gdn__bar > span b { overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.gdn__bar > span small { color: var(--gold); font-size: 12.5px; }
+.gdn__empty { position: absolute; inset: 14px 16px auto; display: grid; justify-items: center; gap: 10px; padding: 14px; background: rgba(11, 6, 38, 0.88); box-shadow: 0 0 0 2px #5a42c8; text-align: center; }

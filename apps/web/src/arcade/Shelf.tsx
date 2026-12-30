@@ -69,13 +69,9 @@ export function ShelfScreen() {
   return (
     <div className="page shf has-tabs">
       <header className="mach__top">
-        {friend ? (
-          <button className="icon-btn" onClick={() => navigate(-1)} aria-label="חזרה">
-            <IconBack />
-          </button>
-        ) : (
-          <span />
-        )}
+        <button className="icon-btn" onClick={() => (friend ? navigate(-1) : navigate('/shelf'))} aria-label={friend ? 'חזרה' : 'לגן'}>
+          <IconBack />
+        </button>
         <h1>{friend ? `המדף של ${who?.name ?? '…'}` : 'המדף'}</h1>
         <span className="shf__sum">
           {met}/{ALL_KRAZYKS}
@@ -130,7 +126,7 @@ export function ShelfScreen() {
   );
 }
 
-function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: string; i: number; shelf: Shelf; friend: { id: string; name: string } | null; onGiven(): void; onBox(c: Catch): void; onTrick(trick: string): void }) {
+export function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: string; i: number; shelf: Shelf; friend: { id: string; name: string } | null; onGiven(): void; onBox(c: Catch): void; onTrick(trick: string): void }) {
   const wallet = useWallet();
   const avatar = useAvatar();
   const navigate = useNavigate();

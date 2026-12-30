@@ -5,6 +5,7 @@ import { person, PERSON, type Look } from './person';
 import { portrait, PORTRAIT, type PortraitPose, type Stride } from './portrait';
 import { Painter } from './paint';
 export * from './arcade';
+export * from './garden';
 import { room, ROOM } from './room';
 import { sign, SIGN, wall, WALL, WORKS, type SignId } from './works';
 export type { SignId } from './works';
