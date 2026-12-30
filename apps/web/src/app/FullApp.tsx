@@ -42,6 +42,7 @@ import { Friends } from '../screens/Friends';
 import { OnlineRuntime } from '../online/OnlineProvider';
 import { WalletProvider } from './wallet';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { LeagueKeeper } from '../components/League';
 import { UpdatePrompt } from '../components/UpdatePrompt';
 
 // The machine brings a physics engine with it: fetched only when someone walks up to one.
@@ -103,6 +104,7 @@ export function FullApp() {
       <Origin />
       <RoomKeeper />
       <PlacesKeeper />
+      <LeagueKeeper />
       <OnlineRuntime />
       <Routes>
         <Route path="/" element={<Home />} />

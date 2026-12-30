@@ -4,6 +4,7 @@ import { localDay, type AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { dateOf, useToday } from '../app/useToday';
 import { wasWon } from '../session/stages';
+import { GhostRow } from '../components/Ghost';
 import { GameIcon } from '../components/GameIcon';
 import { formatClock, IconBack, IconCheck, ProgressBar } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
@@ -125,6 +126,7 @@ export function Daily() {
             ))}
           </div>
         )}
+        <GhostRow />
         {main.map(row)}
         <h2 className="section__title">
           <button className="daily__more" aria-expanded={more} aria-controls="daily-extras" onClick={toggleMore}>

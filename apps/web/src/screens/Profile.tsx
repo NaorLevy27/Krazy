@@ -7,7 +7,9 @@ import { loadAchievements } from '../app/achievements';
 import { useAvatar } from '../app/avatar';
 import { gx, useSettings } from '../app/settings';
 import { useWallet } from '../app/wallet';
-import { HeatBar, heatNumber, HeatRadar } from '../components/Heat';
+import { HeatBar, heatNumber } from '../components/Heat';
+import { LeagueCard } from '../components/League';
+import { MasteryCard } from '../components/Mastery';
 import { TabBar } from '../components/TabBar';
 import { VersionChip } from '../components/VersionChip';
 import { Sheet } from '../components/Sheet';
@@ -101,6 +103,9 @@ export function Profile() {
         </div>
       </section>
 
+      <LeagueCard />
+      <MasteryCard />
+
       <section className="prof__grid">
         {tiles.map((t) => (
           <button key={t.to} className="prof__tile" onClick={() => navigate(t.to)}>
@@ -115,7 +120,6 @@ export function Profile() {
           </button>
         ))}
       </section>
-      <HeatRadar events={wallet.heat.events} />
       <Sheet open={history} onClose={() => setHistory(false)} label="לאחרונה">
         <section className="prof__recent">
           <h2 className="store-sheet__title">לאחרונה</h2>

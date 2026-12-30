@@ -32,3 +32,19 @@
 .done__catch { animation: paltake 0.36s ease-in-out 5; }
 @keyframes paltake { 50% { transform: translateY(-9px) rotate(-8deg); } }
 @media (prefers-reduced-motion: reduce) { .done__catch { animation: none; } }
+.mst ol { gap: 3px; }
+.mst li { display: grid; justify-items: center; gap: 2px; }
+.mst li small { color: #fff; font: 700 12px/1 var(--font-digits); }
+.mst-card { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 12px; border: 0; background: var(--surface); color: var(--ink-strong); font-family: inherit; font-size: 15px; }
+.mst-card span { display: flex; flex: 1; justify-content: flex-end; gap: 12px; }
+.mst-card i { font-style: normal; font-weight: 700; white-space: nowrap; }
+.mst-all { display: grid; gap: 7px; padding: 0 var(--gutter) 10px; }
+.mst-all :is(h2, p) { margin: 0; text-align: center; }
+.mst-all p { color: var(--ink-2); font-size: 14px; }
+.mst-all ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 0 0 4px; padding: 0; list-style: none; }
+.mst-all li { display: grid; justify-items: center; gap: 3px; padding: 7px 2px; background: var(--panel); font-size: 14px; }
+.mst-all li b { color: var(--gold); font-size: 14px; }
+.mst-all button { display: grid; grid-template-columns: 34px 1fr 28px; align-items: center; gap: 10px; min-height: 52px; padding: 4px 10px; border: 0; background: var(--panel); color: #fff; font-family: inherit; text-align: start; }
+.mst-all button span { display: grid; gap: 2px; }
+.mst-all button small { color: #cfc6f7; font-size: 13px; }
+.mst-all button i { font-size: 21px; font-style: normal; text-align: center; }

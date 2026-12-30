@@ -153,6 +153,11 @@ export const WEAR: readonly WearItem[] = [
   { id: 'jetpack', slot: 'extra', name: 'תרמיל סילון', price: 0, rarity: 'legendary', art: { s: 'jetpack', c: '#DFE6FF', d: '#FF5CA8' }, arcade: true },
   { id: 'sea-bubbles', slot: 'aura', name: 'בועות ים', price: 0, rarity: 'epic', art: { s: 'bubbles', c: '#9BE8FF', d: '#FFFFFF' }, arcade: true },
   { id: 'tentacles', slot: 'extra', name: 'זרועות תמנון', price: 0, rarity: 'legendary', art: { s: 'tentacles', c: '#B06BFF', d: '#FF9CC8' }, arcade: true },
+  // The weekly league's, one for each league reached.
+  { id: 'league-silver', slot: 'aura', name: 'נצנצי כסף', price: 0, rarity: 'rare', art: { s: 'sparkle', c: '#DFE6FF' }, arcade: true },
+  { id: 'league-gold', slot: 'aura', name: 'זוהר זהב', price: 0, rarity: 'epic', art: { s: 'aurora', c: '#FFD23F', d: '#FF8A1F' }, arcade: true },
+  { id: 'league-diamond', slot: 'aura', name: 'טבעת יהלום', price: 0, rarity: 'epic', art: { s: 'planets', c: '#5CE1E6', d: '#BFF3FF' }, arcade: true },
+  { id: 'league-krazy', slot: 'aura', name: 'להבת Krazy', price: 0, rarity: 'legendary', art: { s: 'fire', c: '#FF5CA8', d: '#FFD23F' }, arcade: true },
   { id: 'headphones', slot: 'hat', name: 'אוזניות', price: 0, rarity: 'rare', art: { s: 'headphones', c: '#E8319F' }, arcade: true },
 
   sold('glasses', 'round', 'משקפיים עגולים', 6, { s: 'round', c: '#4A3530' }),

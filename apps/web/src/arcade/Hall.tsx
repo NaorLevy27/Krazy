@@ -16,7 +16,6 @@ import { Purse } from '../components/Purse';
 import { useOnline, type Friend } from '../online/account';
 import { Face } from '../online/faces';
 import { lookOf } from '../world/AvatarArt';
-import { VISITS } from '../app/room';
 import { ArcadeTabs } from './Room';
 import { useBuddy } from './Buddy';
 import { BOX_COLOR } from './colors';
@@ -404,11 +403,9 @@ export function Hall() {
             <button className="k-btn k-btn--primary" onClick={() => navigate(`/together?friend=${met.id}`)}>
               ⚔️ לשחק
             </button>
-            {VISITS && (
             <button className="k-btn k-btn--secondary" onClick={() => navigate(`/visit/${met.id}`)}>
-                🕹️ לבקר בארקייד
-              </button>
-            )}
+              🕹️ לבקר בארקייד
+            </button>
             <button className="k-btn k-btn--ghost" onClick={() => navigate(`/shelf/all?friend=${met.id}`)}>
               👾 הקרייזיקים: מי יש ומי חסר
             </button>

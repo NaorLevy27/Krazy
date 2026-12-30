@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { registry } from '../app/games';
 import { useBuddy } from '../arcade/Buddy';
 import type { Race } from '../app/ghosts';
+import { recordText, type GameRecord } from '../app/records';
 import { BOX_COLOR } from '../arcade/colors';
 import { KrazykPic } from '../arcade/KrazykPic';
 import { COINS_PER_STAR, doesAsMuchAs, GAME_DUST, krazykAt } from '@krazy/economy';
@@ -34,6 +35,8 @@ interface Props {
   rival: GameResult | null;
   /** The ghost this was a race against. */
   race?: Race | null;
+  /** The best at this level before this game; undefined when it does not count here. */
+  before?: GameRecord | null;
   onAgain(): void;
   /** Button text for onAgain, e.g. the next stage. */
   againLabel?: string;
@@ -46,7 +49,7 @@ interface Props {
   onClose(): void;
 }
 
-export function CompletionSheet({ open, game, seed, difficulty, result, reward, paid, balance, puzzle, rival, race, onAgain, againLabel, goal, onReplay, onBack, backLabel, onClose }: Props) {
+export function CompletionSheet({ open, game, seed, difficulty, result, reward, paid, balance, puzzle, rival, race, before, onAgain, againLabel, goal, onReplay, onBack, backLabel, onClose }: Props) {
   const { heat, shelf, badges, badgesTold } = useWallet();
   useEffect(() => () => badgesTold(), [badgesTold]);
   const navigate = useNavigate(), pal = useBuddy();
@@ -122,6 +125,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
           </div>
         )}
         {goal && <p className={`done__badge ${goal.met ? '' : 'is-missed'}`}>{goal.met ? '💡 התחנה עברה, עוד נורה נדלקה!' : `היעד היה: ${goal.line}. יש עוד ניסיון, על לוח חדש`}</p>}
+        {result.solved && before !== undefined && <RecordLine game={game} result={result} before={before} level={DIFFICULTY_LABEL[difficulty]} />}
         {race && (
           <p className={`done__badge ${result.solved && result.timeMs < race.ms ? '' : 'is-missed'}`}>
             {result.solved && result.timeMs < race.ms ? `👻 ניצחת את הרפא! ${formatDuration(race.ms - result.timeMs)} לפני ${race.who}` : `👻 הרפא היה מהיר יותר: ${formatClock(race.ms)}. עוד סיבוב?`}
@@ -242,6 +246,14 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
       </div>
     </Sheet>
   );
+}
+
+/** One line about one's own record, whatever it is. */
+function RecordLine({ game, result, before, level }: { game: AnyGameModule; result: GameResult; before: GameRecord | null; level: string }) {
+  if (result.hintsUsed) return before && <p className="done__record">🏁 השיא שלך ברמה הזאת: {recordText(before.result)}. פתרון עם רמז לא נספר לשיא</p>;
+  if (!before) return <p className="done__record is-new">🏁 שיא ראשון ברמת {level}: {recordText(result)}</p>;
+  if (game.competition.compare(result, before.result) === -1) return <p className="done__record is-new">🏁 שיא אישי חדש! הקודם היה {recordText(before.result)}</p>;
+  return <p className="done__record">🏁 השיא שלך ברמת {level}: {recordText(before.result)}</p>;
 }
 
 /** What an epic companion dragged in from the hall. */
