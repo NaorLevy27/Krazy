@@ -4,7 +4,7 @@ import { Coins } from '../components/Coin';
 import { heatLevel, HEAT_ICON, weekOf } from '@krazy/economy';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AccountForm, AccountPerks } from '../components/AccountForm';
+import { InvitePreview } from '../components/InvitePreview';
 import { LeagueCard } from '../components/League';
 import { Sheet } from '../components/Sheet';
 import { heatNumber } from '../components/Heat';
@@ -42,10 +42,7 @@ export function Friends() {
         )}
       </header>
       {!session ? (
-        <section className="section">
-          <AccountPerks />
-          <AccountForm onDone={(mode) => mode === 'in' && window.location.reload()} />
-        </section>
+        <InvitePreview from={from} onReady={() => setAdding(true)} />
       ) : !social ? (
         <p className="fr-empty">{error ?? 'טוענים…'}</p>
       ) : (

@@ -30,9 +30,16 @@ export const accountAsked = () => {
     return true;
   }
 };
-/** A guest has something to save, or taps something that needs an account: the shell offers one. */
+/** Whoever has never chosen a character does it after a first game. An account is asked for only where it is needed: to send an invitation. */
 export const OFFER = 'krazy:offer';
-export const offerAccount = () => void (!online().session && !accountAsked() && window.dispatchEvent(new Event(OFFER)));
+export const needsLook = () => {
+  try {
+    return !online().session && !accountAsked() && localStorage.getItem('krazy.avatar') === null;
+  } catch {
+    return false;
+  }
+};
+export const offerLook = () => void (needsLook() && window.dispatchEvent(new Event(OFFER)));
 
 const markAsked = () => {
   try {
@@ -45,13 +52,13 @@ const markAsked = () => {
 type Step = 'story' | 'account' | 'about';
 
 /**
- * The way in: a few pages about the game to swipe through, and straight into a first game. An
- * account comes after it, to keep what was won; or right away, for whoever wants one. Someone
- * already playing without an account (`playing`) is only offered one, and may pass.
+ * The way in: a few pages about the game to swipe through, and straight into a first game. The
+ * character comes after it (`playing`). An account is for whoever wants one, here or when a friend
+ * is invited.
  */
 export function Onboarding({ playing, onDone }: { playing: boolean; onDone(): void }) {
   // Signed in but never got to the last step: that is where it goes on.
-  const [step, setStep] = useState<Step>(() => (playing || signedOut() ? 'account' : online().session ? 'about' : 'story'));
+  const [step, setStep] = useState<Step>(() => (signedOut() ? 'account' : playing || online().session ? 'about' : 'story'));
   const [out] = useState(signedOut);
   const [mode, setMode] = useState<'in' | 'up'>(out ? 'in' : 'up');
   const { welcomed, name } = useSettings();

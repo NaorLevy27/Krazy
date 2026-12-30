@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
-import { AccountForm } from '../components/AccountForm';
 import { Coins } from '../components/Coin';
 import { GameIcon } from '../components/GameIcon';
 import { Sheet } from '../components/Sheet';
@@ -111,7 +110,7 @@ export function Together() {
 
 /** For someone without an account: what is here, before anything is asked. */
 function Peek() {
-  const [form, setForm] = useState(false);
+  const navigate = useNavigate();
   return (
     <div className="tg__peek">
       <ul>
@@ -136,15 +135,10 @@ function Peek() {
           </span>
         ))}
       </div>
-      <p>כדי למצוא זה את זה צריך שם משתמש וסיסמה. בלי מייל, והכול בחינם.</p>
-      <button className="k-btn k-btn--primary fr-go" onClick={() => setForm(true)}>
-        להתחיל
+      <button className="k-btn k-btn--primary fr-go" onClick={() => navigate('/friends')}>
+        💌 להזמין חבר או חברה
       </button>
-      <Sheet open={form} onClose={() => setForm(false)} label="חשבון">
-        <div className="fr-pick">
-          <AccountForm onDone={(mode) => mode === 'in' && window.location.reload()} />
-        </div>
-      </Sheet>
+      <p>רואים קודם איך ההזמנה נראית. שם משתמש בוחרים רק כששולחים.</p>
     </div>
   );
 }

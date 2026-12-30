@@ -16,6 +16,7 @@ import { Sheet } from '../components/Sheet';
 import { Coins } from '../components/Coin';
 import { KrazykPic } from '../arcade/KrazykPic';
 import { Purse } from '../components/Purse';
+import { useOnline } from '../online/account';
 import { AvatarArt } from '../world/AvatarArt';
 import { registry } from '../app/games';
 
@@ -27,6 +28,7 @@ export function Profile() {
   const settings = useSettings();
   const avatar = useAvatar();
   const wallet = useWallet();
+  const { session } = useOnline();
   const level = heatLevel(wallet.heat.total);
   const [history, setHistory] = useState(false);
   const [money, setMoney] = useState(false);
@@ -150,6 +152,11 @@ export function Profile() {
           </ul>
         </section>
       </Sheet>
+      {!session && (
+        <button className="fr-code" onClick={() => navigate('/settings?s=account')}>
+          ☁️ <b>ההתקדמות שמורה רק בטלפון הזה</b> <small>לשמור גם בענן ›</small>
+        </button>
+      )}
       <footer className="prof__foot">
         <button onClick={() => navigate('/guide')}>📖 איך משחקים</button>
         <VersionChip />

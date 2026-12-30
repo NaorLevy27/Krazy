@@ -20,7 +20,7 @@ import { usePhoneKeyboard } from '../app/phoneKeyboard';
 import { gx, useSettings } from '../app/settings';
 import { HelpButton } from '../components/HelpButton';
 import { gameTour, quickTour } from '../app/tours';
-import { offerAccount } from './Onboarding';
+import { offerLook } from './Onboarding';
 import { decodeResult, playPath } from '../session/challenge';
 import { ghostAt, keepGhost } from '../app/ghosts';
 import { recordAt, useRecords, type GameRecord } from '../app/records';
@@ -464,13 +464,13 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           race={race}
           before={session.fresh ? before.current : undefined}
           onClose={() => setSheetOpen(false)}
-          onBack={() => (navigate(back, { replace: true }), offerAccount())}
+          onBack={() => (navigate(back, { replace: true }), offerLook())}
           backLabel={tale ? 'למסע' : stage !== null ? 'לכל השלבים' : seed.startsWith('daily:') ? 'לאתגר היומי' : 'למשחקים'}
           onReplay={stage !== null && session.result.solved ? () => void stagePath(game.meta.id, stage, true).then((to) => navigate(to, { replace: true })) : undefined}
           goal={tale && session.reward ? { line: tale.line, met: tale.met({ rating: session.reward.rating, result: session.result }) } : undefined}
           againLabel={tale ? 'להמשיך במסע' : stage === null ? 'עוד אחד' : session.result.solved ? (stage < STAGE_COUNT ? `לשלב ${stage + 1}` : 'לכל השלבים') : 'לנסות שוב'}
           onAgain={() => {
-            offerAccount();
+            offerLook();
             // On the journey it leads to the map: the next station, or the same one again.
             if (tale) return navigate('/story', { replace: true });
             // From a stage, "again" is the next stage once this one is solved.
