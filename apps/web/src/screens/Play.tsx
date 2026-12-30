@@ -20,9 +20,11 @@ import { usePhoneKeyboard } from '../app/phoneKeyboard';
 import { gx, useSettings } from '../app/settings';
 import { HelpButton } from '../components/HelpButton';
 import { gameTour, quickTour } from '../app/tours';
-import { offerAccount } from './Onboarding';
+import { offerLook } from './Onboarding';
 import { decodeResult, playPath } from '../session/challenge';
-import { ghostAt, keepGhost, raceFor } from '../app/ghosts';
+import { ghostAt, keepGhost } from '../app/ghosts';
+import { recordAt, useRecords, type GameRecord } from '../app/records';
+import { GhostClock, GhostSheet, useGhost } from '../components/Ghost';
 import { originOr } from '../app/places';
 import { backFrom, stagePath } from '../session/stages';
 import { storyOf } from '../session/story';
@@ -148,9 +150,14 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   // A rare companion gives the first hint: only in games alone, and it is said where it counts.
   const buddy = useBuddy(), spare = !duel && buddy !== null && doesAsMuchAs(buddy.i, 'rare');
   // Racing a ghost: set off at a machine, and on for as long as the same game goes on.
-  const [race] = useState(() => (duel ? null : raceFor(game.meta.id, difficulty)));
-  const paused = rulesOpen || !ready || sideways || !!duel?.between || !!duel?.through;
+  const [ghostOpen, setGhostOpen] = useState(false), over = useRef(false);
+  const { race, on: ghostOn } = useGhost(game.meta.id, difficulty, !!duel, over.current);
+  const paused = rulesOpen || ghostOpen || !ready || sideways || !!duel?.between || !!duel?.through;
   const session = useGameSession(game, seed, difficulty, { onRecorded, paused, spare });
+  // The record as it was before this game, for the summary.
+  const records = useRecords(), before = useRef<GameRecord | null>(null);
+  over.current = session.phase === 'solved';
+  if (!over.current) before.current = recordAt(records, game.meta.id, difficulty);
   const back = originOr(backFrom(game.meta.id, seed));
   const rival = useMemo(() => decodeResult(vs), [vs]);
   const stage = stageOf(seed);
@@ -303,9 +310,13 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           <span className="playbar__level">{duel && duel.total > 1 ? `סבב ${duel.at + 1} מתוך ${duel.total}` : tale ? `המסע, תחנה ${tale.station + 1} · ${tale.line}` : stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
         </div>
         <div className="playbar__end">
-          <span className="playbar__clock" aria-label="זמן">
-            {formatClock(session.elapsedMs)}
-          </span>
+          {duel ? (
+            <span className="playbar__clock" aria-label="זמן">
+              {formatClock(session.elapsedMs)}
+            </span>
+          ) : (
+            <GhostClock clock={formatClock(session.elapsedMs)} on={ghostOn} race={race !== null} onOpen={() => setGhostOpen(true)} />
+          )}
           <HelpButton onClick={() => (setQuick(false), setRulesOpen(true))} label="איך משחקים" />
         </div>
       </header>
@@ -436,6 +447,8 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
 
       <Tour key={quick ? 'quick' : 'full'} open={rulesOpen} steps={tour} onClose={() => setRulesOpen(false)} start={quick ? 'מתחילים' : undefined} finish={quick ? { label: 'עוד הסבר', onClick: () => (setQuick(false), setRulesOpen(true)) } : undefined} />
 
+      {!duel && <GhostSheet open={ghostOpen} onClose={() => setGhostOpen(false)} game={game.meta.id} d={difficulty} />}
+
       {!racing && session.result && (
         <CompletionSheet
           open={sheetOpen}
@@ -449,14 +462,15 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           puzzle={session.puzzle}
           rival={rival}
           race={race}
+          before={session.fresh ? before.current : undefined}
           onClose={() => setSheetOpen(false)}
-          onBack={() => (navigate(back, { replace: true }), offerAccount())}
+          onBack={() => (navigate(back, { replace: true }), offerLook())}
           backLabel={tale ? 'למסע' : stage !== null ? 'לכל השלבים' : seed.startsWith('daily:') ? 'לאתגר היומי' : 'למשחקים'}
           onReplay={stage !== null && session.result.solved ? () => void stagePath(game.meta.id, stage, true).then((to) => navigate(to, { replace: true })) : undefined}
           goal={tale && session.reward ? { line: tale.line, met: tale.met({ rating: session.reward.rating, result: session.result }) } : undefined}
           againLabel={tale ? 'להמשיך במסע' : stage === null ? 'עוד אחד' : session.result.solved ? (stage < STAGE_COUNT ? `לשלב ${stage + 1}` : 'לכל השלבים') : 'לנסות שוב'}
           onAgain={() => {
-            offerAccount();
+            offerLook();
             // On the journey it leads to the map: the next station, or the same one again.
             if (tale) return navigate('/story', { replace: true });
             // From a stage, "again" is the next stage once this one is solved.

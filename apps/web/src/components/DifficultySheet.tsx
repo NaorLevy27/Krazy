@@ -2,7 +2,10 @@ import { DIFFICULTIES, type AnyGameModule, type Difficulty } from '@krazy/game-s
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { levelNote } from '../app/levelNotes';
 import { Heart } from '@krazy/ui';
+import { recordAt, recordText, useRecords } from '../app/records';
+import { MasteryStrip } from './Mastery';
 import { Sheet } from './Sheet';
+import '../styles/ghost.css';
 
 interface Props {
   game: AnyGameModule | null;
@@ -18,6 +21,7 @@ interface Props {
 }
 
 export function DifficultySheet({ game, onPick, onDaily, onStages, favorite, onFavorite, onClose }: Props) {
+  const records = useRecords(), best = (d: Difficulty) => game && recordAt(records, game.meta.id, d);
   return (
     <Sheet open={game !== null} onClose={onClose} label="בחירת רמה">
       {game && (
@@ -42,6 +46,7 @@ export function DifficultySheet({ game, onPick, onDaily, onStages, favorite, onF
               </button>
             )}
           </div>
+          <MasteryStrip game={game.meta.id} />
           <p className="levels__sub">שלבים: מסלול שמתחיל קל ומתקדם. משחק חופשי: לוח חדש בכל פעם, ברמה שבוחרים:</p>
           <div className="levels__list">
             {DIFFICULTIES.map((d) => (
@@ -55,6 +60,7 @@ export function DifficultySheet({ game, onPick, onDaily, onStages, favorite, onF
                   {DIFFICULTY_LABEL[d]}
                   <small>{levelNote(game.meta.id, d)}</small>
                 </span>
+                {best(d) && <em className="level__best">🏁 {recordText(best(d)!.result, true)}</em>}
               </button>
             ))}
           </div>

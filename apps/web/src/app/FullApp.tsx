@@ -10,7 +10,7 @@ import { Play } from '../screens/Play';
 import { Guide } from '../screens/Guide';
 import { Settings } from '../screens/Settings';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { accountAsked, OFFER, Onboarding } from '../screens/Onboarding';
+import { needsLook, OFFER, Onboarding } from '../screens/Onboarding';
 import { online, signedOut } from '../online/account';
 import { isVeteran, step } from '../online/measure';
 import { Hall } from '../arcade/Hall';
@@ -42,6 +42,7 @@ import { Friends } from '../screens/Friends';
 import { OnlineRuntime } from '../online/OnlineProvider';
 import { WalletProvider } from './wallet';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { LeagueKeeper } from '../components/League';
 import { UpdatePrompt } from '../components/UpdatePrompt';
 
 // The machine brings a physics engine with it: fetched only when someone walks up to one.
@@ -66,8 +67,8 @@ export function FullApp() {
   useState(startAtHome);
   const { welcomed } = useSettings();
   useClockSynced();
-  // Someone who played before there were accounts is offered one, once.
-  const [offer, setOffer] = useState(() => welcomed && !online().session && (signedOut() || !accountAsked()));
+  // Signed out: that is where it goes on. And whoever has no character yet makes one, once.
+  const [offer, setOffer] = useState(() => welcomed && !online().session && (signedOut() || needsLook()));
   // One more day this phone came by, counted without a name.
   useEffect(() => {
     if (!welcomed && !giftOpen()) return;
@@ -77,7 +78,7 @@ export function FullApp() {
     return () => document.removeEventListener('visibilitychange', here);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // A guest who finished a first game is offered an account there and then.
+  // A guest who finished a first game makes a character there and then.
   useEffect(() => {
     const ask = () => setOffer(true);
     window.addEventListener(OFFER, ask);
@@ -103,6 +104,7 @@ export function FullApp() {
       <Origin />
       <RoomKeeper />
       <PlacesKeeper />
+      <LeagueKeeper />
       <OnlineRuntime />
       <Routes>
         <Route path="/" element={<Home />} />

@@ -9,10 +9,11 @@ export function invitedBy(hash = window.location.hash): string | null {
   return /^[\p{L}\p{N} '"׳״._-]{2,20}$/u.test(name) ? name : null;
 }
 
+export const inviteText = (name: string) => `בואו נשחק ב-Krazy! מחכה לך דו־קרב נגד ${name} ⚔️`;
 /** Shares the link from the phone's own share sheet, or copies it. Says what happened. */
 export async function shareInvite(name: string): Promise<'shared' | 'copied' | 'closed' | 'failed'> {
   const url = inviteLink(name);
-  const text = `בואו נשחק ב-Krazy! מחכה לך דו־קרב נגד ${name} ⚔️`;
+  const text = inviteText(name);
   if (navigator.share) {
     try {
       await navigator.share({ title: 'Krazy', text, url });

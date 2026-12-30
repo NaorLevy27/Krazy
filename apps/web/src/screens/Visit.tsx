@@ -3,24 +3,44 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { startRace } from '../app/ghosts';
 import { registry } from '../app/games';
-import { readCard, type RoomCard } from '../app/room';
+import { useMyRoom, type RoomCard } from '../app/room';
+import { useWallet } from '../app/wallet';
+import { friendRoom } from '../online/rooms';
 import { RoomView } from '../arcade/Room';
 import { TabBar } from '../components/TabBar';
-import { rpc, sayError, useOnline } from '../online/account';
+import { sayError, useOnline } from '../online/account';
 import { iso } from '../online/names';
 
 /** A friend's arcade: to walk about in, and to race whoever lives there on their own machines. */
 export function Visit() {
-  const { id = '' } = useParams(), navigate = useNavigate();
+  const { id = '' } = useParams();
+  return id === 'me' ? <AsSeen /> : <Friend id={id} />;
+}
+/** One's own, the way a friend sees it. */
+function AsSeen() {
+  const { ready } = useWallet(), room = useMyRoom(), navigate = useNavigate();
+  return ready ? (
+    <RoomView
+      room={room}
+      mine={false}
+      onMachine={() => (
+        <button className="k-btn k-btn--secondary" onClick={() => navigate('/friends')}>
+          👻 כאן חבר יוכל לרוץ מול הרפא שלך. להזמין מישהו?
+        </button>
+      )}
+    />
+  ) : null;
+}
+function Friend({ id }: { id: string }) {
+  const navigate = useNavigate();
   const { social } = useOnline(), friend = social?.friends.find((f) => f.id === id);
   const [room, setRoom] = useState<RoomCard | null>(null), [why, setWhy] = useState<string | null>(null);
   const name = friend?.name ?? '';
   useEffect(() => {
     let live = true;
-    void rpc<unknown>('kz_room', { p_friend: id }).then(
-      (raw) => {
+    void friendRoom(id).then(
+      (card) => {
         if (!live) return;
-        const card = readCard(raw);
         if (card) setRoom(card);
         else setWhy('הארקייד הזה עוד לא נפתח. הוא יופיע אחרי שהאפליקציה תתעדכן בצד השני.');
       },

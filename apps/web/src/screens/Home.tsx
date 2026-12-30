@@ -1,4 +1,4 @@
-import { bondOf, COINS_PER_STAR, DAILY_BONUS, groupOf, heatLevel, krazykAt, TOUR_STEP } from '@krazy/economy';
+import { bondOf, COINS_PER_STAR, DAILY_BONUS, groupOf, HEAT_ICON, heatLevel, krazykAt, TOUR_STEP } from '@krazy/economy';
 import { localDay, type AnyGameModule } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { formatClock, IconPlay } from '@krazy/ui';
@@ -24,6 +24,7 @@ import { Days } from '../components/Days';
 import { DropChip } from '../components/Drop';
 import { GameIcon } from '../components/GameIcon';
 import { HeatCard } from '../components/HeatCard';
+import { LeagueCard } from '../components/League';
 import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
 import { calledBack, ringing, useOnline } from '../online/account';
@@ -72,14 +73,15 @@ export function Home() {
   const saved = (g: AnyGameModule) => picks[g.meta.id]?.saved;
   const won = (g: AnyGameModule) => Boolean(saved(g) && wasWon(saved(g)!));
   const done = games.filter(won).length;
-  const next = games.find((g) => !saved(g)?.solved);
   const half = recent.find((g) => !g.solved && g.elapsedMs > 3_000);
-  const lately = [...new Set([...recent.map((g) => g.gameId), ...START])].slice(0, 4);
+  // The game that waits half way has its own button, so the big one is always about another.
+  const next = games.find((g) => !saved(g)?.solved && g.meta.id !== half?.gameId);
+  const lately = [...recent.map((g) => g.gameId), ...START].find((id) => id !== half?.gameId)!;
 
   /** One tap, and a game is on: today's next one, and after them a new board of the last game played. */
   const act: { line: string; id: string; go(): void } = next
       ? { line: `${next.meta.name} של היום · ${DIFFICULTY_LABEL[picks[next.meta.id]?.difficulty ?? dayLevel]}`, id: next.meta.id, go: () => void dailyPick(next.meta.id, dateOf(today), dayLevel).then((p) => navigate(p.path)) }
-      : { line: `${registry.get(lately[0]!).meta.name} · ${DIFFICULTY_LABEL[dayLevel]}`, id: lately[0]!, go: () => void freshSeed(lately[0]!, dayLevel).catch(() => randomSeed(lately[0]!)).then((seed) => navigate(playPath(lately[0]!, seed, dayLevel))) };
+      : { line: `${registry.get(lately).meta.name} · ${DIFFICULTY_LABEL[dayLevel]}`, id: lately, go: () => void freshSeed(lately, dayLevel).catch(() => randomSeed(lately)).then((seed) => navigate(playPath(lately, seed, dayLevel))) };
 
   // One place for news, and only the most urgent of it.
   const banner: ReactNode = wallet.drops.length ? (
@@ -94,7 +96,10 @@ export function Home() {
         <button className="hx__me" onClick={() => setHot(true)} aria-haspopup="dialog" aria-label={`כרטיס החריפות. רמה ${level.level}, ${level.title}`}>
           <i style={{ '--p': level.to === null ? 1 : (wallet.heat.total - level.from) / (level.to - level.from) } as React.CSSProperties} />
           <Face avatar={avatar} />
-          <b>{level.level}</b>
+          <b>
+            {HEAT_ICON}
+            {level.level}
+          </b>
         </button>
         <img className="hx__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=4`} alt="Krazy" width={900} height={417} decoding="async" />
         <Purse />
@@ -182,14 +187,7 @@ export function Home() {
 
       {banner}
 
-      <section className="hx__last" aria-label="משחקים אחרונים">
-        {lately.map((id) => (
-          <button key={id} onClick={() => navigate(`/stages/${id}`)}>
-            <GameIcon id={id} size={34} />
-            <span>{registry.get(id).meta.name}</span>
-          </button>
-        ))}
-      </section>
+      <LeagueCard />
 
       {isBirthday(birthday) && <Confetti pieces={28} balloons={3} />}
       <HeatCard open={hot} onClose={() => setHot(false)} />

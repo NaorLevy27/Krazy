@@ -44,10 +44,12 @@ export interface Settings {
   readonly scene: string;
   /** The companion in a game: as it is, small, or not there. */
   readonly pal: 'full' | 'small' | 'off';
+  /** Whose ghost to race in every game: nobody's (empty), one's own ('me'), or a friend's id. */
+  readonly ghost: string;
 }
 
 const KEY = 'krazy.settings';
-const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, haptics: true, textSize: 'normal', contrast: 'normal', motion: 'system', keyboard: 'app', finish: '', sounds: '', trick: '', scene: '', pal: 'full' };
+const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, haptics: true, textSize: 'normal', contrast: 'normal', motion: 'system', keyboard: 'app', finish: '', sounds: '', trick: '', scene: '', pal: 'full', ghost: '' };
 
 /** Settings with no default of their own, and what each may be. */
 const UNSET: Readonly<Record<string, readonly unknown[]>> = { check: ['word', 'letter'], dailyLevel: [2, 3] };

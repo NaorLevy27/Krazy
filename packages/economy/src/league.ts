@@ -13,13 +13,15 @@ export interface League {
   readonly up: number | null;
   /** Less than this moves down. */
   readonly stay: number;
+  /** What reaching it for the first time gives: something to wear, and only from here. */
+  readonly prize: string | null;
 }
 export const LEAGUES: readonly League[] = [
-  { name: 'ארד', icon: '🥉', color: '#c9834f', up: 150, stay: 0 },
-  { name: 'כסף', icon: '🥈', color: '#dfe6ff', up: 400, stay: 60 },
-  { name: 'זהב', icon: '🥇', color: '#ffd23f', up: 800, stay: 180 },
-  { name: 'יהלום', icon: '💎', color: '#5ce1e6', up: 1_400, stay: 400 },
-  { name: 'Krazy', icon: '👑', color: '#ff5ca8', up: null, stay: 700 },
+  { name: 'ארד', icon: '🥉', color: '#c9834f', up: 150, stay: 0, prize: null },
+  { name: 'כסף', icon: '🥈', color: '#dfe6ff', up: 400, stay: 60, prize: 'league-silver' },
+  { name: 'זהב', icon: '🥇', color: '#ffd23f', up: 800, stay: 180, prize: 'league-gold' },
+  { name: 'יהלום', icon: '💎', color: '#5ce1e6', up: 1_400, stay: 400, prize: 'league-diamond' },
+  { name: 'Krazy', icon: '👑', color: '#ff5ca8', up: null, stay: 700, prize: 'league-krazy' },
 ];
 export interface LeagueWeek {
   readonly key: string;
@@ -62,3 +64,5 @@ export function placesOf(rows: readonly { readonly id: string; readonly week: st
   }
   return out;
 }
+/** The prizes of every league ever reached: a week that went down takes nothing back. */
+export const leaguePrizes = (weeks: readonly LeagueWeek[]): readonly string[] => LEAGUES.slice(0, weeks.reduce((n, w) => Math.max(n, w.league, w.to), 0) + 1).flatMap((l) => l.prize ?? []);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LEAGUES, leagueOf, nextLeague, placesOf } from './league';
+import { wearById } from './avatar';
+import { LEAGUES, leagueOf, leaguePrizes, nextLeague, placesOf } from './league';
 import { HEAT_PLAYERS, simulateHeat } from './heatSim';
 
 const DAY = 86_400_000, MON = new Date(2027, 0, 4, 12).getTime();
@@ -31,5 +32,13 @@ describe('the league', () => {
     const rows = [['me', 5], ['a', 9], ['b', 5]].map(([id, heat]) => ({ id: id as string, week: '2027-01-04', heat: heat as number }));
     expect(placesOf(rows, 'me', MON + 7 * DAY)).toEqual({ '2027-01-04': [2, 3] });
     expect(placesOf(rows, 'me', MON)).toEqual({});
+  });
+});
+describe('what a league gives', () => {
+  it('one prize for each league ever reached, none for the first, and a fall takes nothing back', () => {
+    const at = (...h: number[]) => leaguePrizes(leagueOf(weeks(...h), MON + h.length * 7 * DAY).weeks);
+    expect(at(10)).toEqual([]);
+    expect(at(150, 400, 10)).toEqual(['league-silver', 'league-gold']);
+    for (const l of LEAGUES) if (l.prize) expect(wearById(l.prize)?.arcade, l.name).toBe(true);
   });
 });

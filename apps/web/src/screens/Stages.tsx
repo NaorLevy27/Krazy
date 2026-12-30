@@ -6,6 +6,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { store } from '../app/store';
+import { recordAt, recordText, topRecord, useRecords } from '../app/records';
 import { MasteryStrip } from '../components/Mastery';
 import { TabBar } from '../components/TabBar';
 import { Tour } from '../components/Tour';
@@ -30,6 +31,7 @@ export function Stages() {
   const { gameId = '' } = useParams();
   const navigate = useNavigate();
   const tour = useTour('stages');
+  const records = useRecords(), top = topRecord(records, gameId);
   const game = registry.has(gameId) ? registry.get(gameId) : null;
   const [ratings, setRatings] = useState<Map<number, number> | null>(null);
   const current = useRef<HTMLButtonElement>(null);
@@ -80,7 +82,7 @@ export function Stages() {
         <div>
           <h1 className="daily__title">{game.meta.name}</h1>
           <p className="daily__date">
-            {ratings?.size ?? 0} מתוך {STAGE_COUNT} שלבים · {stars} כוכבים
+            {ratings?.size ?? 0} מתוך {STAGE_COUNT} שלבים · {stars} ⭐{top && <> · 🏁 <bdi dir="ltr">{recordText(top.result)}</bdi></>}
           </p>
         </div>
         <span className="head-end">
@@ -101,6 +103,7 @@ export function Stages() {
           <section key={d} className="stages__level">
             <h2 className="section__title">
               {DIFFICULTY_LABEL[d]} · {(d - 1) * STAGES_PER_LEVEL + 1}–{d * STAGES_PER_LEVEL}
+              {recordAt(records, gameId, d) && <em className="level__best">🏁 {recordText(recordAt(records, gameId, d)!.result)}</em>}
             </h2>
             <div className="stages__grid">
               {Array.from({ length: STAGES_PER_LEVEL }, (_, i) => {

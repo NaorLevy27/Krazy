@@ -9,7 +9,8 @@ import { CATEGORY_LABEL } from '../app/labels';
 import { store } from '../app/store';
 import { DifficultySheet } from '../components/DifficultySheet';
 import { useRail } from '../components/useRail';
-import { MasteryMark } from '../components/Mastery';
+import { recordText, topRecord, useRecords } from '../app/records';
+import { MasteryBar, MasteryMark } from '../components/Mastery';
 import { TabBar } from '../components/TabBar';
 import { Purse } from '../components/Purse';
 import { playPath } from '../session/challenge';
@@ -43,6 +44,7 @@ export function Library() {
     void store.favorites().then(setFavorites);
   }, []);
 
+  const records = useRecords(), best = (id: string) => topRecord(records, id);
   const rail = useRail<HTMLDivElement>(filter);
 
   const toggleFavorite = async (id: string) => {
@@ -98,7 +100,9 @@ export function Library() {
             <button key={g.meta.id} className="lib__tile" onClick={() => setPicking(g)}>
               <GameIcon id={g.meta.id} size={44} />
               <span>{g.meta.name}</span>
+              {best(g.meta.id) && <small className="lib__best">🏁 {recordText(best(g.meta.id)!.result, true)}</small>}
               <MasteryMark game={g.meta.id} />
+              <MasteryBar game={g.meta.id} />
               {g.meta.id === PICK && <em className="lib__pick">מומלץ</em>}
               {favorites.includes(g.meta.id) && <Heart size={13} filled color="var(--dusty-rose)" />}
             </button>

@@ -7,13 +7,16 @@ import { loadAchievements } from '../app/achievements';
 import { useAvatar } from '../app/avatar';
 import { gx, useSettings } from '../app/settings';
 import { useWallet } from '../app/wallet';
-import { HeatBar, heatNumber, HeatRadar } from '../components/Heat';
+import { HeatBar, heatNumber } from '../components/Heat';
+import { LeagueCard } from '../components/League';
+import { MasteryCard } from '../components/Mastery';
 import { TabBar } from '../components/TabBar';
 import { VersionChip } from '../components/VersionChip';
 import { Sheet } from '../components/Sheet';
 import { Coins } from '../components/Coin';
 import { KrazykPic } from '../arcade/KrazykPic';
 import { Purse } from '../components/Purse';
+import { useOnline } from '../online/account';
 import { AvatarArt } from '../world/AvatarArt';
 import { registry } from '../app/games';
 
@@ -25,6 +28,7 @@ export function Profile() {
   const settings = useSettings();
   const avatar = useAvatar();
   const wallet = useWallet();
+  const { session } = useOnline();
   const level = heatLevel(wallet.heat.total);
   const [history, setHistory] = useState(false);
   const [money, setMoney] = useState(false);
@@ -46,7 +50,9 @@ export function Profile() {
   const tiles: Tile[] = [
     { to: '/me', emoji: '👗', title: 'המלתחה', meta: 'הדמות והבגדים' },
     { to: '/achievements', emoji: '🏆', title: 'הישגים', meta: ach ? `${ach.done} מתוך ${ach.all}` : '…' },
-    { to: '/arcade/mine', emoji: '🕹️', title: 'הארקייד שלי', meta: 'המכונות והבובות' },
+    { to: '/arcade/mine', emoji: '🕹️', title: 'הארקייד שלי', meta: 'המכונות והעיצוב' },
+    { to: '/arcade/mine?dolls', emoji: '🏅', title: 'מדף הבובות', meta: 'מה הושג ומה נשאר' },
+    { to: '/friends', emoji: '👥', title: 'חברים', meta: 'ליגה, ביקורים וקרבות' },
     { to: '/settings', emoji: '⚙️', title: 'הגדרות', meta: 'חשבון, צליל, מראה' },
   ];
 
@@ -101,6 +107,9 @@ export function Profile() {
         </div>
       </section>
 
+      <LeagueCard />
+      <MasteryCard />
+
       <section className="prof__grid">
         {tiles.map((t) => (
           <button key={t.to} className="prof__tile" onClick={() => navigate(t.to)}>
@@ -115,7 +124,6 @@ export function Profile() {
           </button>
         ))}
       </section>
-      <HeatRadar events={wallet.heat.events} />
       <Sheet open={history} onClose={() => setHistory(false)} label="לאחרונה">
         <section className="prof__recent">
           <h2 className="store-sheet__title">לאחרונה</h2>
@@ -144,6 +152,11 @@ export function Profile() {
           </ul>
         </section>
       </Sheet>
+      {!session && (
+        <button className="fr-code" onClick={() => navigate('/settings?s=account')}>
+          ☁️ <b>ההתקדמות שמורה רק בטלפון הזה</b> <small>לשמור גם בענן ›</small>
+        </button>
+      )}
       <footer className="prof__foot">
         <button onClick={() => navigate('/guide')}>📖 איך משחקים</button>
         <VersionChip />
