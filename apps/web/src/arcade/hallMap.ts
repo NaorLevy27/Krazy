@@ -2,7 +2,8 @@
  * The hall as a map of tiles: what stands where, where one stands to use it, and the way there.
  * Nothing here draws or touches the page.
  */
-export const COLS = 24;
+export { COLS, free, nearest, path } from './walk';
+import { COLS } from './walk';
 export const ROWS = 30;
 /** Rows of the back wall. */
 export const BACK = 4;
@@ -59,51 +60,4 @@ export function solidMap(open: { readonly neon: boolean; readonly gold: boolean 
   if (!open.neon) fill([GATES.neon[0], GATES.neon[1], 1, 2]);
   if (!open.gold) fill([GATES.gold[0], GATES.gold[1], 1, 2]);
   return m;
-}
-export const free = (m: Uint8Array, x: number, y: number) => x >= 0 && y >= 0 && x < COLS && y < ROWS && !m[y * COLS + x];
-
-/** The nearest free tile to one that may not be. */
-export function nearest(m: Uint8Array, x: number, y: number): readonly [number, number] | null {
-  for (let d = 0; d < 8; d++) {
-    let best: readonly [number, number] | null = null, far = Infinity;
-    for (let j = -d; j <= d; j++)
-      for (let i = -d; i <= d; i++) {
-        const k = i * i + j * j;
-        if (Math.max(Math.abs(i), Math.abs(j)) === d && k < far && free(m, x + i, y + j)) (best = [x + i, y + j]), (far = k);
-      }
-    if (best) return best;
-  }
-  return null;
-}
-
-const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
-/** The shortest way, tile by tile, never cutting a corner. Empty when already there or shut out. */
-export function path(m: Uint8Array, from: readonly [number, number], to: readonly [number, number]): readonly (readonly [number, number])[] {
-  const at = (x: number, y: number) => y * COLS + x;
-  const start = at(...from), goal = at(...to);
-  if (start === goal || !free(m, ...to)) return [];
-  const cost = new Float32Array(COLS * ROWS).fill(Infinity), came = new Int32Array(COLS * ROWS).fill(-1);
-  cost[start] = 0;
-  // Few enough tiles for a plain list.
-  const open = [start];
-  while (open.length) {
-    let k = 0;
-    for (let i = 1; i < open.length; i++) if (cost[open[i]!]! < cost[open[k]!]!) k = i;
-    const here = open.splice(k, 1)[0]!;
-    if (here === goal) break;
-    const x = here % COLS, y = Math.floor(here / COLS);
-    for (const [i, j] of STEPS) {
-      if (!free(m, x + i, y + j) || (i && j && (!free(m, x + i, y) || !free(m, x, y + j)))) continue;
-      const n = at(x + i, y + j), c = cost[here]! + (i && j ? 1.415 : 1);
-      if (c < cost[n]! - 1e-4) {
-        cost[n] = c;
-        came[n] = here;
-        if (!open.includes(n)) open.push(n);
-      }
-    }
-  }
-  if (came[goal]! < 0) return [];
-  const out: (readonly [number, number])[] = [];
-  for (let n = goal; n !== start; n = came[n]!) out.unshift([n % COLS, Math.floor(n / COLS)]);
-  return out;
 }

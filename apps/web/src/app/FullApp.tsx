@@ -14,6 +14,7 @@ import { accountAsked, OFFER, Onboarding } from '../screens/Onboarding';
 import { online, signedOut } from '../online/account';
 import { isVeteran, step } from '../online/measure';
 import { Hall } from '../arcade/Hall';
+import { Garden } from '../arcade/Garden';
 import { ShelfScreen } from '../arcade/Shelf';
 import { Prizes } from '../arcade/Prizes';
 import { LightWheel } from '../arcade/Wheel';
@@ -107,8 +108,9 @@ export function FullApp() {
         <Route path="/achievements" element={<Achievements />} />
         <Route path="/play/:gameId" element={<Play />} />
         <Route path="/arcade" element={<Hall />} />
-        <Route path="/shelf" element={<ShelfScreen />} />
-        <Route path="/arcade/shelf" element={<Moved to="/shelf" />} />
+        <Route path="/shelf" element={<Garden />} />
+        <Route path="/shelf/all" element={<ShelfScreen />} />
+        <Route path="/arcade/shelf" element={<Moved to="/shelf/all" />} />
         <Route path="/local" element={<Local />} />
         <Route path="/arcade/prizes" element={<Prizes />} />
         <Route path="/arcade/wheel" element={<LightWheel />} />

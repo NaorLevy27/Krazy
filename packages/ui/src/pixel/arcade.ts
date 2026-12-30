@@ -1,4 +1,5 @@
 import { krazyBox } from '../krazyk';
+import { INK, sheet, type Draw } from './sheet';
 
 /*
  * The arcade hall from above: floor, walls and machines, one art pixel to a canvas pixel. Every
@@ -6,30 +7,13 @@ import { krazyBox } from '../krazyk';
  */
 export const HALL_TILE = 16;
 export type HallLight = 'small' | 'neon' | 'gold';
-type Draw = (x: number, y: number, w: number, h: number, c: string) => void;
 
-const INK = '#120a34';
 export const HALL_COLORS: Readonly<Record<HallLight, { floor: readonly [string, string]; wall: string; trim: string; lamp: string }>> = {
   small: { floor: ['#2b1a6b', '#26165f'], wall: '#3a2390', trim: '#ff5ca8', lamp: '#ffd23f' },
   neon: { floor: ['#17306e', '#132961'], wall: '#1d4796', trim: '#5ce1e6', lamp: '#ff5ca8' },
   gold: { floor: ['#4a2a12', '#41240f'], wall: '#7a4a1a', trim: '#ffd23f', lamp: '#fff3a6' },
 };
 
-const made = new Map<string, HTMLCanvasElement>();
-function sheet(key: string, w: number, h: number, paint: (r: Draw, g: CanvasRenderingContext2D) => void): HTMLCanvasElement {
-  const had = made.get(key);
-  if (had) return had;
-  const el = document.createElement('canvas');
-  el.width = w;
-  el.height = h;
-  const g = el.getContext('2d');
-  if (g) {
-    g.imageSmoothingEnabled = false;
-    paint((x, y, a, b, c) => ((g.fillStyle = c), g.fillRect(x, y, a, b)), g);
-  }
-  made.set(key, el);
-  return el;
-}
 /** A row of lamps that seem to run: every other one is lit, and they swap. */
 const lamps = (r: Draw, x: number, y: number, n: number, step: number, on: string, frame: number) => {
   for (let i = 0; i < n; i++) r(x + i * step, y, 2, 2, (i + frame) % 2 ? on : '#6b4a1a');

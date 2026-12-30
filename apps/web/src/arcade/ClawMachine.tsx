@@ -168,7 +168,7 @@ function Machine() {
   const from = useRef<{ x: number; y: number } | null>(null);
   const after = () => {
     setWon(null);
-    if (night) navigate('/shelf', { replace: true });
+    if (night) navigate('/shelf/all', { replace: true });
   };
   return (
     <div className={`page mach ${night ? 'is-night' : ''}`} style={{ '--claw': night ? '#ffc21a' : COLOR } as React.CSSProperties}>
