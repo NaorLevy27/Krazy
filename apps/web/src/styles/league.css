@@ -36,3 +36,5 @@
 .lgs__zones small { color: #cfc6f7; font-size: 13px; font-weight: 500; }
 .done__league, .done__mastery { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 3px 8px; margin: 0; padding: 8px 10px; background: #160d45; font-size: 14.5px; }
 .done__league b, .done__mastery b { font-size: 15px; }
+/* On a small phone the way on stays in reach under all that a game brought. */
+@media (max-height: 740px) { .done__actions { position: sticky; bottom: 0; z-index: 3; width: 100%; background: #150d3a; box-shadow: 0 -10px 14px #150d3a; } .done__time { font-size: 44px; } .done__reward .done__par { display: none; } }
