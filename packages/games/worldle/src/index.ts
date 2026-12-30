@@ -9,6 +9,8 @@ import { ANSWERS, bearing, fameOf, byId, distanceKm, proximity, countryClue, typ
 export interface WorldlePuzzle {
   readonly answer: string;
   readonly difficulty: Difficulty;
+  /** Guesses allowed, in the short cut of a match. */
+  readonly cap?: number;
 }
 
 export interface WorldleState {
@@ -22,6 +24,9 @@ export interface WorldleState {
 export type WorldleMove = { readonly kind: 'guess'; readonly id: string } | { readonly kind: 'hint' };
 
 export const MAX_GUESSES = 6;
+/** Guesses in the short cut. */
+export const SHORT_GUESSES = 4;
+export const guessesOf = (p: WorldlePuzzle) => p.cap ?? MAX_GUESSES;
 
 /** From countries everyone can picture to ones only map lovers place. */
 const FAME: Record<Difficulty, readonly number[]> = { 1: [1], 2: [1, 2], 3: [2, 3], 4: [3, 4], 5: [4, 5] };
@@ -40,7 +45,7 @@ export function feedback(p: WorldlePuzzle, id: string): Feedback {
 }
 
 const isSolved = (p: WorldlePuzzle, s: WorldleState) => s.guesses.includes(p.answer);
-const isOver = (p: WorldlePuzzle, s: WorldleState) => isSolved(p, s) || s.guesses.length >= MAX_GUESSES;
+const isOver = (p: WorldlePuzzle, s: WorldleState) => isSolved(p, s) || s.guesses.length >= guessesOf(p);
 
 export const worldle: GameModule<WorldlePuzzle, WorldleState, WorldleMove> = {
   meta: {
@@ -80,6 +85,7 @@ export const worldle: GameModule<WorldlePuzzle, WorldleState, WorldleMove> = {
   },
   isSolved,
   isOver,
+  short: (p) => ({ ...p, cap: SHORT_GUESSES }),
   hint: (p, s) => (isOver(p, s) ? null : { kind: 'hint' }),
   nudge: (p, s, lv) => (isOver(p, s) ? null : countryNudge(p.answer, lv)),
   describeSolution: (p) => byId.get(p.answer)!.he,

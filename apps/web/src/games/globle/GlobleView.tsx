@@ -66,6 +66,7 @@ export function GlobleView({ puzzle, state, onMove, disabled, solved, controls }
           })}
         </svg>
       </div>
+      {puzzle.cap !== undefined && !disabled && <p className="gl__left">גרסה קצרה: {puzzle.cap - state.guesses.length === 1 ? 'נשאר ניחוש אחד' : `נשארו ${puzzle.cap - state.guesses.length} ניחושים`}</p>}
       <ul className="gl__list">
         {sorted.length === 0 && <li className="gl__empty">כל ניחוש נצבע על הגלובוס. מתחילים במדינה כלשהי.</li>}
         {sorted.map(([id, km]) => (

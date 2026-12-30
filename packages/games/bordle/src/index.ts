@@ -52,6 +52,8 @@ export function pool(d: Difficulty) {
   return list.slice(from, from + size);
 }
 
+/** The most a short cut asks for. */
+export const SHORT_NEIGHBORS = 4;
 const isSolved = (p: BordlePuzzle, s: BordleState) => neighborsOf(p).every((id) => s.found.includes(id));
 const isOver = (p: BordlePuzzle, s: BordleState) => isSolved(p, s) || (!p.endless && s.wrong.length >= LIVES[p.difficulty]);
 
@@ -95,6 +97,7 @@ export const bordle: GameModule<BordlePuzzle, BordleState, BordleMove> = {
   isSolved,
   isOver,
   endless: (p) => ({ ...p, endless: true }),
+  short: (p) => (neighborsOf(p).length <= SHORT_NEIGHBORS ? p : null),
   hint: (p, s) => (isOver(p, s) ? null : { kind: 'hint' }),
   nudge: (p, s, lv) => bordleNudge(p, s, lv),
   describeSolution: (p) => `${byId.get(p.answer)!.he} גובלת ב: ${neighborsOf(p).map((id) => byId.get(id)!.he).join(', ')}`,

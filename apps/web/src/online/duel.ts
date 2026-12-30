@@ -7,6 +7,7 @@ import { playPath } from '../session/challenge';
 import { generatePuzzle } from '../worker/client';
 import { callPush, noteTime, online, rpc, serverNow, useOnline, type Duel } from './account';
 import { drawGames } from './draw';
+import { drawMinutes, lengthOf, minutesText, seriesMinutes } from './length';
 import { tableOf } from './table';
 import { isRight, pointsOf, prize, roundOf, roundsWon, timeOf, type Outcome, type Round } from './score';
 
@@ -59,6 +60,12 @@ export function gamesLine(d: Kind & Pick<Duel, 'status'>): string {
   return names.length <= 2 ? names.join(' ו') : `${names.slice(0, 2).join(', ')} ועוד ${names.length - 2}`;
 }
 
+/** "⏳ ארוך, כ־9 דק׳", for whoever is invited. */
+export function matchTime(d: Duel): string {
+  const games = gamesOf(d), long = pickOf(d) === 'choose' && games.some((g) => lengthOf(g) === 'long');
+  return `${long ? '⏳ משחק ארוך, ' : ''}${minutesText(pickOf(d) === 'choose' ? seriesMinutes(games, d.difficulty) : drawMinutes(d.total ?? 1, d.difficulty))}`;
+}
+
 /** When each game was last met in a battle: played, or struck out of a draw. */
 async function lastMet(): Promise<Map<string, number>> {
   const met: Map<string, number> = await store.playedInDuels().catch(() => new Map<string, number>());
@@ -71,7 +78,7 @@ async function lastMet(): Promise<Map<string, number>> {
   return met;
 }
 /** Games by luck: each once, those not met lately first. */
-const mix = async (n: number) => drawGames(registry.list().filter((g) => SHARED(g.meta.id)).map((g) => ({ id: g.meta.id, category: g.meta.category, minutes: g.meta.minutes })), n, await lastMet());
+const mix = async (n: number) => drawGames(registry.list().filter((g) => SHARED(g.meta.id)).map((g) => ({ id: g.meta.id, category: g.meta.category })), n, await lastMet());
 /** How the games of a match are set: by luck alone, by luck after each strikes one out, or by hand. */
 export type GamePick = 'draw' | 'strike' | 'choose';
 /** What a match by luck alone is filed under, so that both sides, and another match, know it. */
@@ -82,9 +89,12 @@ type Kindred = Readonly<{ draw?: boolean; gameId: string }>;
 /** The chosen games over the rounds, starting again from the first when there are fewer. */
 export const spread = (chosen: readonly string[], n: number): string[] => Array.from({ length: n }, (_, i) => chosen[i % chosen.length]!);
 
-/** Games that make sense for one player only: they stay out of everything with friends. */
-const ALONE = new Set(['escape-room', 'flow', 'water-sort', 'loops', 'magic-square', 'word-square']);
-export const SHARED = (id: string) => registry.has(id) && !ALONE.has(id);
+/** Every game can be played with a friend; the long ones only by choice (see length.ts). */
+export const SHARED = (id: string) => registry.has(id);
+/** Drawn, and so in its short cut. */
+export const isCut = (d: Kindred, game: string) => pickOf(d) !== 'choose' && lengthOf(game) === 'medium';
+/** The easiest boards are also the short ones. */
+const CUT_LEVEL = (d: Difficulty): Difficulty => (d === 1 ? 1 : 2);
 
 /* ---------- making and answering ---------- */
 
@@ -127,11 +137,18 @@ export function ringPhone(kind: 'invite' | 'ready', id: string, until = Date.now
 
 export async function challenge(friend: string, pick: GamePick, chosen: readonly string[], difficulty: Difficulty, total: number, again: string | null = null): Promise<Duel> {
   const games = pick === 'choose' && chosen.length ? spread(chosen, total) : await mix(pick === 'strike' ? total + SPARE : total);
-  const boards: string[] = [];
+  const cuts = !(pick === 'choose' && chosen.length), boards: string[] = [];
   for (let i = 0, tries = 0; i < games.length; tries++) {
-    const game = registry.get(games[i]!);
-    const raw = await generatePuzzle(games[i]!, `free:${games[i]}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, difficulty);
-    const board = game.endless ? game.serializePuzzle(game.endless(game.deserializePuzzle(raw))) : raw;
+    const game = registry.get(games[i]!), cut = cuts && lengthOf(games[i]!) === 'medium';
+    const raw = await generatePuzzle(games[i]!, `free:${games[i]}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, cut ? CUT_LEVEL(difficulty) : difficulty);
+    let puzzle: unknown = game.deserializePuzzle(raw);
+    if (cut && game.short) {
+      const short: unknown = game.short(puzzle);
+      if (!short && tries < 40) continue;
+      puzzle = short ?? puzzle;
+    }
+    if (game.endless) puzzle = game.endless(puzzle);
+    const board = cut || game.endless ? game.serializePuzzle(puzzle) : raw;
     // The same board twice in one match: dealt again, within reason.
     if (boards.includes(board) && tries < 20) continue;
     boards.push(board);

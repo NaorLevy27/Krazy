@@ -9,6 +9,7 @@ import { badgeLine, bestBadge } from './badge';
 import { DropChip } from '../components/Drop';
 import { COINS_PER_STAR } from '@krazy/economy';
 import { Coins } from '../components/Coin';
+import { lengthOf } from './length';
 import { iso } from './names';
 import type { AnyGameModule } from '@krazy/game-sdk';
 import { formatClock } from '@krazy/ui';
@@ -22,7 +23,7 @@ import { GameIcon } from '../components/GameIcon';
 import { useWallet } from '../app/wallet';
 import { HOLD_MS, holdsOnMistake, ROUND_MAX, SOLVE, SPEED, countsAnswers, pointsOf, prize, roundsWon, roundWinner, type Round } from './score';
 import { refreshSocial, sayError, serverNow, useOnline, type Duel, type DuelPlayer } from './account';
-import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, pickOf, resultPair, RING_MS, ringPhone, roundsToWin, useSilent, type DuelView, type Format } from './duel';
+import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, isCut, outcomeOf, pickOf, resultPair, RING_MS, ringPhone, roundsToWin, useSilent, type DuelView, type Format } from './duel';
 import { Face } from './faces';
 
 /** What the match is about, in the fewest words. The same in the lobby and wherever it is offered. */
@@ -130,7 +131,7 @@ export function DuelLobby({ view }: { view: DuelView }) {
       <Entrance rival={d.rival} />
       {waits ? <h2>מחכים ל{iso(d.rival.name)}…</h2> : <h2 className="duel-lobby__count">{Math.ceil((view.startsIn ?? 0) / 1000)}</h2>}
       <p>{waits ? 'הקרב יתחיל רק כששניכם על המסך.' : 'מוכנים?'}</p>
-      <Drawn games={games} spin={pickOf(d) !== 'choose'} />
+      <Drawn games={games} spin={pickOf(d) !== 'choose'} cut={(g) => isCut(d, g)} />
       {(mine || theirs) && (
         <p>
           בוטלו: {[mine && `${mine} (אני)`, theirs && `${theirs} (${iso(d.rival.name)})`].filter(Boolean).join(', ')}
@@ -165,10 +166,11 @@ export function NoRing({ d }: { d: Duel }) {
 }
 
 /** The games in order. After a draw each place spins through the games and stops, one after the other. */
-function Drawn({ games, spin }: { games: readonly string[]; spin: boolean }) {
+function Drawn({ games, spin, cut }: { games: readonly string[]; spin: boolean; cut(game: string): boolean }) {
   const still = !spin || document.documentElement.dataset.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [tick, setTick] = useState(0);
-  const all = registry.list();
+  // Only what can really come up goes by.
+  const all = registry.list().filter((g) => lengthOf(g.meta.id) !== 'long');
   /** Ticks of 90 ms until each place stops. */
   const stops = (i: number) => 9 + i * 7;
   const over = still || tick >= stops(games.length - 1);
@@ -186,6 +188,7 @@ function Drawn({ games, spin }: { games: readonly string[]; spin: boolean }) {
           <li key={i} className={set ? 'is-set' : 'is-spinning'}>
             <GameIcon id={shown} size={games.length > 3 ? 44 : 56} />
             <small>{set ? registry.get(g).meta.name : '\u00a0'}</small>
+            {set && cut(g) && <em>קצר</em>}
           </li>
         );
       })}

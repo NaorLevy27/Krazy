@@ -26,6 +26,8 @@ export interface PairsState {
 export type PairsMove = { readonly kind: 'flip'; readonly cell: number } | { readonly kind: 'hint' };
 
 const SHAPE: Record<Difficulty, readonly [number, number]> = { 1: [4, 4], 2: [5, 4], 3: [6, 4], 4: [6, 5], 5: [7, 6] };
+/** The most cards in a short cut. */
+export const SHORT_CARDS = 20;
 const SYMBOLS = [
   '🌸', '🌙', '⭐', '🍓', '🍋', '🍉', '🥑', '🍒', '🌵', '🍄', '🐚', '🦋', '🐢', '🦊', '🐼', '🐙', '🎈', '🎧', '📷', '🎨',
   '☕', '🍩', '🧁', '🍕', '🌈', '🔥', '❄️', '⚓', '🚲', '✈️', '🎁', '💎', '🔑', '🕯️', '🧩', '🎲', '🌻', '🐝', '🦄', '🍀',
@@ -85,6 +87,7 @@ export const pairs: GameModule<PairsPuzzle, PairsState, PairsMove> = {
   createState: () => ({ matched: [], open: [], seen: [], moves: 0, mistakes: 0, hintsUsed: 0 }),
   applyMove,
   isSolved,
+  short: (p) => (p.cards.length <= SHORT_CARDS ? p : null),
   hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
   nudge: (p, s, lv) => pairsNudge(p, s, lv),
   serializePuzzle: (p) => JSON.stringify(p),

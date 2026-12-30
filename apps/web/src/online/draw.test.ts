@@ -4,9 +4,12 @@ import { dailyGames } from '../app/daily';
 import { registry } from '../app/games';
 import { drawGames, type Drawable } from './draw';
 import { SHARED } from './duel';
+import { lengthOf, minutesOf } from './length';
 
-const all: Drawable[] = registry.list().filter((g) => SHARED(g.meta.id)).map((g) => ({ id: g.meta.id, category: g.meta.category, minutes: g.meta.minutes }));
-const inDraw = all.filter((g) => !g.id.includes('crossword'));
+const all: Drawable[] = registry.list().filter((g) => SHARED(g.meta.id)).map((g) => ({ id: g.meta.id, category: g.meta.category }));
+const inDraw = all.filter((g) => lengthOf(g.id) !== 'long');
+/** By the brief: never drawn, only picked. */
+const LONG = ['crossword', 'english-crossword', 'sudoku', 'nonogram', 'word-search', 'escape-room', 'flow', 'water-sort', 'loops', 'magic-square', 'word-square', 'travle', 'word-ladder'];
 
 /** Matches in a row, each game drawn counted as met. */
 function season(n: number, matches: number, seed: string) {
@@ -20,12 +23,28 @@ function season(n: number, matches: number, seed: string) {
 }
 
 describe('the draw of a battle', () => {
-  it.each([1, 3, 5, 7])('%i games: never one twice, never a crossword, one long game at most', (n) => {
+  it.each([1, 3, 5, 7])('%i games: never one twice, and never a long one', (n) => {
     for (const games of season(n, 200, `a${n}`)) {
       expect(new Set(games).size).toBe(n);
-      expect(games.some((g) => g.includes('crossword'))).toBe(false);
-      expect(games.filter((g) => all.find((x) => x.id === g)!.minutes >= 5).length).toBeLessThanOrEqual(1);
+      expect(games.filter((g) => LONG.includes(g))).toEqual([]);
     }
+  });
+  it('sorts every game: the long ones by name, the rest may be drawn, and the middling ones have a short cut', () => {
+    expect(all.filter((g) => lengthOf(g.id) === 'long').map((g) => g.id).sort()).toEqual([...LONG].sort());
+    expect(inDraw).toHaveLength(all.length - LONG.length);
+    for (const g of all.filter((x) => lengthOf(x.id) === 'medium')) {
+      const game = registry.get(g.id), cuts = Array.from({ length: 40 }, (_, i) => game.short!(game.generate(createRng(`${g.id}${i}`), 2)));
+      expect(cuts.filter(Boolean).length, g.id).toBeGreaterThan(5);
+      const cut = cuts.find(Boolean)!;
+      expect(game.deserializePuzzle(game.serializePuzzle(cut))).toEqual(cut);
+    }
+  });
+  it('a long game says so by its minutes, and a harder one takes longer', () => {
+    for (const id of LONG) {
+      expect(minutesOf(id, 3), id).toBeGreaterThanOrEqual(4);
+      expect(minutesOf(id, 5)).toBeGreaterThan(minutesOf(id, 1));
+    }
+    for (const g of inDraw) expect(minutesOf(g.id, 5, true), g.id).toBeLessThanOrEqual(3);
   });
   it('a best of three brings every game within a few matches, and keeps bringing them', () => {
     let worst = 0;

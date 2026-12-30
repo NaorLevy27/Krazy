@@ -11,8 +11,9 @@ import { Purse } from '../components/Purse';
 import { IconBack } from '@krazy/ui';
 import { TabBar } from '../components/TabBar';
 import { calledBack, refreshSocial, ringing, sayError, useOnline, type Duel, type Social } from '../online/account';
-import { answerDuel, challenge, duelPath, formatOf, FORMATS, gamesLine, outcomeOf, resultPair, SHARED, type GamePick } from '../online/duel';
+import { answerDuel, challenge, duelPath, formatOf, FORMATS, gamesLine, outcomeOf, resultPair, SHARED, spread, type GamePick } from '../online/duel';
 import { Face } from '../online/faces';
+import { drawMinutes, LENGTHS, lengthOf, minutesOf, minutesText, seriesMinutes } from '../online/length';
 import { iso } from '../online/names';
 import { usePush } from '../online/push';
 import { stateOf, STATE_LINE } from '../online/state';
@@ -20,8 +21,8 @@ import { inviteToTable, TABLES, tableOf, type TableKind } from '../online/table'
 import '../styles/together.css';
 
 const PICKS: readonly { id: GamePick; name: string; line: string }[] = [
-  { id: 'strike', name: 'מבטלים', line: 'כל אחד מבטל משחק אחד, והשאר בהגרלה' },
-  { id: 'draw', name: 'הגרלה', line: 'המשחקים נבחרים במקרה' },
+  { id: 'strike', name: 'מבטלים', line: 'משחקים קצרים. כל אחד מבטל אחד, והשאר בהגרלה' },
+  { id: 'draw', name: 'הגרלה', line: 'משחקים קצרים, נבחרים במקרה' },
   { id: 'choose', name: 'בוחרים', line: 'אתם קובעים אילו משחקים ובאיזה סדר' },
 ];
 /** The tables stand for their game: one entry each, so there is a single ארץ עיר and a single איש תלוי. */
@@ -213,6 +214,10 @@ function NewGame({ social }: { social: Social }) {
   const games = choice.games.slice(0, choice.rounds);
   const pick = PICKS.find((p) => p.id === choice.pick)!;
   const set = (c: Partial<Choice>) => setChoice({ ...choice, ...c });
+  // What it will take, as near as can be said before it starts.
+  const byHand = series ? (choice.pick === 'choose' && games.length ? spread(games, choice.rounds) : []) : table ? [] : [single.id];
+  const longs = [...new Set(byHand)].filter((g) => lengthOf(g) === 'long');
+  const time = byHand.length ? seriesMinutes(byHand, choice.level) : series ? drawMinutes(choice.rounds, choice.level) : minutesOf(single.id, choice.level);
   const levels = series || !table || Boolean(table.levels[0]);
 
   const start = async () => {
@@ -281,6 +286,9 @@ function NewGame({ social }: { social: Social }) {
         </span>
         <em>לשנות</em>
       </button>
+      <p className={`tg__time ${longs.length ? 'is-long' : ''}`}>
+        {longs.length ? `⏳ ${longs.length === 1 ? `${registry.get(longs[0]!).meta.name} הוא משחק ארוך` : `${longs.map((g) => registry.get(g).meta.name).join(' ו')} הם משחקים ארוכים`}. צפוי לקחת ${minutesText(time)}` : `⏱️ ${minutesText(time)}${series ? ' לכל הסדרה, גם אם מגיעים לסיבוב האחרון' : ''}`}
+      </p>
 
       {levels && (
         <div className="fr-levels" role="radiogroup" aria-label="רמה">
@@ -308,14 +316,16 @@ function NewGame({ social }: { social: Social }) {
       <Sheet open={sheet === 'single'} onClose={() => setSheet(null)} label="בחירת משחק">
         <div className="fr-pick">
           <h2 className="levels__title">איזה משחק?</h2>
-          <div className="fr-games">
-            {SINGLES.map((s) => (
-              <button key={s.id} aria-pressed={s.id === single.id} className={s.id === single.id ? 'is-on' : ''} onClick={() => (set({ single: s.id }), setSheet(null))}>
-                <SingleIcon id={s.id} size={36} />
-                <span>{s.name}</span>
+          <ByLength
+            ids={SINGLES.map((s) => s.id)}
+            tile={(id) => (
+              <button key={id} aria-pressed={id === single.id} className={id === single.id ? 'is-on' : ''} onClick={() => (set({ single: id }), setSheet(null))}>
+                <SingleIcon id={id} size={36} />
+                <span>{SINGLES.find((s) => s.id === id)!.name}</span>
+                <small>{minutesText(minutesOf(id, choice.level))}</small>
               </button>
-            ))}
-          </div>
+            )}
+          />
         </div>
       </Sheet>
 
@@ -338,19 +348,21 @@ function NewGame({ social }: { social: Social }) {
             ))}
           </div>
           {choice.pick === 'choose' && (
-            <div className="fr-games">
-              {registry.list().filter((g) => SHARED(g.meta.id)).map((g) => {
-                const id = g.meta.id, place = games.indexOf(id);
+            <ByLength
+              ids={registry.list().map((g) => g.meta.id)}
+              tile={(id) => {
+                const place = games.indexOf(id);
                 return (
                   // Full: the newest choice takes the last place.
                   <button key={id} aria-pressed={place >= 0} className={place >= 0 ? 'is-on' : ''} onClick={() => set({ games: place >= 0 ? games.filter((x) => x !== id) : [...games.slice(0, choice.rounds - 1), id] })}>
                     <GameIcon id={id} size={36} />
-                    <span>{g.meta.name}</span>
+                    <span>{registry.get(id).meta.name}</span>
+                    <small>{minutesText(minutesOf(id, choice.level))}</small>
                     {place >= 0 && <i aria-hidden="true">{place + 1}</i>}
                   </button>
                 );
-              })}
-            </div>
+              }}
+            />
           )}
           <div className="fr-start">
             <button className="k-btn k-btn--primary fr-go" onClick={() => setSheet(null)}>
@@ -363,6 +375,21 @@ function NewGame({ social }: { social: Social }) {
   );
 }
 
+/** The games in three groups by how long they take, the long ones last. */
+function ByLength({ ids, tile }: { ids: readonly string[]; tile(id: string): React.ReactNode }) {
+  return (
+    <>
+      {LENGTHS.map((l) => (
+        <section key={l.id} className="tg__len" aria-label={l.title}>
+          <h3>
+            {l.title} <small>{l.line}</small>
+          </h3>
+          <div className="fr-games">{ids.filter((id) => lengthOf(id) === l.id).map(tile)}</div>
+        </section>
+      ))}
+    </>
+  );
+}
 function SingleIcon({ id, size }: { id: string; size: number }) {
   const s = SINGLES.find((x) => x.id === id)!;
   return <GameIcon id={s.table ?? s.id} size={size} />;
