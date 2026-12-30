@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { registry } from '../app/games';
 import { recordText, topRecord, useRecords } from '../app/records';
-import { DIFFICULTY_LABEL } from '../app/labels';
 import { GameIcon } from './GameIcon';
 import { Sheet } from './Sheet';
 import { frameHue, setFrame, useFrame } from '../app/frames';
@@ -102,7 +101,7 @@ export function MasteryCard() {
                     <b>{g.meta.name}</b>
                     <small>
                       {m.next ? `${m.points}/${m.next.at} ⭐ ל${m.next.name}` : `${m.points} ⭐, הפסגה`}
-                      {r && ` · 🏁 ${recordText(r.result)} ב${DIFFICULTY_LABEL[r.d]}`}
+                      {r && ` · 🏁 ${recordText(r.result)}`}
                     </small>
                   </span>
                   <i>{m.step?.icon ?? '·'}</i>

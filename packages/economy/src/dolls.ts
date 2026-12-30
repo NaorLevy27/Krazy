@@ -15,7 +15,7 @@ export interface Doll {
   /** "game:zip", "story:0", "skill:clean", "league:2027-01" */
   readonly id: string;
   readonly kind: 'game' | 'story' | 'skill' | 'league';
-  /** 1 to 4: plain, silver, gold, Krazy. A story doll has one look. */
+  /** 1 to 4: plain, silver, gold, Krazy. A story doll has one look. 0: not earned yet. */
   readonly tier: number;
   readonly at: number;
   readonly game?: string;
@@ -52,7 +52,12 @@ export interface DollInput {
   readonly places?: Readonly<Record<string, readonly [number, number]>>;
 }
 /** Every doll earned, the newest first. */
-export function dollsOf({ results, duels, passed, weeks = [], places = {} }: DollInput): readonly Doll[] {
+export const dollsOf = (x: DollInput): readonly Doll[] => allDolls(x, []).filter((d) => d.tier > 0).sort((a, b) => b.at - a.at);
+/**
+ * And those still to earn, at tier 0: with what they ask for and how far along it is. `games`:
+ * the ones there are; `month`: the one that is on, for its league doll.
+ */
+export function allDolls({ results, duels, passed, weeks = [], places = {} }: DollInput, games_: readonly string[], month?: string): readonly Doll[] {
   const won = results.filter((r) => r.result.solved).sort((a, b) => a.finishedAt - b.finishedAt), out: Doll[] = [];
   const climb = (points: readonly { readonly at: number; readonly n: number }[], steps: readonly number[]) => {
     let n = 0, tier = 0, at = 0;
@@ -64,14 +69,13 @@ export function dollsOf({ results, duels, passed, weeks = [], places = {} }: Dol
   };
   const games = new Map<string, { at: number; n: number }[]>();
   for (const r of won) games.set(r.gameId, [...(games.get(r.gameId) ?? []), { at: r.finishedAt, n: r.stars ?? 0 }]);
-  for (const [game, points] of games) {
-    const c = climb(points, MASTERY.map((m) => m.at));
-    if (c.tier) out.push({ id: `game:${game}`, kind: 'game', game, ...c });
+  for (const game of new Set([...games_, ...games.keys()])) {
+    const c = climb(games.get(game) ?? [], MASTERY.map((m) => m.at));
+    out.push({ id: `game:${game}`, kind: 'game', game, ...c });
   }
   passed.forEach((n, chapter) => {
-    if (n < STATIONS) return;
     const at = results.reduce((t, r) => (r.seed.startsWith('story:') && readStory(r.seed)?.chapter === chapter ? Math.max(t, r.finishedAt) : t), 0);
-    out.push({ id: `story:${chapter}`, kind: 'story', chapter, tier: 1, at, n, next: null });
+    out.push({ id: `story:${chapter}`, kind: 'story', chapter, tier: n < STATIONS ? 0 : 1, at, n, next: n < STATIONS ? STATIONS : null });
   });
   const first = (key: (r: (typeof won)[number]) => string | null) => {
     const seen = new Set<string>();
@@ -98,7 +102,7 @@ export function dollsOf({ results, duels, passed, weeks = [], places = {} }: Dol
   };
   for (const s of SKILL_DOLLS) {
     const c = climb(counts[s.id], s.at);
-    if (c.tier) out.push({ id: `skill:${s.id}`, kind: 'skill', skill: s.id, ...c });
+    out.push({ id: `skill:${s.id}`, kind: 'skill', skill: s.id, ...c });
   }
   // One for each month: its best week, from the silver league up or in first place among three or more.
   const months = new Map<string, Doll>();
@@ -108,8 +112,9 @@ export function dollsOf({ results, duels, passed, weeks = [], places = {} }: Dol
     const month = w.key.slice(0, 7), had = months.get(month)?.week, better = !had || league > had.league || (league === had.league && (place ?? 99) < (had.place ?? 99));
     if (better) months.set(month, { id: `league:${month}`, kind: 'league', tier: Math.max(1, Math.min(4, league)), at: new Date(`${w.key}T12:00`).getTime() + 6 * 86_400_000, week: { key: w.key, league, place, of }, n: w.heat, next: null });
   }
+  if (month && !months.has(month)) out.push({ id: `league:${month}`, kind: 'league', tier: 0, at: 0, week: { key: `${month}-01`, league: 1, place: null, of: 0 }, n: 0, next: null });
   out.push(...months.values());
-  return out.sort((a, b) => b.at - a.at);
+  return out;
 }
 /** Whoever told a chapter is the one on its doll. */
 export const storyDoll = (chapter: number) => ({ series: STORY_SERIES, i: TOURER_FROM + chapter, name: STORY[chapter]!.name });

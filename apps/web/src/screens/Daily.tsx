@@ -138,9 +138,9 @@ export function Daily() {
             </span>
           </button>
         </h2>
-        <p className="daily__explain">לכל משחק יש גם פאזל יומי משלו. הם לא חלק מהאתגר, אבל נותנים מטבעות כרגיל</p>
         {more && (
           <div id="daily-extras" className="daily__extras">
+            <p className="daily__explain">לכל משחק יש גם פאזל יומי משלו. הם לא חלק מהאתגר, אבל נותנים מטבעות כרגיל</p>
             {extras.map(row)}
           </div>
         )}

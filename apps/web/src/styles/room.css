@@ -71,3 +71,16 @@
 .dolls__one dt { color: var(--ink-2); font-size: 13px; }
 .dolls__one dd { margin: 0; font-weight: 700; }
 .dolls__one .k-btn { width: 100%; }
+.dolls__kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.dolls__kinds button { min-height: 44px; padding: 0 2px; border: 0; background: var(--panel); color: #cfc6f7; font: 700 13.5px/1 inherit; font-family: inherit; }
+.dolls__kinds [aria-selected='true'] { background: #d1268b; color: #fff; }
+.is-locked .doll { filter: grayscale(1) brightness(0.62); }
+.dolls__shelf .is-locked { position: relative; }
+.dolls__shelf .is-locked b { color: #cfc6f7; }
+.dolls__shelf .is-locked small { position: absolute; top: 60px; padding: 1px 5px; background: #150d3a; color: #fff; font: 700 12px/1.3 var(--font-digits); }
+.dolls__way { position: relative; width: 100%; height: 22px; background: #2a1a78; }
+.dolls__way i { position: absolute; inset-block: 0; inset-inline-start: 0; background: #b86a00; }
+.dolls__way b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; }
+.dolls__steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.dolls__steps li { display: grid; gap: 2px; padding: 6px 2px; background: var(--panel); color: #cfc6f7; font-size: 13.5px; }
+.dolls__steps .is-on { box-shadow: inset 0 0 0 2px var(--gold); color: #fff; }

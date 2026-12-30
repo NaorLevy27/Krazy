@@ -82,7 +82,7 @@ export function Stages() {
         <div>
           <h1 className="daily__title">{game.meta.name}</h1>
           <p className="daily__date">
-            {ratings?.size ?? 0} מתוך {STAGE_COUNT} שלבים · {stars} ⭐{top && <> · 🏁 {recordText(top.result)} ב{DIFFICULTY_LABEL[top.d]}</>}
+            {ratings?.size ?? 0} מתוך {STAGE_COUNT} שלבים · {stars} ⭐{top && <> · 🏁 <bdi dir="ltr">{recordText(top.result)}</bdi></>}
           </p>
         </div>
         <span className="head-end">

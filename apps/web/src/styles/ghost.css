@@ -25,3 +25,4 @@
 .lib__best { color: var(--gold); font-size: 12px; font-weight: 700; line-height: 1; }
 .lib__tile > .lib__up { position: absolute; inset: auto 6px 4px; height: 4px; background: rgba(255, 255, 255, 0.14); }
 .lib__up i { display: block; height: 100%; background: #ffb52e; }
+.lib__tile:has(.lib__best) { padding-bottom: 12px; }

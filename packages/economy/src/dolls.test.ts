@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dollsOf, SKILL_DOLLS, type DollInput } from './dolls';
+import { allDolls, dollsOf, SKILL_DOLLS, type DollInput } from './dolls';
 import { STATIONS, STORY } from './story';
 
 const DAY = 86_400_000, T0 = Date.UTC(2027, 0, 1, 12);
@@ -31,6 +31,14 @@ describe('dolls', () => {
     const got = of([], { weeks: [w('2027-01-04', 0, 1), w('2027-01-11', 1, 2), w('2027-01-18', 2, 2), w('2027-02-01', 0, 0)], places: { '2027-01-11': [2, 3], '2027-01-18': [1, 3] } });
     expect(got.get('league:2027-01')!.week).toEqual({ key: '2027-01-18', league: 2, place: 1, of: 3 });
     expect(got.has('league:2027-02')).toBe(false);
+  });
+  it('those still to earn say how far along they are, and never count as earned', () => {
+    const x: DollInput = { results: [r(0)], duels: [], passed: STORY.map((_, i) => (i ? 0 : 7)) }, all = allDolls(x, ['zip', 'flow'], '2027-01');
+    expect(all).toHaveLength(2 + STORY.length + SKILL_DOLLS.length + 1);
+    expect(all.find((d) => d.id === 'game:zip')).toMatchObject({ tier: 0, n: 9, next: 30 });
+    expect(all.find((d) => d.id === 'story:0')).toMatchObject({ tier: 0, n: 7, next: STATIONS });
+    expect(all.every((d) => d.tier === 0)).toBe(true);
+    expect(dollsOf(x)).toEqual([]);
   });
   it('every step of every kind is further than the one before', () => {
     for (const s of SKILL_DOLLS) expect([...s.at].sort((a, b) => a - b)).toEqual([...s.at]);

@@ -1,7 +1,7 @@
 import { DECOR, MACHINE_AT, MASTERY, NEONS, noMastery, readKrazyk, krazykAt, ROOM_FLOORS, ROOM_WALLS, roomItem, type Finish } from '@krazy/economy';
 import { CABINET, cabinet, cabinRoom, formatClock, HALL_TILE as T, krazyk, PIECE, piece, walker, WALKER, type PieceId } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { startRace } from '../app/ghosts';
 import { frameHue } from '../app/frames';
 import { registry } from '../app/games';
@@ -19,7 +19,7 @@ import { TabBar } from '../components/TabBar';
 import { lookOf } from '../world/AvatarArt';
 import { useBuddy } from './Buddy';
 import { DollPic } from './DollPic';
-import { DollShelf, inOrder } from './Dolls';
+import { DOLLS_NAME, DollShelf, inOrder } from './Dolls';
 import { arrange, BACK, doorOf, fits, frontOf, isFlat, roomSolid, sizeOf, widthOf, type Spots } from './roomMap';
 import { advance, aim, calm, COLS, feetAt, fit, follow, foot, nearest, path, S, shadow, standing, type Walker } from './walk';
 import '../styles/world.css';
@@ -58,7 +58,9 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
   const solid = useMemo(() => roomSolid(size, at), [size, at]);
   const dolls = useMemo(() => inOrder(room.dolls, look.order), [room.dolls, look.order]);
 
-  const [open, setOpen] = useState<Goal | null>(null);
+  // Its shelf has an address of its own, so the profile can lead straight to it.
+  const [params] = useSearchParams();
+  const [open, setOpen] = useState<Goal | null>(() => (mine && params.has('dolls') ? { dolls: true } : null));
   const [edit, setEdit] = useState(false), [held, setHeld] = useState<string | null>(null), [tab, setTab] = useState<'things' | 'floor' | 'wall' | 'neon'>('things');
   const [note, setNote] = useState(''), [soon, setSoon] = useState(false);
   const noteTimer = useRef(0);
@@ -260,12 +262,12 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
             <b className="rm__neon" dir="auto" style={{ left: (size.x0 + 0.4) * T * S, width: (size.wide / 2 - 1) * T * S, '--neon': look.neon } as React.CSSProperties}>
               {room.name || 'KRAZY'}
             </b>
-            <button className="rm__dolls" style={{ left: (wallX - 0.4) * T * S, width: (size.wide / 2) * T * S }} onClick={(e) => (e.stopPropagation(), !edit && setOpen({ dolls: true }))} aria-label={`מדף בובות ההישגים, ${dolls.length} בובות`}>
+            <button className="rm__dolls" style={{ left: (wallX - 0.4) * T * S, width: (size.wide / 2) * T * S }} onClick={(e) => (e.stopPropagation(), !edit && setOpen({ dolls: true }))} aria-label={`${DOLLS_NAME}, ${dolls.length} בובות`}>
               <span>
                 {dolls.slice(0, size.wide > 16 ? 7 : 4).map((d) => (
                   <DollPic key={d.id} d={d} size={36} />
                 ))}
-                {!dolls.length && <small>כאן יעמדו בובות ההישגים</small>}
+                {!dolls.length && <small>{mine ? `${DOLLS_NAME}: לראות מה אפשר להשיג` : DOLLS_NAME}</small>}
               </span>
             </button>
             {room.machines.map((m) => {
@@ -336,14 +338,14 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
           <button className="is-main" onClick={() => setEdit(true)}>
             🛠️ לעצב
           </button>
-          <button onClick={() => setOpen({ dolls: true })}>🏅 בובות</button>
+          <button onClick={() => setOpen({ dolls: true })}>🏅 {DOLLS_NAME}</button>
           <button onClick={() => setSoon(true)}>
             🕹️ <bdi dir="ltr">{room.machines.length}/{registry.list().length}</bdi>
           </button>
         </nav>
       )}
 
-      <Sheet open={open !== null} onClose={() => setOpen(null)} label={open?.dolls ? 'בובות הישגים' : 'מכונה'}>
+      <Sheet open={open !== null} onClose={() => setOpen(null)} label={open?.dolls ? DOLLS_NAME : 'מכונה'}>
         {open?.dolls && <DollShelf room={room} mine={mine} />}
         {chosen && (
           <div className="rm__game">

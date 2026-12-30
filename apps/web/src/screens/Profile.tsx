@@ -48,7 +48,9 @@ export function Profile() {
   const tiles: Tile[] = [
     { to: '/me', emoji: '👗', title: 'המלתחה', meta: 'הדמות והבגדים' },
     { to: '/achievements', emoji: '🏆', title: 'הישגים', meta: ach ? `${ach.done} מתוך ${ach.all}` : '…' },
-    { to: '/arcade/mine', emoji: '🕹️', title: 'הארקייד שלי', meta: 'המכונות והבובות' },
+    { to: '/arcade/mine', emoji: '🕹️', title: 'הארקייד שלי', meta: 'המכונות והעיצוב' },
+    { to: '/arcade/mine?dolls', emoji: '🏅', title: 'מדף הבובות', meta: 'מה הושג ומה נשאר' },
+    { to: '/friends', emoji: '👥', title: 'חברים', meta: 'ליגה, ביקורים וקרבות' },
     { to: '/settings', emoji: '⚙️', title: 'הגדרות', meta: 'חשבון, צליל, מראה' },
   ];
 

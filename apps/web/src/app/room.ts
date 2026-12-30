@@ -1,4 +1,5 @@
-import { cleanAvatar, DECOR, dollsOf, leagueOf, NEONS, ROOM_FLOORS, ROOM_WALLS, roomItem, LEAGUES, SKILL_DOLLS, STORY, type Avatar, type Doll } from '@krazy/economy';
+import { allDolls, cleanAvatar, DECOR, dollsOf, leagueOf, NEONS, ROOM_FLOORS, ROOM_WALLS, roomItem, LEAGUES, SKILL_DOLLS, STORY, type Avatar, type Doll } from '@krazy/economy';
+import { localDay } from '@krazy/game-sdk';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { usePlaces } from '../online/league';
 import { useAvatar } from './avatar';
@@ -74,6 +75,15 @@ export function useLook(): RoomLook {
   return useMemo(() => parsed(raw), [raw]);
 }
 
+/** The dolls still to earn, whatever is nearest first. */
+export function useMissing(): readonly Doll[] {
+  const { results, heat, story } = useWallet();
+  return useMemo(() => {
+    const duels = heat.events.filter((e) => e.id.startsWith('duel:') && e.base > 0).map((e) => ({ at: e.at, won: e.why === 'won' })), { weeks } = leagueOf(heat.events, Date.now());
+    const near = (d: Doll) => (d.next ? d.n / d.next : 0);
+    return allDolls({ results, duels, passed: story.passed, weeks }, registry.list().map((g) => g.meta.id), localDay().slice(0, 7)).filter((d) => d.tier === 0 && (!d.game || registry.has(d.game))).sort((a, b) => near(b) - near(a));
+  }, [results, heat.events, story.passed]);
+}
 /** The room as it is now. */
 export function useMyRoom(): RoomCard {
   const { mastery, results, purchases, heat, story } = useWallet();
@@ -92,7 +102,8 @@ export function useMyRoom(): RoomCard {
     return [`${game}:${r.d}`, g && g.ms === r.ms ? ([r.ms, thin(g.p)] as const) : ([r.ms] as const)] as const;
   }))), [records]);
   const places = usePlaces(), weeks = useMemo(() => leagueOf(heat.events, Date.now()).weeks, [heat.events]);
-  const dolls = useMemo(() => dollsOf({ results, duels: heat.events.filter((e) => e.id.startsWith('duel:') && e.base > 0).map((e) => ({ at: e.at, won: e.why === 'won' })), passed: story.passed, weeks, places }).filter((d) => !d.game || registry.has(d.game)), [results, heat.events, story.passed, weeks, places]);
+  const input = useMemo(() => ({ results, duels: heat.events.filter((e) => e.id.startsWith('duel:') && e.base > 0).map((e) => ({ at: e.at, won: e.why === 'won' })), passed: story.passed, weeks, places }), [results, heat.events, story.passed, weeks, places]);
+  const dolls = useMemo(() => dollsOf(input).filter((d) => !d.game || registry.has(d.game)), [input]);
   const decor = useMemo(() => DECOR.filter((d) => purchases.some((p) => p.itemId === roomItem('item', d.id))).map((d) => d.id), [purchases]);
   return useMemo(() => ({ v: 1, name: name.trim(), avatar, look, decor, machines, dolls, times }), [name, avatar, look, decor, machines, dolls, times]);
 }
