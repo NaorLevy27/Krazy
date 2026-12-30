@@ -27,4 +27,4 @@
 .lgs__all small { color: #cfc6f7; font-size: 13.5px; }
 .lgs__all .is-mine { color: #5fd38d; font-weight: 700; }
 .page:not(.hx) > :is(.lgc, .mst-card) { width: calc(100% - 2 * var(--gutter)); margin-inline: var(--gutter); }
-.friends > .lgc { margin-block: 4px 12px; }
+.guide__top ~ .lgc { margin-block: 4px 12px; }
