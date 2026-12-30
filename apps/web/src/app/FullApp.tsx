@@ -14,6 +14,8 @@ import { accountAsked, OFFER, Onboarding } from '../screens/Onboarding';
 import { online, signedOut } from '../online/account';
 import { isVeteran, step } from '../online/measure';
 import { Hall } from '../arcade/Hall';
+import { MyRoom } from '../arcade/Room';
+import { RoomKeeper } from './room';
 import { Garden } from '../arcade/Garden';
 import { ShelfScreen } from '../arcade/Shelf';
 import { Prizes } from '../arcade/Prizes';
@@ -93,6 +95,7 @@ export function FullApp() {
     <CodeOverlay />
     <HashRouter>
       <Origin />
+      <RoomKeeper />
       <OnlineRuntime />
       <Routes>
         <Route path="/" element={<Home />} />
@@ -119,6 +122,7 @@ export function FullApp() {
         <Route path="/shelf/all" element={<ShelfScreen />} />
         <Route path="/arcade/shelf" element={<Moved to="/shelf/all" />} />
         <Route path="/local" element={<Local />} />
+        <Route path="/arcade/mine" element={<MyRoom />} />
         <Route path="/arcade/prizes" element={<Prizes />} />
         <Route path="/arcade/wheel" element={<LightWheel />} />
         <Route path="/arcade/shoot" element={<Shoot />} />

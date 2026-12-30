@@ -46,7 +46,7 @@ export function Profile() {
   const tiles: Tile[] = [
     { to: '/me', emoji: '👗', title: 'המלתחה', meta: 'הדמות והבגדים' },
     { to: '/achievements', emoji: '🏆', title: 'הישגים', meta: ach ? `${ach.done} מתוך ${ach.all}` : '…' },
-    { to: '/levels', emoji: '🌶️', title: 'שביל הרמות', meta: `רמה ${level.level}` },
+    { to: '/arcade/mine', emoji: '🕹️', title: 'הארקייד שלי', meta: 'המכונות והבובות' },
     { to: '/settings', emoji: '⚙️', title: 'הגדרות', meta: 'חשבון, צליל, מראה' },
   ];
 
@@ -73,14 +73,14 @@ export function Profile() {
         <div className="prof__who">
           <h2>{name || gx('[השחקנית|השחקן] שלנו')}</h2>
           <What id="heat" className="prof__title">{HEAT_ICON} {level.title}</What>
-          <div className="prof__level">
+          <div className="prof__level" role="link" tabIndex={0} onClick={() => navigate('/levels')}>
             <span>
               רמה {level.level}
             </span>
             <HeatBar total={wallet.heat.total} />
             <small>
               {heatNumber(wallet.heat.total)} {HEAT_ICON}
-              {level.to !== null && ` · עוד ${heatNumber(level.to - wallet.heat.total)} לרמה ${level.level + 1}`}
+              {level.to !== null && ` · עוד ${heatNumber(level.to - wallet.heat.total)} לרמה ${level.level + 1} ‹`}
             </small>
           </div>
         </div>

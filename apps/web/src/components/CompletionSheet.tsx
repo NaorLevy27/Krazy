@@ -122,6 +122,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
         {badges.map((b) => (
           <p key={b.game + b.step.id} className="done__badge">
             {b.step.icon} תג {b.step.name} ב{registry.get(b.game).meta.name}! <Coins n={b.step.coins} sign="+" size={16} />
+            {b.step.id === 'bronze' && <> · 🕹️ ומכונה חדשה בארקייד שלך</>}
           </p>
         ))}
         {earned && <HeatGain event={earned} total={heat.total} open={open} />}

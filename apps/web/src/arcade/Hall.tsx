@@ -16,6 +16,7 @@ import { Purse } from '../components/Purse';
 import { useOnline, type Friend } from '../online/account';
 import { Face } from '../online/faces';
 import { lookOf } from '../world/AvatarArt';
+import { ArcadeTabs } from './Room';
 import { useBuddy } from './Buddy';
 import { BOX_COLOR } from './colors';
 import { BACK, COLS, free, GATES, inWing, LOW_WALLS, nearest, path, PEDESTALS, PLANTS, ROWS, solidMap, spotById, SPOTS, type SpotId } from './hallMap';
@@ -323,9 +324,7 @@ export function Hall() {
   return (
     <div className={`page page--tabs hall is-${light}`}>
       <header className="hall__top">
-        <h1>
-          <span>ארקייד</span>
-        </h1>
+        <ArcadeTabs here="hall" />
         <span className="head-end">
           <Purse />
         </span>

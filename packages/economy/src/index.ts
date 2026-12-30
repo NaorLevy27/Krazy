@@ -31,3 +31,4 @@ export * from './days';
 export * from './shop';
 export * from './mastery';
 export * from './scenes';
+export * from './dolls';
