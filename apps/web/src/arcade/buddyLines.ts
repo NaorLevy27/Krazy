@@ -1,8 +1,9 @@
 import type { KMood } from '@krazy/economy';
 
-export type Moment = 'hi' | 'good' | 'miss' | 'hint' | 'win' | 'lose' | 'tap' | 'wait';
+type Told = 'hi' | 'good' | 'miss' | 'hint' | 'win' | 'lose' | 'tap' | 'wait';
+export type Moment = Told | 'sleep' | 'wake';
 /** What a companion says, by its temper. Never a clue, and never a word about how slow it goes. */
-export const LINES: Readonly<Record<KMood, Readonly<Record<Moment, readonly string[]>>>> = {
+export const LINES: Readonly<Record<KMood, Readonly<Record<Told, readonly string[]>>>> = {
   hyper: { hi: ['יאללה יאללה יאללה!', 'מוכן! מוכן! מוכן!'], good: ['כן! עוד!', 'אנחנו טסים!'], miss: ['אופס! הלאה!', 'לא נורא, מהר!'], hint: ['ווהו, רמז!'], win: ['ניצחנו! עוד אחד!', 'קפצתי עד התקרה!'], lose: ['שוב! עכשיו! שוב!'], tap: ['היי היי היי!', 'עוד פעם!'], wait: ['עוד רגע אני מתפוצץ', 'חושבים? אני סופר טפטים'] },
   sleepy: { hi: ['אהה… התחלנו?', 'אני פה. בערך'], good: ['יפה… אני רואה בעין אחת'], miss: ['לא ראיתי כלום. ישנתי', 'קורה… גם לי'], hint: ['רמז זה כמו כרית'], win: ['ניצחנו? אפשר לישון?', 'חלמתי שתצליחו'], lose: ['ננסה אחרי שנ״צ'], tap: ['חמש דקות…', 'זה דגדג לי בחלום'], wait: ['זזז… מה? אני ער'] },
   grumpy: { hi: ['נו. שיהיה', 'אני פה כי נגמרו לי התירוצים'], good: ['בסדר. לא רע', 'נו, סוף סוף'], miss: ['אמרתי. לא אמרתי?', 'הלוח אשם'], hint: ['הייתי מסתדר בלי'], win: ['טוב. התרשמתי. קצת', 'לא לספר לאף אחד שחייכתי'], lose: ['המשחק הזה לא פייר'], tap: ['מה.', 'לא לגעת'], wait: ['אני לא לחוץ. הרגל שלי לחוצה'] },
@@ -13,3 +14,9 @@ export const LINES: Readonly<Record<KMood, Readonly<Record<Moment, readonly stri
   prankster: { hi: ['לא נגעתי בכלום. עדיין', 'החלפתי שתי משבצות. סתם!'], good: ['איך ידעת?!', 'קלקלת לי את המתיחה'], miss: ['זה לא הייתי אני', 'חחח. סליחה'], hint: ['רמז: אני חמוד'], win: ['ניצחנו! בדקת את הנעליים?', 'זאת הייתה התוכנית שלי'], lose: ['אולי הזזתי משהו'], tap: ['בו!', 'תפסת אותי'], wait: ['לא זזתי. מי זז?'] },
   brainy: { hi: ['ניתחתי את הלוח. מעניין', 'נתחיל לפי הסדר?'], good: ['היגיון מוצק', 'זה מתכנס'], miss: ['נתון חדש. מצוין', 'שללנו אפשרות'], hint: ['מידע הוא כוח'], win: ['בדיוק לפי החישוב', 'מש״ל'], lose: ['אעדכן את המודל'], tap: ['שאלה טובה', 'אני באמצע חישוב'], wait: ['גם אני עוד מחשב'] },
 };
+/** Asleep they are all the same, and so is the way they wake up. */
+const NAP = { sleep: ['זזז…'], wake: ['הא! חזרנו!', 'ישנתי? מי, אני?', 'אני ער! אני ער!'] } as const;
+export function lineOf(mood: KMood, m: Moment): string {
+  const all = m === 'sleep' || m === 'wake' ? NAP[m] : LINES[mood][m];
+  return all[Math.floor(Math.random() * all.length)]!;
+}

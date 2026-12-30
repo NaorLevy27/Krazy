@@ -1,11 +1,11 @@
-import { bondOf, doesAsMuchAs, hasKrazyk, krazykAt, rarityOf, readKrazyk } from '@krazy/economy';
+import { bondOf, doesAsMuchAs, hasKrazyk, krazykAt, RARITY_LABEL, rarityOf, readKrazyk } from '@krazy/economy';
 import type { KrazykFace } from '@krazy/ui';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useAvatar } from '../app/avatar';
 import { useSettings } from '../app/settings';
 import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
-import { LINES, type Moment } from './buddyLines';
+import { lineOf, type Moment } from './buddyLines';
 import { Performer } from './Performer';
 
 /** The Krazyk chosen to come along, if it is still on the shelf. */
@@ -17,7 +17,11 @@ export function useBuddy() {
   const shines = shelf.shining.has(buddy ?? '');
   return useMemo(() => (k && hasKrazyk(shelf, k.series, k.i) ? { ...k, how: shines ? ('shine' as const) : ('' as const) } : null), [k?.series, k?.i, shelf, shines]);
 }
-const FACE: Readonly<Record<Moment, KrazykFace>> = { hi: 'happy', good: 'happy', miss: 'sad', hint: 'wow', win: 'happy', lose: 'sad', tap: 'wow', wait: 'blink' };
+const FACE: Readonly<Record<Moment, KrazykFace>> = { hi: 'happy', good: 'happy', miss: 'sad', hint: 'wow', win: 'happy', lose: 'sad', tap: 'wow', wait: 'blink', sleep: 'blink', wake: 'wow' };
+/** What it does with its body at each moment: always the same, so it can be read without the words. */
+const ACT: Readonly<Record<Moment, string>> = { hi: 'is-hop', good: 'is-hop', miss: 'is-shake', hint: 'is-hop', win: 'is-hop', lose: 'is-shake', tap: 'is-hop', wait: 'is-yawn', sleep: '', wake: 'is-hop' };
+/** How long nothing happens before it yawns, and before it falls asleep. */
+const YAWN = 25_000, DOZE = 60_000;
 
 interface Props {
   readonly mistakes: number;
@@ -34,14 +38,17 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
   const { perks, purchases } = useWallet();
   const [now, setNow] = useState<{ m: Moment; line: string; at: number } | null>(null);
   const [blink, setBlink] = useState(false);
-  const spoke = useRef(0);
+  /** Something was said since the last move; waking up has nothing to add to it. */
+  const said = useRef(false);
+  const spoke = useRef(0), [touched, setTouched] = useState(0);
   const say = (m: Moment, always = false) => {
     // Quiet most of the time: a word every half a minute, unless something big happened.
-    const t = Date.now(), line = !k ? '' : LINES[krazykAt(k.series, k.i).mood][m][Math.floor(Math.random() * LINES[krazykAt(k.series, k.i).mood][m].length)]!;
+    const t = Date.now(), line = k ? lineOf(krazykAt(k.series, k.i).mood, m) : '';
     const quiet = !always && t - spoke.current < (m === 'miss' ? 7_000 : 15_000);
     if (!quiet) spoke.current = t;
     // A rare one also has a voice of its own.
     if (k && !quietPal && doesAsMuchAs(k.i, 'rare') && (m === 'win' || m === 'lose' || m === 'tap')) sfx.voice(`${k.series}:${k.i}`, m !== 'lose');
+    said.current = true;
     setNow({ m, line: quiet || quietPal ? '' : line, at: t });
   };
   const id = k ? `${k.series}:${k.i}` : '';
@@ -61,14 +68,40 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
     else if ([0.5, 0.8].some((x) => p.progress < x && progress >= x)) say('good');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mistakes, progress, hinted, won, id]);
-  // Nothing happened for a while: once in a long wait it says so, and never twice in a row.
-  const over = won !== null, asked = useRef(0);
+  // Nothing happened for a while: it yawns and says so, then falls asleep until the next move.
+  const over = won !== null, [asleep, setAsleep] = useState(false), slept = useRef(false);
+  slept.current = asleep;
+  useEffect(() => {
+    if (slept.current) {
+      setAsleep(false);
+      if (!over && !said.current) say('wake', true);
+    }
+    said.current = false;
+    if (!id || over) return;
+    const seen = () => document.visibilityState === 'visible';
+    const yawn = window.setTimeout(() => seen() && say('wait', true), YAWN), doze = window.setTimeout(() => seen() && (say('sleep', true), setAsleep(true)), DOZE);
+    return () => {
+      window.clearTimeout(yawn);
+      window.clearTimeout(doze);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, over, progress, mistakes, hinted, touched]);
+  // Touching the board is not waiting, also in games that count progress only by whole words.
   useEffect(() => {
     if (!id || over) return;
-    const t = window.setTimeout(() => asked.current++ < 2 && document.visibilityState === 'visible' && say('wait', true), 25_000);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, over, progress, mistakes, hinted]);
+    let last = Date.now();
+    const move = () => {
+      if (!slept.current && Date.now() - last < 3_000) return;
+      last = Date.now();
+      setTouched((n) => n + 1);
+    };
+    window.addEventListener('pointerdown', move, { passive: true });
+    window.addEventListener('keydown', move);
+    return () => {
+      window.removeEventListener('pointerdown', move);
+      window.removeEventListener('keydown', move);
+    };
+  }, [id, over]);
   // A rare one looks where the finger goes.
   const body = useRef<HTMLButtonElement>(null);
   const [gaze, setGaze] = useState<'' | 'left' | 'right'>('');
@@ -104,18 +137,28 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
   }, [id]);
   if (!k || pal === 'off') return null;
   const show = trick && perks.has(trick) ? trick : '';
-  const act = now?.m === 'tap' ? (show === 'flip' ? 'is-flip' : 'is-hop') : now?.m === 'win' ? (show === 'dance' || (!show && doesAsMuchAs(k.i, 'rare')) ? 'is-dance' : 'is-hop') : now?.m === 'miss' || now?.m === 'lose' ? 'is-shake' : now?.m === 'wait' ? 'is-yawn' : now ? 'is-hop' : '';
+  const act = !now ? '' : now.m === 'tap' && show === 'flip' ? 'is-flip' : now.m === 'win' && (show === 'dance' || (!show && doesAsMuchAs(k.i, 'rare'))) ? 'is-dance' : ACT[now.m];
   // The closer it is, the bigger it stands, and it wears what it got.
   const bond = bondOf(purchases, id);
   return (
     <span className={`buddy is-${rarityOf(k.i)} ${quietPal ? 'is-small' : ''} ${doesAsMuchAs(k.i, 'legendary') ? 'is-legend' : ''}`}>
-      <button ref={body} className={`buddy__body ${act}`} key={now?.at ?? 0} onClick={() => say('tap', true)} aria-label={`${krazykAt(k.series, k.i).name}, המלווה שלך`}>
-        <Performer machine={k.series} i={k.i} how={k.how} face={now ? FACE[now.m] : blink ? 'blink' : gaze} size={quietPal ? 30 : 42 + bond.rank} turn={now && (now.m === 'win' || now.m === 'tap') ? now.at : 0} />
+      <button ref={body} className={`buddy__body ${act}`} key={now?.at ?? 0} onClick={() => say('tap', true)} aria-label={`${krazykAt(k.series, k.i).name}, ${RARITY_LABEL[rarityOf(k.i)]}, המלווה שלך`}>
+        <Performer machine={k.series} i={k.i} how={k.how} face={asleep ? 'blink' : now ? FACE[now.m] : blink ? 'blink' : gaze} size={quietPal ? 30 : 42 + bond.rank} turn={now && (now.m === 'win' || now.m === 'tap') ? now.at : 0} />
+        {asleep && <i className="buddy__zzz" aria-hidden="true">z</i>}
         {bond.now && <em className="bond-mark">{bond.now.icon}</em>}
       </button>
+      {/* Who it is and how rare, for as long as the game goes on. */}
+      <span className="buddy__name" aria-hidden="true">
+        {krazykAt(k.series, k.i).name}
+      </span>
       {show === 'bubbles' && (now?.m === 'win' || now?.m === 'tap') && [0, 1, 2, 3, 4].map((i) => <i key={i} className="buddy__bubble" style={{ '--i': i } as React.CSSProperties} />)}
       {now?.line && (
         <span className="buddy__say" role="status" key={`s${now.at}`}>
+          {(now.m === 'hi' || now.m === 'tap') && (
+            <b>
+              {krazykAt(k.series, k.i).name} · {RARITY_LABEL[rarityOf(k.i)]}
+            </b>
+          )}
           {now.line}
         </span>
       )}
