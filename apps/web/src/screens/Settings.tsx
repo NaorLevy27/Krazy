@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { updateSettings, useSettings, type ThemeChoice } from '../app/settings';
 import { AccountBox } from '../components/AccountBox';
+import { UpdateChip } from '../components/UpdatePrompt';
 import { TabBar } from '../components/TabBar';
 import { BirthdayPicker, GenderPicker } from './Welcome';
 import { exportAll, importAll, isBackup, resetAll } from '@krazy/storage';
@@ -122,6 +123,7 @@ export function Settings() {
       <div className="settings__list">
         {!section && (
           <>
+            <UpdateChip wide />
             <nav className="set" aria-label="הגדרות">
               <Item to="profile" icon="🧑" value={settings.name || 'בלי שם'} />
               <Item to="account" icon="🔑" value={session?.name ?? 'להירשם או להתחבר'} />

@@ -28,3 +28,11 @@
 .lgs__all .is-mine { color: #5fd38d; font-weight: 700; }
 .page:not(.hx) > :is(.lgc, .mst-card) { width: calc(100% - 2 * var(--gutter)); margin-inline: var(--gutter); }
 .guide__top ~ .lgc { margin-block: 4px 12px; }
+.lgc strong { color: #fff; }
+.lgs__zones { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lgs__zones li { display: grid; gap: 3px; padding: 9px 4px; background: var(--panel); font-size: 14.5px; font-weight: 700; text-align: center; opacity: 0.72; }
+.lgs__zones li.is-on { box-shadow: inset 0 0 0 2px #5fd38d; opacity: 1; }
+.lgs__zones li.is-low { box-shadow: inset 0 0 0 2px #ffb52e; }
+.lgs__zones small { color: #cfc6f7; font-size: 13px; font-weight: 500; }
+.done__league, .done__mastery { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 3px 8px; margin: 0; padding: 8px 10px; background: #160d45; font-size: 14.5px; }
+.done__league b, .done__mastery b { font-size: 15px; }

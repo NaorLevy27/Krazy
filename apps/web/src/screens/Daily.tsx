@@ -1,9 +1,10 @@
 import { COINS_PER_STAR } from '@krazy/economy';
 import { coinsText } from '../components/Coin';
-import { localDay, type AnyGameModule } from '@krazy/game-sdk';
+import { localDay, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
 import type { SavedGame } from '@krazy/storage';
 import { dateOf, useToday } from '../app/useToday';
 import { wasWon } from '../session/stages';
+import { recordAt, recordText, useRecords } from '../app/records';
 import { GhostRow } from '../components/Ghost';
 import { GameIcon } from '../components/GameIcon';
 import { formatClock, IconBack, IconCheck, ProgressBar } from '@krazy/ui';
@@ -59,6 +60,7 @@ export function Daily() {
     setMore(!more);
   };
 
+  const records = useRecords(), best = (g: AnyGameModule) => recordAt(records, g.meta.id, (saved[g.meta.id]?.difficulty as Difficulty | undefined) ?? level);
   const row = (g: AnyGameModule) => {
     const s = saved[g.meta.id];
     return (
@@ -68,7 +70,7 @@ export function Daily() {
         </span>
         <span className="daily-row__body">
           <span className="daily-row__name">{g.meta.name}</span>
-          <span className="daily-row__tag">{g.meta.tagline}</span>
+          <span className="daily-row__tag">{best(g) ? <b className="daily-row__best">🏁 השיא: {recordText(best(g)!.result)}</b> : g.meta.tagline}</span>
         </span>
         <span className="daily-row__status">
           {s?.solved && !won(g) ? (

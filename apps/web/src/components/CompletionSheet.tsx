@@ -8,15 +8,16 @@ import type { Race } from '../app/ghosts';
 import { recordText, type GameRecord } from '../app/records';
 import { BOX_COLOR } from '../arcade/colors';
 import { KrazykPic } from '../arcade/KrazykPic';
-import { COINS_PER_STAR, doesAsMuchAs, GAME_DUST, krazykAt } from '@krazy/economy';
+import { COINS_PER_STAR, doesAsMuchAs, GAME_DUST, krazykAt, noMastery } from '@krazy/economy';
 import { howFar, usePass } from '../screens/Trail';
 import { useNavigate } from 'react-router-dom';
 import { Coins } from './Coin';
 import { StarMeter } from './StarMeter';
 import { challengeUrl } from '../session/challenge';
-import { DIFFICULTY_LABEL } from '../app/labels';
+import { DIFFICULTY_LABEL, toName } from '../app/labels';
 import { Sheet } from './Sheet';
 import { HeatGain } from './Heat';
+import { LeagueLine } from './League';
 import { useWallet } from '../app/wallet';
 
 interface Props {
@@ -137,7 +138,9 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
             {b.step.id === 'bronze' && <> · 🕹️ ומכונה חדשה בארקייד שלך</>}
           </p>
         ))}
+        {before !== undefined && paid !== null && paid !== undefined && <MasteryLine game={game.meta.id} got={result.solved ? paid : 0} />}
         {earned && <HeatGain event={earned} total={heat.total} open={open} />}
+        {earned && <LeagueLine />}
         <Brought />
         <PassGain seed={seed} solved={result.solved} />
         <p className="done__eyebrow">{verdictTitle(verdict, result.solved, seed.startsWith('daily:'))}</p>
@@ -245,6 +248,20 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
         </div>
       </div>
     </Sheet>
+  );
+}
+
+/** The rank in this game, by the same count as on its card and its stages. */
+function MasteryLine({ game, got }: { game: string; got: number }) {
+  const m = useWallet().mastery.get(game) ?? noMastery;
+  return (
+    <p className="done__mastery">
+      <b>{m.step ? `${m.step.icon} דרגת ${m.step.name}` : 'שליטה'}</b>
+      <span>
+        {m.next ? `${m.points}/${m.next.at} ⭐ ${toName(m.next.name)}` : `${m.points} ⭐, הפסגה`}
+        {got > 0 && <> <bdi dir="ltr">(+{got})</bdi></>}
+      </span>
+    </p>
   );
 }
 

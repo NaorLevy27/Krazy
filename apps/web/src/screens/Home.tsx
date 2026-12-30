@@ -27,6 +27,7 @@ import { HeatCard } from '../components/HeatCard';
 import { LeagueCard } from '../components/League';
 import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
+import { UpdateChip } from '../components/UpdatePrompt';
 import { calledBack, ringing, useOnline } from '../online/account';
 import { duelPath } from '../online/duel';
 import { Face } from '../online/faces';
@@ -37,7 +38,7 @@ import { howFar, PrizePic, usePass } from './Trail';
 import '../styles/home.css';
 
 /** Offered until four games were really played. */
-const START = ['crossword', 'zip', 'travle', 'wordle'];
+const START = ['zip', 'wordle', 'connections', 'trivia', 'nachshir'];
 
 /**
  * One stack on one screen: the player in the middle, under them the way to the next prize, and one
@@ -74,14 +75,10 @@ export function Home() {
   const won = (g: AnyGameModule) => Boolean(saved(g) && wasWon(saved(g)!));
   const done = games.filter(won).length;
   const half = recent.find((g) => !g.solved && g.elapsedMs > 3_000);
-  // The game that waits half way has its own button, so the big one is always about another.
-  const next = games.find((g) => !saved(g)?.solved && g.meta.id !== half?.gameId);
-  const lately = [...recent.map((g) => g.gameId), ...START].find((id) => id !== half?.gameId)!;
-
-  /** One tap, and a game is on: today's next one, and after them a new board of the last game played. */
-  const act: { line: string; id: string; go(): void } = next
-      ? { line: `${next.meta.name} של היום · ${DIFFICULTY_LABEL[picks[next.meta.id]?.difficulty ?? dayLevel]}`, id: next.meta.id, go: () => void dailyPick(next.meta.id, dateOf(today), dayLevel).then((p) => navigate(p.path)) }
-      : { line: `${registry.get(lately).meta.name} · ${DIFFICULTY_LABEL[dayLevel]}`, id: lately, go: () => void freshSeed(lately, dayLevel).catch(() => randomSeed(lately)).then((seed) => navigate(playPath(lately, seed, dayLevel))) };
+  // The day's three have their row, and the game that waits half way its own button: the big one is
+  // a new board of the last game played that is none of them.
+  const lately = [...recent.map((g) => g.gameId), ...START].find((id) => id !== half?.gameId && !games.some((g) => g.meta.id === id)) ?? 'zip';
+  const act = { line: `${registry.get(lately).meta.name} · ${DIFFICULTY_LABEL[dayLevel]}`, id: lately, go: () => void freshSeed(lately, dayLevel).catch(() => randomSeed(lately)).then((seed) => navigate(playPath(lately, seed, dayLevel))) };
 
   // One place for news, and only the most urgent of it.
   const banner: ReactNode = wallet.drops.length ? (
@@ -97,8 +94,7 @@ export function Home() {
           <i style={{ '--p': level.to === null ? 1 : (wallet.heat.total - level.from) / (level.to - level.from) } as React.CSSProperties} />
           <Face avatar={avatar} />
           <b>
-            {HEAT_ICON}
-            {level.level}
+            {HEAT_ICON} רמה {level.level}
           </b>
         </button>
         <img className="hx__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=4`} alt="Krazy" width={900} height={417} decoding="async" />
@@ -134,6 +130,7 @@ export function Home() {
             פרופיל
           </button>
         </nav>
+        <div className="hx__news">
         {/* Only a friend who waits right now: free pulls are marked on the arcade's own tab. */}
         {call && (
           <button className="hx__chip is-friend" onClick={() => navigate(ringing(call) ? '/together' : duelPath(call))}>
@@ -143,6 +140,8 @@ export function Home() {
             </span>
           </button>
         )}
+        <UpdateChip />
+        </div>
       </section>
 
       {/* One line for all that is on the way: the next prize, and how many games it takes. */}

@@ -51,6 +51,12 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
     said.current = m !== 'wait' && m !== 'sleep';
     setNow({ m, line: quiet || quietPal ? '' : line, at: t });
   };
+  /** A hop without a word. */
+  const cheered = useRef(0), cheer = () => {
+    cheered.current = Date.now();
+    said.current = true;
+    setNow((n) => (n?.line ? n : { m: 'good', line: '', at: Date.now() }));
+  };
   const id = k ? `${k.series}:${k.i}` : '';
   useEffect(() => {
     if (id) say('hi', true);
@@ -66,6 +72,8 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
     else if (mistakes > p.mistakes) say('miss');
     else if (hinted && !p.hinted) say('hint');
     else if ([0.5, 0.8].some((x) => p.progress < x && progress >= x)) say('good');
+    // Every right step shows on it, the same way each time; the words stay for the big ones.
+    else if (progress > p.progress && Date.now() - cheered.current > 1_500) cheer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mistakes, progress, hinted, won, id]);
   // Nothing happened for a while: it yawns and says so, then falls asleep until the next move.
@@ -150,6 +158,7 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
       {/* Who it is and how rare, for as long as the game goes on. */}
       <span className="buddy__name" aria-hidden="true">
         {krazykAt(k.series, k.i).name}
+        <small>{RARITY_LABEL[rarityOf(k.i)]}</small>
       </span>
       {show === 'bubbles' && (now?.m === 'win' || now?.m === 'tap') && [0, 1, 2, 3, 4].map((i) => <i key={i} className="buddy__bubble" style={{ '--i': i } as React.CSSProperties} />)}
       {now?.line && (

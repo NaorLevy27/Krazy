@@ -121,7 +121,7 @@ export function shadow(g: CanvasRenderingContext2D, x: number, y: number, r: num
   g.fillRect(x - r + 2, y - 3, r * 2 - 4, 5);
 }
 /** A sign stays whole at the edge of the screen; one whose place is mostly outside is hidden. */
-export function keepSigns(signs: readonly HTMLElement[], cx: number, W: number) {
+export function keepSigns(signs: Iterable<HTMLElement>, cx: number, W: number) {
   for (const el of signs) {
     const box = el.parentElement!, mid = box.offsetLeft + box.offsetWidth / 2 - cx * S, half = el.offsetWidth / 2 + 4;
     el.style.translate = `${Math.round(Math.max(half, Math.min(W * S - half, mid)) - mid)}px 0`;

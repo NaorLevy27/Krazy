@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { registry } from '../app/games';
 import { recordText, topRecord, useRecords } from '../app/records';
+import { toName } from '../app/labels';
 import { GameIcon } from './GameIcon';
 import { Sheet } from './Sheet';
 import { frameHue, setFrame, useFrame } from '../app/frames';
@@ -32,12 +33,12 @@ export function MasteryStrip({ game }: { game: string }) {
               <i style={{ transform: `scaleX(${(m.points - from) / (m.next.at - from)})` }} />
             </i>
             <small>
-              עוד {m.next.at - m.points} ⭐ ל{m.next.name}
+              {m.points}/{m.next.at} ⭐ {toName(m.next.name)}
               {FRAMES.includes(m.next.id) && ' ולמסגרת'}
             </small>
           </>
         ) : (
-          <small>הגעת לפסגה של המשחק הזה</small>
+          <small>{m.points} ⭐. הגעת לפסגה של המשחק הזה</small>
         )}
       </span>
       {can && (
@@ -100,7 +101,7 @@ export function MasteryCard() {
                   <span>
                     <b>{g.meta.name}</b>
                     <small>
-                      {m.next ? `${m.points}/${m.next.at} ⭐ ל${m.next.name}` : `${m.points} ⭐, הפסגה`}
+                      {m.next ? `${m.points}/${m.next.at} ⭐ ${toName(m.next.name)}` : `${m.points} ⭐, הפסגה`}
                       {r && ` · 🏁 ${recordText(r.result)}`}
                     </small>
                   </span>

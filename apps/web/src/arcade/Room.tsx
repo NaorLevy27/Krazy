@@ -21,7 +21,7 @@ import { useBuddy } from './Buddy';
 import { DollPic } from './DollPic';
 import { DOLLS_NAME, DollShelf, inOrder } from './Dolls';
 import { arrange, BACK, doorOf, fits, frontOf, isFlat, roomSolid, sizeOf, widthOf, type Spots } from './roomMap';
-import { advance, aim, calm, COLS, feetAt, fit, follow, foot, nearest, path, S, shadow, standing, type Walker } from './walk';
+import { advance, aim, calm, COLS, feetAt, fit, follow, foot, nearest, path, S, shadow, standing, type Walker, keepSigns } from './walk';
 import '../styles/world.css';
 import '../styles/room.css';
 
@@ -230,6 +230,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
         if (to) o.way = [...path(q.solid, [Math.round(o.x), Math.round(o.y)], to)];
       }
       const [px, py] = feetAt(w), c = (cam.current = aim(cam.current, q.edit ? { ...w, ...q.gaze.current } : w, { W, H }, q.size.rows, dt)), cx = Math.round(c.x), cy = Math.round(c.y);
+      if (world.current) keepSigns(world.current.querySelectorAll<HTMLElement>('.rm__machine small'), cx, W);
       g.fillStyle = '#0b0626';
       g.fillRect(0, 0, W, H);
       g.drawImage(q.floor, -cx, -cy);
@@ -298,7 +299,14 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
     if (!ask || !(await wallet.buyOnce(roomItem(ask.kind, ask.id), ask.price)).ok) return setAsk(null);
     sfx.reveal('rare');
     if (ask.kind !== 'item') saveLook({ [ask.kind]: ask.id });
-    else tell(`${ask.name} בחדר. גוררים למקום שרוצים`);
+    else {
+      // Its place is settled now, so what is bought next does not move it, and the view goes to it.
+      const id = `d:${ask.id}`, all = arrange(size, [...ids.filter((x) => x !== id), id], { ...look.at, ...at });
+      saveLook({ at: { ...look.at, ...all } as Spots });
+      if (all[id]) gaze.current = { x: all[id][0] + widthOf(id) / 2, y: all[id][1] };
+      setHeld(id);
+      tell(`${ask.name} בחדר. גוררים למקום שרוצים`);
+    }
     setAsk(null);
   };
   const owns = (kind: 'floor' | 'wall', f: Finish) => f.price === 0 || wallet.purchases.some((p) => p.itemId === roomItem(kind, f.id));

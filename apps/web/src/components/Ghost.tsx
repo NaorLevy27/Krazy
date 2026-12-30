@@ -42,6 +42,7 @@ export function GhostSheet({ open, onClose, game, d }: { open: boolean; onClose(
       {open && (
         <div className="gh">
           <h2>👻 מרוץ רפאים</h2>
+          <Sample />
           <p>פס קטן מעל הלוח מראה מי מתקדם מהר יותר. זה רק בשביל האתגר, בלי פרסים ובלי הפסדים.</p>
           <div role="radiogroup" aria-label="מול מי">
             <button role="radio" aria-checked={at === ''} onClick={() => pick('')}>
@@ -55,11 +56,19 @@ export function GhostSheet({ open, onClose, game, d }: { open: boolean; onClose(
                 {game && d && <small>{mine ? <>{DIFFICULTY_LABEL[d as 1]}: <bdi dir="ltr">{formatClock(mine.ms)}</bdi></> : `עוד אין שיא ברמת ${DIFFICULTY_LABEL[d as 1]}. פותרים בלי רמז, והוא נשמר`}</small>}
               </span>
             </button>
+            {!friends.length && (
+              <button role="radio" aria-checked={false} disabled>
+                <i aria-hidden="true">👥</i>
+                <span>
+                  <b>חבר או חברה</b>
+                  <small>כשיצטרפו אליך ל־Krazy, הפס שלהם ירוץ כאן מול שלך</small>
+                </span>
+              </button>
+            )}
             {friends.map((f) => (
               <Rival key={f.id} id={f.id} name={f.name} avatar={f.avatar} on={at === f.id} spot={game && d ? `${game}:${d}` : null} onPick={() => pick(f.id)} />
             ))}
           </div>
-          {!friends.length && <small>כשיהיו לך חברים ב־Krazy, אפשר יהיה לרוץ גם מולם</small>}
         </div>
       )}
     </Sheet>
@@ -67,16 +76,32 @@ export function GhostSheet({ open, onClose, game, d }: { open: boolean; onClose(
 }
 function Rival({ id, name, avatar, on, spot, onPick }: { id: string; name: string; avatar: unknown; on: boolean; spot: string | null; onPick(): void }) {
   const card = useFriendRoom(spot ? id : null), t = spot ? card?.times[spot] : null;
+  const none = !!spot && card !== undefined && !t;
   return (
-    <button role="radio" aria-checked={on} onClick={onPick}>
+    <button role="radio" aria-checked={on} disabled={none && !on} onClick={onPick}>
       <i>
         <Face avatar={avatar} />
       </i>
       <span>
         <b dir="auto">{name}</b>
-        {spot && card && <small>{t ? <>ברמה הזאת: <bdi dir="ltr">{formatClock(t[0])}</bdi></> : 'עוד אין זמן ברמה הזאת'}</small>}
+        {spot && <small>{card === undefined ? 'בודקים את הזמן…' : t ? <>הזמן לנצח ברמה הזאת: <bdi dir="ltr">{formatClock(t[0])}</bdi></> : 'עוד לא פתרו את זה ברמה הזאת. כשיפתרו, הפס שלהם יופיע כאן'}</small>}
       </span>
     </button>
+  );
+}
+/** What it looks like while playing. */
+function Sample() {
+  return (
+    <div className="gh__sample" role="img" aria-label="כך זה נראה במשחק: שני פסים, שלי ושל הרפא">
+      <span>אני</span>
+      <i>
+        <i style={{ width: '64%' }} />
+      </i>
+      <span>👻</span>
+      <i>
+        <i style={{ width: '47%' }} />
+      </i>
+    </div>
   );
 }
 /** The clock of a game alone, and under it the switch. */
