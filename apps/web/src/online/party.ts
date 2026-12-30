@@ -1,0 +1,304 @@
+import type { Difficulty, GameResult } from '@krazy/game-sdk';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { registry } from '../app/games';
+import { store } from '../app/store';
+import { noteTime, online, rpc, serverNow } from './account';
+import { dealBoards, drawFor } from './duel';
+import { startLocal, stepLocal, type LocalParty } from './localParty';
+import { pointsOf, prize, roundOf, type Outcome, type Round } from './score';
+
+/*
+ * A game of two to four at one time, on the same boards: quick, ranked, or a room of friends. All
+ * three are one thing on the server (kz_party), and this is its other side. Bots sit where nobody
+ * does, and are always shown as bots.
+ */
+export type PartyMode = 'quick' | 'ranked' | 'party';
+export interface PartySeat {
+  readonly seat: number;
+  readonly id: string;
+  readonly name: string;
+  readonly avatar: unknown;
+  /** Played by a bot now; `human`: it is some player's seat. */
+  readonly bot: boolean;
+  readonly human: boolean;
+  readonly team: number;
+  /** Agreed to the games that were picked. */
+  readonly ok: boolean;
+  readonly here: boolean;
+  /** Left for good. */
+  readonly gone: boolean;
+  readonly rounds: readonly Round[];
+  readonly progress: number;
+  readonly flames: number | null;
+  readonly flamesWas: number | null;
+}
+export interface Party {
+  readonly id: string;
+  readonly code: string | null;
+  readonly mode: PartyMode;
+  readonly status: 'open' | 'playing' | 'done' | 'closed';
+  readonly host: number | null;
+  readonly me: number | null;
+  readonly teams: boolean;
+  readonly level: Difficulty;
+  readonly total: number;
+  readonly pick: readonly string[] | null;
+  readonly long: boolean;
+  readonly games: readonly string[] | null;
+  readonly round: number;
+  readonly startAt: string | null;
+  readonly endAt: string | null;
+  readonly createdAt: string;
+  readonly next: string | null;
+  readonly now: string;
+  readonly seats: readonly PartySeat[];
+  readonly boards?: readonly string[] | null;
+}
+
+/* ---------- counting ---------- */
+
+export const seatPoints = (s: PartySeat) => pointsOf(s.rounds);
+export interface Line {
+  readonly key: string;
+  readonly seats: readonly PartySeat[];
+  readonly points: number;
+  readonly mine: boolean;
+  /** From 1; the same for a tie. */
+  readonly place: number;
+}
+/** The table: a line for each player, or for each team, the best first. */
+export function table(p: Party): readonly Line[] {
+  const groups = p.teams ? [0, 1].map((t) => p.seats.filter((s) => s.team === t)) : p.seats.map((s) => [s]);
+  const all = groups.filter((g) => g.length).map((seats) => ({ key: p.teams ? `team${seats[0]!.team}` : seats[0]!.id, seats, points: seats.reduce((n, s) => n + seatPoints(s), 0), mine: seats.some((s) => s.seat === p.me) }));
+  return all.map((l) => ({ ...l, place: 1 + all.filter((x) => x.points > l.points).length })).sort((a, b) => a.place - b.place || Number(b.mine) - Number(a.mine));
+}
+/** First is a win, and first together a draw. Whoever stayed when the other left has won. */
+export function outcomeIn(p: Party): Outcome {
+  const mine = p.seats.find((s) => s.seat === p.me), all = table(p), line = all.find((l) => l.mine);
+  if (!mine || !line || mine.gone) return 'lost';
+  if (p.mode === 'ranked' && p.seats.some((s) => s.seat !== p.me && s.gone)) return 'won';
+  if (line.place > 1) return 'lost';
+  return all.filter((l) => l.place === 1).length > 1 ? 'draw' : 'won';
+}
+export const starsFor = (p: Party): number => {
+  const mine = p.seats.find((s) => s.seat === p.me);
+  return !mine || mine.gone ? 0 : prize(seatPoints(mine), p.level, outcomeIn(p));
+};
+
+/* ---------- getting into one ---------- */
+
+const LOCAL = 'kz-party';
+const readLocal = (): LocalParty | null => {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL) ?? 'null') as LocalParty | null;
+  } catch {
+    return null;
+  }
+};
+const writeLocal = (l: LocalParty) => {
+  try {
+    localStorage.setItem(LOCAL, JSON.stringify(l));
+  } catch {
+    // It then lives as long as the screen does.
+  }
+};
+const memory = new Map<string, LocalParty>();
+export const isLocal = (id: string) => id.startsWith('local-');
+
+/** Games I am in the middle of, so what they gave is taken also after leaving the app. */
+const OPEN = 'kz-parties';
+export const openParties = (): string[] => {
+  try {
+    return (JSON.parse(localStorage.getItem(OPEN) ?? '[]') as unknown[]).filter((x): x is string => typeof x === 'string').slice(-10);
+  } catch {
+    return [];
+  }
+};
+export const noteParty = (id: string, on: boolean) => {
+  try {
+    localStorage.setItem(OPEN, JSON.stringify([...openParties().filter((x) => x !== id), ...(on ? [id] : [])]));
+  } catch {
+    // Paid only if the screen stays.
+  }
+};
+
+/** A quick or a ranked match. With no account or no net, quick is played here against a bot. */
+export async function findParty(mode: 'quick' | 'ranked', level: Difficulty, me: { name: string; avatar: unknown }): Promise<Party> {
+  const games = await drawFor(mode === 'ranked' ? 3 : 1), { boards, goods } = await dealBoards(games, level, true);
+  if (online().session) {
+    try {
+      return await rpc<Party>('kz_party_find', { p_mode: mode, p_level: level, p_games: games, p_goods: goods, p_boards: boards });
+    } catch (e) {
+      if (mode === 'ranked') throw e;
+    }
+  }
+  const l = startLocal(games, goods, boards, level, me, Date.now());
+  memory.set(l.party.id, l);
+  writeLocal(l);
+  return l.party;
+}
+/** The host deals for everyone, and the server starts the clock. */
+export async function startParty(p: Party): Promise<Party> {
+  const games = p.pick?.length ? Array.from({ length: p.total }, (_, i) => p.pick![i % p.pick!.length]!) : await drawFor(p.total);
+  const { boards, goods } = await dealBoards(games, p.level, !p.pick?.length);
+  return rpc<Party>('kz_party_start', { p_party: p.id, p_games: games, p_goods: goods, p_boards: boards });
+}
+
+/* ---------- being in one ---------- */
+
+export const partySeed = (id: string, round: number) => `duel:p:${id}~${round}`;
+async function layBoards(p: Party) {
+  for (const [i, raw] of (p.boards ?? []).entries()) {
+    const seed = partySeed(p.id, i), game = registry.get(p.games![i]!);
+    if (await store.loadGame(seed)) continue;
+    const puzzle = game.deserializePuzzle(raw);
+    await store.saveGame({ gameId: game.meta.id, seed, difficulty: p.level, puzzle: raw, state: game.serializeState(game.createState(puzzle)), elapsedMs: 0, solved: false, updatedAt: Date.now() });
+  }
+}
+
+export interface PartyView {
+  readonly party: Party | null;
+  /** Why it could not be reached, when it never was. */
+  readonly failed: string | null;
+  /** The net is down now; what is shown is from before. */
+  readonly offline: boolean;
+  /** The boards are on this phone. */
+  readonly ready: boolean;
+  /** By the server's clock, in ms. */
+  readonly now: number;
+  take(p: Party): void;
+  set(patch: Readonly<Record<string, unknown>>): Promise<void>;
+  report(result: GameResult, progress: number): void;
+  finish(result: GameResult, progress: number): void;
+  leave(): Promise<void>;
+}
+const BEAT = 1_000;
+export function useParty(id: string): PartyView {
+  const local = isLocal(id);
+  const [party, setParty] = useState<Party | null>(null), [failed, setFailed] = useState<string | null>(null), [offline, setOffline] = useState(false), [ready, setReady] = useState(false), [now, setNow] = useState(serverNow);
+  const latest = useRef<Party | null>(null), mine = useRef<{ round: number; progress: number; done: Round | null; sent: boolean }>({ round: 0, progress: 0, done: null, sent: false });
+  const take = useCallback((p: Party) => {
+    if (!isLocal(p.id)) noteTime(p.now);
+    // An answer that was overtaken on the way changes nothing.
+    if (latest.current && Date.parse(p.now) < Date.parse(latest.current.now)) return;
+    latest.current = p;
+    setParty((was) => ({ ...p, boards: p.boards ?? was?.boards }));
+    setNow(local ? Date.now() : serverNow());
+  }, [local]);
+
+  const beat = useCallback(async () => {
+    const p = latest.current, m = mine.current;
+    if (local) {
+      const l = memory.get(id) ?? readLocal();
+      if (!l || l.party.id !== id) return setFailed('no_room');
+      if (p && p.round !== m.round) mine.current = { round: p.round, progress: 0, done: null, sent: false };
+      const at = mine.current, next = stepLocal(l, Date.now(), l.party.round === at.round ? { progress: at.progress, ...(at.done ? { round: at.done } : {}) } : undefined);
+      memory.set(id, next);
+      if (next.party.round !== l.party.round || next.party.status !== l.party.status || !p) writeLocal(next);
+      return take(next.party);
+    }
+    const live = p?.status === 'playing' && Date.parse(p.startAt!) <= serverNow() && m.round === p.round;
+    const r = live && !m.sent
+      ? await rpc<Party>('kz_party_report', { p_party: id, p_round: m.round, p_progress: m.progress, p_result: m.done })
+      : await rpc<Party>('kz_party', { p_party: id, p_boards: !p?.boards && !latest.current?.boards && p?.status !== 'open' });
+    if (live && m.done && r.seats.find((s) => s.seat === r.me)!.rounds.length > m.round) mine.current = { ...mine.current, sent: true };
+    if (r.round !== mine.current.round) mine.current = { round: r.round, progress: 0, done: null, sent: false };
+    take(r);
+  }, [id, local, take]);
+
+  useEffect(() => {
+    let alive = true, timer = 0;
+    latest.current = null;
+    mine.current = { round: 0, progress: 0, done: null, sent: false };
+    const go = async () => {
+      try {
+        await beat();
+        if (alive) setOffline(false);
+      } catch (e) {
+        const code = (e as { code?: string }).code ?? '';
+        if (alive && (code === 'no_room' || code === 'signed_out')) return setFailed(code);
+        if (alive) setOffline(true), latest.current || setFailed(code || 'offline');
+      }
+      if (alive && latest.current?.status !== 'closed') timer = window.setTimeout(() => void go(), latest.current?.status === 'done' ? 2_500 : local ? 300 : BEAT);
+    };
+    void go();
+    const clock = window.setInterval(() => setNow(local ? Date.now() : serverNow()), 250);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+      window.clearInterval(clock);
+    };
+  }, [beat, local]);
+
+  // The boards come with the first look at a game that is on.
+  const boards = party?.boards, on = party?.status === 'playing';
+  useEffect(() => {
+    if (!on || !boards || !latest.current) return;
+    let alive = true;
+    void layBoards({ ...latest.current, boards }).then(() => alive && setReady(true), () => alive && setFailed('boards'));
+    return () => {
+      alive = false;
+    };
+  }, [on, boards]);
+
+  const round = (result: GameResult, progress: number): Round => {
+    const p = latest.current!, start = Date.parse(p.startAt!), t = local ? Date.now() : serverNow();
+    // The clock that counts is the one everybody shares, also when the app was put away meanwhile.
+    return roundOf(registry.get(p.games![p.round]!).meta, p.level, { ...result, timeMs: Math.max(result.timeMs, t - start) }, progress);
+  };
+  return {
+    party, failed, offline, ready, now, take,
+    set: async (patch) => take(await rpc<Party>('kz_party_set', { p_party: id, p_set: patch })),
+    report: useCallback((_r: GameResult, progress: number) => {
+      if (!mine.current.done) mine.current = { ...mine.current, progress };
+    }, []),
+    finish: useCallback((result: GameResult, progress: number) => {
+      const p = latest.current;
+      if (!p || p.status !== 'playing' || mine.current.done || mine.current.round !== p.round) return;
+      mine.current = { ...mine.current, done: round(result, progress) };
+      void beat().catch(() => undefined);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [beat]),
+    leave: async () => {
+      noteParty(id, false);
+      if (!local) await rpc('kz_party_leave', { p_party: id }).catch(() => undefined);
+    },
+  };
+}
+
+/* ---------- between games ---------- */
+
+export interface PartyNews {
+  readonly flames: number;
+  /** Won, lost, drawn. */
+  readonly record: readonly [number, number, number] | null;
+  readonly calls: readonly { readonly id: string; readonly code: string; readonly name: string; readonly avatar: unknown; readonly players: number }[];
+  readonly open: { readonly id: string; readonly mode: PartyMode } | null;
+}
+const QUIET: PartyNews = { flames: 0, record: null, calls: [], open: null };
+let news: PartyNews = QUIET;
+const listeners = new Set<() => void>();
+export const usePartyNews = () => useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => news);
+export async function refreshParties(): Promise<void> {
+  const next = online().session ? await rpc<PartyNews>('kz_party_news') : QUIET;
+  if (JSON.stringify(next) === JSON.stringify(news)) return;
+  news = next;
+  listeners.forEach((l) => l());
+}
+export const partyLink = (code: string) => `${window.location.origin}${window.location.pathname}#/party/${code}`;
+/** From the phone's own share sheet, or copied. */
+export async function shareParty(code: string): Promise<'shared' | 'copied' | 'failed'> {
+  const text = `פתחתי חדר ב־Krazy! הקוד: ${code}. נכנסים ומשחקים יחד 👥`, url = partyLink(code);
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Krazy', text, url });
+      return 'shared';
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return 'shared';
+    }
+  }
+  return navigator.clipboard.writeText(`${text}\n${url}`).then(() => 'copied' as const, () => 'failed' as const);
+}
+export const SAY: Readonly<Record<string, string>> = {
+  no_room: 'אין חדר פתוח עם הקוד הזה. אולי הוא כבר נסגר?', room_full: 'החדר מלא, כבר יש בו ארבעה שחקנים.', room_started: 'שם כבר התחילו לשחק. אפשר להיכנס לסדרה הבאה.', not_agreed: 'יש משחק ארוך ברשימה, וצריך שכולם יסכימו לו.',
+};

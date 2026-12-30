@@ -1,5 +1,5 @@
 /* The ways to play, the journey, and the card of heat. */
-.page.ways { display: grid; grid-template-rows: auto repeat(3, minmax(0, 1fr)) minmax(0, 0.7fr); gap: 11px; height: 100dvh; }
+.page.ways { display: flex; flex-direction: column; gap: 11px; height: 100dvh; }
 .pmode { position: relative; display: flex; align-items: center; gap: 16px; min-height: 0; margin-inline: var(--gutter); padding: 10px 18px; overflow: hidden; border: 0; color: #fff; font: inherit; text-align: start; }
 .pmode:active { transform: translateY(3px); }
 .pmode > i { font-size: clamp(44px, 8.5dvh, 74px); font-style: normal; line-height: 1; }

@@ -3,6 +3,8 @@ import { Home } from '../screens/Home';
 import { Achievements } from '../screens/Achievements';
 import { Daily } from '../screens/Daily';
 import { Table } from '../screens/Table';
+import { FindMatch, PartyMenu, PartyScreen } from '../screens/Party';
+import { PartyRing } from '../online/PartyRing';
 import { Together } from '../screens/Together';
 import { Library } from '../screens/Library';
 import { Stages } from '../screens/Stages';
@@ -103,6 +105,7 @@ export function FullApp() {
       <PlacesKeeper />
       <LeagueKeeper />
       <OnlineRuntime />
+      <PartyRing />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<PlayMenu />} />
@@ -117,6 +120,9 @@ export function FullApp() {
         <Route path="/games/friends" element={<Moved to="/together" />} />
         <Route path="/games/battle" element={<Moved to="/together" />} />
         <Route path="/games/versus" element={<Moved to="/together" />} />
+        <Route path="/find/:mode" element={<FindMatch />} />
+        <Route path="/party" element={<PartyMenu />} />
+        <Route path="/party/:id" element={<PartyScreen />} />
         <Route path="/table/:id" element={<Table />} />
         <Route path="/visit/:id" element={<Visit />} />
         <Route path="/friends" element={<Friends />} />

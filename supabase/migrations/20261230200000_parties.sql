@@ -362,7 +362,8 @@ begin
     elsif p.host = v then update krazy.parties set host = (select user_id from krazy.party_seats where party = p_party and user_id is not null order by seat limit 1) where id = p_party; end if;
   elsif p.status = 'playing' then
     update krazy.party_seats set gone = true, bot = true where party = p_party and user_id = v;
-    if not exists (select 1 from krazy.party_seats where party = p_party and user_id is not null and not gone) then
+    -- One against one it is over there and then; a room goes on for as long as someone is in it.
+    if p.mode = 'ranked' or not exists (select 1 from krazy.party_seats where party = p_party and user_id is not null and not gone) then
       update krazy.parties set status = 'done', ended_at = now() where id = p_party;
       perform krazy.party_settle(p_party);
     end if;

@@ -6,7 +6,7 @@
 export type TabId = 'games' | 'arcade' | 'home' | 'shelf' | 'friends';
 export const ROOT: Readonly<Record<TabId, string>> = { games: '/games', arcade: '/arcade', home: '/', shelf: '/shelf', friends: '/friends' };
 const UNDER: readonly [TabId, readonly string[]][] = [
-  ['games', ['/games', '/stages', '/story', '/together', '/table', '/local']],
+  ['games', ['/games', '/stages', '/story', '/together', '/table', '/local', '/party', '/find']],
   ['arcade', ['/arcade']],
   ['shelf', ['/shelf']],
   ['friends', ['/friends', '/visit']],
@@ -20,7 +20,7 @@ export const keepScroll = (path: string, y: number) => scrolled.set(path, y);
 /** The last screen that is a place, and not a game or a machine: where "back" from one of those goes. */
 let from: string | null = null;
 export const keepOrigin = (path: string) => {
-  if (!/^\/(play|table)\/|^\/arcade\/(?!mine)/.test(path)) from = path;
+  if (!/^\/(play|table|find|party)\/|^\/arcade\/(?!mine)/.test(path)) from = path;
 };
 export const originOr = (other: string) => from ?? other;
 
@@ -38,5 +38,5 @@ export function startAtHome(): void {
     return;
   }
   const [path = '', search] = window.location.hash.replace(/^#/, '').split('?');
-  if (path && path !== '/' && !search && !/^\/(play|table)\//.test(path)) window.location.replace('#/');
+  if (path && path !== '/' && !search && !/^\/(play|table|party)\//.test(path)) window.location.replace('#/');
 }
