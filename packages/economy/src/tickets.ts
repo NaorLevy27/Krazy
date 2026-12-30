@@ -18,7 +18,7 @@ export interface Fun {
 export const FUN: readonly Fun[] = [
   { id: 'wheel', name: 'גלגל האורות', icon: '🎡', price: 100, hard: 'קל', line: 'לעצור את האור על המספר הגבוה' },
   { id: 'shoot', name: 'קליעה', icon: '🎯', price: 200, hard: 'בינוני', line: '20 שניות, 10 כדורים, מטרות בתנועה' },
-  { id: 'pins', name: 'פצ׳ינקו', icon: '📍', price: 300, hard: 'קשה', line: 'לשגר כדורים בכוח הנכון, אל הכיס שזז' },
+  { id: 'pins', name: 'פצ׳ינקו', icon: '📍', price: 150, hard: 'קשה', line: 'לשגר כדורים בכוח הנכון, אל הכיס שזז' },
 ];
 export const funById = (id: string) => FUN.find((f) => f.id === id);
 /** Tickets round the wheel of lights. */
@@ -27,7 +27,7 @@ export const LIGHTS: readonly number[] = [1, 3, 1, 5, 2, 3, 1, 8, 1, 3, 1, 5, 2,
 export const TARGETS = { slow: 1, quick: 2, tiny: 3 } as const;
 export const SHOTS = 10, SHOOT_SECONDS = 20;
 /** The pins: balls to a go, and what the pockets give, from the wall in. The middle one moves. */
-export const BALLS = 6, POCKETS: readonly number[] = [1, 3, 0, 7, 0, 3, 1];
+export const BALLS = 3, POCKETS: readonly number[] = [1, 3, 0, 7, 0, 3, 1];
 
 /** `fun:<game>` when it is paid for, `won:<game>:<tickets>` when it ends. */
 export const funItem = (id: FunId) => `fun:${id}`;
@@ -51,7 +51,8 @@ export const PERKS: readonly Perk[] = [
   { id: 'neon', kind: 'finish', name: 'הבזק ניאון', icon: '⚡', tickets: 90, line: 'קרני אור כשפותרים' },
   { id: 'gold', kind: 'finish', name: 'גשם מטבעות', icon: '🪙', tickets: 160, line: 'מטבעות נופלים מלמעלה כשפותרים' },
   { id: 'fireworks', kind: 'finish', name: 'זיקוקים', icon: '🎆', tickets: 240, line: 'זיקוקי פיקסלים כשפותרים' },
-  { id: 'parade', kind: 'finish', name: 'מצעד קרייזיקים', icon: '👾', tickets: 400, line: 'כל מי שעל המדף שלך עובר בריצה' },
+  { id: 'parade', kind: 'finish', name: 'מצעד קרייזיקים', icon: '👾', tickets: 400, line: 'כל הקרייזיקים שלך עוברים בריצה' },
+  { id: 'drip', kind: 'sound', name: 'טיפות', icon: '💧', tickets: 3, line: 'כל צליל כמו טיפה במים' },
   { id: 'chip', kind: 'sound', name: '8־ביט', icon: '🕹️', tickets: 120, line: 'צלילי קונסולה ישנה' },
   { id: 'xylo', kind: 'sound', name: 'קסילופון', icon: '🎶', tickets: 120, line: 'צלילים עגולים ורכים' },
   { id: 'space', kind: 'sound', name: 'חלל', icon: '🛸', tickets: 200, line: 'הד רחוק מהחלל' },

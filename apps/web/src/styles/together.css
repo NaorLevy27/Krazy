@@ -35,3 +35,5 @@
 @media (max-height: 740px) { .together { gap: 7px; } .tg__peek { gap: 7px; } .tg__peek li { padding: 5px 12px; } .tg__peek :is(li span, p) { font-size: 14px; } }
 @media (max-height: 740px) { .together:has(.tg__live) :is(.tg__score, .fr-crew b, .welcome__skip) { display: none; } .together .tg__sum { min-height: 74px; } .tg__new, .tg__live { gap: 8px; } }
 .bet-line { margin: 0; color: var(--gold); font-size: 15.5px; font-weight: 700; text-align: center; }
+.fr-code { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 12px; background: var(--panel); box-shadow: inset 0 0 0 2px #5a42c8; color: #fff; font: inherit; font-size: 14.5px; text-align: start; }
+.fr-code small { margin-inline-start: auto; color: var(--ink-2); }

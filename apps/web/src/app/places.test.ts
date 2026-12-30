@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mayOpen, ROOT, tabOf } from './places';
+import { keepOrigin, mayOpen, ROOT, tabOf, originOr } from './places';
 
 describe('five places', () => {
   it('every screen belongs to one tab, and every tab to its own address', () => {
@@ -9,4 +9,12 @@ describe('five places', () => {
   it('one window a visit', () => {
     expect([mayOpen(), mayOpen(), mayOpen()]).toEqual([true, false, false]);
   });
+});
+
+it('back from a game or a machine goes to where it was opened from', () => {
+  expect(originOr('/games')).toBe('/games');
+  keepOrigin('/');
+  keepOrigin('/arcade/claw');
+  keepOrigin('/play/zip');
+  expect(originOr('/games')).toBe('/');
 });

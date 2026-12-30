@@ -114,7 +114,7 @@ export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; acti
               </button>
             )}
             <button className="k-btn k-btn--primary" onClick={onClose} autoFocus>
-              {capsule ? 'לארון!' : 'למדף!'}
+              {capsule ? 'לארון!' : 'לגן!'}
             </button>
             {!capsule && c.fresh && rank > 1 && (
               <button className="reveal__powder" onClick={() => void shareKrazyk(c.machine, c.doll)}>

@@ -71,7 +71,7 @@ export function ShelfScreen() {
         <button className="icon-btn" onClick={() => (friend ? navigate(-1) : navigate('/shelf'))} aria-label={friend ? 'חזרה' : 'לגן'}>
           <IconBack />
         </button>
-        <h1>{friend ? `המדף של ${who?.name ?? '…'}` : 'המדף'}</h1>
+        <h1>{friend ? `הקרייזיקים של ${who?.name ?? '…'}` : 'המדף'}</h1>
         <span className="shf__sum">
           {met}/{ALL_KRAZYKS}
         </span>
@@ -97,7 +97,7 @@ export function ShelfScreen() {
         })}
       </nav>
       {failed ? (
-        <p className="shf__empty">המדף לא נטען. כדאי לנסות שוב עוד רגע.</p>
+        <p className="shf__empty">הרשימה לא נטענה. כדאי לנסות שוב עוד רגע.</p>
       ) : !shelf ? (
         <p className="shf__empty">רגע…</p>
       ) : (
@@ -217,7 +217,7 @@ export function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { se
           <button className="k-btn k-btn--secondary k-btn--block" onClick={() => navigate(`/shelf?at=${key}`)}>
             🍓 להאכיל ולשחק בגן
           </button>
-          <button className={`k-btn ${mine ? 'k-btn--ghost' : 'k-btn--primary'} k-btn--block`} onClick={() => (saveAvatar({ ...avatar, buddy: mine ? null : key }), setNote(mine ? null : `${k.name} בא איתך למשחקים`))}>
+          <button className={`k-btn ${mine ? 'k-btn--ghost' : 'k-btn--primary'} k-btn--block`} onClick={() => (saveAvatar({ ...avatar, buddy: mine ? null : key }), setNote(mine ? null : `מעכשיו משחקים יחד עם ${k.name}`))}>
             {mine ? '✓ המלווה שלך · להוריד' : 'לקחת כמלווה למשחקים'}
           </button>
           {extra > 0 && (

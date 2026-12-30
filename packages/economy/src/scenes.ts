@@ -48,11 +48,11 @@ export interface Bond {
   readonly gives: string;
 }
 export const BONDS: readonly Bond[] = [
-  { name: 'מכרים', at: 1, icon: '💗', gives: 'מתחיל למצוא לך דברים בגן' },
-  { name: 'חברים', at: 3, icon: '🎀', gives: 'לומד טריק שני, ומוצא יותר' },
-  { name: 'חברים טובים', at: 7, icon: '⭐', gives: 'מוצא לך הרבה יותר מטבעות' },
-  { name: 'החבר הכי טוב', at: 15, icon: '👑', gives: 'מוצא גם כרטיסים' },
-  { name: 'אגדת הגן', at: 30, icon: '🌟', gives: 'ניצוצות סביבו, והמציאות הכי גדולות' },
+  { name: 'מכרים', at: 1, icon: '💗', gives: 'מציאות בשבילך בגן, בכל יום' },
+  { name: 'חברים', at: 3, icon: '🎀', gives: 'טריק שני, ויותר מציאות' },
+  { name: 'חברים טובים', at: 7, icon: '⭐', gives: 'מציאות גדולות הרבה יותר' },
+  { name: 'החבר הכי טוב', at: 15, icon: '👑', gives: 'גם כרטיסים בין המציאות' },
+  { name: 'אגדת הגן', at: 30, icon: '🌟', gives: 'ניצוצות מסביב, והמציאות הכי גדולות' },
 ];
 /** Straight to the next one for coins, whatever is still missing. */
 export const GROW_PRICE = 250;
@@ -131,7 +131,7 @@ export const COMPANION: Readonly<Record<DollRarity, string>> = {
   common: 'מגיב לניצחון, לטעות ולהמתנה, לפי האופי שלו',
   rare: 'רוקד, עוקב אחרי האצבע, והרמז הראשון בכל משחק לבד לא מוריד כוכבים',
   epic: 'אוסף איתך את המטבעות, מביא לפעמים מתנה קטנה, ומציל רצף שנקטע פעם בחודש',
-  wonderful: 'מרקיד את כל המדף, ומופיע בדואט עם קרייזיקים אחרים',
+  wonderful: 'מרקיד את כולם, ומופיע בדואט עם קרייזיקים אחרים',
   legendary: 'הילה, כניסה לקרב וסיום ניצחון משלו, ופרצופים ליריב',
 };
 /** A small thing it brings from the hall after a game: once a day at most, and not every day. */

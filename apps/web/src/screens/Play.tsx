@@ -22,6 +22,7 @@ import { HelpButton } from '../components/HelpButton';
 import { gameTour, quickTour } from '../app/tours';
 import { offerAccount } from './Onboarding';
 import { decodeResult, playPath } from '../session/challenge';
+import { originOr } from '../app/places';
 import { backFrom, stagePath } from '../session/stages';
 import { storyOf } from '../session/story';
 import { freshSeed } from '../worker/client';
@@ -147,7 +148,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const buddy = useBuddy(), spare = !duel && buddy !== null && doesAsMuchAs(buddy.i, 'rare');
   const paused = rulesOpen || !ready || sideways || !!duel?.between || !!duel?.through;
   const session = useGameSession(game, seed, difficulty, { onRecorded, paused, spare });
-  const back = backFrom(game.meta.id, seed);
+  const back = originOr(backFrom(game.meta.id, seed));
   const rival = useMemo(() => decodeResult(vs), [vs]);
   const stage = stageOf(seed);
   const tale = useMemo(() => storyOf(seed, game.meta.id), [seed, game.meta.id]);

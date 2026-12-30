@@ -8,6 +8,8 @@ import { useBuddy } from '../arcade/Buddy';
 import { KrazykPic } from '../arcade/KrazykPic';
 import { Opening } from '../arcade/Opening';
 import { useAvatar } from '../app/avatar';
+import { freshSeed } from '../worker/client';
+import { randomSeed } from '@krazy/game-sdk';
 import { dailyGames } from '../app/daily';
 import { dailyPick, useDailyLevel, type DailyPick } from '../app/dailyLevel';
 import { registry } from '../app/games';
@@ -24,7 +26,7 @@ import { GameIcon } from '../components/GameIcon';
 import { HeatCard } from '../components/HeatCard';
 import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
-import { calledBack, hasCode, ringing, useOnline } from '../online/account';
+import { calledBack, ringing, useOnline } from '../online/account';
 import { duelPath } from '../online/duel';
 import { Face } from '../online/faces';
 import { playPath } from '../session/challenge';
@@ -51,16 +53,11 @@ export function Home() {
   const [dayLevel] = useDailyLevel();
   const [picks, setPicks] = useState<Record<string, DailyPick>>({});
   const [recent, setRecent] = useState<readonly SavedGame[]>([]);
-  const { social, session } = useOnline();
+  const { social } = useOnline();
   const call = social?.duels.find((d) => ringing(d) || calledBack(d));
   const { birthday } = useSettings();
   const pass = usePass();
   const [hot, setHot] = useState(false);
-  const [noCode, setNoCode] = useState(false);
-  const signed = session !== null;
-  useEffect(() => {
-    if (signed) void hasCode().then((has) => setNoCode(!has), () => undefined);
-  }, [signed]);
 
   useEffect(() => {
     let alive = true;
@@ -79,18 +76,14 @@ export function Home() {
   const half = recent.find((g) => !g.solved && g.elapsedMs > 3_000);
   const lately = [...new Set([...recent.map((g) => g.gameId), ...START])].slice(0, 4);
 
-  /** The one thing to do now. */
-  const act: { word: string; line: string; id: string; go(): void } = half
-    ? { word: 'המשך', line: `${registry.get(half.gameId).meta.name} · ${formatClock(half.elapsedMs)}`, id: half.gameId, go: () => navigate(playPath(half.gameId, half.seed, half.difficulty as never)) }
-    : next
-      ? { word: 'משחק מהיר', line: `${next.meta.name} של היום · ${DIFFICULTY_LABEL[picks[next.meta.id]?.difficulty ?? dayLevel]}`, id: next.meta.id, go: () => void dailyPick(next.meta.id, dateOf(today), dayLevel).then((p) => navigate(p.path)) }
-      : { word: 'משחק מהיר', line: `${registry.get(lately[0]!).meta.name}, לשלב הבא`, id: lately[0]!, go: () => navigate(`/stages/${lately[0]!}`) };
+  /** One tap, and a game is on: today's next one, and after them a new board of the last game played. */
+  const act: { line: string; id: string; go(): void } = next
+      ? { line: `${next.meta.name} של היום · ${DIFFICULTY_LABEL[picks[next.meta.id]?.difficulty ?? dayLevel]}`, id: next.meta.id, go: () => void dailyPick(next.meta.id, dateOf(today), dayLevel).then((p) => navigate(p.path)) }
+      : { line: `${registry.get(lately[0]!).meta.name} · ${DIFFICULTY_LABEL[dayLevel]}`, id: lately[0]!, go: () => void freshSeed(lately[0]!, dayLevel).catch(() => randomSeed(lately[0]!)).then((seed) => navigate(playPath(lately[0]!, seed, dayLevel))) };
 
   // One place for news, and only the most urgent of it.
   const banner: ReactNode = wallet.drops.length ? (
     <DropChip className="hx__banner is-hot" />
-  ) : noCode ? (
-    <Banner icon="🔑" title="לשמור קוד שחזור" line="חצי דקה, והחשבון לא יאבד אם הסיסמה תישכח" onOpen={() => navigate('/settings?s=account')} />
   ) : isBirthday(birthday) ? (
     <Banner icon="🎂" title="יום הולדת שמח!" line="שלוש משיכות חינם מחכות במנוף" onOpen={() => navigate('/arcade')} />
   ) : null;
@@ -122,19 +115,13 @@ export function Home() {
             👗 מלתחה{buddy && <span className="sr-only"> עם {krazykAt(buddy.series, buddy.i).name}</span>}
           </small>
         </button>
-        {/* Two at most, and only for something that waits. */}
+        {/* Only a friend who waits right now: free pulls are marked on the arcade's own tab. */}
         {call && (
           <button className="hx__chip is-friend" onClick={() => navigate(ringing(call) ? '/together' : duelPath(call))}>
             <span aria-hidden="true">⚔️</span>
             <span>
               <bdi>{call.rival.name}</bdi> מחכה לך
             </span>
-          </button>
-        )}
-        {wallet.freePulls > 0 && (
-          <button className="hx__chip is-pull" onClick={() => navigate('/arcade/claw')}>
-            <span aria-hidden="true">🕹️</span>
-            <span>{wallet.freePulls > 1 ? `${wallet.freePulls} משיכות חינם` : 'משיכה חינם'}</span>
           </button>
         )}
       </section>
@@ -159,14 +146,23 @@ export function Home() {
         </em>
       </button>
 
-      <button className="hx__play" onClick={act.go}>
-        <GameIcon id={act.id} size={52} />
-        <span>
-          <b>{act.word}</b>
-          <small>{act.line}</small>
-        </span>
-        <IconPlay size={30} />
-      </button>
+      <div className="hx__go">
+        <button className="hx__play" onClick={act.go}>
+          <GameIcon id={act.id} size={half ? 44 : 52} />
+          <span>
+            <b>משחק מהיר</b>
+            <small>{act.line}</small>
+          </span>
+          {!half && <IconPlay size={30} />}
+        </button>
+        {half && (
+          <button className="hx__half" onClick={() => navigate(playPath(half.gameId, half.seed, half.difficulty as never))} aria-label={`להמשיך את ${registry.get(half.gameId).meta.name}, ${formatClock(half.elapsedMs)}`}>
+            <GameIcon id={half.gameId} size={30} />
+            <b>להמשיך</b>
+            <small>{registry.get(half.gameId).meta.name}</small>
+          </button>
+        )}
+      </div>
 
       <section className="hx__day" aria-label="האתגר היומי">
         <button onClick={() => navigate('/daily')}>

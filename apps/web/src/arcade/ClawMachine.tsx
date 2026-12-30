@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { buzz } from '../app/haptics';
 import { useSettings } from '../app/settings';
+import { originOr } from '../app/places';
 import { motor, sfx } from '../app/sound';
 import { useWallet, type Catch } from '../app/wallet';
 import { Coins } from '../components/Coin';
@@ -187,7 +188,7 @@ function Machine() {
   return (
     <div className={`page mach ${night ? 'is-night' : ''}`} style={{ '--claw': night ? '#ffc21a' : COLOR } as React.CSSProperties}>
       <header className="mach__top">
-        <button className="icon-btn" onClick={() => navigate('/arcade')} aria-label="חזרה לאולם">
+        <button className="icon-btn" onClick={() => navigate(originOr('/arcade'))} aria-label="חזרה">
           <IconBack />
         </button>
         <h1>{night ? '🌙 ליל האגדי' : 'מכונת המנוף'}</h1>

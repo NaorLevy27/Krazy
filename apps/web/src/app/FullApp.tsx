@@ -22,7 +22,7 @@ import { Shoot } from '../arcade/Shoot';
 import { PinsGame } from '../arcade/PinsGame';
 import { Me } from '../screens/Me';
 import { Profile } from '../screens/Profile';
-import { startAtHome } from './places';
+import { keepOrigin, startAtHome } from './places';
 import { useSettings } from './settings';
 import { giftOpen } from '../countdown/plan';
 import { useClockSynced } from '../countdown/useClock';
@@ -42,6 +42,12 @@ import { UpdatePrompt } from '../components/UpdatePrompt';
 // The machine brings a physics engine with it: fetched only when someone walks up to one.
 const ClawMachine = lazy(() => import('../arcade/ClawMachine').then((m) => ({ default: m.ClawMachine })));
 /** An address from before: links in old notifications and shared messages still arrive, with what they carry. */
+/** Remembers where games and machines are opened from. */
+function Origin() {
+  const { pathname, search } = useLocation();
+  useEffect(() => keepOrigin(pathname + search), [pathname, search]);
+  return null;
+}
 const Moved = ({ to }: { to: string }) => <Navigate to={to + useLocation().search} replace />;
 
 /**
@@ -86,6 +92,7 @@ export function FullApp() {
     <UpdatePrompt />
     <CodeOverlay />
     <HashRouter>
+      <Origin />
       <OnlineRuntime />
       <Routes>
         <Route path="/" element={<Home />} />

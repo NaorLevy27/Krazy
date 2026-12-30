@@ -1,4 +1,4 @@
-import { BANK_COINS, BANK_POINTS, BOX_HEAT, BOX_PRIZE, boxId, COINS_PER_STAR, FINISHED, groupOf, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, krazykAt, levelStars, nodeId, RARITY_LABEL, readKrazyk, shortcuts, SOLVED, STORY, TOP_LEVEL, TOUR_POINTS, TOUR_STEP, TOUR_STEPS, tourAt, tourDaysLeft, tourNode, WAVES, wearById, weekOf, type Skill, type TourPrize, type WeeklyTask } from '@krazy/economy';
+import { BANK_COINS, BANK_POINTS, BOX_HEAT, BOX_PRIZE, boxId, COINS_PER_STAR, FINISHED, groupOf, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, krazykAt, levelStars, nodeId, RARITY_LABEL, readKrazyk, shortcuts, SOLVED, STORY, TOP_LEVEL, TOUR_POINTS, TOUR_STEP, TOUR_STEPS, tourAt, tourDaysLeft, tourNode, tourEnd, tourStart, WAVES, wearById, weekOf, type Skill, type TourPrize, type WeeklyTask } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -15,6 +15,7 @@ import { Confetti } from '../components/Confetti';
 import { HeatBar, heatNumber } from '../components/Heat';
 import { GameIcon } from '../components/GameIcon';
 import { Sheet } from '../components/Sheet';
+import { TabBar } from '../components/TabBar';
 import { WalletCoins } from '../components/WalletCoins';
 import { useOnline } from '../online/account';
 import { AvatarArt } from '../world/AvatarArt';
@@ -63,6 +64,7 @@ const weeklyLine = ({ kind, times }: WeeklyTask): string =>
 /** In games while it is a few; once the day is full and each adds little, in points. */
 export const howFar = ({ games: n, left }: { games: number; left: number }) => (n === 1 ? 'עוד משחק אחד' : n <= 4 ? `עוד ${n} משחקים` : `עוד ${left} נקודות`);
 
+const dayMonth = (at: number) => `${new Date(at).getDate()}.${new Date(at).getMonth() + 1}`;
 /** Two things apart, each a screen of its own: the month's pass, and the levels of heat. */
 export const PassScreen = () => (
   <Way title="קרייזי פס">
@@ -77,7 +79,7 @@ export const LevelsScreen = () => (
 function Way({ title, children }: { title: string; children: React.ReactNode }) {
   const navigate = useNavigate();
   return (
-    <div className="page trail">
+    <div className="page page--tabs trail">
       <header className="mach__top">
         <button className="icon-btn" onClick={() => navigate('/')} aria-label="חזרה">
           <IconBack />
@@ -86,6 +88,7 @@ function Way({ title, children }: { title: string; children: React.ReactNode }) 
         <WalletCoins />
       </header>
       {children}
+      <TabBar />
     </div>
   );
 }
@@ -182,7 +185,7 @@ function Pass() {
     <>
       <header className="cp__top">
         <h2>
-          {monthName(id)} <span>· עוד {tourDaysLeft(now) === 1 ? 'יום אחרון' : `${tourDaysLeft(now)} ימים`}</span>
+          {monthName(id)} <span>· עוד {tourDaysLeft(now) === 1 ? 'יום אחרון' : `${tourDaysLeft(now)} ימים`} · {dayMonth(tourStart(id))} עד {dayMonth(tourEnd(id) - 1)}</span>
         </h2>
         <b dir="ltr">
           {t.step}/{TOUR_STEPS}

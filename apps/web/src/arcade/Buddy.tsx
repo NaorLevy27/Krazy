@@ -1,4 +1,4 @@
-import { bondOf, doesAsMuchAs, hasKrazyk, krazykAt, readKrazyk } from '@krazy/economy';
+import { bondOf, doesAsMuchAs, hasKrazyk, krazykAt, rarityOf, readKrazyk } from '@krazy/economy';
 import type { KrazykFace } from '@krazy/ui';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useAvatar } from '../app/avatar';
@@ -38,7 +38,7 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
   const say = (m: Moment, always = false) => {
     // Quiet most of the time: a word every half a minute, unless something big happened.
     const t = Date.now(), line = !k ? '' : LINES[krazykAt(k.series, k.i).mood][m][Math.floor(Math.random() * LINES[krazykAt(k.series, k.i).mood][m].length)]!;
-    const quiet = !always && t - spoke.current < 25_000;
+    const quiet = !always && t - spoke.current < (m === 'miss' ? 7_000 : 15_000);
     if (!quiet) spoke.current = t;
     // A rare one also has a voice of its own.
     if (k && !quietPal && doesAsMuchAs(k.i, 'rare') && (m === 'win' || m === 'lose' || m === 'tap')) sfx.voice(`${k.series}:${k.i}`, m !== 'lose');
@@ -65,7 +65,7 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
   const over = won !== null, asked = useRef(0);
   useEffect(() => {
     if (!id || over) return;
-    const t = window.setTimeout(() => asked.current++ < 2 && document.visibilityState === 'visible' && say('wait'), 45_000);
+    const t = window.setTimeout(() => asked.current++ < 2 && document.visibilityState === 'visible' && say('wait', true), 25_000);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, over, progress, mistakes, hinted]);
@@ -108,7 +108,7 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
   // The closer it is, the bigger it stands, and it wears what it got.
   const bond = bondOf(purchases, id);
   return (
-    <span className={`buddy ${quietPal ? 'is-small' : ''} ${doesAsMuchAs(k.i, 'legendary') ? 'is-legend' : ''}`}>
+    <span className={`buddy is-${rarityOf(k.i)} ${quietPal ? 'is-small' : ''} ${doesAsMuchAs(k.i, 'legendary') ? 'is-legend' : ''}`}>
       <button ref={body} className={`buddy__body ${act}`} key={now?.at ?? 0} onClick={() => say('tap', true)} aria-label={`${krazykAt(k.series, k.i).name}, המלווה שלך`}>
         <Performer machine={k.series} i={k.i} how={k.how} face={now ? FACE[now.m] : blink ? 'blink' : gaze} size={quietPal ? 30 : 42 + bond.rank} turn={now && (now.m === 'win' || now.m === 'tap') ? now.at : 0} />
         {bond.now && <em className="bond-mark">{bond.now.icon}</em>}

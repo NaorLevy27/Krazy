@@ -34,19 +34,19 @@ export function GardenPanel({ id, onFeed, onTrick, onGrow, onCard }: { id: strin
       </header>
       <div className="gdn__food">
         {SNACKS.map((s) => (
-          <button key={s.id} disabled={left <= 0 || coins < MEAL_PRICE} onClick={() => onFeed(s.id)} aria-label={`להאכיל ב${s.name}${like === s.id ? ', האהוב עליו' : ''}`}>
+          <button key={s.id} disabled={left <= 0 || coins < MEAL_PRICE} onClick={() => onFeed(s.id)} aria-label={`להאכיל ב${s.name}${like === s.id ? ' , הכי אהוב' : ''}`}>
             <img className="kzk" src={bitUrl(s.id)} width={33} height={33} alt="" />
             {like === s.id && <em>♥</em>}
           </button>
         ))}
         <p>
           {left <= 0 ? (
-            'שבע. מחר שוב'
+            'אין מקום בבטן. מחר שוב'
           ) : (
             <>
               <Coins n={MEAL_PRICE} size={13} /> לביס
               <br />
-              {like ? `עוד ${left} היום` : 'מה הוא הכי אוהב?'}
+              {like ? `עוד ${left} היום` : 'מה הכי טעים?'}
             </>
           )}
         </p>
