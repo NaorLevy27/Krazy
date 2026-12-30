@@ -2,12 +2,14 @@ import { DECOR, MACHINE_AT, MASTERY, NEONS, noMastery, readKrazyk, krazykAt, ROO
 import { CABINET, cabinet, cabinRoom, formatClock, HALL_TILE as T, krazyk, PIECE, piece, walker, WALKER, type PieceId } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { startRace } from '../app/ghosts';
 import { frameHue } from '../app/frames';
 import { registry } from '../app/games';
 import { buzz } from '../app/haptics';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { saveLook, useMyRoom, type RoomCard } from '../app/room';
 import { sfx } from '../app/sound';
+import { useAvatar } from '../app/avatar';
 import { useWallet } from '../app/wallet';
 import { Coins } from '../components/Coin';
 import { GameIcon } from '../components/GameIcon';
@@ -145,9 +147,11 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
   };
 
   /* ---------- every frame ---------- */
-  const mineLook = useMemo(() => lookOf(room.avatar), [room.avatar]);
+  const self = useAvatar(), mineLook = useMemo(() => lookOf(mine ? room.avatar : self), [mine, room.avatar, self]);
+  // At a friend's, the friend is there too.
+  const host = useMemo(() => (mine ? null : lookOf(room.avatar)), [mine, room.avatar]);
   const floor = useMemo(() => cabinRoom(COLS, size.rows, size.x0, size.wide, BACK, look.floor, look.wall, look.neon), [size, look.floor, look.wall, look.neon]);
-  const now_ = { floor, at, solid, size, held, edit, machines: room.machines, person: mineLook, buddy, arrive };
+  const now_ = { floor, at, solid, size, held, edit, machines: room.machines, person: mineLook, host, buddy, arrive };
   const scene = useRef(now_);
   scene.current = now_;
   useEffect(() => {
@@ -191,6 +195,13 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
         });
       }
       list.push({ foot: py, draw: () => (shadow(g, px - cx, py - cy, 9), g.drawImage(walker(q.person, { ...(w.look ? { look: w.look } : {}), foot: foot(w) }, false), px - WALKER.cx - cx, py - WALKER.h - cy - (foot(w) ? 1 : 0))) });
+      if (q.host) {
+        const spot = nearest(q.solid, doorOf(q.size)[0] + 2, doorOf(q.size)[1] - 1);
+        if (spot) {
+          const [x, y] = feetAt({ x: spot[0], y: spot[1] });
+          list.push({ foot: y, draw: () => (shadow(g, x - cx, y - cy, 9), g.drawImage(walker(q.host!, { foot: 0 }, now % 4000 < 900), x - WALKER.cx - cx, y - WALKER.h - cy)) });
+        }
+      }
       const little = (who: Walker, k: { series: string; i: number }, how: '' | 'shine', moving: boolean) => {
         const [x, y] = feetAt(who), hop = still ? 0 : Math.abs(Math.sin(who.gone * 3)) * (moving ? 4 : 0);
         list.push({ foot: y - 0.5, draw: () => (shadow(g, x - cx, y - cy, 7), g.drawImage(krazyk(krazykAt(k.series, k.i), how, (now + x * 31) % 4100 < 130 ? 'blink' : ''), x - 14 - cx, Math.round(y - 27 - hop) - cy)) });
@@ -348,9 +359,23 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
               </p>
             )}
             {onMachine?.(chosen.game) ?? (
-              <button className="k-btn k-btn--primary" onClick={() => navigate(mine ? `/stages/${chosen.game}` : `/games/free?open=${chosen.game}`)}>
-                לשחק
-              </button>
+              <>
+                <button className="k-btn k-btn--primary" onClick={() => navigate(`/stages/${chosen.game}`)}>
+                  לשחק
+                </button>
+                {chosen.best && (
+                  <button
+                    className="k-btn k-btn--secondary"
+                    onClick={() => {
+                      const b = chosen.best!;
+                      startRace({ game: chosen.game, d: b.d, ms: b.ms, p: b.p ?? [[100, 100]], who: 'השיא שלי', mine: true });
+                      navigate(`/play/${chosen.game}?d=${b.d}`);
+                    }}
+                  >
+                    👻 מול הרפא של השיא שלי
+                  </button>
+                )}
+              </>
             )}
           </div>
         )}

@@ -15,6 +15,9 @@ import { online, signedOut } from '../online/account';
 import { isVeteran, step } from '../online/measure';
 import { Hall } from '../arcade/Hall';
 import { MyRoom } from '../arcade/Room';
+import { Visit } from '../screens/Visit';
+import { PlacesKeeper } from '../online/league';
+import { endRace } from './ghosts';
 import { RoomKeeper } from './room';
 import { Garden } from '../arcade/Garden';
 import { ShelfScreen } from '../arcade/Shelf';
@@ -47,7 +50,10 @@ const ClawMachine = lazy(() => import('../arcade/ClawMachine').then((m) => ({ de
 /** Remembers where games and machines are opened from. */
 function Origin() {
   const { pathname, search } = useLocation();
-  useEffect(() => keepOrigin(pathname + search), [pathname, search]);
+  useEffect(() => {
+    keepOrigin(pathname + search);
+    if (!pathname.startsWith('/play/')) endRace();
+  }, [pathname, search]);
   return null;
 }
 const Moved = ({ to }: { to: string }) => <Navigate to={to + useLocation().search} replace />;
@@ -96,6 +102,7 @@ export function FullApp() {
     <HashRouter>
       <Origin />
       <RoomKeeper />
+      <PlacesKeeper />
       <OnlineRuntime />
       <Routes>
         <Route path="/" element={<Home />} />
@@ -112,6 +119,7 @@ export function FullApp() {
         <Route path="/games/battle" element={<Moved to="/together" />} />
         <Route path="/games/versus" element={<Moved to="/together" />} />
         <Route path="/table/:id" element={<Table />} />
+        <Route path="/visit/:id" element={<Visit />} />
         <Route path="/friends" element={<Friends />} />
         <Route path="/daily" element={<Daily />} />
         <Route path="/stages/:gameId" element={<Stages />} />

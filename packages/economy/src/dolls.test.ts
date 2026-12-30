@@ -26,6 +26,12 @@ describe('dolls', () => {
     expect(of([], { passed: [STATIONS, STATIONS - 1, 0, 0, 0, 0] }).get('story:0')).toMatchObject({ kind: 'story' });
     expect(of([], { passed: [STATIONS, STATIONS - 1, 0, 0, 0, 0] }).has('story:1')).toBe(false);
   });
+  it('the best week of a month, with its place', () => {
+    const w = (key: string, league: number, to: number) => ({ key, heat: 500, league, to });
+    const got = of([], { weeks: [w('2027-01-04', 0, 1), w('2027-01-11', 1, 2), w('2027-01-18', 2, 2), w('2027-02-01', 0, 0)], places: { '2027-01-11': [2, 3], '2027-01-18': [1, 3] } });
+    expect(got.get('league:2027-01')!.week).toEqual({ key: '2027-01-18', league: 2, place: 1, of: 3 });
+    expect(got.has('league:2027-02')).toBe(false);
+  });
   it('every step of every kind is further than the one before', () => {
     for (const s of SKILL_DOLLS) expect([...s.at].sort((a, b) => a - b)).toEqual([...s.at]);
   });

@@ -37,3 +37,16 @@
 .bet-line { margin: 0; color: var(--gold); font-size: 15.5px; font-weight: 700; text-align: center; }
 .fr-code { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 12px; background: var(--panel); box-shadow: inset 0 0 0 2px #5a42c8; color: #fff; font: inherit; font-size: 14.5px; text-align: start; }
 .fr-code small { margin-inline-start: auto; color: var(--ink-2); }
+.lg { display: flex; margin: 0 var(--gutter); align-items: center; gap: 12px; padding: 9px 12px; background: #160d45; box-shadow: inset 0 0 0 2px var(--lg); }
+.lg > span { font-size: 32px; line-height: 1; }
+.lg > div { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.lg b { display: flex; justify-content: space-between; align-items: baseline; font-size: 16.5px; }
+.lg small { color: var(--ink-2); font-size: 13.5px; font-weight: 500; }
+.lg div > i { height: 8px; background: #3a2a80; }
+.lg div > i i { display: block; height: 100%; background: var(--lg); }
+.ghost { display: grid; gap: 4px; margin: 0 var(--gutter); font-size: 13.5px; }
+.ghost > span { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; }
+.ghost bdi, .ghost b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ghost i { position: relative; height: 8px; background: #2a1a78; }
+.ghost i i { position: absolute; inset-block: 0; inset-inline-start: 0; background: #ff5ca8; transition: width 0.4s linear; }
+.ghost .is-ghost i i { background: #b7a9f5; }

@@ -1,4 +1,5 @@
 import { localDay } from '@krazy/game-sdk';
+import type { LeagueWeek } from './league';
 import { MASTERY } from './mastery';
 import { readStory, STATIONS, STORY } from './story';
 import { TOURER_FROM } from './claw';
@@ -11,15 +12,17 @@ import { STORY_SERIES } from './krazyks';
  */
 export type DollSkill = 'clean' | 'hard' | 'streak' | 'daily' | 'duel' | 'wide';
 export interface Doll {
-  /** "game:zip", "story:0", "skill:clean" */
+  /** "game:zip", "story:0", "skill:clean", "league:2027-01" */
   readonly id: string;
-  readonly kind: 'game' | 'story' | 'skill';
+  readonly kind: 'game' | 'story' | 'skill' | 'league';
   /** 1 to 4: plain, silver, gold, Krazy. A story doll has one look. */
   readonly tier: number;
   readonly at: number;
   readonly game?: string;
   readonly chapter?: number;
   readonly skill?: DollSkill;
+  /** A month's best week: when it began, the league, and the place among friends if there were any. */
+  readonly week?: { readonly key: string; readonly league: number; readonly place: number | null; readonly of: number };
   /** What it counts, now, and what the next look takes; null when there is none. */
   readonly n: number;
   readonly next: number | null;
@@ -45,9 +48,11 @@ export interface DollInput {
   readonly duels: readonly { readonly at: number; readonly won: boolean }[];
   /** Stations passed in each chapter; one that was skipped counts. */
   readonly passed: readonly number[];
+  readonly weeks?: readonly LeagueWeek[];
+  readonly places?: Readonly<Record<string, readonly [number, number]>>;
 }
 /** Every doll earned, the newest first. */
-export function dollsOf({ results, duels, passed }: DollInput): readonly Doll[] {
+export function dollsOf({ results, duels, passed, weeks = [], places = {} }: DollInput): readonly Doll[] {
   const won = results.filter((r) => r.result.solved).sort((a, b) => a.finishedAt - b.finishedAt), out: Doll[] = [];
   const climb = (points: readonly { readonly at: number; readonly n: number }[], steps: readonly number[]) => {
     let n = 0, tier = 0, at = 0;
@@ -95,6 +100,15 @@ export function dollsOf({ results, duels, passed }: DollInput): readonly Doll[] 
     const c = climb(counts[s.id], s.at);
     if (c.tier) out.push({ id: `skill:${s.id}`, kind: 'skill', skill: s.id, ...c });
   }
+  // One for each month: its best week, from the silver league up or in first place among three or more.
+  const months = new Map<string, Doll>();
+  for (const w of weeks) {
+    const [place, of] = places[w.key] ?? [null, 0], league = Math.max(w.league, w.to);
+    if (league < 1 && !(place === 1 && of > 2)) continue;
+    const month = w.key.slice(0, 7), had = months.get(month)?.week, better = !had || league > had.league || (league === had.league && (place ?? 99) < (had.place ?? 99));
+    if (better) months.set(month, { id: `league:${month}`, kind: 'league', tier: Math.max(1, Math.min(4, league)), at: new Date(`${w.key}T12:00`).getTime() + 6 * 86_400_000, week: { key: w.key, league, place, of }, n: w.heat, next: null });
+  }
+  out.push(...months.values());
   return out.sort((a, b) => b.at - a.at);
 }
 /** Whoever told a chapter is the one on its doll. */
