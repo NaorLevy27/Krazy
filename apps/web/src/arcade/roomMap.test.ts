@@ -1,0 +1,27 @@
+import { DECOR } from '@krazy/economy';
+import { describe, expect, it } from 'vitest';
+import { registry } from '../app/games';
+import { arrange, doorOf, fits, frontOf, roomSolid, sizeOf } from './roomMap';
+import { free, path } from './walk';
+
+const all = registry.list().map((g) => `m:${g.meta.id}`), decor = DECOR.map((d) => `d:${d.id}`);
+describe('a player\'s own arcade', () => {
+  it('has room for every machine and all the furniture at any size, and each machine can be reached', () => {
+    for (const n of [0, 1, 4, 5, 10, 11, 18, 19, all.length]) {
+      const ids = [...all.slice(0, n), ...decor], s = sizeOf(n), at = arrange(s, ids, {}), solid = roomSolid(s, at);
+      expect(Object.keys(at).length, `${n} machines`).toBe(ids.length);
+      for (const id of all.slice(0, n)) {
+        const front = frontOf(at[id]!);
+        expect(free(solid, ...front)).toBe(true);
+        expect(path(solid, doorOf(s), front).length, id).toBeGreaterThan(0);
+      }
+    }
+  });
+  it('keeps what the player moved, and refuses a place that shuts a machine off', () => {
+    const s = sizeOf(3), ids = [...all.slice(0, 3), 'd:sofa'], at = arrange(s, ids, { [all[0]!]: [15, 9] });
+    expect(at[all[0]!]).toEqual([15, 9]);
+    expect(fits(s, at, 'd:sofa', frontOf(at[all[1]!]!))).toBe(false);
+    expect(fits(s, at, 'd:sofa', [0, 0])).toBe(false);
+    expect(fits(s, at, 'd:rug', [9, 8])).toBe(true);
+  });
+});
