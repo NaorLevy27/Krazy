@@ -4,17 +4,6 @@ import { ServerError } from '../online/api';
 import { enter, makeCode, sayError, takeOver } from '../online/account';
 import { showCode } from './Recovery';
 
-/** Why an account is worth having. */
-export function AccountPerks() {
-  return (
-    <ul className="fr-why">
-      <li>⚔️ דו־קרב בכל אחד מהמשחקים: מי פותר ראשון</li>
-      <li>🏅 טבלת חריפות בינך לבין החברים</li>
-      <li>☁️ ההתקדמות נשמרת, גם אם מחליפים טלפון</li>
-    </ul>
-  );
-}
-
 /** A password box with a button to see what was typed. */
 export function PasswordInput({ label, name, value, onChange, autoComplete }: { label: string; name: string; value: string; onChange(v: string): void; autoComplete: string }) {
   const [seen, setSeen] = useState(false);

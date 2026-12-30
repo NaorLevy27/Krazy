@@ -27,7 +27,6 @@ export const originOr = (other: string) => from ?? other;
 let taken = false;
 /** For a window that opens by itself: the first one to ask in a visit may, the others wait for the next. */
 export const mayOpen = (): boolean => (taken ? false : (taken = true));
-export const opened = () => void (taken = true);
 
 const LIVE = 'krazy.live';
 /** A fresh start always begins at home. A link that carries something, a board or a table stays where it leads. */

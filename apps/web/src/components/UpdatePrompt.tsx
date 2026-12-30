@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import changes from '../app/changes.json';
-import { opened } from '../app/places';
 import { applyUpdate, justUpdated, latest, onUpdateReady } from '../app/update';
 
 /** Read once per start, whichever screen asks first. */
@@ -8,24 +7,38 @@ const updated = import.meta.env.VITE_COUNTDOWN_ONLY === '1' ? false : justUpdate
 let told = false;
 
 /** Only at home, or in the settings where it is asked for: never over a game, a match, a machine or anything in the middle. */
-const inGame = () => !/^(#?|#\/|#\/settings.*)$/.test(window.location.hash);
+const quietPlace = () => /^(#?|#\/|#\/settings.*)$/.test(window.location.hash);
+/** How long "it was updated" stays by itself. */
+const STAYS = 9_000;
 
-/** "There's a new version", what is in it and a button to move to it; and after moving, what is new. Progress is saved after every move. */
+/**
+ * "There's a new version": a small note over the tabs that takes nothing over. What is in it opens
+ * on a tap, and the ✕ puts it off. After moving to a new version, the same note says what is new.
+ */
 export function UpdatePrompt() {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(updated && !told);
-  const [playing, setPlaying] = useState(inGame);
-  useEffect(() => void ((done || ready) && opened()), [done, ready]);
-  // A later version opens the window again, also after "not now".
+  const [open, setOpen] = useState(false);
+  const [here, setHere] = useState(quietPlace);
+  // A later version brings the note again, also after ✕.
   useEffect(() => onUpdateReady(() => setReady(true)), []);
   useEffect(() => {
-    const f = () => setPlaying(inGame());
+    const f = () => setHere(quietPlace());
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, []);
+  const close = () => {
+    told = true;
+    setDone(false);
+    setOpen(false);
+  };
+  useEffect(() => {
+    if (!done || ready || open || !here) return;
+    const t = window.setTimeout(close, STAYS);
+    return () => window.clearTimeout(t);
+  }, [done, ready, open, here]);
 
-  // "Not now" holds for a while, not for good.
   const stopped = useRef(false);
   const [slow, setSlow] = useState<string | null>(null);
   const go = async () => {
@@ -40,51 +53,42 @@ export function UpdatePrompt() {
       setBusy(false);
     }
   };
+  // "Not now" holds for a while, not for good.
   const later = () => {
     stopped.current = true;
     setBusy(false);
     setSlow(null);
+    setOpen(false);
     setReady(false);
     window.setTimeout(() => setReady(true), 20 * 60_000);
   };
-  const close = () => {
-    told = true;
-    setDone(false);
-  };
 
-  if (playing || (!ready && !done)) return null;
+  if (!here || (!ready && !done)) return null;
   const { version, notes } = ready ? latest() : changes;
   return (
-    <div className="update" role="dialog" aria-modal="true" aria-label={ready ? 'גרסה חדשה' : 'מה חדש'}>
-      <div className="update__card">
-        <span className="update__spark" aria-hidden="true">
-          {ready ? '🎁' : '✨'}
+    <aside className="update" role="status" aria-label={ready ? 'גרסה חדשה' : 'מה חדש'}>
+      <button className="update__what" aria-expanded={open} disabled={!notes.length} onClick={() => setOpen(!open)}>
+        <i aria-hidden="true">{ready ? '🎁' : '✨'}</i>
+        <span>
+          <b>{ready ? `גרסה ${version ?? 'חדשה'} מוכנה` : `עודכן לגרסה ${version}`}</b>
+          <small>{slow ?? (notes.length ? (open ? 'לסגור' : 'מה חדש?') : 'ההתקדמות שמורה')}</small>
         </span>
-        <h2>{ready ? 'יש גרסה חדשה!' : 'Krazy התעדכן ✓'}</h2>
-        <p>{version ? `גרסה ${version}` : 'גרסה חדשה'} · ההתקדמות שלך שמורה</p>
-        {notes.length > 0 && (
-          <ul>
-            {notes.map((n) => (
-              <li key={n}>{n}</li>
-            ))}
-          </ul>
-        )}
-        {ready ? (
-          <>
-            <button className="k-btn k-btn--primary update__go" disabled={busy} onClick={() => void go()}>
-              {busy ? 'מעדכנים…' : 'לעדכן עכשיו'}
-            </button>
-            {slow && <p role="status">{slow}</p>}
-            <button className="k-btn k-btn--secondary update__later" onClick={later}>
-              אחר כך
-            </button>
-          </>
-        ) : (
-          <button className="k-btn k-btn--primary update__later" onClick={close}>
-            יאללה, לשחק
-          </button>
-        )}
-      </div>
-    </div>
+      </button>
+      {ready && (
+        <button className="update__go" disabled={busy} onClick={() => void go()}>
+          {busy ? 'מעדכנים…' : 'לעדכן'}
+        </button>
+      )}
+      <button className="update__later" onClick={ready ? later : close} aria-label={ready ? 'לא עכשיו' : 'סגירה'}>
+        ✕
+      </button>
+      {open && (
+        <ul>
+          {notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </aside>
   );
 }
