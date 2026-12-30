@@ -22,6 +22,7 @@ import { HelpButton } from '../components/HelpButton';
 import { gameTour, quickTour } from '../app/tours';
 import { offerAccount } from './Onboarding';
 import { decodeResult, playPath } from '../session/challenge';
+import { ghostAt, keepGhost, raceFor } from '../app/ghosts';
 import { originOr } from '../app/places';
 import { backFrom, stagePath } from '../session/stages';
 import { storyOf } from '../session/story';
@@ -146,6 +147,8 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   const sideways = useSideways();
   // A rare companion gives the first hint: only in games alone, and it is said where it counts.
   const buddy = useBuddy(), spare = !duel && buddy !== null && doesAsMuchAs(buddy.i, 'rare');
+  // Racing a ghost: set off at a machine, and on for as long as the same game goes on.
+  const [race] = useState(() => (duel ? null : raceFor(game.meta.id, difficulty)));
   const paused = rulesOpen || !ready || sideways || !!duel?.between || !!duel?.through;
   const session = useGameSession(game, seed, difficulty, { onRecorded, paused, spare });
   const back = originOr(backFrom(game.meta.id, seed));
@@ -226,6 +229,18 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
     };
   }, [game.meta.id, loaded, racing]);
 
+  // How it goes is kept as it goes: the best at each level becomes the ghost to race.
+  const pace = useRef<[number, number][]>([]);
+  useEffect(() => {
+    if (session.phase === 'playing' && session.progress > 0) pace.current.push([session.elapsedMs, session.progress]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.progress]);
+  const ended = session.phase === 'solved' && session.fresh ? session.result : null;
+  useEffect(() => {
+    if (ended?.solved && !ended.hintsUsed && !duel) keepGhost(game.meta.id, difficulty, ended.timeMs, pace.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ended]);
+
   // A game finished together brings the two closer.
   const pal = buddy ? `${buddy.series}:${buddy.i}` : null, { playedWith } = wallet, finished = session.phase === 'solved' && session.fresh;
   useEffect(() => {
@@ -302,6 +317,23 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           טעות! הלוח עצור לרגע
           <i style={{ animationDuration: `${HOLD_MS}ms` }} />
         </p>
+      )}
+
+      {race && (
+        <div className="ghost" role="img" aria-label={`מרוץ מול הרפא: ${race.who}`}>
+          <span>
+            <b>אני</b>
+            <i>
+              <i style={{ width: `${Math.round((ended?.solved ? 1 : session.progress) * 100)}%` }} />
+            </i>
+          </span>
+          <span className="is-ghost">
+            <bdi>👻 {race.who}</bdi>
+            <i>
+              <i style={{ width: `${Math.round(ghostAt(race, session.elapsedMs) * 100)}%` }} />
+            </i>
+          </span>
+        </div>
       )}
 
       {rival && (
@@ -416,6 +448,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
           balance={balanceBefore !== null && session.paid ? { from: balanceBefore, to: balanceBefore + session.paid * COINS_PER_STAR } : null}
           puzzle={session.puzzle}
           rival={rival}
+          race={race}
           onClose={() => setSheetOpen(false)}
           onBack={() => (navigate(back, { replace: true }), offerAccount())}
           backLabel={tale ? 'למסע' : stage !== null ? 'לכל השלבים' : seed.startsWith('daily:') ? 'לאתגר היומי' : 'למשחקים'}

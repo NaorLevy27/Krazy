@@ -1,12 +1,13 @@
 import { Purse } from '../components/Purse';
 import { COINS_PER_STAR } from '@krazy/economy';
 import { Coins } from '../components/Coin';
-import { heatLevel, HEAT_ICON, weekOf } from '@krazy/economy';
+import { heatLevel, HEAT_ICON, leagueOf, LEAGUES, weekOf } from '@krazy/economy';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AccountForm, AccountPerks } from '../components/AccountForm';
 import { Sheet } from '../components/Sheet';
 import { heatNumber } from '../components/Heat';
+import { VISITS } from '../app/room';
 import { useWallet } from '../app/wallet';
 import { TabBar } from '../components/TabBar';
 import { callPush, hasCode, online, refreshSocial, rpc, sayError, useOnline, type Friend, type Person, type Social } from '../online/account';
@@ -50,6 +51,7 @@ export function Friends() {
       ) : (
         <>
           <CodeNote />
+          <LeagueCard />
           <Live social={social} onError={setError} />
           <Circle social={social} onAdd={() => setAdding(true)} />
         </>
@@ -189,6 +191,11 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
             <button className="k-btn k-btn--primary" onClick={() => navigate(`/together?friend=${open.id}`)}>
               ⚔️ לשחק
             </button>
+            {VISITS && (
+            <button className="k-btn k-btn--secondary" onClick={() => navigate(`/visit/${open.id}`)}>
+                🕹️ לבקר בארקייד
+              </button>
+            )}
             <button className="k-btn k-btn--ghost" onClick={() => navigate(`/shelf/all?friend=${open.id}`)}>
               👾 הקרייזיקים: מי יש ומי חסר
             </button>
@@ -282,4 +289,29 @@ function CodeNote() {
       🔑 <b>לשמור קוד שחזור</b> <small>אם הסיסמה תישכח ›</small>
     </button>
   ) : null;
+}
+
+/** The weekly league: where one is, and what this week still needs. */
+function LeagueCard() {
+  const { heat } = useWallet(), l = leagueOf(heat.events, Date.now()), at = LEAGUES[l.league]!, last = l.weeks.at(-1);
+  const days = Math.max(1, Math.ceil((weekOf(Date.now()).start + 7 * 86_400_000 - Date.now()) / 86_400_000));
+  const goal = at.up !== null && l.heat < at.up ? at.up : null, safe = l.heat >= at.stay;
+  return (
+    <section className="lg" style={{ '--lg': at.color } as React.CSSProperties} aria-label={`ליגת ${at.name}`}>
+      <span aria-hidden="true">{at.icon}</span>
+      <div>
+        <b>
+          ליגת {at.name}
+          <small>{days === 1 ? 'היום האחרון' : `עוד ${days} ימים`}</small>
+        </b>
+        <i>
+          <i style={{ width: `${Math.min(100, (l.heat / (at.up ?? at.stay)) * 100)}%` }} />
+        </i>
+        <small>
+          {goal ? `עוד ${heatNumber(goal - l.heat)} ${HEAT_ICON} השבוע לליגת ${LEAGUES[l.league + 1]!.name}` : at.up !== null ? `עולים לליגת ${LEAGUES[l.league + 1]!.name} בסוף השבוע!` : safe ? 'הליגה הכי גבוהה, ונשארים בה' : `עוד ${heatNumber(at.stay - l.heat)} ${HEAT_ICON} כדי להישאר בפסגה`}
+          {last && last.to !== last.league && l.heat === 0 && ` · ${last.to > last.league ? 'עלית בשבוע שעבר 🎉' : 'שבוע חדש, הזדמנות חדשה'}`}
+        </small>
+      </div>
+    </section>
+  );
 }

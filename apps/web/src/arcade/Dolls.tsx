@@ -1,4 +1,4 @@
-import { DOLL_TIER, SKILL_DOLLS, storyDoll, STORY, type Doll } from '@krazy/economy';
+import { DOLL_TIER, LEAGUES, SKILL_DOLLS, storyDoll, STORY, type Doll } from '@krazy/economy';
 import { formatClock } from '@krazy/ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -11,7 +11,7 @@ import { DollPic, dollName, skillOf } from './DollPic';
 
 const day = (at: number) => (at ? new Date(at).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 const what = (d: Doll): string =>
-  d.kind === 'game' ? `שליטה ב${registry.get(d.game!).meta.name}` : d.kind === 'story' ? `סיום פרק ${d.chapter! + 1} במסע, ״${STORY[d.chapter!]!.name}״` : (skillOf(d)?.line(d.n) ?? '');
+  d.kind === 'game' ? `שליטה ב${registry.get(d.game!).meta.name}` : d.kind === 'story' ? `סיום פרק ${d.chapter! + 1} במסע, ״${STORY[d.chapter!]!.name}״` : d.kind === 'league' ? `ליגת ${LEAGUES[d.week!.league]!.name}, בשבוע של ${day(new Date(`${d.week!.key}T12:00`).getTime())}${d.week!.place && d.week!.of > 1 ? `. מקום ${d.week!.place} מתוך ${d.week!.of}` : ''}` : (skillOf(d)?.line(d.n) ?? '');
 /** In the order the player gave; new ones first. */
 export function inOrder(dolls: readonly Doll[], order: readonly string[]): readonly Doll[] {
   const at = new Map(order.map((id, i) => [id, i]));
@@ -71,7 +71,7 @@ export function DollShelf({ room, mine }: { room: RoomCard; mine: boolean }) {
           <div className="dolls__one">
             <DollPic d={open} size={132} />
             <h2>{dollName(open)}</h2>
-            <p className="dolls__tier">{open.kind === 'story' ? `${storyDoll(open.chapter!).name} · בובת מסע` : `דרגה: ${DOLL_TIER[open.tier]}`}</p>
+            <p className="dolls__tier">{open.kind === 'league' ? 'בובת ליגה, אחת לכל חודש' : open.kind === 'story' ? `${storyDoll(open.chapter!).name} · בובת מסע` : `דרגה: ${DOLL_TIER[open.tier]}`}</p>
             <p>{what(open)}</p>
             <dl>
               {open.at > 0 && (
