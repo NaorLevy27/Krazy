@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAY_CAP, EVERY, EVERY_TICKETS, HEAT_BASE, MACHINE_AT, HEAT_TITLES, ODDS, PALETTES, POWDER, PULL_PRICE, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN, BANK_COINS, BANK_POINTS, DAILY_POINTS, FINISHED, FREEZES, FULL_A_DAY, GAME_DUST, LAST_WEEK, PAST_FULL, SOLVED, TOUR_STEP, TOUR_STEPS, GUESTS, STORY, SKIP_PRICE, TRIES, WEEKLY_POINTS } from '@krazy/economy';
+import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAY_CAP, EVERY, EVERY_TICKETS, HEAT_BASE, MACHINE_AT, MASTERY, HEAT_TITLES, ODDS, PALETTES, POWDER, PULL_PRICE, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN, BANK_COINS, BANK_POINTS, DAILY_POINTS, FINISHED, FREEZES, FULL_A_DAY, GAME_DUST, LAST_WEEK, PAST_FULL, SOLVED, TOUR_STEP, TOUR_STEPS, GUESTS, STORY, SKIP_PRICE, TRIES, WEEKLY_POINTS } from '@krazy/economy';
 import { coinsText } from '../components/Coin';
 import { gx } from '../app/settings';
 import { IconBack } from '@krazy/ui';
@@ -130,6 +130,17 @@ const PARTS: readonly Part[] = [
       'שלוש המשיכות הראשונות חינם, ואחר כך אחת בכל יום. הראשונה בכלל בטוח תופסת. ביום ההולדת יש שלוש.',
       `משיכה עולה ${coinsText(PULL_PRICE)} מטבעות. עם רמת החריפות מצטרפים למכונה קרייזיקים חדשים, ובכל עונה מגיעים אורחים.`,
       'מכונות הכרטיסים (גלגל, קליעה, פצ׳ינקו) נותנות 🎟️ לפי ביצוע. בדלפק מחליפים אותם בפרס שבוחרים, בלי מזל. גם קרבות נותנים כרטיסים.',
+    ],
+  },
+  {
+    id: 'mastery',
+    title: 'שיאים, דרגות וליגה',
+    icon: '🏁',
+    lines: [
+      `בכל משחק יש ארבע דרגות: ${MASTERY.map((m) => `${m.icon} ${m.name} מ־${m.at} ⭐`).join(', ')}. רמה קשה נותנת יותר כוכבים.`,
+      'השיא האישי נשמר לכל רמה בנפרד. פתרון עם רמז נחשב פתרון, אבל לא שיא.',
+      '👻 מרוץ רפאים מראה פס של השיא שלך או של חבר לצד ההתקדמות שלך. מדליקים מתחת לשעון או באתגר היומי. אין עליו פרסים ואין הפסדים.',
+      'הליגה השבועית נקבעת לפי החריפות שנאספה בשבוע. בפעם הראשונה בכל ליגה מקבלים פריט לבוש, ושבוע בלי משחק לא מוריד.',
     ],
   },
   {

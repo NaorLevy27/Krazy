@@ -26,6 +26,7 @@ import '../styles/world.css';
 import '../styles/room.css';
 
 const SPEED = 7.5;
+const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 type Goal = { machine?: string; dolls?: boolean; out?: boolean };
 /** The two halves of the arcade, one tap apart. */
 export function ArcadeTabs({ here }: { here: 'hall' | 'mine' }) {
@@ -121,6 +122,58 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
     const box = view.current!.getBoundingClientRect(), c = cam.current;
     return c && [Math.floor(((e.clientX - box.left) / S + c.x) / T), Math.floor(((e.clientY - box.top) / S + c.y) / T)];
   };
+  const thingAt = (t: readonly [number, number]) =>
+    Object.entries(at)
+      .filter(([id, [x, y]]) => t[0] >= x && t[0] < x + widthOf(id) && t[1] <= y + (isFlat(id) ? 1 : 0) && t[1] > y - (id.startsWith('m:') ? 4 : 2))
+      .sort((a, b) => Number(isFlat(a[0])) - Number(isFlat(b[0])) || b[1][1] - a[1][1])[0]?.[0];
+
+  /* ---------- by dragging ---------- */
+  /** What the finger holds and the tile it is over; an empty id moves the view instead. */
+  const drag = useRef<{ id: string; dx: number; dy: number; to: readonly [number, number]; ok: boolean; swap: string | null; x: number; y: number; moved: boolean } | null>(null);
+  /** The view while rearranging: it no longer follows the player. */
+  const gaze = useRef({ x: 0, y: 0 }), dragged = useRef(false);
+  const show = (id: string) => {
+    const spot = at[id];
+    if (spot) gaze.current = { x: spot[0], y: spot[1] };
+    setHeld(id);
+  };
+  const down = (e: React.PointerEvent) => {
+    const t = edit ? tileOf(e) : null;
+    dragged.current = false;
+    if (!t) return;
+    const id = thingAt(t) ?? '', spot = id ? at[id]! : t;
+    drag.current = { id, dx: t[0] - spot[0], dy: t[1] - spot[1], to: spot, ok: true, swap: null, x: e.clientX, y: e.clientY, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  /** One machine dropped on another: they change places. */
+  const swapFor = (g: { id: string }, t: readonly [number, number]) => {
+    const other = g.id.startsWith('m:') ? thingAt(t) : undefined;
+    return other?.startsWith('m:') && other !== g.id ? other : null;
+  };
+  const move = (e: React.PointerEvent) => {
+    const g = drag.current, t = g && tileOf(e);
+    if (!g || !t || (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 9)) return;
+    if (!g.moved && g.id) sfx.tap(), setHeld(g.id);
+    g.moved = dragged.current = true;
+    if (g.id) {
+      g.to = [t[0] - g.dx, t[1] - g.dy];
+      g.swap = fits(size, at, g.id, g.to) ? null : swapFor(g, t);
+      g.ok = g.swap !== null || fits(size, at, g.id, g.to);
+    } else {
+      gaze.current = { x: clamp(gaze.current.x - (e.clientX - g.x) / (T * S), size.x0, size.x0 + size.wide), y: clamp(gaze.current.y - (e.clientY - g.y) / (T * S), 0, size.rows) };
+      [g.x, g.y] = [e.clientX, e.clientY];
+    }
+  };
+  const drop = () => {
+    const g = drag.current;
+    drag.current = null;
+    if (!g?.moved || !g.id) return;
+    setHeld(null);
+    if (!g.ok) return tell('כאן זה חוסם מכונה או את הדרך, אז חזר למקום');
+    saveLook({ at: { ...look.at, ...at, ...(g.swap ? { [g.id]: at[g.swap]!, [g.swap]: at[g.id]! } : { [g.id]: g.to }) } as Spots });
+    sfx.thud();
+    buzz(12);
+  };
   const tap = (e: React.MouseEvent) => {
     const t = tileOf(e);
     if (!t) return;
@@ -129,10 +182,9 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
       const to = nearest(solid, ...t);
       return to && walk(to, {});
     }
-    // Rearranging: whatever is under the finger is picked up, and then put where it is tapped.
-    const hit = Object.entries(at)
-      .filter(([id, [x, y]]) => t[0] >= x && t[0] < x + widthOf(id) && t[1] <= y + (isFlat(id) ? 1 : 0) && t[1] > y - (id.startsWith('m:') ? 4 : isFlat(id) ? 2 : 2))
-      .sort((a, b) => Number(isFlat(a[0])) - Number(isFlat(b[0])) || b[1][1] - a[1][1])[0]?.[0];
+    // Rearranging by taps: whatever is under the finger is picked up, and then put where it is tapped.
+    if (dragged.current) return void (dragged.current = false);
+    const hit = thingAt(t);
     if (held) {
       const spot = [t[0] - Math.floor((widthOf(held) - 1) / 2), t[1]] as const;
       if (hit === held) return setHeld(null);
@@ -153,13 +205,13 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
   // At a friend's, the friend is there too.
   const host = useMemo(() => (mine ? null : lookOf(room.avatar)), [mine, room.avatar]);
   const floor = useMemo(() => cabinRoom(COLS, size.rows, size.x0, size.wide, BACK, look.floor, look.wall, look.neon), [size, look.floor, look.wall, look.neon]);
-  const now_ = { floor, at, solid, size, held, edit, machines: room.machines, person: mineLook, host, buddy, arrive };
+  const now_ = { drag, gaze, floor, at, solid, size, held, edit, machines: room.machines, person: mineLook, host, buddy, arrive };
   const scene = useRef(now_);
   scene.current = now_;
   useEffect(() => {
     const cv = canvas.current!, v = view.current!, g = cv.getContext('2d');
     if (!g) return;
-    let raf = 0, was = performance.now(), W = 0, H = 0;
+    let raf = 0, was = performance.now(), W = 0, H = 0, lastSign: HTMLElement | null = null;
     const still = calm(), fitted = () => void ({ W, H } = fit(cv, v));
     fitted();
     const seen = new ResizeObserver(fitted);
@@ -177,12 +229,24 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
         const to = nearest(q.solid, Math.round(o.x + (Math.random() - 0.5) * 9), Math.round(o.y + (Math.random() - 0.5) * 7));
         if (to) o.way = [...path(q.solid, [Math.round(o.x), Math.round(o.y)], to)];
       }
-      const [px, py] = feetAt(w), c = (cam.current = aim(cam.current, w, { W, H }, q.size.rows, dt)), cx = Math.round(c.x), cy = Math.round(c.y);
+      const [px, py] = feetAt(w), c = (cam.current = aim(cam.current, q.edit ? { ...w, ...q.gaze.current } : w, { W, H }, q.size.rows, dt)), cx = Math.round(c.x), cy = Math.round(c.y);
       g.fillStyle = '#0b0626';
       g.fillRect(0, 0, W, H);
       g.drawImage(q.floor, -cx, -cy);
       const blink = (Math.floor(now / 460) % 2) as 0 | 1, list: { foot: number; draw(): void }[] = [];
-      for (const [id, [x, y]] of Object.entries(q.at)) {
+      const carried = q.drag.current?.moved && q.drag.current.id ? q.drag.current : null;
+      if (carried) {
+        // Held against the edge, the view goes on that way.
+        const X = ((carried.to[0] + 0.5) * T - c.x) / W, Y = ((carried.to[1] + 0.5) * T - c.y) / H, go = dt * 7;
+        q.gaze.current = { x: clamp(q.gaze.current.x + (X < 0.16 ? -go : X > 0.84 ? go : 0), q.size.x0, q.size.x0 + q.size.wide), y: clamp(q.gaze.current.y + (Y < 0.16 ? -go : Y > 0.84 ? go : 0), 0, q.size.rows) };
+      }
+      // The picture and the name on a machine go with it.
+      const sign = carried?.id.startsWith('m:') ? world.current!.querySelector<HTMLElement>(`[data-game="${carried.id.slice(2)}"]`) : null, home0 = carried && q.at[carried.id];
+      if (lastSign && lastSign !== sign) lastSign.style.translate = '';
+      if (sign && home0) sign.style.translate = `${(carried!.to[0] - home0[0]) * T * S}px ${(carried!.to[1] - home0[1]) * T * S}px`;
+      lastSign = sign;
+      for (const [id, home] of Object.entries(q.at)) {
+        const lifted = carried?.id === id ? carried : null, [x, y] = lifted ? lifted.to : home;
         const flat = isFlat(id), key = id.slice(2), up = q.held === id ? 5 + Math.round(Math.sin(now / 160) * 2) : 0;
         const m = id.startsWith('m:') ? q.machines.find((n) => n.game === key) : null;
         const pic = m ? cabinet(frameHue(key), m.rank, blink) : piece(key as PieceId, blink), h = m ? CABINET.h : PIECE[key as PieceId].h, wide = m ? CABINET.w : PIECE[key as PieceId].w;
@@ -191,7 +255,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
         list.push({
           foot: flat ? -1 : (y + 1) * T - 1,
           draw: () => {
-            if (q.held === id) (g.fillStyle = 'rgba(255,210,63,.45)'), g.fillRect(x * T - cx, y * T - cy, widthOf(id) * T, T);
+            if (q.held === id) (g.fillStyle = !lifted ? 'rgba(255,210,63,.45)' : lifted.ok ? 'rgba(95,211,141,.6)' : 'rgba(255,60,80,.6)'), g.fillRect(x * T - cx, y * T - cy, widthOf(id) * T, T);
             g.drawImage(pic, X, Y - up);
           },
         });
@@ -228,17 +292,21 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
   shiny.current = wallet.shelf.shining;
 
   const chosen = open?.machine ? room.machines.find((m) => m.game === open.machine) : null;
-  const buy = async (kind: 'item' | 'floor' | 'wall', id: string, price: number) => {
-    if (!(await wallet.buyOnce(roomItem(kind, id), price)).ok) return false;
+  /** Nothing is bought by one tap: what it is, its price and what is left are said first. */
+  const [ask, setAsk] = useState<{ kind: 'item' | 'floor' | 'wall'; id: string; name: string; price: number } | null>(null);
+  const buy = async () => {
+    if (!ask || !(await wallet.buyOnce(roomItem(ask.kind, ask.id), ask.price)).ok) return setAsk(null);
     sfx.reveal('rare');
-    return true;
+    if (ask.kind !== 'item') saveLook({ [ask.kind]: ask.id });
+    else tell(`${ask.name} בחדר. גוררים למקום שרוצים`);
+    setAsk(null);
   };
   const owns = (kind: 'floor' | 'wall', f: Finish) => f.price === 0 || wallet.purchases.some((p) => p.itemId === roomItem(kind, f.id));
   const finishes = (kind: 'floor' | 'wall', all: readonly Finish[]) =>
     all.map((f) => {
       const mineToo = owns(kind, f), on = look[kind] === f.id;
       return (
-        <button key={f.id} aria-pressed={on} disabled={!mineToo && wallet.coins < f.price} onClick={() => void (mineToo ? Promise.resolve(true) : buy(kind, f.id, f.price)).then((ok) => ok && saveLook({ [kind]: f.id }))}>
+        <button key={f.id} aria-pressed={on} onClick={() => (mineToo ? saveLook({ [kind]: f.id }) : setAsk({ kind, ...f }))}>
           <i className={`swatch is-${f.id}`} aria-hidden="true" />
           <b>{f.name}</b>
           <small>{on ? '✓' : mineToo ? 'שלך' : <Coins n={f.price} size={12} />}</small>
@@ -255,7 +323,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
         </span>
       </header>
 
-      <div ref={view} className="hw" onClick={tap}>
+      <div ref={view} className={`hw ${edit ? 'is-edit' : ''}`} onClick={tap} onPointerDown={down} onPointerMove={move} onPointerUp={drop} onPointerCancel={() => ((drag.current = null), setHeld(null))}>
         <div className="hw__stage">
           <canvas ref={canvas} aria-hidden="true" />
           <div ref={world} className="hw__world" style={{ width: COLS * T * S, height: size.rows * T * S }}>
@@ -275,7 +343,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
               if (!spot) return null;
               const [x, y] = spot, up = held === `m:${m.game}` ? 12 : 0;
               return (
-                <button key={m.game} className="rm__machine" style={{ left: x * T * S, top: ((y + 1) * T - 56) * S - up, pointerEvents: edit ? 'none' : undefined }} onClick={(e) => (e.stopPropagation(), walk(frontOf(spot), { machine: m.game }))} aria-label={`${registry.get(m.game).meta.name}, גביע ${MASTERY[m.rank - 1]!.name}`}>
+                <button key={m.game} data-game={m.game} className="rm__machine" style={{ left: x * T * S, top: ((y + 1) * T - 56) * S - up, pointerEvents: edit ? 'none' : undefined }} onClick={(e) => (e.stopPropagation(), walk(frontOf(spot), { machine: m.game }))} aria-label={`${registry.get(m.game).meta.name}, גביע ${MASTERY[m.rank - 1]!.name}`}>
                   <GameIcon id={m.game} size={40} />
                   <small>{registry.get(m.game).meta.name}</small>
                 </button>
@@ -316,7 +384,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
               ? DECOR.map((d) => {
                   const own = room.decor.includes(d.id), out = own && !look.stored.includes(d.id);
                   return (
-                    <button key={d.id} aria-pressed={out} disabled={!own && wallet.coins < d.price} onClick={() => (out ? setHeld(`d:${d.id}`) : own ? saveLook({ stored: look.stored.filter((x) => x !== d.id) }) : void buy('item', d.id, d.price).then((ok) => ok && tell(`${d.name} בחדר. נוגעים בו כדי להזיז`)))}>
+                    <button key={d.id} aria-pressed={out} onClick={() => (out ? show(`d:${d.id}`) : own ? saveLook({ stored: look.stored.filter((x) => x !== d.id) }) : setAsk({ kind: 'item', ...d }))}>
                       <Thing id={d.id as PieceId} />
                       <b>{d.name}</b>
                       <small>{out ? 'להזיז' : own ? 'להוציא' : <Coins n={d.price} size={12} />}</small>
@@ -335,7 +403,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
         </section>
       ) : (
         <nav className="gdn__bar" aria-label="בארקייד שלי">
-          <button className="is-main" onClick={() => setEdit(true)}>
+          <button className="is-main" onClick={() => ((gaze.current = { x: me.current.x, y: me.current.y }), setEdit(true), tell('גוררים כל דבר למקום חדש'))}>
             🛠️ לעצב
           </button>
           <button onClick={() => setOpen({ dolls: true })}>🏅 {DOLLS_NAME}</button>
@@ -349,8 +417,10 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
         {open?.dolls && <DollShelf room={room} mine={mine} />}
         {chosen && (
           <div className="rm__game">
-            <GameIcon id={chosen.game} size={64} />
-            <h2>{registry.get(chosen.game).meta.name}</h2>
+            <h2>
+              <GameIcon id={chosen.game} size={34} /> {registry.get(chosen.game).meta.name}
+            </h2>
+            <Looks game={chosen.game} rank={chosen.rank} />
             <p>
               {MASTERY[chosen.rank - 1]!.icon} גביע {MASTERY[chosen.rank - 1]!.name}
               {mine && MASTERY[chosen.rank] && ` · עוד ${MASTERY[chosen.rank]!.at - chosen.points} ⭐ ל${MASTERY[chosen.rank]!.name}`}
@@ -382,6 +452,24 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
           </div>
         )}
       </Sheet>
+      <Sheet open={ask !== null} onClose={() => setAsk(null)} label="קנייה לארקייד">
+        {ask && (
+          <div className="rm__buy">
+            {ask.kind === 'item' ? <Thing id={ask.id as PieceId} big /> : <i className={`swatch is-${ask.id}`} aria-hidden="true" />}
+            <h2>{ask.name}</h2>
+            <p>
+              <Coins n={ask.price} size={18} />
+              <small>{wallet.coins >= ask.price ? 'יישארו לך' : 'חסרים לך'} <Coins n={Math.abs(wallet.coins - ask.price)} size={13} /></small>
+            </p>
+            <button className="k-btn k-btn--primary" disabled={wallet.coins < ask.price} onClick={() => void buy()}>
+              לקנות
+            </button>
+            <button className="k-btn k-btn--secondary" onClick={() => setAsk(null)}>
+              לא עכשיו
+            </button>
+          </div>
+        )}
+      </Sheet>
       <Sheet open={soon} onClose={() => setSoon(false)} label="המכונות הבאות">
         <Soon onOpen={(g) => navigate(`/stages/${g}`)} />
       </Sheet>
@@ -390,8 +478,22 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
   );
 }
 
-function Thing({ id }: { id: PieceId }) {
-  const src = useMemo(() => piece(id).toDataURL(), [id]), { w, h } = PIECE[id], k = Math.min(1.5, 46 / h, 60 / w);
+/** The machine as it looks now, and at the ranks still ahead. */
+function Looks({ game, rank }: { game: string; rank: number }) {
+  const all = useMemo(() => MASTERY.map((_, i) => cabinet(frameHue(game), i + 1).toDataURL()), [game]);
+  return (
+    <div className="rm__looks" role="img" aria-label="איך המכונה נראית בכל דרגה">
+      {MASTERY.map((m, i) => (
+        <span key={m.id} className={i + 1 === rank ? 'is-now' : i + 1 > rank ? 'is-far' : ''}>
+          <img className="kzk" src={all[i]} width={i + 1 === rank ? 64 : 45} height={i + 1 === rank ? 144 : 101} alt="" />
+          {m.name}
+        </span>
+      ))}
+    </div>
+  );
+}
+function Thing({ id, big }: { id: PieceId; big?: boolean }) {
+  const src = useMemo(() => piece(id).toDataURL(), [id]), { w, h } = PIECE[id], k = big ? 3 : Math.min(1.5, 46 / h, 60 / w);
   return <img className="kzk" src={src} width={w * k} height={h * k} alt="" />;
 }
 /** Games without a machine yet, the nearest first. */

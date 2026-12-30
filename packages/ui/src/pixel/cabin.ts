@@ -7,7 +7,11 @@ import { INK, sheet, type Draw } from './sheet';
  */
 export const CABINET = { w: 32, h: 72 } as const;
 const CUP = ['', '#c9834f', '#dfe6ff', '#ffd23f', '#ff5ca8'] as const, CUP_DARK = ['', '#8a5328', '#97a3c8', '#b87900', '#a01a6a'] as const;
-/** `rank`: 1 to 4, the cup on it. The screen is left dark: the game's own picture goes there. */
+/**
+ * `rank`: 1 to 4. The cup on it says which, and the machine itself is richer with each: plain,
+ * silver rails and lamps, a gold front, and for Krazy a pink one that glows and never stops blinking.
+ * The screen is left dark: the game's own picture goes there.
+ */
 export const cabinet = (hue: number, rank: number, frame: 0 | 1 = 0): HTMLCanvasElement =>
   sheet(`cabinet:${hue}:${rank}:${frame}`, CABINET.w, CABINET.h, (r) => {
     const c = `hsl(${hue} 72% 52%)`, d = `hsl(${hue} 72% 34%)`, l = `hsl(${hue} 85% 72%)`, top = CABINET.h - 56;
@@ -17,6 +21,25 @@ export const cabinet = (hue: number, rank: number, frame: 0 | 1 = 0): HTMLCanvas
     r(4, top + 11, 24, 24, INK), r(5, top + 12, 22, 22, frame ? '#1c1450' : '#1f175a');
     r(3, top + 37, 26, 6, l), r(3, top + 42, 26, 1, d), r(8, top + 34, 2, 5, '#dfe6ff'), r(6, top + 32, 6, 4, '#ff5a5a'), r(17, top + 38, 3, 3, '#5fd38d'), r(22, top + 38, 3, 3, '#ffd23f');
     r(9, top + 47, 14, 6, INK), r(11, top + 49, 4, 2, '#ffd23f');
+    if (rank >= 2) {
+      const rail = CUP[rank]!, deep = CUP_DARK[rank]!;
+      // Rails down both sides, with lamps running along them.
+      r(0, top + 3, 3, 51, INK), r(1, top + 4, 2, 49, rail), r(29, top + 3, 3, 51, INK), r(29, top + 4, 2, 49, deep);
+      for (let i = 0; i < 6; i++) r(1, top + 7 + i * 8, 2, 3, (i + frame) % 2 ? '#fff' : deep), r(29, top + 7 + i * 8, 2, 3, (i + frame) % 2 ? deep : '#fff');
+      r(3, top + 3, 26, 2, rail), r(3, top + 53, 26, 2, rail);
+    }
+    if (rank >= 3) {
+      // A lit sign and a framed screen, and a star on the door.
+      r(3, top + 5, 26, 5, frame ? CUP[rank]! : '#fff'), r(5, top + 6, 22, 3, '#1a1046');
+      for (let i = 0; i < 6; i++) r(6 + i * 4, top + 7, 2, 1, (i + frame) % 2 ? '#ffd23f' : '#ff5ca8');
+      r(4, top + 11, 24, 1, CUP[rank]!), r(4, top + 34, 24, 1, CUP[rank]!), r(4, top + 11, 1, 24, CUP[rank]!), r(27, top + 11, 1, 24, CUP_DARK[rank]!);
+      r(9, top + 47, 14, 6, INK), r(15, top + 47, 2, 6, '#ffd23f'), r(13, top + 49, 6, 2, '#ffd23f'), r(14, top + 48, 4, 4, '#ffd23f');
+    }
+    if (rank === 4) {
+      // Rainbow round the joystick, and sparks that change places.
+      ['#ff5a5a', '#ffb52e', '#ffe14a', '#5fd38d', '#5ce1e6', '#b06bff'].forEach((x, i, all) => r(4 + i * 4, top + 43, 4, 2, all[(i + frame * 3) % 6]!));
+      for (const [x, y] of (frame ? [[3, 8], [27, 3], [2, 0]] : [[27, 9], [3, 2], [28, 0]]) as [number, number][]) r(x, y, 1, 3, '#fff'), r(x - 1, y + 1, 3, 1, '#fff');
+    }
     if (!rank) return;
     const g = CUP[rank]!, k = CUP_DARK[rank]!;
     r(9, 0, 14, 11, INK), r(10, 1, 12, 7, g), r(18, 1, 4, 7, k), r(11, 2, 2, 4, '#fff'), r(6, 2, 4, 6, INK), r(7, 3, 2, 3, g), r(22, 2, 4, 6, INK), r(23, 3, 2, 3, k), r(12, 8, 8, 2, g);

@@ -48,7 +48,7 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
     if (!quiet) spoke.current = t;
     // A rare one also has a voice of its own.
     if (k && !quietPal && doesAsMuchAs(k.i, 'rare') && (m === 'win' || m === 'lose' || m === 'tap')) sfx.voice(`${k.series}:${k.i}`, m !== 'lose');
-    said.current = true;
+    said.current = m !== 'wait' && m !== 'sleep';
     setNow({ m, line: quiet || quietPal ? '' : line, at: t });
   };
   const id = k ? `${k.series}:${k.i}` : '';

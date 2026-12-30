@@ -19,4 +19,4 @@
 .inv__me i { display: flex; gap: 5px; }
 .inv__me em { grid-column: 1 / -1; padding-top: 6px; color: var(--gold); font-size: 14px; font-style: normal; font-weight: 700; }
 .inv__in { min-height: 44px; border: 0; background: none; color: #fff; font: 700 15px/1 inherit; font-family: inherit; text-decoration: underline; }
-.inv__why { margin: 0; font-size: 17px; font-weight: 700; text-align: center; }
+.inv__why { margin: 0; padding-inline: 38px; font-size: 17px; font-weight: 700; text-align: center; }
