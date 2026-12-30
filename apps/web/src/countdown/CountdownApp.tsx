@@ -1,7 +1,6 @@
 import { HashRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { Play } from '../screens/Play';
 import { WalletProvider } from '../app/wallet';
-import { UpdatePrompt } from '../components/UpdatePrompt';
 import { Countdown } from './Countdown';
 import { doorFor, openDoors } from './plan';
 import { useEffect, useState } from 'react';
@@ -12,7 +11,6 @@ export function CountdownApp() {
   useClockSynced();
   return (
     <WalletProvider>
-      <UpdatePrompt />
       <HashRouter>
         <Routes>
           <Route path="/c" element={<Countdown />} />

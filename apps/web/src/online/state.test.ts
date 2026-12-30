@@ -24,8 +24,8 @@ describe('one state for a game with a friend', () => {
       expect(s.open || s.past).toBe(true);
     }
   });
-  it('keeps the games that are only for one out of the friends list', () => {
-    for (const g of ['escape-room', 'flow', 'water-sort', 'loops', 'magic-square', 'word-square']) expect(SHARED(g)).toBe(false);
-    for (const g of ['crossword', 'wordle', 'sudoku', 'places', 'hangman']) expect(SHARED(g)).toBe(true);
+  it('every game can be picked for a match, the long ones too', () => {
+    for (const g of ['escape-room', 'flow', 'crossword', 'wordle', 'sudoku', 'places', 'hangman']) expect(SHARED(g)).toBe(true);
+    expect(SHARED('nothing')).toBe(false);
   });
 });

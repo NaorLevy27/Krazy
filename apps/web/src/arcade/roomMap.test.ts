@@ -1,3 +1,4 @@
+import { clear, offWalls } from './roomMap';
 import { DECOR } from '@krazy/economy';
 import { describe, expect, it } from 'vitest';
 import { registry } from '../app/games';
@@ -22,6 +23,16 @@ describe('a player\'s own arcade', () => {
     expect(at[all[0]!]).toEqual([15, 9]);
     expect(fits(s, at, 'd:sofa', frontOf(at[all[1]!]!))).toBe(false);
     expect(fits(s, at, 'd:sofa', [0, 0])).toBe(false);
-    expect(fits(s, at, 'd:rug', [9, 8])).toBe(true);
+    expect(fits(s, arrange(s, all.slice(0, 3), {}), 'd:rug', [9, 8])).toBe(true);
+  });
+  it('a new piece starts in the open, off the walls, in a room of any size', () => {
+    for (const n of [0, 3, 9, 14]) {
+      const s = sizeOf(n), machines = all.slice(0, n);
+      for (const d of decor) {
+        const at = arrange(s, [...machines, d], {});
+        expect(offWalls(s, d, at[d]!), `${d} with ${n}`).toBe(true);
+        if (n <= 3) expect(clear(at, d, at[d]!), d).toBe(true);
+      }
+    }
   });
 });

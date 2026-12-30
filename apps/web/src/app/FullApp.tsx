@@ -43,7 +43,6 @@ import { OnlineRuntime } from '../online/OnlineProvider';
 import { WalletProvider } from './wallet';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LeagueKeeper } from '../components/League';
-import { UpdatePrompt } from '../components/UpdatePrompt';
 
 // The machine brings a physics engine with it: fetched only when someone walks up to one.
 const ClawMachine = lazy(() => import('../arcade/ClawMachine').then((m) => ({ default: m.ClawMachine })));
@@ -90,7 +89,6 @@ export function FullApp() {
   if (!welcomed || offer)
     return (
       <>
-        <UpdatePrompt />
     <CodeOverlay />
         <Onboarding playing={welcomed && offer} onDone={() => setOffer(false)} />
       </>
@@ -98,7 +96,6 @@ export function FullApp() {
   return (
     <ErrorBoundary>
     <WalletProvider>
-    <UpdatePrompt />
     <CodeOverlay />
     <HashRouter>
       <Origin />

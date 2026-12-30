@@ -47,6 +47,11 @@ export interface GameModule<TPuzzle, TState, TMove> {
    * game. Only games that count hearts have it.
    */
   endless?(puzzle: TPuzzle): TPuzzle;
+  /**
+   * The short cut of a puzzle, for a drawn round of a match: fewer cards, guesses or things to
+   * find. Null when this one does not make a short one, and another is dealt.
+   */
+  short?(puzzle: TPuzzle): TPuzzle | null;
   hint?(puzzle: TPuzzle, state: TState): TMove | null;
   /**
    * A nudge: a pointer in the right direction, never the answer itself ("look at row 4: one

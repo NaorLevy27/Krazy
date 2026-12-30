@@ -11,7 +11,7 @@ import { DIFFICULTY_LABEL } from '../app/labels';
 import { useWallet } from '../app/wallet';
 import { LevelUpCard } from '../components/Heat';
 import { beforeLeave, calledBack, onProgressTaken, refreshSocial, rpc, ringing, setTotals, syncNow, useOnline, type Duel } from './account';
-import { RING_MS, answerDuel, canPlay, duelPath, duelSeed, formatOf, gamesLine, heatGames, isPlayed, outcomeOf, resultPair } from './duel';
+import { matchTime, RING_MS, answerDuel, canPlay, duelPath, duelSeed, formatOf, gamesLine, heatGames, isPlayed, outcomeOf, resultPair } from './duel';
 import { iso } from './names';
 import { tableOf } from './table';
 import { useCountdown, Versus } from './DuelStage';
@@ -295,6 +295,7 @@ function Ringing({ d, onYes }: { d: Duel; onYes(): void }) {
         <p>
           {tableOf(d) ? `${tableOf(d)!.icon} ${tableOf(d)!.name}` : `${formatOf(d).icon} ${formatOf(d).name} · ${gamesLine(d)} · ${DIFFICULTY_LABEL[d.difficulty]}`}
         </p>
+        {!tableOf(d) && <p className="ring__time">{matchTime(d)}</p>}
         <button className="k-btn k-btn--primary" disabled={busy} onClick={() => void answer(true)}>
           לשחק עכשיו
         </button>

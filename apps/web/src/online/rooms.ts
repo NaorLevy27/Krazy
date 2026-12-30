@@ -12,13 +12,13 @@ export async function friendRoom(id: string): Promise<RoomCard | null> {
   kept.set(id, { at: Date.now(), card });
   return card;
 }
-/** Null while it is on its way, and when there is none. */
-export function useFriendRoom(id: string | null): RoomCard | null {
-  const [card, setCard] = useState<RoomCard | null>(null);
+/** Undefined while it is on its way, null when there is none. */
+export function useFriendRoom(id: string | null): RoomCard | null | undefined {
+  const [card, setCard] = useState<RoomCard | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    setCard(null);
-    if (id) void friendRoom(id).then((c) => live && setCard(c), () => undefined);
+    setCard(undefined);
+    if (id) void friendRoom(id).then((c) => live && setCard(c), () => live && setCard(null));
     return () => {
       live = false;
     };

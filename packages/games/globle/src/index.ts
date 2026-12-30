@@ -9,6 +9,8 @@ import { ANSWERS, borderKm, byId, COUNTRIES, countryClue, fameOf } from '@krazy/
 export interface GloblePuzzle {
   readonly answer: string;
   readonly difficulty: Difficulty;
+  /** Guesses allowed, in the short cut of a match. */
+  readonly cap?: number;
 }
 
 export interface GlobleState {
@@ -23,7 +25,10 @@ const FAME: Record<Difficulty, readonly number[]> = { 1: [1], 2: [1, 2], 3: [2, 
 
 export const closenessKm = (p: GloblePuzzle, id: string) => borderKm(byId.get(id)!, byId.get(p.answer)!);
 
+/** Guesses in the short cut. */
+export const SHORT_GUESSES = 8;
 const isSolved = (p: GloblePuzzle, s: GlobleState) => s.guesses.includes(p.answer);
+const isOver = (p: GloblePuzzle, s: GlobleState) => isSolved(p, s) || (p.cap !== undefined && s.guesses.length >= p.cap);
 
 export const globle: GameModule<GloblePuzzle, GlobleState, GlobleMove> = {
   meta: {
@@ -56,7 +61,7 @@ export const globle: GameModule<GloblePuzzle, GlobleState, GlobleMove> = {
   },
   createState: () => ({ guesses: [], moves: 0, hintsUsed: 0 }),
   applyMove: (p, s, move) => {
-    if (isSolved(p, s)) return s;
+    if (isOver(p, s)) return s;
     if (move.kind === 'hint') {
       // The closest country not yet guessed, other than the answer itself.
       const options = COUNTRIES.filter((c) => c.globe && c.id !== p.answer && !s.guesses.includes(c.id));
@@ -67,7 +72,9 @@ export const globle: GameModule<GloblePuzzle, GlobleState, GlobleMove> = {
     return { ...s, guesses: [...s.guesses, move.id], moves: s.moves + 1 };
   },
   isSolved,
-  hint: (p, s) => (isSolved(p, s) ? null : { kind: 'hint' }),
+  isOver,
+  short: (p) => ({ ...p, cap: SHORT_GUESSES }),
+  hint: (p, s) => (isOver(p, s) ? null : { kind: 'hint' }),
   nudge: (p, s, lv) => (isSolved(p, s) ? null : countryNudge(p.answer, lv)),
   describeSolution: (p) => byId.get(p.answer)!.he,
   serializePuzzle: (p) => JSON.stringify(p),

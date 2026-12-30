@@ -26,3 +26,12 @@
 .lib__tile > .lib__up { position: absolute; inset: auto 6px 4px; height: 4px; background: rgba(255, 255, 255, 0.14); }
 .lib__up i { display: block; height: 100%; background: #ffb52e; }
 .lib__tile:has(.lib__best) { padding-bottom: 12px; }
+.daily-row__best { color: var(--gold); }
+.gh button:disabled { opacity: 0.6; }
+.gh > .gh__sample { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 6px 8px; padding: 10px 12px; background: #160d45; font-size: 14px; font-weight: 700; }
+.gh__sample > i { height: 10px; background: #3a2a80; }
+.gh__sample i i { display: block; height: 100%; background: #5fd38d; animation: gh-run 3.2s ease-in-out infinite alternate; }
+.gh__sample > i:last-child i { background: #b9a9ff; }
+@keyframes gh-run { from { transform: scaleX(0.35); } }
+.gh__sample i i { transform-origin: right; }
+:root[data-motion='reduce'] .gh__sample i i { animation: none; }

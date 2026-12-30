@@ -1,5 +1,5 @@
 import { byId } from '@krazy/geo';
-import { feedback, MAX_GUESSES, type WorldleMove, type WorldlePuzzle, type WorldleState } from '@krazy/game-worldle';
+import { feedback, guessesOf, type WorldleMove, type WorldlePuzzle, type WorldleState } from '@krazy/game-worldle';
 import type { GameViewProps } from '../../app/views';
 import { CountryInput } from '../geo/CountryInput';
 import { GameTools } from '../shared/GameTools';
@@ -36,7 +36,7 @@ export function WorldleView({ puzzle, state, onMove, disabled, controls }: GameV
         </p>
       )}
       <ol className="wd__rows">
-        {Array.from({ length: MAX_GUESSES }, (_, i) => {
+        {Array.from({ length: guessesOf(puzzle) }, (_, i) => {
           const id = state.guesses[i];
           if (!id) return <li key={i} className="wd__row is-empty" />;
           const f = feedback(puzzle, id);

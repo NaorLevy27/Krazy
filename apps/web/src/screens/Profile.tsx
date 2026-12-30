@@ -52,7 +52,7 @@ export function Profile() {
     { to: '/achievements', emoji: '🏆', title: 'הישגים', meta: ach ? `${ach.done} מתוך ${ach.all}` : '…' },
     { to: '/arcade/mine', emoji: '🕹️', title: 'הארקייד שלי', meta: 'המכונות והעיצוב' },
     { to: '/arcade/mine?dolls', emoji: '🏅', title: 'מדף הבובות', meta: 'מה הושג ומה נשאר' },
-    { to: '/friends', emoji: '👥', title: 'חברים', meta: 'ליגה, ביקורים וקרבות' },
+    { to: '/visit/me', emoji: '👁️', title: 'בעיני חברים', meta: 'מה רואים כשמבקרים אצלך' },
     { to: '/settings', emoji: '⚙️', title: 'הגדרות', meta: 'חשבון, צליל, מראה' },
   ];
 

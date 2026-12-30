@@ -71,7 +71,6 @@ export function Stages() {
 
   if (!game) return null;
   const open = (n: number) => void stagePath(game.meta.id, n).then((to) => navigate(to));
-  const stars = [...(ratings?.values() ?? [])].reduce((a, b) => a + b, 0);
 
   return (
     <div className="page page--tabs stages">
@@ -82,7 +81,7 @@ export function Stages() {
         <div>
           <h1 className="daily__title">{game.meta.name}</h1>
           <p className="daily__date">
-            {ratings?.size ?? 0} מתוך {STAGE_COUNT} שלבים · {stars} ⭐{top && <> · 🏁 <bdi dir="ltr">{recordText(top.result)}</bdi></>}
+            {ratings?.size ?? 0} מתוך {STAGE_COUNT} שלבים{top && <> · 🏁 <bdi dir="ltr">{recordText(top.result)}</bdi></>}
           </p>
         </div>
         <span className="head-end">

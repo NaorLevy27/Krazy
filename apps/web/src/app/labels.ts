@@ -23,3 +23,6 @@ export const hebrewDate = (date = new Date()) =>
 
 /** One, or many: `countOf(1, 'תושב אחד', 'תושבים')`. */
 export const countOf = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
+
+/** "לזהב", but "ל־Krazy": a name in Latin letters takes a hyphen. */
+export const toName = (name: string) => (/^[A-Za-z]/.test(name) ? `ל־${name}` : `ל${name}`);
