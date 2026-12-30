@@ -297,7 +297,7 @@ export function Hall() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const name: Readonly<Record<SpotId, string>> = { claw: 'המנוף', wheel: FUN[0]!.name, shoot: FUN[1]!.name, pins: FUN[2]!.name, prizes: 'דלפק הפרסים', shelf: 'המדף שלי', packs: 'חבילות', night: 'ליל האגדי', neon: 'אגף הניאון', gold: 'אגף הזהב' };
+  const name: Readonly<Record<SpotId, string>> = { claw: 'המנוף', wheel: FUN[0]!.name, shoot: FUN[1]!.name, pins: FUN[2]!.name, prizes: 'דלפק הפרסים', shelf: 'הקרייזיקים שלי', packs: 'חבילות', night: 'ליל האגדי', neon: 'אגף הניאון', gold: 'אגף הזהב' };
   const under: Readonly<Record<SpotId, React.ReactNode>> = {
     claw: freePulls > 0 ? (freePulls > 1 ? `${freePulls} משיכות חינם!` : 'משיכה חינם!') : <Coins n={PULL_PRICE} size={12} />,
     wheel: <Coins n={FUN[0]!.price} size={12} />,
@@ -316,7 +316,7 @@ export function Hall() {
     { id: 'shoot', icon: '🎯', name: 'קליעה' },
     { id: 'pins', icon: '📍', name: 'פצ׳ינקו' },
     { id: 'prizes', icon: '🎟️', name: 'דלפק' },
-    { id: 'shelf', icon: '👾', name: 'מדף' },
+    { id: 'shelf', icon: '👾', name: 'קרייזיקים' },
     { id: 'packs', icon: '🎁', name: 'חנות' },
   ];
 
@@ -405,7 +405,7 @@ export function Hall() {
               ⚔️ לשחק
             </button>
             <button className="k-btn k-btn--ghost" onClick={() => navigate(`/shelf/all?friend=${met.id}`)}>
-              👾 המדף: מי יש ומי חסר
+              👾 הקרייזיקים: מי יש ומי חסר
             </button>
           </div>
         )}

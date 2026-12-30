@@ -17,6 +17,13 @@ const scrolled = new Map<string, number>();
 export const scrollOf = (path: string) => scrolled.get(path) ?? 0;
 export const keepScroll = (path: string, y: number) => scrolled.set(path, y);
 
+/** The last screen that is a place, and not a game or a machine: where "back" from one of those goes. */
+let from: string | null = null;
+export const keepOrigin = (path: string) => {
+  if (!/^\/(play|table)\/|^\/arcade\/./.test(path)) from = path;
+};
+export const originOr = (other: string) => from ?? other;
+
 let taken = false;
 /** For a window that opens by itself: the first one to ask in a visit may, the others wait for the next. */
 export const mayOpen = (): boolean => (taken ? false : (taken = true));

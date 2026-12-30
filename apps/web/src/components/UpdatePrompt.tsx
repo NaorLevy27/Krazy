@@ -7,8 +7,8 @@ import { applyUpdate, justUpdated, latest, onUpdateReady } from '../app/update';
 const updated = import.meta.env.VITE_COUNTDOWN_ONLY === '1' ? false : justUpdated();
 let told = false;
 
-/** On a puzzle: the window waits for it to end. */
-const inGame = () => window.location.hash.startsWith('#/play/');
+/** Only at home, or in the settings where it is asked for: never over a game, a match, a machine or anything in the middle. */
+const inGame = () => !/^(#?|#\/|#\/settings.*)$/.test(window.location.hash);
 
 /** "There's a new version", what is in it and a button to move to it; and after moving, what is new. Progress is saved after every move. */
 export function UpdatePrompt() {

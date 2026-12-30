@@ -125,6 +125,8 @@ export function weekShelf(now: number): readonly WearItem[] {
   const at = (r: Rarity4, n: number) => rng(r)[((n % rng(r).length) + rng(r).length) % rng(r).length]!;
   return [at('rare', week), at('epic', week), week % 3 === 2 ? at('legendary', Math.floor(week / 3)) : at('rare', week + 7)];
 }
+/** The first thing bought is within reach of the first day's coins, once. */
+export const FIRST_BUY = { id: 'tee-star', price: 250 } as const;
 export const DEAL_OFF = 0.4;
 /** One piece a day at 40% off, never one of the week's. It goes round everything that is sold. */
 export function dayDeal(now: number): { readonly w: WearItem; readonly price: number; readonly was: number } {

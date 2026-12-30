@@ -1,4 +1,4 @@
-import { COOK, cookable, dayDeal, LEGENDARY_IN, PACKS, packPool, packsSoFar, priceOf, RARITIES, RARITY_NAME, SAFE_PACKS, THEME_PACK, themeAt, wardrobe, wearById, wearId, weekShelf, weekNo, WISH_CHANCE, type Found, type Pack, type WearItem } from '@krazy/economy';
+import { COOK, cookable, dayDeal, FIRST_BUY, LEGENDARY_IN, PACKS, packPool, packsSoFar, priceOf, RARITIES, RARITY_NAME, SAFE_PACKS, THEME_PACK, themeAt, wardrobe, wearById, wearId, weekShelf, weekNo, WISH_CHANCE, type Found, type Pack, type WearItem } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -38,6 +38,8 @@ export function Shop() {
   const wished = wish && !owned.has(wish) ? wearById(wish) : undefined;
   const { opened } = packsSoFar(wallet.purchases);
   const left = packPool(owned).length;
+  // Whoever never bought anything here gets one piece within reach.
+  const first = wearById(FIRST_BUY.id), newcomer = !owned.has(FIRST_BUY.id) && !wallet.purchases.some((p) => (p.coins ?? 0) > 0 && /^(wear|pack|cook|scene):/.test(p.itemId));
   const choose = (id: string | null) => {
     setWish(id);
     try {
@@ -98,11 +100,12 @@ export function Shop() {
       </section>
 
       <h2>
-        על המדף <small>מתחלף בעוד {daysLeft === 1 ? 'יום' : `${daysLeft} ימים`}</small>
+        בחלון הראווה <small>מתחלף בעוד {daysLeft === 1 ? 'יום' : `${daysLeft} ימים`}</small>
       </h2>
-      <section className="shopx__shelf" aria-label="על המדף">
+      <section className="shopx__shelf" aria-label="בחלון הראווה">
+        {newcomer && first && <Tile w={first} price={FIRST_BUY.price} was={priceOf(first)} first has={false} onOpen={() => setItem({ w: first, price: FIRST_BUY.price })} />}
         <Tile w={deal.w} price={deal.price} was={deal.was} has={owned.has(deal.w.id)} onOpen={() => setItem({ w: deal.w, price: deal.price })} />
-        {shelf.map((w) => (
+        {(newcomer ? shelf.slice(0, 2) : shelf).map((w) => (
           <Tile key={w.id} w={w} price={priceOf(w)} has={owned.has(w.id)} onOpen={() => setItem({ w, price: priceOf(w) })} />
         ))}
       </section>
@@ -169,7 +172,7 @@ export function Shop() {
                 <small>{wished?.id === w.id ? '⭐' : `${COOK[w.rarity]} ✨`}</small>
               </button>
             ))}
-            {!left && <p className="fr-empty">האוסף שלם. כל הפריטים שלך! 👑</p>}
+            {!left && <p className="fr-empty">כל הפריטים שלך! 👑</p>}
           </div>
         </div>
       </Sheet>
@@ -221,10 +224,10 @@ function Pic({ w }: { w: WearItem }) {
     </svg>
   );
 }
-function Tile({ w, price, was, has, onOpen }: { w: WearItem; price: number; was?: number; has: boolean; onOpen(): void }) {
+function Tile({ w, price, was, has, first, onOpen }: { first?: boolean; w: WearItem; price: number; was?: number; has: boolean; onOpen(): void }) {
   return (
     <button className={`is-${w.rarity} ${was ? 'is-deal' : ''} ${has ? 'is-mine' : ''}`} onClick={onOpen}>
-      {was && <i>רק היום −40%</i>}
+      {was && <i>{first ? 'קנייה ראשונה' : 'רק היום −40%'}</i>}
       <Pic w={w} />
       <b>{w.name}</b>
       <small>{has ? 'שלך ✓' : <Coins n={price} size={12} />}</small>

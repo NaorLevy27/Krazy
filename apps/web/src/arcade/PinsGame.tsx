@@ -98,7 +98,7 @@ export function PinsGame() {
       stage={stage}
       got={fun.got}
       onStart={() => void fun.start()}
-      note={<>לוחצים, טוענים כוח, ומשחררים. הכוס שווה 7</>}
+      note={<>מחזיקים ומשחררים. משלמים במטבעות, זוכים ב־🎟️</>}
       live={
         <>
           <b>{live.got} 🎟️</b> · {live.left ? `${live.left} כדורים` : 'כדור אחרון…'}

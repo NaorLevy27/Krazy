@@ -20,6 +20,7 @@ function tone(freq: number, ms: number, type: OscillatorType = 'sine', gain = 0.
   if (!on()) return;
   if (pack === 'chip') return note(freq, ms, 'square', gain * 0.5, at);
   if (pack === 'xylo') return note(freq * 2, Math.min(260, ms + 80), 'sine', gain, at), note(freq * 8, 60, 'sine', gain * 0.35, at);
+  if (pack === 'drip') return slide(freq * 0.8, freq * 1.9, Math.min(140, ms + 20), 'sine', gain * 1.2, at);
   if (pack === 'space') return [0, 0.17, 0.34].forEach((d, i) => note(freq * (1 - i * 0.004), ms + 60, 'triangle', gain / (1 + i * 1.6), at + d));
   note(freq, ms, type, gain, at);
 }

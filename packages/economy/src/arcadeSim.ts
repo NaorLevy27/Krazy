@@ -40,7 +40,7 @@ const HAND: Readonly<Record<string, number>> = { מזדמן: 0.62, קבוע: 0.7
 const VISITS: Readonly<Record<string, number>> = { מזדמן: 1, קבוע: 2, פעיל: 3 }, FOR_CAPSULE = 0.22;
 
 /** Tickets from one go, for a fair player. */
-export const FUN_AVERAGE = { wheel: 4, shoot: 12, pins: 12 } as const;
+export const FUN_AVERAGE = { wheel: 4, shoot: 12, pins: 6 } as const;
 
 export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0): ArcadeRun {
   const rng = createRng(`arcade:${p.name}:${seed}`), rand = () => rng.next();

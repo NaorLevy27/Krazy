@@ -2,6 +2,7 @@ import { funById, type FunId } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useCallback, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { originOr } from '../app/places';
 import { sfx } from '../app/sound';
 import { buzz } from '../app/haptics';
 import { useWallet } from '../app/wallet';
@@ -44,7 +45,7 @@ export function FunFrame({ id, stage, got, onStart, children, note, live }: { id
   return (
     <div className={`page mach fun is-${id}`}>
       <header className="mach__top">
-        <button className="icon-btn" onClick={() => navigate('/arcade')} aria-label="חזרה לאולם">
+        <button className="icon-btn" onClick={() => navigate(originOr('/arcade'))} aria-label="חזרה">
           <IconBack />
         </button>
         <h1>{f.name}</h1>

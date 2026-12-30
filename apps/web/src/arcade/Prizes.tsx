@@ -4,6 +4,7 @@ import { IconBack } from '@krazy/ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { updateSettings, useSettings } from '../app/settings';
+import { originOr } from '../app/places';
 import { sfx } from '../app/sound';
 import { useWallet, type Catch } from '../app/wallet';
 import { Finish } from './Finish';
@@ -12,12 +13,13 @@ import { Reveal } from './Reveal';
 
 const FIELD: Readonly<Record<PerkKind, 'finish' | 'sounds' | 'trick'>> = { finish: 'finish', sound: 'sounds', trick: 'trick' };
 
+const cheapest = (k: PerkKind) => Math.min(...PERKS.filter((p) => p.kind === k).map((p) => p.tickets));
 /** The prize counter: tickets for exactly what was picked. No luck, and always how many are missing. */
 export function Prizes() {
   const navigate = useNavigate();
   const wallet = useWallet();
   const settings = useSettings();
-  const [tab, setTab] = useState<'krazyks' | 'perks'>('krazyks');
+  const [tab, setTab] = useState<'krazyks' | 'perks'>(() => (wallet.perks.size || wallet.tickets >= 60 ? 'krazyks' : 'perks'));
   const [show, setShow] = useState<{ id: string; at: number } | null>(null);
   const [box, setBox] = useState<Catch | null>(null);
   const list = useMemo(
@@ -37,7 +39,7 @@ export function Prizes() {
   return (
     <div className="page prz">
       <header className="mach__top">
-        <button className="icon-btn" onClick={() => navigate('/arcade')} aria-label="חזרה לאולם">
+        <button className="icon-btn" onClick={() => navigate(originOr('/arcade'))} aria-label="חזרה">
           <IconBack />
         </button>
         <h1>דלפק הפרסים</h1>
@@ -73,7 +75,7 @@ export function Prizes() {
         )
       ) : (
         <div className="prz__perks">
-          {(Object.keys(PERK_KIND) as PerkKind[]).map((kind) => (
+          {(Object.keys(PERK_KIND) as PerkKind[]).sort((a, b) => cheapest(a) - cheapest(b)).map((kind) => (
             <section key={kind}>
               <h2>{PERK_KIND[kind]}</h2>
               {PERKS.filter((p) => p.kind === kind).map((p) => {

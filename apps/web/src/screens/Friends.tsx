@@ -9,7 +9,7 @@ import { Sheet } from '../components/Sheet';
 import { heatNumber } from '../components/Heat';
 import { useWallet } from '../app/wallet';
 import { TabBar } from '../components/TabBar';
-import { callPush, online, refreshSocial, rpc, sayError, useOnline, type Friend, type Person, type Social } from '../online/account';
+import { callPush, hasCode, online, refreshSocial, rpc, sayError, useOnline, type Friend, type Person, type Social } from '../online/account';
 import { Face } from '../online/faces';
 import { invitedBy, shareInvite } from '../online/invite';
 import { Live } from './Together';
@@ -49,6 +49,7 @@ export function Friends() {
         <p className="fr-empty">{error ?? 'טוענים…'}</p>
       ) : (
         <>
+          <CodeNote />
           <Live social={social} onError={setError} />
           <Circle social={social} onAdd={() => setAdding(true)} />
         </>
@@ -189,7 +190,7 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
               ⚔️ לשחק
             </button>
             <button className="k-btn k-btn--ghost" onClick={() => navigate(`/shelf/all?friend=${open.id}`)}>
-              👾 המדף: מי יש ומי חסר
+              👾 הקרייזיקים: מי יש ומי חסר
             </button>
             <button
               className="fr-remove"
@@ -269,4 +270,16 @@ function AddSheet({ open, me, from, waiting, onClose }: { open: boolean; me: str
       </div>
     </Sheet>
   );
+}
+
+/** Whoever has no recovery code yet is told here, where the account matters. */
+function CodeNote() {
+  const navigate = useNavigate();
+  const [none, setNone] = useState(false);
+  useEffect(() => void hasCode().then((has) => setNone(!has), () => undefined), []);
+  return none ? (
+    <button className="fr-code" onClick={() => navigate('/settings?s=account')}>
+      🔑 <b>לשמור קוד שחזור</b> <small>אם הסיסמה תישכח ›</small>
+    </button>
+  ) : null;
 }

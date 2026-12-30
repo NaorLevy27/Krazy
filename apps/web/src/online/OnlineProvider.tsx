@@ -179,7 +179,7 @@ export function OnlineRuntime() {
           <span>
             <b>{iso(present.name)} שלח לך מתנה!</b>
             <br />
-            {krazykAt(k.series, k.i).name} כבר על המדף שלך
+            {krazykAt(k.series, k.i).name} כבר בגן שלך
           </span>
         </p>
         <div className="invite__row">
