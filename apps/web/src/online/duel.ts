@@ -291,7 +291,7 @@ export interface DuelView {
   /** The result card, once there is one: closed to look at the board. */
   readonly cardOpen: boolean;
   showCard(open: boolean): void;
-  report(result: Pick<GameResult, 'score' | 'timeMs'>, progress: number): void;
+  report(result: GameResult, progress: number): void;
   finish(result: GameResult, progress: number): void;
   giveUp(): Promise<void>;
   cancel(): Promise<void>;

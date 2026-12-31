@@ -199,7 +199,7 @@ const BEAT = 1_000;
 export function useParty(id: string): PartyView {
   const local = isLocal(id);
   const [party, setParty] = useState<Party | null>(null), [failed, setFailed] = useState<string | null>(null), [offline, setOffline] = useState(false), [ready, setReady] = useState(false), [now, setNow] = useState(serverNow);
-  const latest = useRef<Party | null>(null), mine = useRef<{ round: number; progress: number; done: Round | null; sent: boolean }>({ round: 0, progress: 0, done: null, sent: false });
+  const latest = useRef<Party | null>(null), mine = useRef<{ round: number; progress: number; /** What the open board is worth as it stands. */ open: number; done: Round | null; sent: boolean }>({ round: 0, open: 0, progress: 0, done: null, sent: false });
   const take = useCallback((p: Party) => {
     if (!isLocal(p.id)) noteTime(p.now);
     // An answer that was overtaken on the way changes nothing.
@@ -214,7 +214,7 @@ export function useParty(id: string): PartyView {
     if (local) {
       const l = memory.get(id) ?? readLocal();
       if (!l || l.party.id !== id) return setFailed('no_room');
-      if (p && p.round !== m.round) mine.current = { round: p.round, progress: 0, done: null, sent: false };
+      if (p && p.round !== m.round) mine.current = { round: p.round, open: 0, progress: 0, done: null, sent: false };
       const at = mine.current, next = stepLocal(l, Date.now(), l.party.round === at.round ? { progress: at.progress, ...(at.done ? { round: at.done } : {}) } : undefined);
       memory.set(id, next);
       if (next.party.round !== l.party.round || next.party.status !== l.party.status || !p) writeLocal(next);
@@ -225,14 +225,14 @@ export function useParty(id: string): PartyView {
       ? await rpc<Party>('kz_party_report', { p_party: id, p_round: m.round, p_progress: m.progress, p_result: m.done })
       : await rpc<Party>('kz_party', { p_party: id, p_boards: !p?.boards && !latest.current?.boards && p?.status !== 'open' });
     if (live && m.done && r.seats.find((s) => s.seat === r.me)!.rounds.length > m.round) mine.current = { ...mine.current, sent: true };
-    if (r.round !== mine.current.round) mine.current = { round: r.round, progress: 0, done: null, sent: false };
+    if (r.round !== mine.current.round) mine.current = { round: r.round, open: 0, progress: 0, done: null, sent: false };
     take(r);
   }, [id, local, take]);
 
   useEffect(() => {
     let alive = true, timer = 0;
     latest.current = null;
-    mine.current = { round: 0, progress: 0, done: null, sent: false };
+    mine.current = { round: 0, open: 0, progress: 0, done: null, sent: false };
     const go = async () => {
       try {
         await beat();
@@ -272,8 +272,9 @@ export function useParty(id: string): PartyView {
   return {
     party, failed, offline, ready, now, take,
     set: async (patch) => take(await rpc<Party>('kz_party_set', { p_party: id, p_set: patch })),
-    report: useCallback((_r: GameResult, progress: number) => {
-      if (!mine.current.done) mine.current = { ...mine.current, progress };
+    report: useCallback((r: GameResult, progress: number) => {
+      const p = latest.current;
+      if (p && !mine.current.done && mine.current.round === p.round) mine.current = { ...mine.current, progress, open: roundOf(registry.get(p.games![p.round]!).meta, p.level, { ...r, solved: false }, progress).base };
     }, []),
     finish: useCallback((result: GameResult, progress: number) => {
       const p = latest.current;
@@ -285,7 +286,7 @@ export function useParty(id: string): PartyView {
     skip: () => {
       const p = latest.current;
       if (!p || p.status !== 'playing' || mine.current.done || mine.current.round !== p.round) return;
-      mine.current = { ...mine.current, done: { base: Math.round(50 * Math.min(1, mine.current.progress)), speed: 0, ms: Math.max(0, (local ? Date.now() : serverNow()) - Date.parse(p.startAt!)), solved: false, cut: true } };
+      mine.current = { ...mine.current, done: { base: mine.current.open, speed: 0, ms: Math.max(0, (local ? Date.now() : serverNow()) - Date.parse(p.startAt!)), solved: false, cut: true } };
       void beat().catch(() => undefined);
     },
     next: () => void (latest.current && !local && rpc<Party>('kz_party_next', { p_party: id, p_round: latest.current.round }).then(take, () => undefined)),
