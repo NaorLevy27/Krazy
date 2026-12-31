@@ -21,15 +21,16 @@ import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { GameIcon } from '../components/GameIcon';
 import { useWallet } from '../app/wallet';
-import { countsAnswers, roundsWon, roundWinner, SOLVE, type Round } from './score';
+import { countsAnswers, FULL, roundsWon, roundWinner, wellOf, type Round } from './score';
 import { refreshSocial, sayError, serverNow, useOnline, type Duel, type DuelPlayer } from './account';
 import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, pickOf, resultPair, RING_MS, ringPhone, roundsToWin, useSilent, type DuelView, type Format } from './duel';
 import { Face } from './faces';
 
 /** What the match is about, in the fewest words. The same in the lobby and wherever it is offered. */
 export function formatRule(f: Format): string {
-  if (f.rounds === 1) return 'משחק אחד שלם. מי שמתקדם יותר מנצח, ואם שניכם פתרתם, המהיר מנצח.';
-  return `כל סבב הוא משחק שלם, ושניכם מסיימים אותו. הראשון עם ${roundsToWin(f.rounds)} סבבים מנצח.`;
+  const score = 'כל אחד מקבל עד 100: עד 80 על דיוק והשלמה, ועד 20 על מהירות.';
+  if (f.rounds === 1) return `משחק אחד שלם. ${score}`;
+  return `כל סבב הוא משחק שלם. ${score} הגבוה לוקח את הסבב, והראשון עם ${roundsToWin(f.rounds)} מנצח.`;
 }
 
 export const rulesOf = (game: AnyGameModule, n: number) =>
@@ -355,7 +356,7 @@ export function DuelBar({ view }: { view: DuelView }) {
   const [won, lost] = roundsWon(view.rounds, theirs);
   const ended = view.rounds.length > view.at, theyEnded = theirs.length > view.at;
   const theirPoints = rival?.score ?? 0;
-  const full = SOLVE * view.total;
+  const full = FULL * view.total;
   const row = (name: string, share: number, cls: string, note: string, leads: boolean) => (
     <div className={`duel-bar__row ${cls}`} role="group" aria-label={`${name}: ${note}`}>
       <span className="duel-bar__name" dir="auto">
@@ -401,11 +402,20 @@ export function DuelBar({ view }: { view: DuelView }) {
   );
 }
 
-/** How a round went, in a cell: the time when solved, else what it reached. */
-const said = (r: Round | undefined, gameId: string) =>
-  !r ? '–' : countsAnswers(gameId) ? `${gameId === 'trivia' ? `${Math.round(r.base / 10)} נכונות` : `${r.base}%`} · ${clock(r.ms)}` : r.solved ? clock(r.ms) : 'לא נפתר';
-/** Tenths matter when the shorter time takes the round. */
-const clock = (ms: number) => (ms < 60_000 ? `${(ms / 1000).toFixed(1)} שנ׳` : formatClock(ms));
+/** A round in one line: how well, how long, and what it came to. */
+export function Line({ r, high = false }: { r: Round | undefined; high?: boolean }) {
+  return r ? (
+    <span className={`line ${high ? 'is-took' : ''}`}>
+      <b>{r.base}</b>
+      <small>
+        <bdi>{wellOf(r)}%</bdi> · <bdi>{clock(r.ms)}</bdi>
+      </small>
+    </span>
+  ) : (
+    <span className="line">–</span>
+  );
+}
+const clock = (ms: number) => formatClock(ms);
 
 /**
  * A round is over: in the place of the bar, so the board stays in sight. Who took it, how many each
@@ -422,7 +432,7 @@ export function RoundBar({ view }: { view: DuelView }) {
           <span>
             <b>{w < 0 ? 'הסבב שלך! 🔥' : w > 0 ? <>הסבב של {iso(d.rival.name)}</> : 'אף אחד לא לקח'}</b>
             <small>
-              {said(mine, g)} מול {said(theirs, g)}
+              הציון: {mine.base} מול {theirs.base}
             </small>
           </span>
           <strong aria-label={`אני ${won}, ${iso(d.rival.name)} ${lost}`}>
@@ -437,7 +447,7 @@ export function RoundBar({ view }: { view: DuelView }) {
       ) : (
         <>
           <span>
-            <b>{countsAnswers(g) ? said(mine, g) : mine.solved ? `פתרת! ${said(mine, g)}` : 'סיימת את הסבב'}</b>
+            <b>{mine.solved && !countsAnswers(g) ? 'פתרת!' : 'סיימת!'} {mine.base} מתוך 100</b>
             <small>{iso(d.rival.name)} עוד בפנים</small>
           </span>
           <i aria-hidden="true">
@@ -629,14 +639,14 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
           </p>
         )}
         {best && shown.length > 0 && (
-          <ol className="took" aria-label="סבב אחרי סבב">
+          <ol className="took" aria-label="סבב אחרי סבב: ציון, דיוק וזמן">
             {shown.map((i) => {
               const a = view.rounds[i], b = decided ? theirs?.rounds?.[i] : undefined, w = a && b ? roundWinner(a, b) : 0, g = games[i % games.length]!;
               return (
                 <li key={i}>
-                  <span className={w < 0 ? 'is-took' : ''}>{said(a, g)}</span>
+                  <Line r={a} high={w < 0} />
                   <GameIcon id={g} size={32} />
-                  <span className={w > 0 ? 'is-took' : ''}>{said(b, g)}</span>
+                  <Line r={b} high={w > 0} />
                 </li>
               );
             })}

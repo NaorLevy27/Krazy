@@ -2,23 +2,23 @@ import type { Difficulty, GameMeta, GameResult } from '@krazy/game-sdk';
 
 /*
  * How online play is decided, everywhere the same. A round is one whole game, played to its own
- * end. Whoever got further takes it; when both solved it, whoever was quicker. Rounds taken are
- * counted, and nothing else: no formula, nothing is ever taken off.
+ * end, and is worth up to a hundred: eighty for how well and how far, the way the game itself counts
+ * it, and up to twenty for time. There is nothing beside that, no bonus and nothing taken off. The
+ * higher one takes the round, and whoever took more rounds has won.
  */
 
 export interface Round {
-  /** How far it got: a hundred is all of it. */
+  /** The round's score, 0 to 100. */
   readonly base: number;
-  /** From when speed gave points; always nothing now. */
+  /** The part of it that was for time. */
   readonly speed: number;
   readonly ms: number;
   readonly solved: boolean;
   /** Left before its end. */
   readonly cut?: boolean;
 }
-
-export const SOLVE = 100;
-const PARTIAL = 50;
+export const FULL = 100;
+const WELL = 80, FAST = 20;
 
 /** Games whose result is a count of points, and the most there is. */
 const MOST: Readonly<Record<string, number>> = { trivia: 10, magnitudle: 500 };
@@ -28,17 +28,36 @@ export const countsAnswers = (gameId: string) => gameId in MOST;
 export const goodTime = (meta: GameMeta, d: Difficulty) => meta.parMs?.[d] ?? meta.minutes * 60_000 * [0.5, 0.7, 0.9, 1.1, 1.4][d - 1]!;
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
-
-export function roundOf(meta: GameMeta, d: Difficulty, r: Pick<GameResult, 'solved' | 'score' | 'timeMs'>, progress: number): Round {
-  const most = MOST[meta.id], ms = Math.round(r.timeMs);
-  const share = most ? clamp((r.score ?? 0) / most) : r.solved ? 1 : 0;
-  return { base: most ? Math.round(SOLVE * share) : r.solved ? SOLVE : Math.round(PARTIAL * clamp(progress)), speed: 0, ms, solved: r.solved };
+/** About how many right steps a game has: a wrong one weighs as one among them. */
+const STEPS: Readonly<Record<string, number>> = {
+  connections: 4, bordle: 5, worldle: 5, nachshir: 5, 'nachshir-en': 5, glance: 5, places: 6, dartle: 6, hangman: 8, sequence: 8, 'escape-room': 8, pairs: 10, globle: 12, sudoku: 20, nonogram: 20, crossword: 20, 'english-crossword': 20,
+};
+/** Guesses that are simply how the game is played. */
+const FREE: Readonly<Record<string, number>> = { globle: 4, nachshir: 2, 'nachshir-en': 2, hangman: 2, worldle: 1 };
+/** Solved in so many guesses. */
+const WORDLE: readonly number[] = [1, 1, 0.97, 0.91, 0.84, 0.76];
+export type Played = Pick<GameResult, 'solved' | 'score' | 'timeMs'> & Partial<Pick<GameResult, 'mistakes' | 'attempts'>>;
+/** How well it was played, 0 to 1: right answers of all of them, or how clean the way there was. Never under a half for whatever was done. */
+export function accuracy(gameId: string, r: Omit<Played, 'timeMs'>): number {
+  const most = MOST[gameId];
+  if (most) return clamp((r.score ?? 0) / most);
+  if (gameId === 'wordle') return r.solved ? (WORDLE[(r.attempts ?? 1) - 1] ?? WORDLE.at(-1)!) : 1;
+  const steps = STEPS[gameId] ?? 10;
+  return Math.max(0.5, steps / (steps + Math.max(0, (r.mistakes ?? 0) - (FREE[gameId] ?? 0))));
 }
+export function roundOf(meta: GameMeta, d: Difficulty, r: Played, progress: number): Round {
+  const ms = Math.round(r.timeMs), whole = r.solved, share = accuracy(meta.id, r) * (whole || countsAnswers(meta.id) ? 1 : clamp(progress));
+  // Time counts only for a game that was finished, and by how well: rushing through it gives little.
+  const speed = whole ? Math.round(FAST * share * clamp(1 - ms / (2 * goodTime(meta, d)))) : 0;
+  return { base: Math.round(WELL * share) + speed, speed, ms, solved: whole };
+}
+/** How well a round went, in percent. Rounds from before had no part for time and could pass eighty. */
+export const wellOf = (r: Round) => Math.round(clamp((r.base - r.speed) / WELL) * 100);
 
-export const pointsOf = (rounds: readonly Round[]) => rounds.reduce((n, r) => n + r.base + r.speed, 0);
+export const pointsOf = (rounds: readonly Round[]) => rounds.reduce((n, r) => n + Math.min(FULL, r.base), 0);
 export const timeOf = (rounds: readonly Round[]) => rounds.reduce((n, r) => n + r.ms, 0);
 
-/** Who took a round: the better answer, then the shorter time. -1 the first, 1 the second, 0 neither. */
+/** Who took a round: the higher score, and between equal ones the shorter time. -1 the first, 1 the second, 0 neither. */
 export function roundWinner(a: Round, b: Round): -1 | 0 | 1 {
   if (a.base !== b.base) return a.base > b.base ? -1 : 1;
   if (a.base === 0 || a.ms === b.ms) return 0;
@@ -68,7 +87,7 @@ export type Outcome = 'won' | 'lost' | 'draw';
 export function prize(points: number, d: Difficulty, outcome: Outcome, forfeit: 'me' | 'rival' | null = null): number {
   if (forfeit === 'me') return 0;
   // The other side left early: at least a solved round's worth.
-  const p = forfeit === 'rival' ? Math.max(points, SOLVE) : points;
-  const own = p > 0 ? Math.max(1, Math.round((Math.min(p, 5 * SOLVE) / SOLVE) * 1.5 * d)) : 0;
+  const p = forfeit === 'rival' ? Math.max(points, FULL) : points;
+  const own = p > 0 ? Math.max(1, Math.round((Math.min(p, 5 * FULL) / FULL) * 1.5 * d)) : 0;
   return outcome === 'won' ? own * 2 : own;
 }

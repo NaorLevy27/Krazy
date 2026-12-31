@@ -1,6 +1,7 @@
 -- Online, everywhere the same: a round is one whole game, played to its own end by everyone. It is
--- taken by whoever got further, and between those who solved it by whoever was quicker. Rounds are
--- counted and nothing else; the rating moves by who took the match.
+-- worth up to 100: 80 for how well and how far, as the game itself counts it, and up to 20 for
+-- time (see online/score.ts). `base` is all of it, and `speed` the part of it that was for time.
+-- The higher one takes the round, rounds are counted, and the rating moves by who took the match.
 
 alter table krazy.party_seats add column ready smallint not null default -1;
 
@@ -15,6 +16,14 @@ create function krazy.party_wins(p_party uuid) returns table (side smallint, win
 $$;
 revoke all on function krazy.party_wins(uuid) from public, anon, authenticated;
 create or replace function krazy.round_ms(p krazy.parties) returns integer language sql immutable set search_path = '' as $$ select least(1200000, greatest(420000, 5 * coalesce(p.goods[p.round + 1], 60000))) $$;
+
+/** What a bot does this round, counted as a player's. */
+create or replace function krazy.bot_plan(good integer, skill real, cap_ms integer) returns jsonb language plpgsql volatile set search_path = '' as $$
+declare ms integer := least(cap_ms - 4000, greatest(9000, good * (1.5 - 0.8 * skill) * (0.75 + 0.5 * random())))::integer; ok boolean := random() < 0.72 + 0.22 * skill; well real := 0.7 + 0.3 * random(); fast integer := 0;
+begin
+  if ok then fast := round(20 * well * greatest(0, 1 - ms / (2.0 * good)))::integer; end if;
+  return jsonb_build_object('base', case when ok then round(80 * well)::integer + fast else 15 + floor(random() * 35)::integer end, 'speed', fast, 'ms', ms, 'solved', ok);
+end $$;
 
 create or replace function krazy.party_step(p_party uuid) returns void language plpgsql set search_path = '' as $$
 declare p krazy.parties; s krazy.party_seats; t timestamptz := clock_timestamp(); late boolean;
@@ -46,7 +55,7 @@ begin
   end if;
   late := t > p.end_at + interval '3 seconds';
   if late then
-    update krazy.party_seats set rounds = rounds || jsonb_build_array(jsonb_build_object('base', least(50, round(50 * progress))::integer, 'speed', 0, 'ms', (extract(epoch from p.end_at - p.start_at) * 1000)::integer, 'solved', false, 'cut', true)), plan = null
+    update krazy.party_seats set rounds = rounds || jsonb_build_array(jsonb_build_object('base', least(80, round(80 * progress))::integer, 'speed', 0, 'ms', (extract(epoch from p.end_at - p.start_at) * 1000)::integer, 'solved', false, 'cut', true)), plan = null
       where party = p_party and jsonb_array_length(rounds) = p.round;
   end if;
   if exists (select 1 from krazy.party_seats where party = p_party and jsonb_array_length(rounds) <= p.round) then return; end if;

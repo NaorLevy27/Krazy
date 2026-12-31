@@ -17,7 +17,8 @@ const iso = (t: number) => new Date(t).toISOString();
 
 export function botPlan(good: number, skill: number, random: () => number): Round {
   const ms = Math.round(Math.min(150_000, Math.max(9_000, good * (1.5 - 0.8 * skill) * (0.75 + 0.5 * random())))), ok = random() < 0.72 + 0.22 * skill;
-  return { base: ok ? 100 : 10 + Math.floor(random() * 30), speed: 0, ms, solved: ok };
+const well = 0.7 + 0.3 * random(), fast = ok ? Math.round(20 * well * Math.max(0, 1 - ms / (2 * good))) : 0;
+  return { base: ok ? Math.round(80 * well) + fast : 15 + Math.floor(random() * 35), speed: fast, ms, solved: ok };
 }
 export function startLocal(games: readonly string[], goods: readonly number[], boards: readonly string[], level: Party['level'], me: { name: string; avatar: unknown }, now: number, random: () => number = Math.random): LocalParty {
   const seat = (n: number, x: Partial<PartySeat>): PartySeat => ({ seat: n, id: '', name: '', avatar: null, bot: false, human: true, team: n % 2, ok: true, here: true, gone: false, rounds: [], progress: 0, flames: null, flamesWas: null, ...x });
@@ -44,7 +45,7 @@ export function stepLocal(l: LocalParty, now: number, mine?: { readonly progress
     else bot = { ...bot, progress: Math.min(0.95, (now - start) / plan.ms) };
   }
   if ([me, bot].some((s) => s.rounds[p.round]?.solved)) end = Math.min(end, now + LAST);
-  if (now > end && !done(me)) me = { ...me, rounds: [...me.rounds, { base: Math.min(50, Math.round(50 * me.progress)), speed: 0, ms: end - start, solved: false, cut: true }] };
+  if (now > end && !done(me)) me = { ...me, rounds: [...me.rounds, { base: Math.min(80, Math.round(80 * me.progress)), speed: 0, ms: end - start, solved: false, cut: true }] };
   if (now > end && !done(bot)) (bot = { ...bot, rounds: [...bot.rounds, plan ?? { base: 0, speed: 0, ms: end - start, solved: false }] }), (plan = null);
   const seats = [me, bot], over = seats.every(done);
   if (!over) return { ...l, plan, party: { ...at, seats, endAt: iso(end) } };

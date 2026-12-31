@@ -23,7 +23,7 @@ describe('a quick game with no net', () => {
     let l = start();
     for (let t = 0; t < 2_400_000 && l.party.status === 'playing'; t += 1_000) l = stepLocal(l, T + t, { progress: 0.5 });
     expect(l.party.status).toBe('done');
-    expect(l.party.seats[0]!.rounds.every((r) => r.cut && r.base === 25)).toBe(true);
+    expect(l.party.seats[0]!.rounds.every((r) => r.cut && r.base === 40)).toBe(true);
     expect(outcomeIn(l.party)).toBe('lost');
   });
 });

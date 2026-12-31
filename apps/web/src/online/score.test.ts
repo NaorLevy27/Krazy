@@ -1,19 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import type { GameMeta } from '@krazy/game-sdk';
-import { pointsOf, prize, roundOf, roundsWon, roundWinner, takes } from './score';
+import { accuracy, prize, roundOf, roundsWon, roundWinner, takes, wellOf } from './score';
 
 const zip = { id: 'zip', minutes: 2, parMs: { 1: 20_000, 2: 40_000, 3: 60_000, 4: 90_000, 5: 120_000 } } as unknown as GameMeta;
 const trivia = { id: 'trivia', minutes: 3 } as unknown as GameMeta;
-const total = (r: ReturnType<typeof roundOf>) => pointsOf([r]);
 
 describe('what a round is worth', () => {
-  it('a solved round always beats an unsolved one, however slow or close', () => {
-    expect(total(roundOf(zip, 3, { solved: true, timeMs: 3_600_000 }, 1))).toBe(100);
-    expect(total(roundOf(zip, 3, { solved: false, timeMs: 1 }, 1))).toBe(50);
+  const zipIn = (timeMs: number, x = {}) => roundOf(zip, 3, { solved: true, timeMs, ...x }, 1), of = (id: string) => ({ ...zip, id }) as GameMeta;
+  it('eighty for a clean solve, and up to twenty more for time', () => {
+    expect(zipIn(0)).toMatchObject({ base: 100, speed: 20 });
+    expect(zipIn(60_000).base).toBe(90);
+    expect(zipIn(3_600_000)).toMatchObject({ base: 80, speed: 0 });
   });
-  it('answers count in proportion, and rushing through wrong ones gives nothing', () => {
-    expect(roundOf(trivia, 1, { solved: true, score: 7, timeMs: 9e9 }, 1).base).toBe(70);
-    expect(total(roundOf(trivia, 1, { solved: false, score: 0, timeMs: 1 }, 1))).toBe(0);
+  it('slow and right beats fast with many mistakes', () => {
+    const slow = roundOf(of('bordle'), 3, { solved: true, timeMs: 200_000, mistakes: 0 }, 1), fast = roundOf(of('bordle'), 3, { solved: true, timeMs: 5_000, mistakes: 4 }, 1);
+    expect(roundWinner(slow, fast)).toBe(-1);
+    expect(roundOf(trivia, 1, { solved: true, score: 9, timeMs: 9e9 }, 1).base).toBeGreaterThan(roundOf(trivia, 1, { solved: true, score: 6, timeMs: 1 }, 1).base);
+  });
+  it('how well is as fine as the game: fewer guesses, fewer misses', () => {
+    const w = (attempts: number) => accuracy('wordle', { solved: true, attempts });
+    expect(w(3)).toBeGreaterThan(w(5));
+    expect(accuracy('hangman', { solved: true, mistakes: 2 })).toBe(1);
+    expect(accuracy('hangman', { solved: true, mistakes: 4 })).toBeCloseTo(0.8);
+    expect(accuracy('sudoku', { solved: true, mistakes: 400 })).toBe(0.5);
+  });
+  it('part of the way is worth its part, with nothing for time', () => {
+    expect(roundOf(zip, 3, { solved: false, timeMs: 1 }, 0.5)).toMatchObject({ base: 40, speed: 0 });
+    expect(roundOf(trivia, 1, { solved: false, score: 0, timeMs: 1 }, 1).base).toBe(0);
+    expect(wellOf(zipIn(0))).toBe(100);
   });
   it('stars follow the points and double for the winner', () => {
     expect(prize(300, 3, 'won')).toBe(28);

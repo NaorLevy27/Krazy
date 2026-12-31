@@ -22,7 +22,8 @@ import { Face } from '../online/faces';
 import { lengthOf, minutesOf, minutesText, roomMinutes } from '../online/length';
 import { iso } from '../online/names';
 import { findParty, trainParty, isLocal, noteParty, outcomeIn, partySeed, SAY, shareParty, sideOf, takenIn, starsFor, startParty, table, useParty, usePartyNews, type Party, type PartySeat, type PartyView } from '../online/party';
-import { countsAnswers } from '../online/score';
+import { countsAnswers, pointsOf, timeOf, wellOf } from '../online/score';
+import { formatClock } from '@krazy/ui';
 import { payParty } from '../online/payParty';
 import { PlaySession, type Match } from './Play';
 import { ByLength } from './Together';
@@ -311,7 +312,7 @@ function Count({ p, left, late }: { p: Party; left: number; late: boolean }) {
       <p>
         <b>{first.meta.name}:</b> {rulesOf(first, 1)[0]}
       </p>
-      <p>{p.total > 1 ? 'כל סבב הוא משחק שלם. מי שמתקדם יותר לוקח אותו.' : 'משחק אחד שלם. מי שמתקדם יותר מנצח.'}</p>
+      <p>{p.total > 1 ? 'כל סבב הוא משחק שלם' : 'משחק אחד שלם'}, עד 100: דיוק והשלמה 80, מהירות עד 20.</p>
     </Stage>
   );
 }
@@ -352,6 +353,8 @@ function Bar({ p, view, left }: { p: Party; view: PartyView; left: number | null
   );
 }
 
+/** One line: how well on average, and how long in all. */
+const lineOf = (s: PartySeat) => (s.rounds.length ? `דיוק ${Math.round(s.rounds.reduce((n, r) => n + wellOf(r), 0) / s.rounds.length)}% · ${formatClock(timeOf(s.rounds))}` : '');
 function Rows({ p }: { p: Party }) {
   return (
     <ol className="pt__rows">
@@ -360,9 +363,9 @@ function Rows({ p }: { p: Party }) {
           <em>{l.place === 1 ? '🥇' : l.place === 2 ? '🥈' : l.place === 3 ? '🥉' : l.place}</em>
           <span>
             <b>{p.teams ? TEAM[l.seats[0]!.team] : nameOf(l.seats[0]!, p.me)}</b>
-            {p.teams && <small>{l.seats.map((s) => nameOf(s, p.me)).join(', ')}</small>}
+            {p.teams ? <small>{l.seats.map((s) => nameOf(s, p.me)).join(', ')}</small> : <small>{lineOf(l.seats[0]!)}</small>}
           </span>
-          <strong aria-label={`${l.wins} סבבים`}>{l.wins}</strong>
+          <strong aria-label={p.total > 1 ? `${l.wins} סבבים` : 'הציון'}>{p.total > 1 ? l.wins : pointsOf(l.seats[0]!.rounds)}</strong>
         </li>
       ))}
     </ol>
@@ -378,6 +381,7 @@ function Standing({ view, p, at, between }: { view: PartyView; p: Party; at: num
         <b>{!between ? (r.solved && !countsAnswers(p.games![at]!) ? 'פתרת!' : 'סיימת את הסבב') : ours ? (p.teams ? 'הסבב שלנו! 🔥' : 'הסבב שלך! 🔥') : who ? <>הסבב של {p.teams ? TEAM[who.team] : nameOf(who, p.me)}</> : 'אף אחד לא לקח'}</b>
         <small>{between ? table(p).map((l) => `${p.teams ? TEAM[l.seats[0]!.team] : nameOf(l.seats[0]!, p.me)} ${l.wins}`).join(' · ') : left === 1 ? 'מחכים לאחרון' : `עוד ${left} בפנים`}</small>
       </span>
+      <strong aria-label="הציון שלי בסבב">{r.base}</strong>
       {next && (
         <button className="k-btn k-btn--primary" disabled={said === p.round} onClick={() => (setSaid(p.round), view.next())}>
           {said === p.round ? 'מחכים לכולם…' : `הבא: ${next.meta.name}`}
@@ -410,7 +414,7 @@ function Result({ p }: { p: Party }) {
         </span>
         <h2>{me.gone ? 'יצאת באמצע' : won ? 'ניצחת! 🏆' : o === 'draw' ? 'תיקו!' : p.seats.length > 2 && !p.teams ? `מקום ${table(p).find((l) => l.mine)!.place}` : 'הפעם לא'}</h2>
         {quit && p.mode === 'ranked' && !me.gone && <p>{iso(quit.name)} יצא באמצע, והניצחון שלך.</p>}
-        {p.total > 1 && <Rows p={p} />}
+        <Rows p={p} />
         <div className="pt__gain">
           {change !== null && (
             <span className="is-flames">
