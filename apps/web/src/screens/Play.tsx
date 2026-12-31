@@ -2,7 +2,7 @@ import { COINS_PER_STAR, doesAsMuchAs, trickOf } from '@krazy/economy';
 import { Buddy, useBuddy } from '../arcade/Buddy';
 import { Finish } from '../arcade/Finish';
 import { Coins } from '../components/Coin';
-import { randomSeed, stageDifficulty, stageOf, STAGE_COUNT, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
+import { randomSeed, stageDifficulty, stageOf, STAGE_COUNT, type AnyGameModule, type Difficulty, type GameResult } from '@krazy/game-sdk';
 import { formatClock, IconBack } from '@krazy/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { attachPinchZoom } from '../games/shared/pinchZoom';
@@ -18,6 +18,7 @@ import { store } from '../app/store';
 import { Tour } from '../components/Tour';
 import { usePhoneKeyboard } from '../app/phoneKeyboard';
 import { gx, useSettings } from '../app/settings';
+import { MuteButton } from '../components/Music';
 import { HelpButton } from '../components/HelpButton';
 import { gameTour, quickTour } from '../app/tours';
 import { offerLook } from './Onboarding';
@@ -118,15 +119,29 @@ function useSideways(): boolean {
   return on;
 }
 
+/** A game with others that is not a duel: what the board tells it, and what it lays around the board. */
+export interface Match {
+  readonly label: string;
+  /** This round is over for me, or for everyone. */
+  readonly stopped: boolean;
+  readonly won: boolean | null;
+  readonly bar: React.ReactNode;
+  /** Over the board, once its own ending was seen. */
+  readonly card: React.ReactNode;
+  report(result: GameResult, progress: number): void;
+  finish(result: GameResult, progress: number): void;
+  leave(): void;
+}
 interface SessionProps {
   game: AnyGameModule;
   seed: string;
   difficulty: Difficulty;
   vs: string | null;
   duel?: DuelView;
+  match?: Match;
 }
 
-function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
+export function PlaySession({ game, seed, difficulty, vs, duel, match }: SessionProps) {
   const navigate = useNavigate();
   const wallet = useWallet();
   const frame = useFrame(game.meta.id, wallet.mastery.get(game.meta.id));
@@ -148,11 +163,11 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   // Turned on its side the phone shows only "turn me back", so the clock waits too.
   const sideways = useSideways();
   // A rare companion gives the first hint: only in games alone, and it is said where it counts.
-  const buddy = useBuddy(), spare = !duel && buddy !== null && doesAsMuchAs(buddy.i, 'rare');
+  const buddy = useBuddy(), spare = !duel && !match && buddy !== null && doesAsMuchAs(buddy.i, 'rare');
   // Racing a ghost: set off at a machine, and on for as long as the same game goes on.
   const [ghostOpen, setGhostOpen] = useState(false), over = useRef(false);
-  const { race, on: ghostOn } = useGhost(game.meta.id, difficulty, !!duel, over.current);
-  const paused = rulesOpen || ghostOpen || !ready || sideways || !!duel?.between || !!duel?.through;
+  const { race, on: ghostOn } = useGhost(game.meta.id, difficulty, !!duel || !!match, over.current);
+  const paused = rulesOpen || ghostOpen || !ready || sideways || !!duel?.between || !!duel?.through || !!match?.stopped;
   const session = useGameSession(game, seed, difficulty, { onRecorded, paused, spare });
   // The record as it was before this game, for the summary.
   const records = useRecords(), before = useRef<GameRecord | null>(null);
@@ -170,12 +185,12 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   // The king brings his own ending, unless another was picked at the counter.
   const finish = bought && wallet.perks.has(bought) ? bought : buddy && trickOf(buddy.series, buddy.i) === 'king' ? 'gold' : '';
   const pageRef = useRef<HTMLDivElement>(null);
-  const racing = duel !== undefined;
+  const racing = duel !== undefined || match !== undefined;
   const loadedOnce = session.phase === 'playing' || session.phase === 'solved';
   // The board's own ending plays out before a card covers it. One cut short by the clock has none.
   const seen = shown || session.phase !== 'solved';
   const decided = duel ? duel.through && seen : false;
-  const stopped = duel ? duel.between || duel.through : false;
+  const stopped = duel ? duel.between || duel.through : (match?.stopped ?? false);
   // In a match a mistake never ends the game. It only holds the board for a moment, so guessing at random doesn't pay.
   const holds = racing && holdsOnMistake(game.meta.id);
   const [held, setHeld] = useState(false);
@@ -194,7 +209,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
     const t = window.setTimeout(() => setHeld(false), HOLD_MS);
     return () => window.clearTimeout(t);
   }, [held]);
-  const reportProgress = duel?.report, reportEnd = duel?.finish;
+  const reportProgress = duel?.report ?? match?.report, reportEnd = duel?.finish ?? match?.finish;
   useEffect(() => {
     if (session.phase !== 'playing' || !session.puzzle || !session.state) return;
     reportProgress?.(game.competition.result(session.puzzle, session.state, 0), session.progress);
@@ -203,6 +218,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
     if (session.phase === 'solved' && session.result) reportEnd?.(session.result, session.progress);
   }, [reportEnd, session.phase, session.result, session.progress]);
   const leaving = async () => {
+    if (match) return match.leave();
     // A turn waits: the board is kept as it is and can be finished later.
     if (duel && duel.duel?.status !== 'done' && !duel.through) {
       if (!window.confirm('לצאת מהדו־קרב? זה ייחשב כפרישה.')) return;
@@ -244,7 +260,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
   }, [session.progress]);
   const ended = session.phase === 'solved' && session.fresh ? session.result : null;
   useEffect(() => {
-    if (ended?.solved && !ended.hintsUsed && !duel) keepGhost(game.meta.id, difficulty, ended.timeMs, pace.current);
+    if (ended?.solved && !ended.hintsUsed && !racing) keepGhost(game.meta.id, difficulty, ended.timeMs, pace.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ended]);
 
@@ -301,26 +317,28 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
               mistakes={session.puzzle && session.state ? game.competition.result(session.puzzle, session.state, 0).mistakes : 0}
               progress={session.progress}
               hinted={!!session.nudgeText}
-              won={duel ? (decided && duel.duel?.status === 'done' ? duel.duel.winner === duel.me : null) : session.phase === 'solved' && session.fresh ? !!session.result?.solved : null}
+              won={match ? match.won : duel ? (decided && duel.duel?.status === 'done' ? duel.duel.winner === duel.me : null) : session.phase === 'solved' && session.fresh ? !!session.result?.solved : null}
             />
           )}
         </span>
         <div className="playbar__title">
           <span className="playbar__name">{game.meta.name}</span>
-          <span className="playbar__level">{duel && duel.total > 1 ? `סבב ${duel.at + 1} מתוך ${duel.total}` : tale ? `המסע, תחנה ${tale.station + 1} · ${tale.line}` : stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
+          <span className="playbar__level">{match ? match.label : duel && duel.total > 1 ? `סבב ${duel.at + 1} מתוך ${duel.total}` : tale ? `המסע, תחנה ${tale.station + 1} · ${tale.line}` : stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
         </div>
         <div className="playbar__end">
-          {duel ? (
+          {racing ? (
             <span className="playbar__clock" aria-label="זמן">
               {formatClock(session.elapsedMs)}
             </span>
           ) : (
             <GhostClock clock={formatClock(session.elapsedMs)} on={ghostOn} race={race !== null} onOpen={() => setGhostOpen(true)} />
           )}
+          <MuteButton className="playbar__mute" />
           <HelpButton onClick={() => (setQuick(false), setRulesOpen(true))} label="איך משחקים" />
         </div>
       </header>
 
+      {match?.bar}
       {duel && <DuelBar view={duel} />}
       {duel?.between && seen && <RoundCard view={duel} />}
       {held && (
@@ -395,6 +413,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
         />
       )}
 
+      {match && (seen || session.phase !== 'solved') && match.card}
       {duel && decided && duel.cardOpen && <DuelResult view={duel} onClose={() => duel.showCard(false)} />}
       {duel && duel.through && decided && !duel.cardOpen && (
         <button className="k-btn k-btn--primary reopen" onClick={() => duel.showCard(true)}>
@@ -447,7 +466,7 @@ function PlaySession({ game, seed, difficulty, vs, duel }: SessionProps) {
 
       <Tour key={quick ? 'quick' : 'full'} open={rulesOpen} steps={tour} onClose={() => setRulesOpen(false)} start={quick ? 'מתחילים' : undefined} finish={quick ? { label: 'עוד הסבר', onClick: () => (setQuick(false), setRulesOpen(true)) } : undefined} />
 
-      {!duel && <GhostSheet open={ghostOpen} onClose={() => setGhostOpen(false)} game={game.meta.id} d={difficulty} />}
+      {!racing && <GhostSheet open={ghostOpen} onClose={() => setGhostOpen(false)} game={game.meta.id} d={difficulty} />}
 
       {!racing && session.result && (
         <CompletionSheet

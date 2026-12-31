@@ -6,11 +6,14 @@
 let ctx: AudioContext | null = null;
 /** The sound pack in use, from the arcade's counter. */
 let pack = '';
+/** How loud, by the settings. */
+let loud = 1;
 const on = () => {
   try {
-    const s = JSON.parse(localStorage.getItem('krazy.settings') ?? '{}') as { sound?: boolean; sounds?: string };
+    const s = JSON.parse(localStorage.getItem('krazy.settings') ?? '{}') as { sound?: boolean; sounds?: string; soundLevel?: number; muted?: boolean };
     pack = s.sounds ?? '';
-    return s.sound !== false;
+    loud = [0, 0.45, 1, 1.7][s.soundLevel ?? 2] ?? 1;
+    return s.sound !== false && !s.muted;
   } catch {
     return true;
   }
@@ -32,7 +35,7 @@ function note(freq: number, ms: number, type: OscillatorType, gain: number, at: 
     const g = ctx.createGain();
     o.type = type;
     o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(gain, t);
+    g.gain.setValueAtTime(gain * loud, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
     o.connect(g).connect(ctx.destination);
     o.start(t);
@@ -51,7 +54,7 @@ function slide(from: number, to: number, ms: number, type: OscillatorType, gain:
     o.type = type;
     o.frequency.setValueAtTime(from, t);
     o.frequency.exponentialRampToValueAtTime(to, t + ms / 1000);
-    g.gain.setValueAtTime(gain, t);
+    g.gain.setValueAtTime(gain * loud, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
     o.connect(g).connect(ctx.destination);
     o.start(t);
@@ -71,7 +74,7 @@ function noise(ms: number, freq: number, gain: number, at = 0) {
     s.buffer = buf;
     f.type = 'lowpass';
     f.frequency.value = freq;
-    g.gain.value = gain;
+    g.gain.value = gain * loud;
     s.connect(f).connect(g).connect(ctx.destination);
     s.start(ctx.currentTime + at);
   } catch {
@@ -97,7 +100,7 @@ export function motor(freq: number | null): void {
       f.type = 'lowpass';
       f.frequency.value = 480;
       gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-      gain.gain.setTargetAtTime(0.028, ctx.currentTime, 0.06);
+      gain.gain.setTargetAtTime(0.028 * loud, ctx.currentTime, 0.06);
       osc.frequency.value = freq;
       osc.connect(f).connect(gain).connect(ctx.destination);
       osc.start();
@@ -129,6 +132,9 @@ export const sfx = {
   clamp: () => (noise(45, 3800, 0.12), tone(330, 60, 'square', 0.03), tone(247, 90, 'square', 0.03, 0.05)),
   near: () => [0, 0.09, 0.18, 0.27, 0.36].forEach((t, i) => tone(520 + i * 70, 70, 'triangle', 0.045, t)),
   slip: () => (slide(900, 130, 520, 'triangle', 0.08), noise(160, 380, 0.2, 0.5)),
+  /** A light show, and a record being spun: a few bars of their own. */
+  show: () => [523, 659, 784, 1047, 880, 1047, 1319, 1568].forEach((f, i) => (tone(f, 170, 'square', 0.026, i * 0.16), i % 2 === 0 && tone(f / 4, 220, 'triangle', 0.08, i * 0.16))),
+  spin: () => (slide(300, 1500, 130, 'sawtooth', 0.03), slide(1400, 260, 170, 'sawtooth', 0.03, 0.14), [0, 1, 2, 3, 4, 5].forEach((i) => (tone(i % 2 ? 110 : 82, 150, 'triangle', 0.1, 0.36 + i * 0.22), noise(45, 6000, 0.05, 0.47 + i * 0.22)))),
   /** The lid of a box. */
   pop: () => (slide(180, 720, 110, 'square', 0.06), noise(110, 2600, 0.14)),
   thud: () => noise(60, 260, 0.09),

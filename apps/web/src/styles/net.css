@@ -1,0 +1,15 @@
+.net-word { position: fixed; z-index: 60; bottom: calc(env(safe-area-inset-bottom) + 92px); left: 50%; width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 10px 16px; background: #0b0626; box-shadow: 0 0 0 2px #5ce1e6; color: #fff; font-size: 15px; font-weight: 700; text-align: center; transform: translateX(-50%); pointer-events: none; animation: net-in 0.25s steps(4); }
+@keyframes net-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+.net-need { display: flex; align-items: center; gap: 12px; margin: 0 var(--gutter); padding: 12px 14px; background: #160d45; box-shadow: inset 0 0 0 2px #5ce1e6; color: #fff; }
+.net-need > span:first-child { font-size: 26px; }
+.net-need b, .net-need small { display: block; }
+.net-need small { color: #d8d0ff; font-size: 14px; line-height: 1.35; }
+.inst { display: grid; justify-items: center; gap: 10px; padding: 0 var(--gutter) 10px; text-align: center; }
+.inst > :is(h2, p) { margin: 0; }
+.inst > .k-btn { width: 100%; }
+.inst__steps { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; text-align: start; }
+.inst__steps li { display: flex; align-items: center; gap: 11px; font-size: 16px; }
+.inst__steps i { display: grid; flex: none; place-items: center; width: 36px; height: 36px; background: #d1268b; color: #fff; font: 700 17px/1 var(--font-digits); }
+.inst__ok { color: #7fe3a5; font-weight: 700; }
+.inst__list { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) { .net-word { animation: none; } }

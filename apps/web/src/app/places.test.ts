@@ -3,7 +3,7 @@ import { keepOrigin, mayOpen, ROOT, tabOf, originOr } from './places';
 
 describe('five places', () => {
   it('every screen belongs to one tab, and every tab to its own address', () => {
-    expect(['/games', '/games/free', '/stages/zip', '/story', '/together', '/arcade/claw', '/', '/daily', '/trail', '/shop', '/profile', '/shelf', '/shelf/all', '/friends'].map(tabOf)).toEqual(['games', 'games', 'games', 'games', 'games', 'arcade', 'home', 'home', 'home', 'home', 'home', 'shelf', 'shelf', 'friends']);
+    expect(['/games', '/games/free', '/stages/zip', '/story', '/together', '/arcade/claw', '/', '/daily', '/trail', '/shop', '/profile', '/shelf', '/shelf/all', '/friends', '/me', '/settings'].map(tabOf)).toEqual(['games', 'games', 'games', 'games', 'games', 'arcade', 'home', 'home', 'me', 'home', 'me', 'shelf', 'shelf', 'me', 'me', 'me']);
     for (const [id, to] of Object.entries(ROOT)) expect(tabOf(to)).toBe(id);
   });
   it('one window a visit', () => {

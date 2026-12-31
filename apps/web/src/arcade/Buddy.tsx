@@ -5,8 +5,10 @@ import { useAvatar } from '../app/avatar';
 import { useSettings } from '../app/settings';
 import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
+import { Bits, middleOf, playAct } from './act';
 import { lineOf, type Moment } from './buddyLines';
 import { Performer } from './Performer';
+import { signatureOf } from './signatures';
 
 /** The Krazyk chosen to come along, if it is still on the shelf. */
 /** Whoever comes along, looking as it does on the shelf. */
@@ -43,11 +45,11 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
   const spoke = useRef(0), [touched, setTouched] = useState(0);
   const say = (m: Moment, always = false) => {
     // Quiet most of the time: a word every half a minute, unless something big happened.
-    const t = Date.now(), line = k ? lineOf(krazykAt(k.series, k.i).mood, m) : '';
+    const t = Date.now(), own = k ? signatureOf(`${k.series}:${k.i}`) : null, line = !k ? '' : m === 'hi' ? own!.hi : m === 'win' ? own!.won : m === 'tap' && Math.random() < 0.6 ? own!.tap : lineOf(krazykAt(k.series, k.i).mood, m);
     const quiet = !always && t - spoke.current < (m === 'miss' ? 7_000 : 15_000);
     if (!quiet) spoke.current = t;
-    // A rare one also has a voice of its own.
-    if (k && !quietPal && doesAsMuchAs(k.i, 'rare') && (m === 'win' || m === 'lose' || m === 'tap')) sfx.voice(`${k.series}:${k.i}`, m !== 'lose');
+    // Each has a voice of its own.
+    if (k && !quietPal && (m === 'win' || m === 'lose' || m === 'tap')) sfx.voice(`${k.series}:${k.i}`, m !== 'lose');
     said.current = m !== 'wait' && m !== 'sleep';
     setNow({ m, line: quiet || quietPal ? '' : line, at: t });
   };
@@ -145,13 +147,14 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
   }, [id]);
   if (!k || pal === 'off') return null;
   const show = trick && perks.has(trick) ? trick : '';
-  const act = !now ? '' : now.m === 'tap' && show === 'flip' ? 'is-flip' : now.m === 'win' && (show === 'dance' || (!show && doesAsMuchAs(k.i, 'rare'))) ? 'is-dance' : ACT[now.m];
+  const act = !now ? '' : now.m === 'tap' && show === 'flip' ? 'is-flip' : now.m === 'win' ? (show === 'dance' ? 'is-dance' : `won-${signatureOf(id).win}`) : ACT[now.m];
   // The closer it is, the bigger it stands, and it wears what it got.
   const bond = bondOf(purchases, id);
   return (
     <span className={`buddy is-${rarityOf(k.i)} ${quietPal ? 'is-small' : ''} ${doesAsMuchAs(k.i, 'legendary') ? 'is-legend' : ''}`}>
-      <button ref={body} className={`buddy__body ${act}`} key={now?.at ?? 0} onClick={() => say('tap', true)} aria-label={`${krazykAt(k.series, k.i).name}, ${RARITY_LABEL[rarityOf(k.i)]}, המלווה שלך`}>
-        <Performer machine={k.series} i={k.i} how={k.how} face={asleep ? 'blink' : now ? FACE[now.m] : blink ? 'blink' : gaze} size={quietPal ? 30 : 42 + bond.rank} turn={now && (now.m === 'win' || now.m === 'tap') ? now.at : 0} />
+      <button ref={body} className={`buddy__body ${act}`} key={now?.at ?? 0} onClick={() => (say('tap', true), !quietPal && playAct(k.series, k.i, middleOf(body.current)))} aria-label={`${krazykAt(k.series, k.i).name}, ${RARITY_LABEL[rarityOf(k.i)]}, המלווה שלך`}>
+        <Performer machine={k.series} i={k.i} how={k.how} face={asleep ? 'blink' : now ? FACE[now.m] : blink ? 'blink' : gaze} size={quietPal ? 30 : 42 + bond.rank} turn={now?.m === 'tap' ? now.at : 0} />
+        {!quietPal && <Bits of={signatureOf(id).bit} turn={now?.m === 'win' ? now.at : 0} />}
         {asleep && <i className="buddy__zzz" aria-hidden="true">z</i>}
         {bond.now && <em className="bond-mark">{bond.now.icon}</em>}
       </button>

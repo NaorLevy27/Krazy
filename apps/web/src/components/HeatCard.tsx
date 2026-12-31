@@ -9,7 +9,7 @@ import { HeatBar, heatNumber, HeatRadar } from './Heat';
 import { Sheet } from './Sheet';
 import '../styles/story.css';
 
-/** Behind the square at the corner of home: how hot, what is next, and where one stands among friends. */
+/** Behind the level on the player's page: how hot, what is next, and where one stands among friends. */
 export function HeatCard({ open, onClose }: { open: boolean; onClose(): void }) {
   const navigate = useNavigate();
   const { heat } = useWallet(), { social, session } = useOnline();
@@ -38,13 +38,6 @@ export function HeatCard({ open, onClose }: { open: boolean; onClose(): void }) 
             </span>
             <em>{heatNumber(heat.total)}</em>
           </header>
-          <nav className="hc__doors" aria-label="עוד">
-            {([['👤', 'הפרופיל שלי', '/profile'], ['⚙️', 'הגדרות', '/settings'], ['📖', 'הסברים', '/guide']] as const).map(([icon, name, to]) => (
-              <button key={to} onClick={go(to)}>
-                <span aria-hidden="true">{icon}</span> {name}
-              </button>
-            ))}
-          </nav>
           <HeatBar total={heat.total} />
           <button className="hc__row" onClick={go('/friends')}>
             <i aria-hidden="true">🏅</i>

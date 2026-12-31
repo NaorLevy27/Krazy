@@ -11,7 +11,7 @@ import '../styles/trail.css';
 const LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
 
 /** Days in a row: the count, and under it the last week, the month's freezes, and a mend for one that was missed. */
-export function Days() {
+export function Days({ cell = false }: { /** One number among others, on the player's page. */ cell?: boolean }) {
   const { row, coins, mend, palMend } = useWallet();
   const [open, setOpen] = useState(false);
   const today = localDay();
@@ -20,10 +20,17 @@ export function Days() {
   const says = row.mend && !row.today ? 'הרצף נקטע, אפשר לתקן' : row.days ? (row.days === 1 ? 'יום ברצף' : `${row.days} ימים ברצף`) : 'להתחיל רצף';
   return (
     <>
-      <button className={`what days ${row.mend ? 'is-broken' : ''}`} onClick={() => setOpen(true)} aria-haspopup="dialog">
-        {says}
-        {row.today && ' ✓'} <i aria-hidden="true">‹</i>
-      </button>
+      {cell ? (
+        <button onClick={() => setOpen(true)} aria-haspopup="dialog">
+          <b>{row.days}</b>
+          <span>{row.mend && !row.today ? 'לתקן את הרצף ‹' : 'ימים ברצף ‹'}</span>
+        </button>
+      ) : (
+        <button className={`what days ${row.mend ? 'is-broken' : ''}`} onClick={() => setOpen(true)} aria-haspopup="dialog">
+          {says}
+          {row.today && ' ✓'} <i aria-hidden="true">‹</i>
+        </button>
+      )}
       {createPortal(
         <Sheet open={open} onClose={() => setOpen(false)} label="ימים ברצף">
           <div className="what__card">

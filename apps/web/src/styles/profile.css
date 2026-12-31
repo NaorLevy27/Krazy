@@ -25,3 +25,18 @@
   .prof .prof__level { grid-column: 1 / -1; }
 }
 .page.prof > .shop__head { display: flex; align-items: center; justify-content: space-between; }
+/* Eight doors in two rows, an account and the week: all of it on one screen. */
+.page.prof .prof__grid { grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.prof .prof__tile { display: grid; align-content: center; justify-items: center; gap: 2px; min-height: 78px; padding: 6px 2px; text-align: center; }
+.prof .prof__tile > b { font-size: 13.5px; line-height: 1.15; }
+.prof .prof__tile > small { color: #d8d0ff; font-size: 12px; line-height: 1.15; }
+.prof .prof__level { width: 100%; font-family: inherit; text-align: start; }
+.prof__flames { flex: none; align-self: start; margin-inline-start: auto; padding: 4px 9px; background: linear-gradient(90deg, #d9480f, #8a2410); color: #fff; font: 700 15px/1.2 var(--font-digits); }
+.prof__acc { display: flex; align-items: center; gap: 11px; min-height: 52px; margin: 0 var(--gutter); padding: 6px 13px; border: 0; background: var(--surface); box-shadow: inset 0 0 0 2px #5a42c8; color: #fff; font-family: inherit; text-align: start; }
+.prof__acc > span:first-child { font-size: 22px; }
+.prof__acc > span:nth-child(2) { flex: 1; min-width: 0; }
+.prof__acc b, .prof__acc small { display: block; }
+.prof__acc b { font-size: 15.5px; }
+.prof__acc small { color: #d8d0ff; font-size: 13.5px; }
+.prof__acc.is-guest { box-shadow: inset 0 0 0 2px var(--gold); }
+.prof__acc > i { font-size: 20px; font-style: normal; }

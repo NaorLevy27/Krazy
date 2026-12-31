@@ -9,7 +9,7 @@ import { callPush, noteTime, online, rpc, serverNow, useOnline, type Duel } from
 import { drawGames } from './draw';
 import { drawMinutes, lengthOf, minutesText, seriesMinutes } from './length';
 import { tableOf } from './table';
-import { isRight, pointsOf, prize, roundOf, roundsWon, timeOf, type Outcome, type Round } from './score';
+import { goodTime, isRight, pointsOf, prize, roundOf, roundsWon, timeOf, type Outcome, type Round } from './score';
 
 /* ---------- kinds of match ---------- */
 
@@ -135,9 +135,9 @@ export function ringPhone(kind: 'invite' | 'ready', id: string, until = Date.now
     });
 }
 
-export async function challenge(friend: string, pick: GamePick, chosen: readonly string[], difficulty: Difficulty, total: number, again: string | null = null): Promise<Duel> {
-  const games = pick === 'choose' && chosen.length ? spread(chosen, total) : await mix(pick === 'strike' ? total + SPARE : total);
-  const cuts = !(pick === 'choose' && chosen.length), boards: string[] = [];
+/** The boards of a match, one for each game. `cuts`: a middling game comes in its short cut. */
+export async function dealBoards(games: readonly string[], difficulty: Difficulty, cuts: boolean): Promise<{ readonly boards: string[]; readonly goods: number[] }> {
+  const boards: string[] = [];
   for (let i = 0, tries = 0; i < games.length; tries++) {
     const game = registry.get(games[i]!), cut = cuts && lengthOf(games[i]!) === 'medium';
     const raw = await generatePuzzle(games[i]!, `free:${games[i]}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, cut ? CUT_LEVEL(difficulty) : difficulty);
@@ -154,6 +154,14 @@ export async function challenge(friend: string, pick: GamePick, chosen: readonly
     boards.push(board);
     i++;
   }
+  return { boards, goods: games.map((g) => Math.round(Math.max(5_000, Math.min(1_200_000, goodTime(registry.get(g).meta, difficulty))))) };
+}
+/** Games for a match by luck alone: short ones only. */
+export const drawFor = (rounds: number) => mix(rounds);
+
+export async function challenge(friend: string, pick: GamePick, chosen: readonly string[], difficulty: Difficulty, total: number, again: string | null = null): Promise<Duel> {
+  const games = pick === 'choose' && chosen.length ? spread(chosen, total) : await mix(pick === 'strike' ? total + SPARE : total);
+  const { boards } = await dealBoards(games, difficulty, !(pick === 'choose' && chosen.length));
   // 'mix': a name the app's older versions don't know, so they leave these matches alone.
   const ask = { p_friend: friend, p_game: pick === 'choose' ? 'mix' : LOTTERY, p_difficulty: difficulty, p_puzzle: JSON.stringify({ boards }), p_mode: 'live', p_format: 'best', p_games: games, p_total: total };
   const d = await rpc<Duel>('kz_duel_new', again ? { ...ask, p_again: again } : ask).catch((e: unknown) => {

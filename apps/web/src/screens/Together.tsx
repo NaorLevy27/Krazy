@@ -1,3 +1,4 @@
+import { NeedsNet } from '../components/Net';
 import { COINS_PER_STAR } from '@krazy/economy';
 import { DIFFICULTIES, type Difficulty } from '@krazy/game-sdk';
 import { useEffect, useState } from 'react';
@@ -78,6 +79,7 @@ export function Together() {
           <Purse />
         )}
       </header>
+      <NeedsNet />
       {!session ? (
         <Peek />
       ) : !social ? (
@@ -376,7 +378,7 @@ function NewGame({ social }: { social: Social }) {
 }
 
 /** The games in three groups by how long they take, the long ones last. */
-function ByLength({ ids, tile }: { ids: readonly string[]; tile(id: string): React.ReactNode }) {
+export function ByLength({ ids, tile }: { ids: readonly string[]; tile(id: string): React.ReactNode }) {
   return (
     <>
       {LENGTHS.map((l) => (

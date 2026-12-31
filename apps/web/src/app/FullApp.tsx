@@ -3,6 +3,8 @@ import { Home } from '../screens/Home';
 import { Achievements } from '../screens/Achievements';
 import { Daily } from '../screens/Daily';
 import { Table } from '../screens/Table';
+import { FindMatch, PartyMenu, PartyScreen } from '../screens/Party';
+import { PartyRing } from '../online/PartyRing';
 import { Together } from '../screens/Together';
 import { Library } from '../screens/Library';
 import { Stages } from '../screens/Stages';
@@ -28,6 +30,9 @@ import { PinsGame } from '../arcade/PinsGame';
 import { Me } from '../screens/Me';
 import { Gifts } from '../screens/Gifts';
 import { Music } from '../components/Music';
+import { NetWord } from '../components/Net';
+import { startNet } from './net';
+import { ActStage } from '../arcade/act';
 import { Profile } from '../screens/Profile';
 import { keepOrigin, startAtHome } from './places';
 import { useSettings } from './settings';
@@ -66,6 +71,7 @@ const Moved = ({ to }: { to: string }) => <Navigate to={to + useLocation().searc
  */
 export function FullApp() {
   useState(startAtHome);
+  useState(startNet);
   const { welcomed } = useSettings();
   useClockSynced();
   // Signed out: that is where it goes on. And whoever has no character yet makes one, once.
@@ -105,7 +111,10 @@ export function FullApp() {
       <PlacesKeeper />
       <LeagueKeeper />
       <OnlineRuntime />
+      <PartyRing />
       <Music />
+      <NetWord />
+      <ActStage />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<PlayMenu />} />
@@ -120,6 +129,9 @@ export function FullApp() {
         <Route path="/games/friends" element={<Moved to="/together" />} />
         <Route path="/games/battle" element={<Moved to="/together" />} />
         <Route path="/games/versus" element={<Moved to="/together" />} />
+        <Route path="/find/:mode" element={<FindMatch />} />
+        <Route path="/party" element={<PartyMenu />} />
+        <Route path="/party/:id" element={<PartyScreen />} />
         <Route path="/table/:id" element={<Table />} />
         <Route path="/visit/:id" element={<Visit />} />
         <Route path="/friends" element={<Friends />} />

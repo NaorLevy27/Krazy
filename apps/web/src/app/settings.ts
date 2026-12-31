@@ -10,6 +10,9 @@ export type ThemeChoice = 'light' | 'dark' | 'system';
 /** How the town speaks to her (or him): feminine or masculine forms. */
 export type Gender = 'f' | 'm';
 
+/** Low, usual, high. Off is a switch of its own. */
+export type Level = 1 | 2 | 3;
+
 export interface Settings {
   readonly name: string;
   readonly theme: ThemeChoice;
@@ -22,10 +25,16 @@ export interface Settings {
   readonly welcomed: boolean;
   /** Sound effects (arcade, taps). */
   readonly sound: boolean;
-  /** A quiet tune in the background. */
-  readonly music: boolean;
+  /** How loud: the effects, and the tune in the background. */
+  readonly soundLevel: Level;
+  readonly musicLevel: Level;
+  /** The tune that was picked; none until then. */
+  readonly song: string;
+  /** Music and effects are both held, from the button at home or in a game. */
+  readonly muted: boolean;
   /** A short buzz on a mistake and on a solve, where the device can. */
   readonly haptics: boolean;
+  readonly hapticLevel: Level;
   /** Bigger text across the app. */
   readonly textSize: 'normal' | 'large' | 'xlarge';
   /** Stronger ink for secondary text and lines. */
@@ -51,7 +60,7 @@ export interface Settings {
 }
 
 const KEY = 'krazy.settings';
-const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, music: true, haptics: true, textSize: 'normal', contrast: 'normal', motion: 'system', keyboard: 'app', finish: '', sounds: '', trick: '', scene: '', pal: 'full', ghost: '' };
+const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, soundLevel: 2, musicLevel: 2, song: '', muted: false, haptics: true, hapticLevel: 2, textSize: 'normal', contrast: 'normal', motion: 'system', keyboard: 'app', finish: '', sounds: '', trick: '', scene: '', pal: 'full', ghost: '' };
 
 /** Settings with no default of their own, and what each may be. */
 const UNSET: Readonly<Record<string, readonly unknown[]>> = { check: ['word', 'letter'], dailyLevel: [2, 3] };
@@ -131,11 +140,17 @@ export function gx(text: string, gender: Gender = current.gender): string {
 /** The name to call her by, or empty. */
 export const playerName = () => current.name.trim();
 
+/** As long as the chosen strength asks; the pauses between stay as they are. */
+export function stronger(pattern: number | readonly number[]): number | number[] {
+  const by = [0, 0.5, 1, 1.8][current.hapticLevel] ?? 1, one = (n: number) => Math.round(n * by);
+  return typeof pattern === 'number' ? one(pattern) : pattern.map((n, i) => (i % 2 ? n : one(n)));
+}
+export const hapticsOn = () => current.haptics !== false;
 /** A short vibration, if she allows it and the device can. */
 export function buzz(pattern: number | number[]): void {
   if (current.haptics === false) return;
   try {
-    navigator.vibrate?.(pattern);
+    navigator.vibrate?.(stronger(pattern));
   } catch {
     // Not every browser has it.
   }

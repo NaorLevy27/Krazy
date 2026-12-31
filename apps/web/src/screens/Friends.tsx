@@ -4,10 +4,12 @@ import { Coins } from '../components/Coin';
 import { heatLevel, HEAT_ICON, weekOf } from '@krazy/economy';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { NeedsNet } from '../components/Net';
 import { InvitePreview } from '../components/InvitePreview';
 import { LeagueCard } from '../components/League';
 import { Sheet } from '../components/Sheet';
 import { heatNumber } from '../components/Heat';
+import { useLine } from '../app/net';
 import { useWallet } from '../app/wallet';
 import { TabBar } from '../components/TabBar';
 import { callPush, hasCode, online, refreshSocial, rpc, sayError, useOnline, type Friend, type Person, type Social } from '../online/account';
@@ -17,7 +19,7 @@ import { Live } from './Together';
 
 /** Friends: who they are, how everyone is doing, and a tap to a battle. Adding one has its own small sheet. */
 export function Friends() {
-  const { session, social } = useOnline();
+  const { session, social } = useOnline(), line = useLine();
   const [params, setParams] = useSearchParams();
   // Opened from a friend's link: the sheet is up, with their name in it.
   const from = params.has('add') ? invitedBy() : null;
@@ -41,10 +43,11 @@ export function Friends() {
           <Purse />
         )}
       </header>
+      <NeedsNet />
       {!session ? (
         <InvitePreview from={from} onReady={() => setAdding(true)} />
       ) : !social ? (
-        <p className="fr-empty">{error ?? 'טוענים…'}</p>
+        line && <p className="fr-empty">{error ?? 'טוענים…'}</p>
       ) : (
         <>
           <CodeNote />

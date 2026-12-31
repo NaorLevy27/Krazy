@@ -1,4 +1,4 @@
-import { FUN, heatLevel, krazykAt, PULL_PRICE, readKrazyk, SPARKS_FOR_NIGHT, WAVES, cleanAvatar } from '@krazy/economy';
+import { FUN, heatLevel, krazykAt, PULL_PRICE, readKrazyk, trickOf, SPARKS_FOR_NIGHT, WAVES, cleanAvatar } from '@krazy/economy';
 import { HALL_COLORS, HALL_TILE as T, hallFloor, krazyBox, krazyBoxUrl, krazyk, lowWall, machine, MACHINE, rug, walker, WALKER, type HallLight, type MachineId } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -21,6 +21,9 @@ import { useBuddy } from './Buddy';
 import { BOX_COLOR } from './colors';
 import { BACK, COLS, free, GATES, inWing, LOW_WALLS, nearest, path, PEDESTALS, PLANTS, ROWS, solidMap, spotById, SPOTS, type SpotId } from './hallMap';
 import { advance, aim, calm, feetAt, fit, follow, foot, keepSigns, S, shadow, standing, type Walker } from './walk';
+import { playAct } from './act';
+import { before, behind, moveAt, trickTime } from './gardenTricks';
+import { signatureOf } from './signatures';
 import '../styles/world.css';
 
 /** Tiles a second: a brisk walk across the hall takes about three. */
@@ -198,17 +201,28 @@ export function Hall() {
   const toSpot = (id: SpotId, run = false) => walk(spotById(id).stand, id, run);
   const act = useRef({ arrive });
   act.current = { arrive };
+  const trick = useRef(0);
+  const perform = (from: { x: number; y: number }) => {
+    const key = `${buddy!.series}:${buddy!.i}`;
+    trick.current = performance.now();
+    speak(signatureOf(key).tap);
+    sfx.voice(key);
+    playAct(buddy!.series, buddy!.i, from);
+  };
   const tapFloor = (e: React.MouseEvent) => {
     const box = view.current!.getBoundingClientRect(), c = cam.current;
     if (!c) return;
-    const x = Math.floor(((e.clientX - box.left) / S + c.x) / T), y = Math.floor(((e.clientY - box.top) / S + c.y) / T);
-    const at = nearest(solid, x, y);
+    const px = (e.clientX - box.left) / S + c.x, py = (e.clientY - box.top) / S + c.y, [bx, by] = feetAt(pal.current);
+    // On the companion: its own trick, and everybody near sees it.
+    if (buddy && Math.hypot(bx - px, by - 13 - py) < 16) return perform({ x: e.clientX, y: e.clientY });
+    const at = nearest(solid, Math.floor(px / T), Math.floor(py / T));
     if (at) walk(at, null);
   };
 
   /* ---------- every frame ---------- */
-  const scene = useRef({ floor, things, look, looks, art, solid });
-  scene.current = { floor, things, look, looks, art, solid };
+  const kind = buddy ? trickOf(buddy.series, buddy.i) : null;
+  const scene = useRef({ floor, things, look, looks, art, solid, trick: kind });
+  scene.current = { floor, things, look, looks, art, solid, trick: kind };
   useEffect(() => {
     const cv = canvas.current!, v = view.current!;
     const g = cv.getContext('2d');
@@ -270,7 +284,16 @@ export function Hall() {
       for (const [id, f] of guests.current) if (q.looks.has(id)) person(f, q.looks.get(id)!, false);
       if (q.art) {
         const [x, y] = feetAt(p), hop = Math.abs(Math.sin(p.gone * 2.2)) * (moving ? 5 : now < cheer.current ? 8 : 0), pic = now < cheer.current ? q.art.glad : q.art.calm;
-        list.push({ foot: y - 0.5, draw: () => (shadow(g, x - cx, y - cy, 7), g.drawImage(pic, x - 11 - cx, Math.round(y - 23 - hop) - cy, 22, 22)) });
+        const t = now - trick.current, kind = trick.current && t < trickTime(q.trick!) ? q.trick! : null, [mx, my] = kind ? moveAt(kind, t) : [0, 0];
+        list.push({
+          foot: y - 0.5,
+          draw: () => {
+            shadow(g, x - cx, y - cy, 7);
+            if (kind) behind(g, kind, t, x - cx, y - cy);
+            g.drawImage(kind ? q.art!.glad : pic, x - 11 - cx + mx, Math.round(y - 23 - (kind ? 0 : hop)) - cy + my, 22, 22);
+            if (kind) before(g, kind, t, x - cx, y - cy);
+          },
+        });
       }
       // The one behind the counter.
       list.push({ foot: 11 * T, draw: () => g.drawImage(krazyk(krazykAt('s2', 3), '', blink ? 'happy' : ''), 18 * T - cx, 11 * T - 34 - cy + blink, 30, 30) });

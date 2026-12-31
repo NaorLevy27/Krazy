@@ -1,0 +1,20 @@
+.mute { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: #160d45; box-shadow: inset 0 0 0 2px #5a42c8; color: #fff; }
+.mute[aria-pressed='true'] { color: #ff9ccd; box-shadow: inset 0 0 0 2px #ff5ca8; }
+.snd { display: grid; gap: 12px; }
+.snd__row { display: grid; gap: 6px; }
+.snd__row > b { font-size: 16px; }
+.snd__row > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.snd__row button { min-height: 44px; padding: 0; border: 0; background: #2a1a78; color: #d8d0ff; font: 600 14.5px/1 inherit; font-family: inherit; }
+.snd__row .is-on { background: #d1268b; color: #fff; font-weight: 800; }
+.snd__muted { width: 100%; min-height: 46px; padding: 6px 12px; border: 0; background: #7a0f4c; color: #fff; font: 600 15px/1.3 inherit; font-family: inherit; }
+.snd__muted b { text-decoration: underline; }
+.snd__songs h2 { margin: 4px 0 8px; font-size: 18px; }
+.snd__songs ul { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.snd__songs button { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 8px; width: 100%; height: 100%; min-height: 64px; padding: 8px 10px; border: 0; background: var(--surface); box-shadow: inset 0 0 0 2px #5a42c8; color: #fff; font-family: inherit; text-align: start; }
+.snd__songs button > span { grid-row: 1 / 3; font-size: 22px; }
+.snd__songs button > b { font-size: 15px; line-height: 1.2; }
+.snd__songs button > small { grid-column: 2 / 4; color: #d8d0ff; font-size: 12.5px; line-height: 1.25; }
+.snd__songs button > i { grid-area: 1 / 3; font-size: 13px; font-style: normal; }
+.snd__songs button:disabled { opacity: 1; background: #160d45; color: #b7a9f5; }
+.snd__songs .is-on { background: #d1268b; box-shadow: inset 0 0 0 2px #ff9ccd; }
+.snd__songs .is-on > small { color: #fff; }

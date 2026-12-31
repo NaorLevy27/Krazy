@@ -33,7 +33,7 @@ export function formatRule(f: Format): string {
   return `הראשון שפותר נכון עוצר את הסבב. ${roundsToWin(f.rounds)} סבבים מנצחים.`;
 }
 
-const rulesOf = (game: AnyGameModule, n: number) =>
+export const rulesOf = (game: AnyGameModule, n: number) =>
   game.meta.howTo
     .filter((line) => !/לבב|בלב|לב אחד|מורידה לב|מותר לטעות|פריסטייל/.test(line))
     .slice(0, n)
@@ -245,7 +245,7 @@ function useMe() {
   const me = useAvatar(), { shining } = useWallet().shelf;
   return { ...me, shines: shining.has(me.buddy ?? '') };
 }
-function Pal({ of, happy = false, size = 46 }: { of: unknown; happy?: boolean; size?: number }) {
+export function Pal({ of, happy = false, size = 46 }: { of: unknown; happy?: boolean; size?: number }) {
   const k = palOf(of);
   if (!k) return null;
   return (

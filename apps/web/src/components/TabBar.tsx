@@ -12,7 +12,7 @@ const TABS: readonly { id: TabId; name: string; icon: React.ReactNode }[] = [
   { id: 'arcade', name: 'ארקייד', icon: <svg {...line}><path d="M4 3h16M12 3v5M9 8h6v3H9zM9 11l-3.5 4 1.5 4M15 11l3.5 4-1.5 4M12 11v3" /></svg> },
   { id: 'home', name: 'בית', icon: <IconHome size={28} /> },
   { id: 'shelf', name: 'קרייזיקים', icon: <svg {...line}><path d="M3 11h18M3 20h18M5 11V6h5v5M14 11V4h5v7M7 20v-5h4v5M15 20v-4h4v4" /></svg> },
-  { id: 'friends', name: 'חברים', icon: <svg {...line}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.4-3.8 3-6 6.5-6s6.1 2.2 6.5 6M16 4.8a3.4 3.4 0 010 6.4M18 14.4c2 .8 3.2 2.8 3.5 5.6" /></svg> },
+  { id: 'me', name: 'אני', icon: <svg {...line}><circle cx="12" cy="7.5" r="4" /><path d="M4 21c.6-4.6 3.8-7 8-7s7.4 2.4 8 7" /></svg> },
 ];
 
 /** The five places, always in the same order. A mark is only for something to take right now. */
@@ -32,7 +32,7 @@ export function TabBar() {
     return () => window.removeEventListener('scroll', keep);
   }, [pathname]);
   const mark: Partial<Record<TabId, readonly [string, string]>> = {
-    ...(waiting ? { friends: [String(waiting), `${waiting} מחכים לך`] } : {}),
+    ...(waiting ? { me: [String(waiting), `${waiting} מחכים לך אצל החברים`] } : {}),
     ...(finds.length ? { shelf: [String(finds.length), 'קרייזיקים מצאו לך משהו בגן'] } : {}),
     ...(freePulls > 0 ? { arcade: [String(freePulls), 'משיכת מנוף חינם מוכנה'] } : {}),
   };
@@ -48,7 +48,7 @@ export function TabBar() {
     <nav className="tabs" aria-label="ניווט ראשי">
       <div>
         {TABS.map((t) => (
-          <button key={t.id} className={`is-${t.id} ${t.id === here ? 'is-on' : ''}`} aria-current={t.id === here ? 'page' : undefined} onClick={() => go(t.id)}>
+          <button key={t.id} className={`is-${t.id} ${t.id === here ? 'is-on' : ''}`} aria-current={t.id === here ? 'page' : undefined} disabled={pathname === ROOT[t.id] && t.id === 'home'} onClick={() => go(t.id)}>
             <span>
               {t.icon}
               {mark[t.id] && <em aria-label={mark[t.id]![1]}>{mark[t.id]![0]}</em>}

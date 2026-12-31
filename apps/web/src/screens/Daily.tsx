@@ -16,6 +16,7 @@ import { bonusAt, DAILY_LEVELS, dailyPick, useDailyLevel, type DailyLevel } from
 import { store } from '../app/store';
 import { TabBar } from '../components/TabBar';
 import { Tour } from '../components/Tour';
+import { Days } from '../components/Days';
 import { HelpButton } from '../components/HelpButton';
 import { DAILY_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
@@ -110,6 +111,7 @@ export function Daily() {
           <p className="daily__date" data-day={localDay()}>
             {hebrewDate()}
           </p>
+          <Days />
         </div>
         <span className="head-end">
           <HelpButton onClick={tour.start} />

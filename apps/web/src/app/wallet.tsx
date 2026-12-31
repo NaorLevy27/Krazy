@@ -148,7 +148,7 @@ export interface Catch {
   readonly wear?: WearItem | null;
 }
 
-interface Wallet {
+export interface Wallet {
   ready: boolean;
   /** Arcade coins, right now. */
   coins: number;

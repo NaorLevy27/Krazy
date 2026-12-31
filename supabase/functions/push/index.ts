@@ -86,6 +86,14 @@ Deno.serve(async (req) => {
 
   if (body.kind === 'key') return reply(200, { key: keys.pub });
 
+  // Friends called to a room: everyone called and not rung yet, at once.
+  if (body.kind === 'party') {
+    if (typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/.test(body.id)) return reply(400, { error: 'bad_request' });
+    const { data: call } = await admin.rpc('kz_push_party', { p_from: who.user.id, p_party: body.id });
+    if (!call) return reply(200, { sent: 0 });
+    return send(call.subs, { title: `${call.from} פתח חדר, ויש לך מקום 👥`, body: 'נגיעה, ונכנסים.', kind: 'party', url: `#/party/${call.code}`, tag: 'party' }, 170, 'high');
+  }
+
   const kind = body.kind as keyof typeof KINDS;
   if (!Object.hasOwn(KINDS, kind) || typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/.test(body.id)) return reply(400, { error: 'bad_request' });
   const { data: job, error: jobError } = await admin.rpc('kz_push_job', { p_from: who.user.id, p_kind: kind, p_id: body.id });

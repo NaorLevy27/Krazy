@@ -3,10 +3,13 @@
  * the one thing it does have is the small tick of its own switch, so a hidden one is flipped.
  * It may do nothing, and nothing depends on it: movement, light and sound carry the moment.
  */
+import { hapticsOn, stronger } from './settings';
+
 let toggle: HTMLLabelElement | null = null;
 export function buzz(pattern: number | readonly number[] = 12): void {
+  if (!hapticsOn()) return;
   try {
-    if (typeof navigator.vibrate === 'function') return void navigator.vibrate(pattern as number | number[]);
+    if (typeof navigator.vibrate === 'function') return void navigator.vibrate(stronger(pattern));
     if (!toggle) {
       toggle = document.createElement('label');
       toggle.setAttribute('aria-hidden', 'true');

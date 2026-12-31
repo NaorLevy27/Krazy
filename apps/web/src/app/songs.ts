@@ -1,0 +1,67 @@
+import { useMemo } from 'react';
+import { useWallet } from './wallet';
+import { useMyRoom } from './room';
+
+/*
+ * The tunes. Each is eight bars of eight steps, written out here and played by the phone itself:
+ * no file to load, also with no net. Four are open to everyone; the rest are won along the way,
+ * and which ones are open is read from what was already won, so nothing about them has to be kept.
+ */
+export interface Song {
+  readonly id: string;
+  readonly name: string;
+  readonly icon: string;
+  readonly line: string;
+  /** Eighths a minute. */
+  readonly speed: number;
+  /** The lowest note, as on a piano's keys. */
+  readonly root: number;
+  readonly scale: readonly number[];
+  /** A step of the scale for each bar, to build its chord on. */
+  readonly chords: readonly number[];
+  /** Eight bars: a letter is a step of the scale from the root up, a dot is a rest. */
+  readonly tune: string;
+  readonly lead: OscillatorType;
+  readonly drums: '' | 'soft' | 'beat' | 'march';
+  /** How many notes of the chord run between: none, some, all. */
+  readonly run: 0 | 1 | 2;
+  readonly from?: { readonly kind: 'story' | 'trail' | 'dolls'; readonly n: number; readonly how: string };
+}
+const MINOR = [0, 2, 3, 5, 7, 8, 10], MAJOR = [0, 2, 4, 5, 7, 9, 11], DORIAN = [0, 2, 3, 5, 7, 9, 10];
+export const SONGS: readonly Song[] = [
+  { id: 'dusk', name: 'שקיעת ניאון', icon: '🌆', line: 'רך ואיטי', speed: 150, root: 57, scale: MINOR, chords: [0, 5, 2, 6, 0, 5, 3, 4], tune: 'h...e.g.h...j...i...g.e.f.......h...e.g.h...l...j...i.g.h.......', lead: 'triangle', drums: '', run: 1 },
+  { id: 'rain', name: 'גשם של פיקסלים', icon: '🌧️', line: 'טיפות, ושקט ביניהן', speed: 132, root: 55, scale: MAJOR, chords: [0, 4, 5, 3, 0, 2, 3, 4], tune: '..j...l...i.....l...j...h.......j...l...n...l...j...h.i.h.......', lead: 'sine', drums: 'soft', run: 2 },
+  { id: 'garden', name: 'בוקר בגינה', icon: '🌱', line: 'קליל ושמח', speed: 196, root: 60, scale: MAJOR, chords: [0, 3, 0, 4, 5, 3, 4, 0], tune: 'e.g.h.g.f.h.j...e.g.h.j.i.......j.i.h.g.f.h.j.h.g.i.b.d.h.......', lead: 'triangle', drums: 'soft', run: 1 },
+  { id: 'claw', name: 'מנוף בלילה', icon: '🕹️', line: 'קצבי, של אולם', speed: 224, root: 57, scale: DORIAN, chords: [0, 0, 3, 3, 5, 5, 4, 4], tune: 'h.h.j.h.l...j...h.h.j.k.h.......k.k.j.h.f...h...g.g.i.g.e.......', lead: 'square', drums: 'beat', run: 1 },
+  { id: 'corridor', name: 'מסדרון האורות', icon: '🔦', line: 'מהפרק הראשון של המסע', speed: 164, root: 53, scale: DORIAN, chords: [0, 6, 3, 0, 5, 6, 4, 0], tune: 'e.e.g.......f.g.i...h...g.......j...i.h.g...f...i.h.g.f.e.......', lead: 'square', drums: 'soft', run: 2, from: { kind: 'story', n: 1, how: 'לסיים את הפרק הראשון במסע' } },
+  { id: 'longroad', name: 'הדרך הארוכה', icon: '🗺️', line: 'שיר לכת', speed: 208, root: 55, scale: MAJOR, chords: [0, 0, 3, 0, 5, 3, 4, 0], tune: 'h.hhj.h.l.l.j...h.hhk.j.h.......j.jjl.j.k.j.h...i.iik.i.h.......', lead: 'square', drums: 'march', run: 0, from: { kind: 'story', n: 3, how: 'לסיים שלושה פרקים במסע' } },
+  { id: 'stars', name: 'שביל הכוכבים', icon: '✨', line: 'גבוה ומנצנץ', speed: 176, root: 62, scale: MAJOR, chords: [3, 4, 2, 5, 3, 4, 0, 0], tune: 'j.l.n.l.k.m.k...i.k.m.k.j.......j.l.n.o.n.l.k...h.j.l.j.h.......', lead: 'sine', drums: '', run: 2, from: { kind: 'trail', n: 10, how: 'להגיע לתחנה 10 בקרייזי פס' } },
+  { id: 'summit', name: 'כמעט בפסגה', icon: '🏔️', line: 'עולה ועולה', speed: 216, root: 57, scale: MINOR, chords: [0, 5, 6, 2, 3, 5, 6, 0], tune: 'a.c.e.h.f.h.j...g.i.k.i.j...g...d.f.h.k.j.h.f...g.i.k.l.h.......', lead: 'square', drums: 'beat', run: 1, from: { kind: 'trail', n: 20, how: 'להגיע לתחנה 20 בקרייזי פס' } },
+  { id: 'medal', name: 'ריקוד הבובות', icon: '🏅', line: 'ואלס של מדף שלם', speed: 184, root: 60, scale: MAJOR, chords: [0, 4, 5, 2, 3, 0, 1, 4], tune: 'j..h.j..i..g.i..h..e.h..g.......h..f.h..j..h.j..k..i.k..i.......', lead: 'triangle', drums: 'soft', run: 2, from: { kind: 'dolls', n: 5, how: 'לצבור 5 בובות הישג' } },
+  { id: 'disco', name: 'קרייזי דיסקו', icon: '🪩', line: 'למי שהמדף שלו מלא', speed: 244, root: 57, scale: MINOR, chords: [0, 0, 5, 5, 3, 3, 6, 4], tune: 'h.jh.lj.h.jh.l..m.lj.hj.h.......k.mk.mk.j.lj.h..i.ki.gi.e...g...', lead: 'square', drums: 'beat', run: 2, from: { kind: 'dolls', n: 15, how: 'לצבור 15 בובות הישג' } },
+];
+export const songById = (id: string) => SONGS.find((s) => s.id === id);
+/** The key on the piano of a letter in a tune, or null for a rest. */
+export function keyOf(s: Pick<Song, 'root' | 'scale'>, step: number): number {
+  const n = s.scale.length;
+  return s.root + 12 * Math.floor(step / n) + s.scale[step % n]!;
+}
+export const stepOf = (c: string | undefined): number | null => (c && c !== '.' ? c.charCodeAt(0) - 97 : null);
+
+export interface Won {
+  /** Chapters finished, the furthest station of any month's pass, dolls earned. */
+  readonly story: number;
+  readonly trail: number;
+  readonly dolls: number;
+}
+export const isOpen = (s: Song, won: Won) => !s.from || won[s.from.kind] >= s.from.n;
+/** The furthest station taken in any month: "tour:2026-12:14". */
+export const furthest = (ids: Iterable<string>): number => {
+  let n = 0;
+  for (const id of ids) n = Math.max(n, Number(/^tour:[\d-]+:(\d+)$/.exec(id)?.[1] ?? 0));
+  return n;
+};
+export function useWon(): Won {
+  const { story, bonusIds } = useWallet(), { dolls } = useMyRoom();
+  return useMemo(() => ({ story: story.passed.filter((n) => n >= 10).length, trail: furthest(bonusIds), dolls: dolls.length }), [story.passed, bonusIds, dolls.length]);
+}

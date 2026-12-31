@@ -1,0 +1,87 @@
+/* A trick over the whole screen. */
+.act { position: fixed; inset: 0; z-index: 70; overflow: hidden; direction: ltr; pointer-events: none; }
+.act i, .act s, .act em, .act u { position: absolute; font-style: normal; text-decoration: none; }
+.act > i { left: var(--x); top: var(--y); font-size: 26px; line-height: 1; animation: act-throw 1.5s calc(var(--n) * 0.03s) cubic-bezier(0.1, 0.7, 0.4, 1) both; }
+@keyframes act-throw { from { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateX(10px) scale(0.4); } 15% { opacity: 1; } 70% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateX(calc(90px + var(--p) * 1.6px)) rotate(180deg) scale(1.2); } }
+/* Its own things, for the tricks that have a light of their own. */
+.act > s { left: var(--x); top: var(--y); font-size: 24px; animation: act-near 1.5s calc(var(--n) * 0.09s) ease-out both; }
+@keyframes act-near { from { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateX(20px) rotate(calc(var(--a) * -1)) scale(0.4); } 25%, 65% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateX(110px) rotate(calc(var(--a) * -1)) scale(1.1); } }
+.act.is-hop > i { animation-name: act-jump; }
+@keyframes act-jump { from { opacity: 0; transform: translate(-50%, 0) scale(0.5); } 20% { opacity: 1; } 55% { transform: translate(calc(-50% + (var(--n) - 3.5) * 24px), -110px); } to { opacity: 0; transform: translate(calc(-50% + (var(--n) - 3.5) * 44px), 40px) rotate(200deg); } }
+.act.is-doze { background: rgba(8, 4, 40, 0.55); animation: act-dim 2.6s ease-in-out both; }
+@keyframes act-dim { 0%, 100% { opacity: 0; } 25%, 78% { opacity: 1; } }
+.act.is-doze > i { color: #cfe0ff; font: 800 34px/1 var(--font-digits); animation: act-zed 2.2s calc(var(--n) * 0.2s) ease-out both; }
+@keyframes act-zed { from { opacity: 0; transform: none; } 30% { opacity: 1; } to { opacity: 0; transform: translate(calc(20px + var(--n) * 12px), -210px) scale(1.7); } }
+.act.is-lights { background: rgba(6, 2, 30, 0.6); animation: act-dim 2.6s ease-in-out both; }
+.act.is-lights > i { width: 90px; height: 130vh; margin: -130vh 0 0 -45px; background: linear-gradient(to top, hsl(calc(var(--n) * 51) 100% 66% / 0.75), transparent 85%); clip-path: polygon(44% 100%, 56% 100%, 100% 0, 0 0); transform-origin: 50% 100%; animation: act-beam 0.85s calc(var(--n) * -0.17s) ease-in-out 3 alternate; mix-blend-mode: screen; }
+@keyframes act-beam { from { transform: rotate(calc(-70deg + var(--n) * 9deg)); } to { transform: rotate(calc(70deg - var(--n) * 9deg)); } }
+.act.is-look > u { left: var(--x); top: var(--y); width: max(200px, calc(var(--far) - 10px)); height: 110px; margin-top: -55px; background: linear-gradient(90deg, rgba(255, 243, 166, 0.75), rgba(255, 243, 166, 0.12)); clip-path: polygon(0 46%, 100% 0, 100% 100%, 0 54%); transform-origin: 0 50%; animation: act-scan 2.6s ease-in-out both; }
+@keyframes act-scan { 0% { opacity: 0; transform: rotate(calc(var(--turn) - 1.6rad)); } 10% { opacity: 1; } 35% { transform: rotate(calc(var(--turn) + 1.1rad)); } 60%, 88% { opacity: 1; transform: rotate(var(--turn)); } 100% { opacity: 0; transform: rotate(var(--turn)); } }
+.act > em { box-shadow: 0 0 0 4px #fff3a6, 0 0 26px 8px rgba(255, 210, 63, 0.8); animation: act-ring 1.15s 1.4s steps(2) both; }
+@keyframes act-ring { from, 40%, 80% { opacity: 0; } 20%, 60%, 100% { opacity: 1; } }
+.act.is-dj > i { top: auto; bottom: 0; left: calc(var(--n) * 8.34%); width: 7%; height: 34vh; background: linear-gradient(to top, #e8319f, #5ce1e6); transform-origin: 50% 100%; animation: act-bars 0.34s calc(var(--n) * -0.13s) steps(5) 7 alternate both; opacity: 0.55; }
+@keyframes act-bars { from { transform: scaleY(0.12); } to { transform: scaleY(1); } }
+.act.is-bubbles > i { left: calc(var(--p) * 1%); top: auto; bottom: -60px; width: calc(24px + var(--n) * 2px); height: calc(24px + var(--n) * 2px); border: 3px solid #bff1ff; border-radius: 50% !important; animation: act-rise 2.1s calc(var(--n) * 0.05s) ease-in both; }
+@keyframes act-rise { from { opacity: 0; } 15%, 80% { opacity: 1; } 88% { background: rgba(255, 210, 63, 0.7); transform: translate(calc((var(--p) - 50) * 0.5px), -72vh) scale(1.5); } to { opacity: 0; transform: translate(calc((var(--p) - 50) * 0.5px), -74vh) scale(0.3); } }
+.act.is-king > i { left: calc(var(--p) * 1%); top: -30px; width: 20px; height: 20px; border-radius: 50% !important; background: radial-gradient(circle, #fff3a6 0 25%, #ffc928 26% 62%, #a86400 63%); animation: act-rain 1.7s calc(var(--n) * 0.045s) linear both; }
+@keyframes act-rain { from { transform: rotateY(0); } to { transform: translateY(108vh) rotateY(900deg); } }
+.act.is-fire > i { animation-name: act-fire; }
+@keyframes act-fire { from { opacity: 0; transform: translate(-50%, -50%) scale(0.4); } 15% { opacity: 1; } to { opacity: 0; transform: translate(calc(-50% + (var(--p) - 50) * 4px), calc(-60px - var(--n) * 13px)) scale(1.6); } }
+
+/* What it throws when you win together. */
+.bits { position: absolute; inset: 50% auto auto 50%; direction: ltr; pointer-events: none; }
+.bits i { position: absolute; font-size: 17px; font-style: normal; line-height: 1; animation: bits 1.3s calc(var(--n) * 0.05s) ease-out both; }
+@keyframes bits { from { opacity: 0; transform: translate(-50%, -50%) scale(0.3); } 20%, 60% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateX(58px) rotate(calc(var(--a) * -1)); } }
+
+/* Coming in: ten ways. */
+.in-sink > * { animation: in-sink 1.1s ease-out; } @keyframes in-sink { from { opacity: 0; transform: translateY(70%) scaleY(0.3); } }
+.in-dash > * { animation: in-dash 0.6s cubic-bezier(0.1, 0.8, 0.3, 1.3); } @keyframes in-dash { from { opacity: 0; transform: translateX(-60vw) skewX(24deg); } }
+.in-pop > * { animation: in-pop 0.55s cubic-bezier(0.2, 1.7, 0.5, 1); } @keyframes in-pop { from { transform: scale(0); } }
+.in-float > * { animation: in-float 1.5s ease-out; } @keyframes in-float { from { opacity: 0; transform: translateY(-34vh) rotate(-12deg); } 60% { transform: translateX(14px) rotate(7deg); } }
+.in-glide > * { animation: in-glide 1.1s ease-out; } @keyframes in-glide { from { opacity: 0; transform: translateX(45vw); } }
+.in-stomp > * { animation: in-stomp 1s steps(8); } @keyframes in-stomp { from { transform: translateX(38vw); } 25%, 75% { transform: translateX(20vw) translateY(-16px) rotate(8deg); } 50% { transform: translateX(12vw) rotate(-6deg); } }
+.in-drop > * { animation: in-drop 0.75s cubic-bezier(0.5, 0, 0.9, 0.6); } @keyframes in-drop { from { transform: translateY(-60vh); } 80% { transform: scale(1.25, 0.7); } }
+.in-peek > * { animation: in-peek 1.8s ease-in-out; } @keyframes in-peek { from { opacity: 0; transform: translateX(-46px) scale(0.6); } 30%, 50% { opacity: 1; transform: translateX(-34px) scale(0.7); } 65% { transform: translateX(-46px) scale(0.6); } }
+.in-roll > * { animation: in-roll 0.9s ease-out; } @keyframes in-roll { from { transform: translateX(-50vw) rotate(-720deg); } }
+.in-zap > * { animation: in-zap 0.6s steps(6); } @keyframes in-zap { 0%, 40%, 70% { opacity: 0; } 20% { opacity: 1; transform: translate(-70px, -40px); } 55% { opacity: 1; transform: translate(50px, -20px); } }
+
+/* Waiting: eight ways. */
+.idle-doze .hx__body { animation: id-doze 4.4s ease-in-out infinite; } @keyframes id-doze { 50% { transform: rotate(9deg) scale(1.04, 0.95); } }
+.idle-peek .hx__body { animation: id-peek 5s ease-in-out infinite; } @keyframes id-peek { 0%, 60%, 100% { transform: none; } 70%, 88% { transform: translateX(16px) rotate(9deg); } }
+.idle-bounce .hx__body { animation: id-bounce 0.9s ease-in-out infinite; } @keyframes id-bounce { 40% { transform: translateY(-11px); } 90% { transform: scale(1.05, 0.95); } }
+.idle-look .hx__body { animation: id-look 5s steps(1) infinite; } @keyframes id-look { 0%, 55% { transform: none; } 60% { transform: scaleX(-1); } 85% { transform: none; } }
+.idle-sway .hx__body { animation: id-sway 3s ease-in-out infinite; } @keyframes id-sway { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+.idle-pose .hx__body { animation: id-pose 5s ease-in-out infinite; } @keyframes id-pose { 0%, 70%, 100% { transform: none; } 78%, 92% { transform: scale(1.12) translateY(-5px); } }
+.idle-shiver .hx__body { animation: id-shiver 2.8s linear infinite; } @keyframes id-shiver { 0%, 80%, 100% { transform: none; } 84%, 92% { transform: translateX(-3px); } 88%, 96% { transform: translateX(3px); } }
+.idle-glow .hx__body { animation: id-glow 2.6s ease-in-out infinite; } @keyframes id-glow { 50% { filter: drop-shadow(0 0 13px #ffd23f) brightness(1.15); } }
+
+/* Celebrating: each in its own way. */
+.won-blaze { animation: won-blaze 0.3s steps(2) 8; } @keyframes won-blaze { 50% { transform: scale(1.12) rotate(4deg); filter: hue-rotate(-20deg) brightness(1.4); } }
+.won-blink { animation: won-blink 0.22s steps(1) 9; } @keyframes won-blink { 50% { filter: brightness(2.2); } }
+.won-bounce { animation: hop 0.42s ease-out 5; }
+.won-burst { animation: won-burst 0.85s ease-out 2; } @keyframes won-burst { 45% { transform: scale(1.4); } 55% { opacity: 0; transform: scale(1.6); } 60% { opacity: 1; transform: scale(0.3); } }
+.won-chomp { animation: won-chomp 0.32s steps(3) 7; } @keyframes won-chomp { 50% { transform: scale(1.22, 0.76); } }
+.won-disco { animation: won-disco 0.5s steps(4) 5; } @keyframes won-disco { 25% { transform: translateX(-6px) rotate(-14deg); filter: hue-rotate(90deg); } 75% { transform: translateX(6px) rotate(14deg); filter: hue-rotate(240deg); } }
+.won-double { animation: won-double 0.9s steps(1) 2; } @keyframes won-double { 20%, 60% { transform: translateY(-14px); } 40%, 80% { transform: none; } }
+.won-flip { animation: flip 0.8s ease-in-out 2; }
+.won-glow { animation: won-glow 1.1s ease-in-out 2; } @keyframes won-glow { 50% { transform: scale(1.15); filter: drop-shadow(0 0 14px #ffe45c) brightness(1.5); } }
+.won-grow { animation: won-grow 2.1s ease-out; } @keyframes won-grow { 30% { transform: scale(1.2); } 60%, 85% { transform: scale(1.55); } }
+.won-melt { animation: won-melt 2.1s ease-in-out; } @keyframes won-melt { 45%, 60% { transform: translateY(12px) scale(1.4, 0.4); } 80% { transform: translateY(-10px) scale(0.9, 1.2); } }
+.won-nap { animation: won-nap 2.6s ease-in-out; } @keyframes won-nap { 12% { transform: translateY(-14px); } 28% { transform: none; } 50%, 90% { transform: rotate(74deg) translateY(2px); } }
+.won-nod { animation: won-nod 0.7s steps(3) 3; } @keyframes won-nod { 50% { transform: translateY(4px) rotate(7deg); } }
+.won-point { animation: won-point 0.5s steps(3) 4; } @keyframes won-point { 50% { transform: translateX(-13px) rotate(-8deg); } }
+.won-pose { animation: won-pose 2.1s steps(1); } @keyframes won-pose { 10% { transform: scale(1.18) rotate(-9deg); } 42% { transform: scale(1.18) scaleX(-1) rotate(-9deg); } 74% { transform: scale(1.3); } }
+.won-pop { animation: in-pop 0.5s cubic-bezier(0.2, 1.7, 0.5, 1) 4; }
+.won-sway { animation: id-sway 1s ease-in-out 3; }
+.won-rain { animation: won-rain 0.6s ease-out 3; filter: drop-shadow(0 0 12px #ffd23f); } @keyframes won-rain { 40% { transform: translateY(-12px) scale(1.12); } }
+.won-scan { animation: won-scan 2s steps(1); } @keyframes won-scan { 0% { transform: scaleX(-1); } 25% { transform: none; } 50% { transform: scaleX(-1); } 70% { transform: scale(1.3); } }
+.won-shake { animation: shiver 0.12s steps(2) 14; }
+.won-show { animation: won-show 0.5s ease-in-out 4; } @keyframes won-show { 50% { transform: translateY(-7px) scale(1.12); filter: hue-rotate(60deg) drop-shadow(0 0 12px #5ce1e6); } }
+.won-shy { animation: won-shy 2s ease-in-out; } @keyframes won-shy { 25%, 45% { transform: translateX(8px) scale(0.75); } 70% { transform: translateY(-9px); } }
+.won-spin { animation: won-spin 0.7s steps(8) 3; } @keyframes won-spin { to { transform: rotateY(360deg); } }
+.won-splash { animation: won-splash 1s ease-in 2; } @keyframes won-splash { 40% { transform: translateY(-26px); } 62% { transform: scale(1.5, 0.45); } 80% { transform: scale(0.9, 1.15); } }
+.won-stick { animation: won-stick 1.1s ease-in-out 2; } @keyframes won-stick { 40% { transform: scaleX(1.6) skewX(-14deg); } 55% { transform: scale(0.85, 1.2); } }
+.won-wave { animation: won-wave 0.6s ease-in-out 4; } @keyframes won-wave { 30% { transform: rotate(-20deg); } 70% { transform: rotate(16deg); } }
+.won-zigzag { animation: won-zigzag 0.5s steps(1) 4; } @keyframes won-zigzag { 20% { transform: translate(-12px, -8px); } 45% { transform: translate(11px, -15px); } 70% { transform: translate(-9px, -3px); } }
+@media (prefers-reduced-motion: reduce) { .hx__pal[class*='in-'] > *, [class*='idle-'] .hx__body, [class*='won-'] { animation: none !important; } }
+:root[data-motion='reduce'] :is(.hx__pal[class*='in-'] > *, [class*='idle-'] .hx__body, [class*='won-']) { animation: none !important; }

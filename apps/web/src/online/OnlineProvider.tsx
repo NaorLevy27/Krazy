@@ -89,7 +89,7 @@ export function OnlineRuntime() {
     };
   }, [signedIn]);
 
-  const busy = pathname.startsWith('/play') || pathname.startsWith('/table');
+  const busy = pathname.startsWith('/play') || pathname.startsWith('/table') || /^\/(party\/|find)/.test(pathname);
   const near = pathname === '/friends' || pathname === '/together';
   useEffect(() => {
     if (!signedIn) return;

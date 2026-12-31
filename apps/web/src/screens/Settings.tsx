@@ -7,6 +7,10 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { updateSettings, useSettings, type ThemeChoice } from '../app/settings';
 import { AccountBox } from '../components/AccountBox';
+import { SoundBoard } from '../components/Music';
+import { AppCard } from '../components/Net';
+import { songById } from '../app/songs';
+import { useInstall, useKept } from '../app/net';
 import { UpdateChip } from '../components/UpdatePrompt';
 import { TabBar } from '../components/TabBar';
 import { BirthdayPicker, GenderPicker } from './Welcome';
@@ -22,8 +26,8 @@ const THEMES: readonly { id: ThemeChoice; label: string; icon: string }[] = [
   { id: 'system', label: 'לפי המכשיר', icon: '📱' },
 ];
 
-type Section = 'profile' | 'account' | 'alerts' | 'look' | 'play' | 'access' | 'backup' | 'more';
-const TITLES: Readonly<Record<Section, string>> = { profile: 'פרופיל', account: 'חשבון', alerts: 'התראות', look: 'מראה', play: 'משחק וצליל', access: 'נגישות', backup: 'גיבוי ונתונים', more: 'עזרה' };
+type Section = 'account' | 'details' | 'backup' | 'alerts' | 'look' | 'sound' | 'play' | 'access' | 'app' | 'more';
+const TITLES: Readonly<Record<Section, string>> = { account: 'חשבון', details: 'השם והפרטים', backup: 'גיבוי ואיפוס', alerts: 'התראות', look: 'מראה', sound: 'סאונד', play: 'משחק', access: 'נגישות', app: 'התקנה ואופליין', more: 'עזרה' };
 const isSection = (s: string | null): s is Section => s !== null && Object.hasOwn(TITLES, s);
 const TEXT_SIZE = { normal: 'רגיל', large: 'גדול', xlarge: 'גדול מאוד' } as const;
 
@@ -35,7 +39,7 @@ export function Settings() {
   const [params] = useSearchParams();
   const asked = params.get('s');
   const section = isSection(asked) ? asked : null;
-  const push = usePush();
+  const push = usePush(), how = useInstall(), kept = useKept();
   const navigate = useNavigate();
   const settings = useSettings();
   const { session, sync } = useOnline();
@@ -124,24 +128,24 @@ export function Settings() {
         {!section && (
           <>
             <UpdateChip wide />
-            <nav className="set" aria-label="הגדרות">
-              <Item to="profile" icon="🧑" value={settings.name || 'בלי שם'} />
-              <Item to="account" icon="🔑" value={session?.name ?? 'להירשם או להתחבר'} />
+            <nav className="set" aria-label="החשבון">
+              <Item to="account" icon="🔑" value={!session ? 'להירשם או להתחבר' : `${session.name}${sync === 'offline' || sync === 'error' ? ' · ממתין לחיבור' : ' · שמור בענן ✓'}`} />
               {push !== 'none' && <Item to="alerts" icon="🔔" value={push === 'on' ? 'פועלות' : 'כבויות'} />}
             </nav>
             <nav className="set" aria-label="המשחק">
+              <Item to="sound" icon="🎵" value={settings.muted ? 'מושתק' : (songById(settings.song)?.name ?? 'בלי מוזיקה')} />
               <Item to="look" icon="🎨" value={PALETTES.find((x) => x.id === settings.palette)?.name ?? ''} />
-              <Item to="play" icon="🔊" value={settings.sound !== false ? 'צליל פועל' : 'צליל כבוי'} />
+              <Item to="play" icon="🎮" value="מלווה, מקלדת" />
               <Item to="access" icon="👓" value={`טקסט ${TEXT_SIZE[settings.textSize ?? 'normal']}`} />
             </nav>
-            <nav className="set" aria-label="נתונים ועזרה">
-              <Item to="backup" icon="☁️" value={!account ? 'רק על המכשיר' : sync === 'offline' || sync === 'error' ? 'ממתין לחיבור' : 'שמור בענן ✓'} />
-              <Item to="more" icon="💬" value="מדריך, דיווח" />
+            <nav className="set" aria-label="האפליקציה">
+              <Item to="app" icon="📲" value={`${how === 'in' ? 'מותקן ✓' : 'להוסיף למסך הבית'}${kept ? ' · אופליין ✓' : ''}`} />
+              <Item to="more" icon="💬" value="הסברים, דיווח" />
             </nav>
             <VersionRow />
           </>
         )}
-        {section === 'profile' && (
+        {section === 'details' && (
           <>
             <section className="settings__card">
               <h2>איך לקרוא לך?</h2>
@@ -170,10 +174,18 @@ export function Settings() {
           </>
         )}
         {section === 'account' && (
-          <section className="settings__card">
-            <AccountBox />
-          </section>
+          <>
+            <nav className="set" aria-label="עוד על החשבון">
+              <Item to="details" icon="✏️" value={settings.name || 'בלי שם'} />
+              <Item to="backup" icon="💾" value="קובץ, להתחיל מחדש" />
+            </nav>
+            <section className="settings__card">
+              <AccountBox />
+            </section>
+          </>
         )}
+        {section === 'sound' && <SoundBoard />}
+        {section === 'app' && <AppCard />}
         {section === 'alerts' && <Notifications />}
         {section === 'look' && (
           <>
@@ -213,18 +225,6 @@ export function Settings() {
         )}
         {section === 'play' && (
           <>
-            <section className="settings__card is-row">
-              <h2>צלילים</h2>
-              <Toggle on={settings.sound !== false} onChange={(sound) => updateSettings({ sound })} label="צלילים" />
-            </section>
-            <section className="settings__card is-row">
-              <h2>מוזיקת רקע</h2>
-              <Toggle on={settings.music !== false} onChange={(music) => updateSettings({ music })} label="מוזיקת רקע" />
-            </section>
-            <section className="settings__card is-row">
-              <h2>רטט</h2>
-              <Toggle on={settings.haptics !== false} onChange={(haptics) => updateSettings({ haptics })} label="רטט" />
-            </section>
             <section className="settings__card">
               <h2>המלווה במשחקים</h2>
               <Choice
@@ -353,14 +353,8 @@ export function Settings() {
         {section === 'more' && (
           <>
             <section className="settings__card">
-              <button className="settings__link" onClick={() => navigate('/me')}>
-                🧑 הדמות שלי
-              </button>
               <button className="settings__link" onClick={() => navigate('/guide')}>
                 📖 איך זה עובד
-              </button>
-              <button className="settings__link" onClick={() => navigate('/achievements')}>
-                🏆 הישגים
               </button>
             </section>
             <section className="settings__card">
