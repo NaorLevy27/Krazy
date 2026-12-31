@@ -10,9 +10,9 @@ for line in open('close.txt'):
     ws=line.translate(fin).split(); close|={(a,b) for a in ws for b in ws if a!=b}
 SUF=('ה','ת','ימ','ות','י','ית','יה','יימ','נ')
 def related(a,b):
-    if (a,b) in close: return True
+    if (a,b) in close: return 9   # never both
     s,t=sorted((a,b),key=len)
-    return len(s)>=3 and (t in [s+x for x in SUF] or s in t and len(s)>=4)
+    return int(len(s)>=3 and (t in [s+x for x in SUF] or s in t and len(s)>=4))
 PLACE={'world','il','myth','bible'}
 proper=lambda a: a in B and all(c[2] in PLACE for c in B[a][1])
 G=[];seen=set();why=collections.Counter()
