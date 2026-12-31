@@ -50,7 +50,7 @@ export function FindGift() {
       <div className="fnd" key={got.id}>
         <KrazykPic machine={k.series} i={k.i} size={120} className="is-bob" face="happy" mute />
         <h2>{krazykAt(k.series, k.i).name} מצא לך</h2>
-        <strong><Coins n={got.coins} sign="+" size={26} /></strong>
+        <strong>{got.coins ? <Coins n={got.coins} sign="+" size={26} /> : `+${got.tickets} 🎟️`}</strong>
         <p>״{signatureOf(got.key).tap}״</p>
         <button className="k-btn k-btn--primary" onClick={more ? next : close}>
           {more ? `לפתוח עוד ${more === 1 ? 'אחת' : more}` : 'תודה!'}
