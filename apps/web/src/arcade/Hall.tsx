@@ -201,7 +201,7 @@ export function Hall() {
   };
   const toSpot = (id: SpotId, run = false) => walk(spotById(id).stand, id, run);
   useArrows(me, solid, (to) => walk(to, null), ([x, y]) => {
-    const near = [...SPOTS].map((s) => ({ s, d: Math.hypot(s.stand[0] - x, s.stand[1] - y) })).sort((a, b) => a.d - b.d)[0]!;
+    const near = [...SPOTS].map((s) => ({ s, d: Math.min(Math.hypot(s.stand[0] - x, s.stand[1] - y), Math.hypot(Math.max(s.box[0] - x, 0, x - s.box[0] - s.box[2]), Math.max(s.box[1] - y, 0, y - s.box[1] - s.box[3]))) })).sort((a, b) => a.d - b.d)[0]!;
     if (near.d < 2.3) toSpot(near.s.id);
   });
   const act = useRef({ arrive });

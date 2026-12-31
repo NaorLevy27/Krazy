@@ -603,7 +603,7 @@ body::before {
   transition: opacity 240ms var(--ease);
 }
 
-.sheet.is-open .sheet__scrim {
+.sheet.is-open > .sheet__scrim {
   opacity: 1;
 }
 
@@ -621,12 +621,12 @@ body::before {
   transition: transform 320ms var(--ease);
 }
 
-.sheet.is-open .sheet__panel {
+.sheet.is-open > .sheet__panel {
   transform: translateY(0);
 }
 
 /* Closed sheets are hidden for real, not just pushed off-screen. */
-.sheet:not(.is-open) .sheet__panel {
+.sheet:not(.is-open) > .sheet__panel {
   visibility: hidden;
   transition: transform 320ms var(--ease), visibility 0s linear 320ms;
 }

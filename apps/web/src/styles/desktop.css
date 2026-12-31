@@ -52,23 +52,23 @@
 
   /* What comes from below on a phone opens in the middle here. */
   body .sheet__panel { top: 50%; bottom: auto; width: calc(100% - 48px); max-width: 560px; max-height: calc(100dvh - 48px); padding-bottom: var(--s-5); overflow-y: auto; opacity: 0; box-shadow: 0 0 0 3px #5a42c8, 0 24px 80px #000; transform: translateY(-46%); transition: transform 180ms var(--ease), opacity 180ms var(--ease); }
-  body .sheet.is-open .sheet__panel { opacity: 1; transform: translateY(-50%); }
-  body .sheet:not(.is-open) .sheet__panel { transition: transform 180ms var(--ease), opacity 180ms var(--ease), visibility 0s linear 180ms; }
+  body .sheet.is-open > .sheet__panel { opacity: 1; transform: translateY(-50%); }
+  body .sheet:not(.is-open) > .sheet__panel { transition: transform 180ms var(--ease), opacity 180ms var(--ease), visibility 0s linear 180ms; }
   body .sheet__scrim { background: rgba(6, 2, 30, 0.72); }
   body .sheet__grip { visibility: hidden; }
   body .drw__panel { width: 430px; padding: 22px 22px 26px; }
 
   /* ---------- a game: the board here, the rest beside it ---------- */
   #root .page--play:has(.pz > .pz__stage, .sdk) { max-width: 780px; padding-bottom: 18px; }
-  #root .page--play .pz { position: relative; }
+  #root .page--play .pz { position: relative; align-self: stretch; width: 100%; max-width: none; margin-inline: 0; }
   #root .page--play .pz > .pz__stage { container-type: size; }
   #root .page--play:has(.bd, .cw, .gl, .hg, .ms, .tv-route, .wd, .ws, .wq, .sdk, .pz .nono__modes) { max-width: 1120px; }
-  #root .page--play :is(.bd, #root .cw, #root .gl, #root .hg, #root .ms, #root .tv-route, #root .wd, #root .ws, #root .wq, #root .pz:has(> .nono__modes)):has(> .pz__stage), #root .page--play .sdk { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 16px; padding-block: 0; padding-inline: calc(100% - var(--side) - var(--gutter)) var(--gutter); }
-  #root .page--play :is(.bd, #root .cw, #root .gl, #root .hg, #root .ms, #root .tv-route, #root .wd, #root .ws, #root .wq, #root .pz:has(> .nono__modes)) > .pz__stage, #root .page--play .sdk > .sdk-zoom { position: absolute; inset-block: 0; inset-inline-start: var(--gutter); width: calc(100% - var(--side) - 2 * var(--gutter) - 28px); }
+  #root .page--play :is(.bd, .cw, .gl, .hg, .ms, .tv-route, .wd, .ws, .wq, .pz:has(> .nono__modes)):has(> .pz__stage), #root .page--play .sdk { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 16px; padding-block: 0; padding-inline: calc(100% - var(--side) - var(--gutter)) var(--gutter); }
+  #root .page--play :is(.bd, .cw, .gl, .hg, .ms, .tv-route, .wd, .ws, .wq, .pz:has(> .nono__modes)) > .pz__stage, #root .page--play .sdk > .sdk-zoom { position: absolute; inset-block: 0; inset-inline-start: var(--gutter); width: calc(100% - var(--side) - 2 * var(--gutter) - 28px); }
   #root .page--play :is(.gt, .sdk-tools) { margin-top: 0; }
 
   #root .page--play .pz__board { width: min(100cqw, 100cqh); }
-  #root .page--play .lp { width: min(100cqw, 80cqh); }
+  #root .page--play .lp { width: min(100cqw, 74cqh); }
   #root .page--play :is(.gl__globe, .wd__card) { width: min(92cqw, 92cqh); }
   #root .page--play :is(.bd__map, .tr__map) { width: min(100cqw, 123cqh); }
   #root .page--play .ws__cell { font-size: calc(min(100cqw, 100cqh) / var(--n) * 0.62); }
