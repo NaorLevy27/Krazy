@@ -10,6 +10,7 @@ import { BANK_G } from './bank-g';
 import { BANK_H } from './bank-h';
 import { modernBank } from './bank-modern';
 import { CHECKED } from './checked';
+import { CURATED } from './curated';
 
 /*
  * The editorial layer of the arrowword: a hand-written bank of newspaper-style clues, each
@@ -88,14 +89,15 @@ const SUPERLATIVE = /^(ה|וה)(גבוה|גדול|ארוך|ראשון|ראשונ
 
 /**
  * The share of clues at each rating, by the level the player picked. Every level keeps a few
- * easy clues to get a foothold; from מאתגר up, most of the grid needs thinking.
+ * easy clues to get a foothold; from מאתגר up, most of the grid needs thinking. No level asks for
+ * a 5 any more: a clue that sets out to mislead was hard to like, and hard to be sure of.
  */
 export const MIX_BY_LEVEL: Record<Difficulty, Record<Tier, number>> = {
   1: { 1: 0.7, 2: 0.3, 3: 0, 4: 0, 5: 0 },
   2: { 1: 0.35, 2: 0.45, 3: 0.2, 4: 0, 5: 0 },
   3: { 1: 0.2, 2: 0.35, 3: 0.35, 4: 0.1, 5: 0 },
-  4: { 1: 0.05, 2: 0.2, 3: 0.4, 4: 0.28, 5: 0.07 },
-  5: { 1: 0, 2: 0.1, 3: 0.35, 4: 0.4, 5: 0.15 },
+  4: { 1: 0.05, 2: 0.25, 3: 0.45, 4: 0.25, 5: 0 },
+  5: { 1: 0, 2: 0.15, 3: 0.45, 4: 0.4, 5: 0 },
 };
 
 /** The mix a level aims at (מאתגר is the baseline). */
@@ -266,12 +268,32 @@ export function editorial(): Parsed {
   return (cache ??= parseBank(BANK_A, BANK_B, BANK_C, BANK_D, BANK_E, BANK_F, BANK_G, BANK_H, ...CHECKED, modernBank()));
 }
 
+/** Names that are also plain words: a new clue for one is about the word. */
+const EVERYDAY_TOO = new Set(['מיינ', 'אלפימ', 'יבשת', 'מושב', 'שפלה', 'גליל', 'נחל']);
+/** The curated clues, each with what the older banks knew of it (its subject and source). */
+export function curated(): Map<string, Clue[]> {
+  const old = new Map<string, Clue[]>(), out = new Map<string, Clue[]>();
+  for (const c of editorial().clues) old.set(c.answer, [...(old.get(c.answer) ?? []), c]);
+  for (const line of CURATED.trim().split('\n')) {
+    const [written = '', ...rest] = line.split('|'), answer = normalize(written.replace(' ', '')), known = old.get(answer) ?? [];
+    const clues = Array.from({ length: rest.length / 2 }, (_, i): Clue => {
+      const clue = rest[2 * i]!, tier = Number(rest[2 * i + 1]) as Tier, same = known.find((c) => c.clue === clue);
+      return same
+        ? { ...same, tier }
+        : { answer, written, clue, tier, subject: EVERYDAY_TOO.has(answer) ? 'lang' : (known[0]?.subject ?? 'lang'), kind: 'def', status: 'editorial', ...(written.includes(' ') ? { parts: written.split(' ').map((w) => w.length) } : {}) };
+    });
+    out.set(answer, clues);
+  }
+  return out;
+}
+
 let index: Map<string, Clue[]> | null = null;
-/** All clues for each answer. */
+/** All clues for each answer: the curated ones where there are any. */
 export function cluesByAnswer(): Map<string, Clue[]> {
   if (index) return index;
   const out = new Map<string, Clue[]>();
   for (const c of editorial().clues) out.set(c.answer, [...(out.get(c.answer) ?? []), c]);
+  for (const [answer, clues] of curated()) out.set(answer, clues);
   return (index = out);
 }
 
