@@ -64,11 +64,13 @@ export const perkById = (id: string) => PERKS.find((p) => p.id === id);
 export const perkItem = (id: string) => `perk:${id}`;
 
 /** Tickets now: from matches and machines, less what the counter took. */
-export function ticketsOf(purchases: readonly { readonly itemId: string }[], duels: readonly { readonly id: string; readonly why: string; readonly base: number }[]): number {
+/** For a few hours the counter took coins (version 8.9): what was bought then is paid for, and takes no tickets. */
+export function ticketsOf(purchases: readonly { readonly itemId: string; readonly coins?: number }[], duels: readonly { readonly id: string; readonly why: string; readonly base: number }[]): number {
   let n = duels.reduce((s, e) => s + (e.id.startsWith('duel:') && e.base > 0 ? (TICKETS[e.why as keyof typeof TICKETS] ?? 0) : 0), 0);
-  for (const { itemId } of purchases) {
+  for (const { itemId, coins } of purchases) {
     const [kind, a, b] = itemId.split(':');
     if (kind === 'won') n += Number(b) || 0;
+    else if (coins) continue;
     else if (kind === 'perk') n -= perkById(a!)?.tickets ?? 0;
     else if (kind === 'prize') n -= prizeFor(Number(b));
   }

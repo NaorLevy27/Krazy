@@ -11,6 +11,10 @@ describe('tickets', () => {
     expect(ticketsOf(buy(wonItem('pins', 200), prizeItemId('s1', 2)), [])).toBe(200 - prizeFor(2));
     expect(ticketsOf(buy(wonItem('pins', 90), perkItem('flip')), [])).toBe(10);
   });
+  it('what was bought with coins takes no tickets', () => {
+    const paid = { itemId: perkItem('flip'), coins: 2_000 };
+    expect(ticketsOf([...buy(wonItem('pins', 90)), paid], [])).toBe(90);
+  });
   it('every ten different Krazyks pay once, and doubles don’t count', () => {
     const met = (n: number) => Array.from({ length: n }, (_, i) => `krazyk:s${1 + Math.floor(i / 7)}:${i % 7}`);
     expect(ticketsOf(buy(...met(9), ...met(9)), [])).toBe(0);
