@@ -2,6 +2,7 @@ import { BALLS, POCKETS } from '@krazy/economy';
 import { useEffect, useRef, useState } from 'react';
 import { buzz } from '../app/haptics';
 import { sfx } from '../app/sound';
+import { Coins } from '../components/Coin';
 import { FunFrame, useFun } from './FunFrame';
 import { BALL_R, BOARD, NH, NW, PIN_R, PINS, Pins, POCKET_Y } from './pins';
 
@@ -72,7 +73,7 @@ export function PinsGame() {
       g.pops = g.pops.filter((x) => now - x.t < 900);
       for (const x of g.pops) {
         const a = (now - x.t) / 900;
-        (ctx.globalAlpha = 1 - a), (ctx.fillStyle = x.n ? '#ffd23f' : '#cfc6f7'), (ctx.font = `800 ${x.n >= 7 ? 30 : 21}px "Nunito Variable", sans-serif`), ctx.fillText(x.n ? `+${x.n}` : '0', Math.max(20, Math.min(BOARD - 20, x.x)), POCKET_Y - 14 - a * 36);
+        (ctx.globalAlpha = 1 - a), (ctx.fillStyle = x.n ? '#ffd23f' : '#cfc6f7'), (ctx.font = `800 ${x.n >= 175 ? 30 : 21}px "Nunito Variable", sans-serif`), ctx.fillText(x.n ? `+${x.n}` : '0', Math.max(20, Math.min(BOARD - 20, x.x)), POCKET_Y - 14 - a * 36);
         ctx.globalAlpha = 1;
       }
     };
@@ -95,13 +96,11 @@ export function PinsGame() {
   return (
     <FunFrame
       id="pins"
-      stage={stage}
-      got={fun.got}
-      onStart={() => void fun.start()}
-      note={<>מחזיקים ומשחררים. משלמים במטבעות, זוכים ב־🎟️</>}
+      fun={fun}
+      note="מחזיקים ומשחררים. הכיס שזז שווה הכי הרבה"
       live={
         <>
-          <b>{live.got} 🎟️</b> · {live.left ? `${live.left} כדורים` : 'כדור אחרון…'}
+          <Coins n={live.got} /> · {live.left ? `${live.left} כדורים` : 'כדור אחרון…'}
         </>
       }
     >

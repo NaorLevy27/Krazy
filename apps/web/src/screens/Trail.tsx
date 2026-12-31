@@ -34,8 +34,6 @@ export function prizeName(p: TourPrize): string {
       return `קפסולה ${p.rarity === 'epic' ? 'אפית' : 'נדירה'}`;
     case 'coins':
       return `${coinsText(p.n)} מטבעות`;
-    case 'tickets':
-      return `${p.n} כרטיסים`;
     case 'dust':
       return `${p.n} אבקת צ׳ילי`;
   }
@@ -53,7 +51,7 @@ export function PrizePic({ p, size = 28 }: { p: TourPrize; size?: number }) {
     );
   return (
     <i className={`pz__icon ${p.kind === 'capsule' ? `is-${p.rarity}` : ''}`} style={{ fontSize: size * 0.85 }} aria-hidden="true">
-      {p.kind === 'tickets' ? '🎟️' : p.kind === 'dust' ? '✨' : '🔮'}
+      {p.kind === 'dust' ? '✨' : '🔮'}
     </i>
   );
 }
@@ -289,7 +287,7 @@ function Pass() {
           </ul>
           <h2>התיבה של כולם</h2>
           <p>
-            החריפות שלך ושל החברים ממלאת תיבה אחת, ומספיק משחק אחד שלך כדי לקבל: <Coins n={BOX_PRIZE.coins} /> ו־{BOX_PRIZE.tickets} 🎟️.
+            החריפות שלך ושל החברים ממלאת תיבה אחת, ומספיק משחק אחד שלך כדי לקבל: <Coins n={BOX_PRIZE.coins} />.
           </p>
           <div className="cp__heap" role="img" aria-label={`${heap} מתוך ${BOX_HEAT}`}>
             <i style={{ transform: `scaleX(${heap / BOX_HEAT})` }} />
@@ -383,7 +381,6 @@ export function Taken({ g, onClose, title = 'קיבלת!', next = 'יופי!' }:
         })}
         <p className="drop__got">
           {g.coins > 0 && <Coins n={g.coins} sign="+" size={26} />}
-          {g.tickets ? <span>+{g.tickets} 🎟️</span> : null}
           {g.dust ? <span>+{g.dust} ✨</span> : null}
         </p>
         <button className="k-btn k-btn--primary" onClick={onClose}>

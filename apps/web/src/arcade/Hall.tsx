@@ -1,4 +1,4 @@
-import { FUN, heatLevel, krazykAt, PULL_PRICE, readKrazyk, trickOf, SPARKS_FOR_NIGHT, WAVES, cleanAvatar } from '@krazy/economy';
+import { FUN, type FunId, heatLevel, krazykAt, PULL_PRICE, readKrazyk, trickOf, SPARKS_FOR_NIGHT, WAVES, cleanAvatar } from '@krazy/economy';
 import { HALL_COLORS, HALL_TILE as T, hallFloor, krazyBox, krazyBoxUrl, krazyk, lowWall, machine, MACHINE, rug, walker, WALKER, type HallLight, type MachineId } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -37,7 +37,7 @@ let last: SpotId | null = null;
 export function Hall() {
   const navigate = useNavigate();
   const wallet = useWallet();
-  const { shelf, freePulls, tickets } = wallet;
+  const { shelf, freePulls } = wallet;
   const avatar = useAvatar(), buddy = useBuddy();
   const { social } = useOnline();
   const level = heatLevel(wallet.heat.total).level;
@@ -322,12 +322,13 @@ export function Hall() {
   }, []);
 
   const name: Readonly<Record<SpotId, string>> = { claw: 'המנוף', wheel: FUN[0]!.name, shoot: FUN[1]!.name, pins: FUN[2]!.name, prizes: 'דלפק הפרסים', shelf: 'הקרייזיקים שלי', packs: 'חבילות', night: 'ליל האגדי', neon: 'אגף הניאון', gold: 'אגף הזהב' };
+  const pays = (id: FunId) => (wallet.paysToday(id) ? 'חינם היום' : 'בשביל הכיף');
   const under: Readonly<Record<SpotId, React.ReactNode>> = {
     claw: freePulls > 0 ? (freePulls > 1 ? `${freePulls} משיכות חינם!` : 'משיכה חינם!') : <Coins n={PULL_PRICE} size={12} />,
-    wheel: <Coins n={FUN[0]!.price} size={12} />,
-    shoot: <Coins n={FUN[1]!.price} size={12} />,
-    pins: <Coins n={FUN[2]!.price} size={12} />,
-    prizes: `${tickets} 🎟️`,
+    wheel: pays('wheel'),
+    shoot: pays('shoot'),
+    pins: pays('pins'),
+    prizes: 'בוחרים פרס',
     shelf: <bdi dir="ltr">{shelf.count.size}/{ALL_KRAZYKS}</bdi>,
     packs: 'חנות הדמות',
     night: nightly ? 'פתוח עכשיו!' : ready ? 'אפשר לפתוח!' : `${shelf.sparks}/${SPARKS_FOR_NIGHT} ✨`,
@@ -339,7 +340,7 @@ export function Hall() {
     { id: 'wheel', icon: '🎡', name: 'גלגל' },
     { id: 'shoot', icon: '🎯', name: 'קליעה' },
     { id: 'pins', icon: '📍', name: 'פצ׳ינקו' },
-    { id: 'prizes', icon: '🎟️', name: 'דלפק' },
+    { id: 'prizes', icon: '🏆', name: 'דלפק' },
     { id: 'shelf', icon: '👾', name: 'קרייזיקים' },
     { id: 'packs', icon: '🎁', name: 'חנות' },
   ];

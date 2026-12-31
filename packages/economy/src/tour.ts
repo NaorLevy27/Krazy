@@ -54,7 +54,7 @@ const isLastWeek = (tour: string, at: number) => at >= daysOn(tourEnd(tour), -7)
 /* ---------- prizes ---------- */
 
 export type TourPrize =
-  | { readonly kind: 'coins' | 'tickets' | 'dust'; readonly n: number }
+  | { readonly kind: 'coins' | 'dust'; readonly n: number }
   | { readonly kind: 'capsule'; readonly rarity: 'rare' | 'epic' }
   | { readonly kind: 'wear'; readonly id: string }
   | { readonly kind: 'krazyk'; readonly id: string };
@@ -72,9 +72,9 @@ export function tourNode(tour: string, step: number): TourNode {
   const m = monthNo(tour), wear = (id: string): TourPrize => ({ kind: 'wear', id });
   switch (step) {
     case 1:
-      return { choice: [{ kind: 'coins', n: 500 }, { kind: 'tickets', n: 20 }, { kind: 'dust', n: 40 }] };
+      return { choice: [{ kind: 'coins', n: 500 }, { kind: 'dust', n: 40 }] };
     case 7:
-      return { choice: [{ kind: 'capsule', rarity: 'rare' }, { kind: 'coins', n: 1_500 }, { kind: 'tickets', n: 60 }] };
+      return { choice: [{ kind: 'capsule', rarity: 'rare' }, { kind: 'coins', n: 1_500 }] };
     case 14:
       return { choice: [wear(HATS[m % 6]!), wear(AURAS[m % 3]!)] };
     case 21:
@@ -84,7 +84,7 @@ export function tourNode(tour: string, step: number): TourNode {
   }
   if (CAPSULE[step]) return { choice: [{ kind: 'capsule', rarity: CAPSULE[step] }] };
   // A little more the further one is.
-  return { choice: [step % 3 === 2 ? { kind: 'coins', n: 300 + 50 * Math.floor(step / 2.5) } : step % 3 === 0 ? { kind: 'tickets', n: 10 + step } : { kind: 'dust', n: 20 + 2 * step }] };
+  return { choice: [step % 3 === 2 ? { kind: 'coins', n: 300 + 50 * Math.floor(step / 2.5) } : step % 3 === 0 ? { kind: 'coins', n: 25 * (10 + step) } : { kind: 'dust', n: 20 + 2 * step }] };
 }
 export const nodeId = (tour: string, step: number) => `tour:${tour}:${step}`;
 export const bankId = (tour: string, n: number) => `tour:${tour}:bank:${n}`;
@@ -254,7 +254,7 @@ export function tourState(tour: string, x: TourInput, taken: { has(id: string): 
 
 /** The heat of a week, mine and my friends' in one heap. Friends only ever help. */
 export const BOX_HEAT = 500;
-export const BOX_PRIZE = { coins: 500, tickets: 15 } as const;
+export const BOX_PRIZE = { coins: 900 } as const;
 export const boxId = (weekKey: string) => `tourbox:${weekKey}`;
 /** For every finished game. */
 export const GAME_DUST = { solved: 2, finished: 1, aDay: 12 } as const;

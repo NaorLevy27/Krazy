@@ -33,10 +33,10 @@ export function LightWheel() {
     return () => cancelAnimationFrame(raf);
   }, [stage, end]);
   return (
-    <FunFrame id="wheel" stage={stage} got={fun.got} onStart={() => void fun.start()} note="האור רץ. עוצרים אותו, והוא מתגלגל עוד קצת" live={stopping ? 'מאט…' : 'עכשיו? עכשיו?'}>
+    <FunFrame id="wheel" fun={fun} note="האור רץ. עוצרים אותו, והוא מתגלגל עוד קצת" live={stopping ? 'מאט…' : 'עכשיו? עכשיו?'}>
       <div className={`lights ${stage === 'over' ? 'is-over' : ''}`}>
         {LIGHTS.map((n, i) => (
-          <span key={i} className={`${i === at ? 'is-lit' : ''} ${n >= 20 ? 'is-jack' : n >= 5 ? 'is-good' : ''}`} style={{ '--a': `${(i * 360) / N}deg` } as React.CSSProperties}>
+          <span key={i} className={`${i === at ? 'is-lit' : ''} ${n >= 500 ? 'is-jack' : n >= 125 ? 'is-good' : ''}`} style={{ '--a': `${(i * 360) / N}deg` } as React.CSSProperties}>
             {n}
           </span>
         ))}
@@ -52,7 +52,7 @@ export function LightWheel() {
           }}
           onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && ((run.current.stop = true), setStopping(true))}
         >
-          {stage === 'over' ? `${fun.got} 🎟️` : 'עצור!'}
+          {stage === 'over' ? fun.got : 'עצור!'}
         </button>
       </div>
     </FunFrame>

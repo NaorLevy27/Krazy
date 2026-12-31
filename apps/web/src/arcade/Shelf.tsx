@@ -1,5 +1,5 @@
 import { What } from '../components/What';
-import { COMPANION, doesAsMuchAs, SECOND_AT, secondTrick, type KTrick, bondAt, GROW_PRICE, allDoubles, BREW, doublesOf, EVERY, EVERY_TICKETS, hasKrazyk, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, RARITY_ORDER, rarityOf, readKrazyk, SERIES, shelfOf, TOURER_SERIES, GUESTS, isGuest, STORY, STORY_SERIES, TOURER_FROM, SHINE, SPARKS_FOR_NIGHT, TRICK_LINE, trickOf, WAVES, type DollRarity, type Shelf } from '@krazy/economy';
+import { COMPANION, doesAsMuchAs, SECOND_AT, secondTrick, type KTrick, bondAt, GROW_PRICE, allDoubles, BREW, doublesOf, EVERY, EVERY_COINS, hasKrazyk, isSeason, krazykAt, krazykKey, LEGEND, POWDER, prizeFor, RARITY_LABEL, RARITY_ORDER, rarityOf, readKrazyk, SERIES, shelfOf, TOURER_SERIES, GUESTS, isGuest, STORY, STORY_SERIES, TOURER_FROM, SHINE, SPARKS_FOR_NIGHT, TRICK_LINE, trickOf, WAVES, type DollRarity, type Shelf } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -259,8 +259,8 @@ export function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { se
           <button className="k-btn k-btn--ghost k-btn--block" disabled={wallet.shelf.powder < BREW[r]} onClick={() => void wallet.brew(series, i).then((ok) => ok && onBox({ result: 'hold', machine: series, doll: i, fresh: true }))}>
             {wallet.shelf.powder < BREW[r] ? `לבשל מאבקה: חסרים ${BREW[r] - wallet.shelf.powder} ✨` : `לבשל ב־${BREW[r]} ✨`}
           </button>
-          <button className="k-btn k-btn--ghost k-btn--block" disabled={wallet.tickets < price} onClick={() => void wallet.prize(series, i).then((ok) => ok && onBox({ result: 'hold', machine: series, doll: i, fresh: true }))}>
-            {wallet.tickets < price ? `בדלפק: חסרים ${price - wallet.tickets} 🎟️` : `לקחת ב־${price} 🎟️`}
+          <button className="k-btn k-btn--ghost k-btn--block" disabled={wallet.coins < price} onClick={() => void wallet.prize(series, i).then((ok) => ok && onBox({ result: 'hold', machine: series, doll: i, fresh: true }))}>
+            {wallet.coins < price ? <>בדלפק: חסרים <Coins n={price - wallet.coins} /></> : <>לקחת ב־<Coins n={price} /></>}
           </button>
         </div>
       ) : null}

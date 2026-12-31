@@ -1,4 +1,3 @@
-import { What } from '../components/What';
 import { hasKrazyk, krazykAt, PERK_KIND, PERKS, prizeFor, RARITY_LABEL, rarityOf, RARITY_ORDER, readKrazyk, type Perk, type PerkKind } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useMemo, useState } from 'react';
@@ -7,20 +6,24 @@ import { updateSettings, useSettings } from '../app/settings';
 import { originOr } from '../app/places';
 import { sfx } from '../app/sound';
 import { useWallet, type Catch } from '../app/wallet';
+import { Coins, coinsText } from '../components/Coin';
+import { WalletCoins } from '../components/WalletCoins';
 import { Finish } from './Finish';
 import { KrazykPic } from './KrazykPic';
 import { Reveal } from './Reveal';
 
 const FIELD: Readonly<Record<PerkKind, 'finish' | 'sounds' | 'trick'>> = { finish: 'finish', sound: 'sounds', trick: 'trick' };
 
-const cheapest = (k: PerkKind) => Math.min(...PERKS.filter((p) => p.kind === k).map((p) => p.tickets));
-/** The prize counter: tickets for exactly what was picked. No luck, and always how many are missing. */
+const cheapest = (k: PerkKind) => Math.min(...PERKS.filter((p) => p.kind === k).map((p) => p.price));
+/** The prize counter: coins for exactly what was picked. No luck, and always how many are missing. */
 export function Prizes() {
   const navigate = useNavigate();
   const wallet = useWallet();
   const settings = useSettings();
-  const [tab, setTab] = useState<'krazyks' | 'perks'>(() => (wallet.perks.size || wallet.tickets >= 60 ? 'krazyks' : 'perks'));
+  const [tab, setTab] = useState<'krazyks' | 'perks'>(() => (wallet.perks.size || wallet.coins >= 1_500 ? 'krazyks' : 'perks'));
   const [show, setShow] = useState<{ id: string; at: number } | null>(null);
+  // Coins are saved up for long: the first tap asks, the second pays.
+  const [sure, setSure] = useState('');
   const [box, setBox] = useState<Catch | null>(null);
   const list = useMemo(
     () =>
@@ -43,7 +46,7 @@ export function Prizes() {
           <IconBack />
         </button>
         <h1>דלפק הפרסים</h1>
-        <What id="tickets" className="shf__sum">{wallet.tickets} 🎟️</What>
+        <WalletCoins />
       </header>
       <div className="prz__tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'krazyks'} onClick={() => setTab('krazyks')}>
@@ -57,15 +60,15 @@ export function Prizes() {
         list.length ? (
           <div className="prz__grid">
             {list.map(({ m, i, price }) => {
-              const lack = price - wallet.tickets, r = rarityOf(i);
+              const lack = price - wallet.coins, r = rarityOf(i);
               return (
-                <button key={`${m}${i}`} className={`shf__one is-${r} ${lack <= 0 ? 'is-mine' : ''}`} disabled={lack > 0} onClick={() => void wallet.prize(m, i).then((ok) => ok && setBox({ result: 'hold', machine: m, doll: i, fresh: true }))}>
+                <button key={`${m}${i}`} className={`shf__one is-${r} ${lack <= 0 ? 'is-mine' : ''}`} disabled={lack > 0} onClick={() => (sure !== `${m}:${i}` ? setSure(`${m}:${i}`) : void wallet.prize(m, i).then((ok) => ok && setBox({ result: 'hold', machine: m, doll: i, fresh: true })))}>
                   <KrazykPic machine={m} i={i} size={60} mute />
                   <b>{krazykAt(m, i).name}</b>
                   <small>
-                    {RARITY_LABEL[r]} · {price} 🎟️
+                    {RARITY_LABEL[r]} · <Coins n={price} />
                   </small>
-                  <i>{lack > 0 ? `חסרים ${lack}` : 'לקחת'}</i>
+                  <i>{lack > 0 ? <>חסרים {coinsText(lack)}</> : sure === `${m}:${i}` ? 'לקנות? עוד נגיעה' : 'לקחת'}</i>
                 </button>
               );
             })}
@@ -79,7 +82,7 @@ export function Prizes() {
             <section key={kind}>
               <h2>{PERK_KIND[kind]}</h2>
               {PERKS.filter((p) => p.kind === kind).map((p) => {
-                const own = wallet.perks.has(p.id), on = settings[FIELD[kind]] === p.id, lack = p.tickets - wallet.tickets;
+                const own = wallet.perks.has(p.id), on = settings[FIELD[kind]] === p.id, lack = p.price - wallet.coins;
                 return (
                   <div key={p.id} className={`prz__perk ${on && own ? 'is-on' : ''}`}>
                     <span aria-hidden="true">{p.icon}</span>
@@ -95,8 +98,8 @@ export function Prizes() {
                     {own ? (
                       <button onClick={() => use(p)}>{on ? '✓ בשימוש' : 'להפעיל'}</button>
                     ) : (
-                      <button disabled={lack > 0} onClick={() => void wallet.buyPerk(p.id).then((ok) => ok && (sfx.reveal('rare'), use(p)))}>
-                        {lack > 0 ? `חסרים ${lack}` : `${p.tickets} 🎟️`}
+                      <button disabled={lack > 0} onClick={() => (sure !== p.id ? setSure(p.id) : void wallet.buyPerk(p.id).then((ok) => ok && (sfx.reveal('rare'), use(p))))}>
+                        {sure === p.id ? 'לקנות?' : <Coins n={p.price} />}
                       </button>
                     )}
                   </div>
@@ -106,7 +109,7 @@ export function Prizes() {
           ))}
         </div>
       )}
-      <p className="prz__how">כרטיסים מרוויחים במכונות של האולם ובקרבות מול חברים.</p>
+      <p className="prz__how">כאן בוחרים בדיוק מה לוקחים, בלי מזל.</p>
       {box && <Reveal c={box} onClose={() => setBox(null)} />}
       {show && <Finish key={show.at} kind={show.id} mine={[...wallet.shelf.count.keys()]} onEnd={() => setShow(null)} />}
     </div>

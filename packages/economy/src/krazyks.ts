@@ -241,9 +241,9 @@ export const gotItem = (key: string, gift: string) => `got:${key}:${gift}`;
 /** Records a friend may see: who is on the shelf, and nothing about coins. */
 export const SHELF_KINDS = ['krazyk', 'brew', 'prize', 'melt', 'gave', 'got', 'shine'] as const;
 
-/** Tickets from matches. */
+/** What a match gave in tickets, while there were tickets. */
 export const TICKETS = { won: 12, draw: 6, lost: 4 } as const;
-/** What a Krazyk costs at the counter. The legendary ones aren't there. */
+/** What a Krazyk costs at the counter, in the tickets of old: see prizeFor. The legendary ones aren't there. */
 export const PRIZE: Readonly<Record<DollRarity, number>> = { common: 60, rare: 150, epic: 340, wonderful: 750, legendary: Infinity };
 
 export interface Shelf {
@@ -337,5 +337,5 @@ export const allDoubles = (s: Shelf): readonly { readonly series: string; readon
   SERIES.flatMap((m) => m.krazyks.flatMap((_, i) => (doublesOf(s, m.id, i) ? [{ series: m.id, i, n: doublesOf(s, m.id, i) }] : [])));
 /** Legendary ones still missing among these families: who the golden box may hold. */
 export const legendsLeft = (s: Shelf, families: readonly string[]) => families.filter((m) => !hasKrazyk(s, m, LEGEND));
-/** Every so many different ones, the counter gives tickets. */
-export const EVERY = 10, EVERY_TICKETS = 60;
+/** Every so many different ones, the collection gives coins. */
+export const EVERY = 10, EVERY_COINS = 1_500;

@@ -30,12 +30,12 @@ describe('what a round is worth', () => {
     expect(wellOf(zipIn(0))).toBe(100);
   });
   it('stars follow the points and double for the winner', () => {
-    expect(prize(300, 3, 'won')).toBe(28);
-    expect(prize(300, 3, 'lost')).toBe(14);
-    expect(prize(10, 1, 'lost')).toBe(1);
+    expect(prize(300, 3, 'won')).toBe(31);
+    expect(prize(300, 3, 'lost')).toBe(15);
+    expect(prize(10, 1, 'lost')).toBe(2);
     expect(prize(0, 5, 'draw')).toBe(0);
     expect(prize(300, 3, 'lost', 'me')).toBe(0);
-    expect(prize(0, 3, 'won', 'rival')).toBe(10);
+    expect(prize(0, 3, 'won', 'rival')).toBe(13);
   });
 });
 

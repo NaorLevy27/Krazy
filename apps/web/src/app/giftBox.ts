@@ -1,4 +1,4 @@
-import { readKrazyk, wearById } from '@krazy/economy';
+import { COINS_PER_TICKET, readKrazyk, wearById } from '@krazy/economy';
 
 /** One thing that was given, in the player's own library of gifts. */
 export interface Present {
@@ -10,11 +10,10 @@ export interface Present {
   readonly why: string;
   readonly krazyks: readonly string[];
   readonly wear: readonly string[];
-  readonly tickets: number;
   readonly dust: number;
   readonly coins: number;
 }
-const WHY: Readonly<Record<string, string>> = { tour: 'קרייזי פס', story: 'המסע', drop: 'טיפת חריפות', pal: 'מהמלווה', heat: 'רמה חדשה', mastery: 'דרגה במשחק', achievement: 'הישג' };
+const WHY: Readonly<Record<string, string>> = { tour: 'קרייזי פס', story: 'המסע', drop: 'טיפת חריפות', pal: 'מהמלווה', fun: 'מכונה באולם', heat: 'רמה חדשה', mastery: 'דרגה במשחק', achievement: 'הישג' };
 /** Won in a match or handed back: not a gift. */
 const NOT = new Set(['duel', 'refund']);
 
@@ -26,7 +25,7 @@ export function presents(purchases: readonly Thing[], bonuses: readonly Given[],
   for (const p of purchases) {
     if (p.itemId.startsWith('got:')) {
       const at = p.itemId.lastIndexOf(':'), key = p.itemId.slice(4, at);
-      if (readKrazyk(key)) out.push({ id: p.itemId, at: p.at, from: 'friend', gift: p.itemId.slice(at + 1), why: 'מחבר', krazyks: [key], wear: [], tickets: 0, dust: 0, coins: 0 });
+      if (readKrazyk(key)) out.push({ id: p.itemId, at: p.at, from: 'friend', gift: p.itemId.slice(at + 1), why: 'מחבר', krazyks: [key], wear: [], dust: 0, coins: 0 });
     }
     const w = /^wear:(.+)$/.exec(p.itemId)?.[1];
     if (w && wearById(w)) wearAt.set(p.at, [...(wearAt.get(p.at) ?? []), w]);
@@ -34,7 +33,10 @@ export function presents(purchases: readonly Thing[], bonuses: readonly Given[],
   for (const b of bonuses) {
     if (NOT.has(b.reason)) continue;
     const count = (mark: string) => Number(byId.get(`${b.id}:${mark}`)?.itemId.split(':').pop() ?? 0) || 0, k = byId.get(`${b.id}:k`)?.itemId.replace(/^krazyk:/, '');
-    out.push({ id: b.id, at: b.at, from: 'prize', why: WHY[b.reason] ?? 'מתנה', krazyks: k && readKrazyk(k) ? [k] : [], wear: wearAt.get(b.at) ?? [], tickets: count('t'), dust: count('d'), coins: b.coins ?? b.stars * coinsPerStar });
+    // Several may be given in one instant: a piece belongs to one of them only.
+    const wear = wearAt.get(b.at) ?? [];
+    wearAt.delete(b.at);
+    out.push({ id: b.id, at: b.at, from: 'prize', why: WHY[b.reason] ?? 'מתנה', krazyks: k && readKrazyk(k) ? [k] : [], wear, dust: count('d'), coins: (b.coins ?? b.stars * coinsPerStar) + count('t') * COINS_PER_TICKET });
   }
   return out.sort((a, b) => b.at - a.at);
 }
