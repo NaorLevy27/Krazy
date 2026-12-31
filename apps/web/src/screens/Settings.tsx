@@ -218,6 +218,10 @@ export function Settings() {
               <Toggle on={settings.sound !== false} onChange={(sound) => updateSettings({ sound })} label="צלילים" />
             </section>
             <section className="settings__card is-row">
+              <h2>מוזיקת רקע</h2>
+              <Toggle on={settings.music !== false} onChange={(music) => updateSettings({ music })} label="מוזיקת רקע" />
+            </section>
+            <section className="settings__card is-row">
               <h2>רטט</h2>
               <Toggle on={settings.haptics !== false} onChange={(haptics) => updateSettings({ haptics })} label="רטט" />
             </section>

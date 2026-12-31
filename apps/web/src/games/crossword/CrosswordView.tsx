@@ -1,5 +1,4 @@
-import { alsoFits, endsAllWords, lockedCells, wordNudge, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
-import { displayLetter } from '@krazy/lexicon';
+import { alsoFits, lockedCells, wordNudge, type CrosswordMove, type CrosswordPuzzle, type CrosswordState, type Entry } from '@krazy/game-crossword';
 import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -12,7 +11,7 @@ import { useOnline } from '../../online/account';
 import { useClueLog } from './useClueLog';
 import './crossword.css';
 
-/** The standard Israeli layout, final letters included. */
+/** The standard Israeli layout, with the regular letters only. */
 const KEYS = keyRows(false, false);
 
 const DIR_LABEL = { across: 'מאוזן', down: 'מאונך' } as const;
@@ -204,12 +203,12 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
               ({[...active.parts].reverse().join(' + ')})
             </span>
           ) : (
-            <span className="cw__len">({active.cells.length})</span>
+            <span className="cw__len is-one">({active.cells.length})</span>
           )}
           <span className="cw__pattern" dir="rtl" role="img" aria-label={`${active.cells.filter((c) => state.letters[c]).length} מתוך ${active.cells.length} אותיות כתובות`}>
             {active.cells.map((c, k) => (
               <span key={c} className={`cw__slot ${state.letters[c] ? 'is-filled' : ''} ${c === cursor.cell ? 'is-here' : ''} ${wrong.has(c) ? 'is-wrong' : ''} ${breaks.has(k) ? 'is-end' : ''}`}>
-                {state.letters[c] ? displayLetter(state.letters[c]!, k === active.cells.length - 1, active.answer) : ''}
+                {state.letters[c]}
               </span>
             ))}
           </span>
@@ -243,7 +242,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
                   {here.map((i, slot) => {
                     const e = entries[i]!;
                     return (
-                      <button key={i} aria-label={`${e.short}, ${DIR_LABEL[e.dir]}, ${e.cells.length} אותיות`}
+                      <button key={i} aria-label={`${e.short}, ${DIR_LABEL[e.dir]}, ${e.cells.length} אותיות${done.has(i) ? ', נפתרה' : ''}`}
                         className={`cw__def ${e === active ? 'is-on' : ''} ${done.has(i) ? 'is-done' : ''}`} onClick={() => {
                           if (disabled) return;
                           setCursor({ cell: startOf(e), dir: e.dir });
@@ -251,11 +250,6 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
                         <span className={`cw__def-text ${tiny ? 'is-number' : ''}`} style={tiny || !fit.u ? undefined : { fontSize: defSize(e.short, fit.u - 3, (here.length > 1 ? fit.u * (slot ? 1 - cut : cut) : fit.u) - 2) }}>
                           {tiny ? e.number : e.short}
                         </span>
-                        {done.has(i) && (
-                          <span className={`cw__tick ${here.length > 1 ? (slot === 0 ? 'is-top' : 'is-bottom') : ''}`} aria-label="נפתרה">
-                            ✓
-                          </span>
-                        )}
                       </button>
                     );
                   })}
@@ -276,7 +270,8 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
             ].join(' ');
             return (
               <button key={cell} className={cls} onClick={() => tap(cell)} aria-label={`שורה ${Math.floor(cell / cols) + 1}, טור ${(cell % cols) + 1}: ${letter || 'ריק'}${wrong.has(cell) ? ', לא מתאים' : ''}`}>
-                {letter ? displayLetter(letter, inActive.has(cell) ? active.cells[active.cells.length - 1] === cell : endsAllWords(puzzle, cell), puzzle.entries.find((e) => e.cells[e.cells.length - 1] === cell)?.answer) : ''}
+                {/* As in a printed תשחץ: only the regular forms, also at the end of a word. */}
+                {letter}
               </button>
             );
           })}

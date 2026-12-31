@@ -238,6 +238,8 @@ export interface Wallet {
   openDrop(id: string): Promise<(Gift & { readonly rarity: DropRarity }) | null>;
   /** Ids of every bonus already paid. */
   bonusIds: ReadonlySet<string>;
+  /** Everything given outside the games, as it was written down. */
+  bonuses: readonly Bonus[];
   /** Pays a one-time bonus, in the stars it was reckoned in: a hundred coins each. */
   claim(id: string, stars: number, reason: 'duel'): Promise<boolean>;
   /** Heat (חריפות): every event, and their sum. Only goes up. */
@@ -780,8 +782,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [ready, city.founder, purchases, add]);
 
   const value = useMemo(
-    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, feed, grow, points, finds, takeFind, playedWith, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, palMend, brought, broughtTold, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
-    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, feed, grow, points, finds, takeFind, playedWith, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, palMend, brought, broughtTold, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
+    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, feed, grow, points, finds, takeFind, playedWith, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, palMend, brought, broughtTold, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, bonuses, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
+    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, feed, grow, points, finds, takeFind, playedWith, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, palMend, brought, broughtTold, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, bonuses, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

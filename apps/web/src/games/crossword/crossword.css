@@ -381,24 +381,8 @@
   background: #eaf4ee;
 }
 
-.cw__tick {
-  position: absolute;
-  top: 1px;
-  right: 2px;
-  font-size: calc(var(--u) * 0.24);
-  line-height: 1;
-  font-weight: 800;
-  color: #3f7d5a;
-  pointer-events: none;
-}
-
-.cw__tick.is-bottom {
-  top: auto;
-  bottom: 1px;
-}
-
 .cw__def.is-done .cw__def-text {
-  opacity: 0.55;
+  opacity: 0.42;
 }
 
 /* The square locked for guessing: a padlock in its corner and a firm outline. */
@@ -524,3 +508,8 @@
 
 /* The clue sits right on the board it is about; any room to spare goes under. */
 .cw .cw__stage { align-items: start; align-content: start; }
+
+/* With the phone's own keyboard up: the line for each letter stays, and the board gives it the room. */
+.kb-open .cw__pattern { margin-top: 2px; }
+.kb-open .cw__slot { flex-basis: 24px; height: 20px; border-bottom-width: 3px; font-size: 17px; }
+.kb-open .cw__len.is-one { display: none; }
