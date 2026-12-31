@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
-import { readyMusic, setMusic } from '../app/music';
+import { onRoomSong, readyMusic, roomSong, setMusic } from '../app/music';
 import { sfx } from '../app/sound';
 import { isOpen, SONGS, songById, useWon } from '../app/songs';
 import { updateSettings, useSettings, type Level } from '../app/settings';
@@ -8,9 +8,9 @@ import '../styles/sound.css';
 
 /** The song that was picked goes along to every screen: softer beside a puzzle. */
 export function Music() {
-  const { song, musicLevel, muted } = useSettings(), { pathname } = useLocation();
+  const { song, musicLevel, muted } = useSettings(), { pathname } = useLocation(), there = useSyncExternalStore(onRoomSong, roomSong);
   useEffect(readyMusic, []);
-  useEffect(() => setMusic(songById(song) ?? null, muted ? 0 : musicLevel, /^\/(play|table|party)\//.test(pathname) ? 'play' : /^\/(arcade|visit|shelf|camp)/.test(pathname) ? 'arcade' : 'home'), [song, musicLevel, muted, pathname]);
+  useEffect(() => setMusic(song ? ((there ? songById(there) : undefined) ?? songById(song) ?? null) : null, muted ? 0 : musicLevel, /^\/(play|table|party)\//.test(pathname) ? 'play' : /^\/(arcade|visit|shelf|camp)/.test(pathname) ? 'arcade' : 'home'), [song, there, musicLevel, muted, pathname]);
   return null;
 }
 /** Everything quiet, and back again, in one tap. */
@@ -69,7 +69,7 @@ export function SoundBoard() {
                 <button className={on ? 'is-on' : ''} disabled={!open} aria-pressed={on} onClick={() => updateSettings({ song: on ? '' : x.id, muted: false })}>
                   <span aria-hidden="true">{open ? x.icon : '🔒'}</span>
                   <b>{x.name}</b>
-                  <small>{open ? x.line : `${x.from!.how} (${Math.min(won[x.from!.kind], x.from!.n)}/${x.from!.n})`}</small>
+                  <small>{open ? x.line : x.from!.kind === 'counter' ? x.from!.how : `${x.from!.how} (${Math.min(won[x.from!.kind], x.from!.n)}/${x.from!.n})`}</small>
                   {open && <i aria-hidden="true">{on ? '❚❚' : '▶'}</i>}
                 </button>
               </li>

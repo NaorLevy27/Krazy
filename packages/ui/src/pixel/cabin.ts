@@ -148,7 +148,11 @@ export function cabinRoom(cols: number, rows: number, x0: number, wide: number, 
     else if (wall === 'night') for (let i = 0; i < W / 5; i++) r(X0 + ((i * 53) % W), (i * 29) % (B - 10), i % 4 ? 1 : 2, i % 4 ? 1 : 2, i % 3 ? '#fff' : '#ffd23f');
     else for (let x = 0; x < W; x += 32) r(X0 + x, 0, 1, B, 'rgba(0,0,0,.25)'), r(X0 + x + 1, 0, 1, B, 'rgba(255,255,255,.12)');
     r(X0, B - 6, W, 6, '#1a1046'), r(X0, B - 6, W, 1, neon), r(X0, 0, W, 4, INK), r(X0, 3, W, 1, neon), r(X0, B, W, 5, 'rgba(0,0,0,.3)');
-    // The way out.
-    r((cols / 2 - 1) * T - 3, H - 2, 2 * T + 6, T, INK), r((cols / 2 - 1) * T, H, 2 * T, T - 3, neon), r((cols / 2 - 1) * T + 3, H + 3, 2 * T - 6, T - 9, '#1a1046');
+    // The way in, through the back wall: the hall's light on the floor, and a lit frame round it.
+    const D = (cols / 2 - 1) * T, W2 = 2 * T;
+    r(D - 6, 0, W2 + 12, B, INK), r(D - 4, 0, 3, B, neon), r(D + W2 + 1, 0, 3, B, neon), r(D, 0, W2, B, '#1d1458');
+    for (let y = 0; y < back; y++) r(D, y * T, T, T, y % 2 ? '#241a68' : '#1d1458'), r(D + T, y * T, T, T, y % 2 ? '#1d1458' : '#241a68');
+    for (let y = 6; y < B; y += 12) r(D - 3, y, 1, 4, '#fff'), r(D + W2 + 2, y, 1, 4, '#fff');
+    r(D, B, W2, 7, neon + '44'), r(D + 6, B + 7, W2 - 12, 5, neon + '22');
   });
 }

@@ -50,12 +50,15 @@ export const GATES = { neon: [8, 24], gold: [15, 24] } as const;
 export const inWing = (x: number, y: number): 'neon' | 'gold' | null => (y > 20 && y < ROWS - 1 ? (x > 0 && x < 8 ? 'neon' : x > 15 && x < COLS - 1 ? 'gold' : null) : null);
 
 /** What can't be walked on. `open`: the wings this player has reached. */
+export const OUT = [11, 12] as const;
 export function solidMap(open: { readonly neon: boolean; readonly gold: boolean }): Uint8Array {
   const m = new Uint8Array(COLS * ROWS);
   const fill = ([x, y, w, h]: Rect) => {
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) m[j * COLS + i] = 1;
   };
   SOLID.forEach(fill);
+  // Below, the way to one's own part.
+  for (const x of OUT) m[(ROWS - 1) * COLS + x] = 0;
   for (const [x, y] of [...PLANTS, ...PEDESTALS.neon, ...PEDESTALS.gold]) fill([x, y, 1, 1]);
   if (!open.neon) fill([GATES.neon[0], GATES.neon[1], 1, 2]);
   if (!open.gold) fill([GATES.gold[0], GATES.gold[1], 1, 2]);

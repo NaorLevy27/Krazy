@@ -1,11 +1,9 @@
 /* A player's own arcade, and the dolls in it. */
 .page.rm { display: flex; flex-direction: column; gap: 8px; height: 100dvh; padding-inline: 12px; overflow: hidden; }
-.halves { display: flex; gap: 0; box-shadow: 0 0 0 2px #5a42c8; }
-.halves button { min-width: 68px; min-height: 44px; padding: 0 12px; border: 0; background: #160d45; color: #cfc6f7; font: 400 20px/1 var(--font-arcade); }
-.halves button[aria-pressed='true'] { background: #d1268b; color: #fff; }
-.rm__neon { position: absolute; top: 34px; overflow: hidden; color: #fff; font: 400 27px/1.2 var(--font-arcade); text-align: center; text-overflow: ellipsis; text-shadow: 0 0 6px var(--neon), 0 0 18px var(--neon); white-space: nowrap; }
+.rm__neon { position: absolute; top: 34px; overflow: hidden; color: #fff; font: 400 27px/1.2 var(--font-arcade); text-align: right; text-overflow: ellipsis; text-shadow: 0 0 6px var(--neon), 0 0 18px var(--neon); white-space: nowrap; }
+.rm__neon.is-long { top: 38px; font-size: 20px; }
 .rm__dolls { position: absolute; top: 20px; height: 88px; padding: 0; border: 0; background: none; color: #fff; }
-.rm__dolls > span { position: absolute; inset: 6px 4px 12px; display: flex; align-items: flex-end; justify-content: center; gap: 3px; padding: 0 4px 6px; background: #1a0f3a; box-shadow: 0 0 0 3px #150d3a, inset 0 -6px 0 #d3935a; }
+.rm__dolls > span { position: absolute; inset: 6px 4px 12px; display: flex; align-items: flex-end; justify-content: flex-start; gap: 3px; padding: 0 8px 6px; background: #1a0f3a; box-shadow: 0 0 0 3px #150d3a, inset 0 -6px 0 #d3935a; }
 .rm__dolls small { margin: auto; font-size: 12.5px; direction: rtl; }
 .rm__machine { position: absolute; width: 64px; height: 112px; padding: 0; border: 0; background: none; color: #fff; }
 .rm__machine svg { position: absolute; left: 12px; top: 26px; }
@@ -13,12 +11,17 @@
 .rm__first, .rm__note { position: absolute; inset: 12px 24px auto; display: grid; justify-items: center; gap: 4px; margin: 0; padding: 12px; background: rgba(11, 6, 38, 0.9); box-shadow: 0 0 0 2px #5a42c8; text-align: center; pointer-events: none; }
 .rm__first { inset: auto 24px 16px; }
 .rm__edit { display: grid; flex: none; gap: 8px; }
-.rm__edit header { display: flex; align-items: center; gap: 6px; }
+.rm__edit header { display: flex; align-items: center; gap: 4px; }
 .rm__edit header b { flex: 1; font-size: 15.5px; }
-.rm__edit header button { flex: 1; min-height: 44px; padding: 0 6px; border: 0; background: var(--panel); color: #fff; font: 700 14px/1 inherit; font-family: inherit; white-space: nowrap; }
+.rm__edit header button { flex: 1 0 auto; min-height: 44px; padding: 0 6px; border: 0; background: var(--panel); color: #fff; font: 700 14px/1 inherit; font-family: inherit; white-space: nowrap; }
 .rm__edit header [aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--gold); }
 .rm__edit header .is-done { background: #1d8a5a; }
 .rm__goods { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
+.rm__goods .is-small { flex-basis: 62px; }
+.rm__song { font-size: 30px; font-style: normal; line-height: 1.2; }
+.rm__sign { display: grid; flex: 0 0 176px; align-content: center; gap: 5px; padding: 8px 10px; background: var(--panel); }
+.rm__sign input { width: 100%; height: 44px; padding: 0 10px; border: 0; background: #0b0626; box-shadow: inset 0 0 0 2px #5a42c8; color: #fff; font: 700 17px/1 inherit; font-family: inherit; font-size: 17px; }
+.swatch.is-day { background: linear-gradient(#cfc4ff, #7f6be0); } .swatch.is-dusk { background: radial-gradient(circle at 50% 40%, #7b5cff, #0b0626 70%); } .swatch.is-warm { background: linear-gradient(#ff9d4d, #5a1f3a); } .swatch.is-disco { background: conic-gradient(#ff5ca8, #ffd23f, #5fd38d, #5ce1e6, #b06bff, #ff5ca8); }
 .rm__goods button { display: grid; flex: 0 0 84px; justify-items: center; align-content: end; gap: 2px; height: 96px; padding: 5px 3px; border: 0; background: var(--panel); color: #fff; font-family: inherit; }
 .rm__goods [aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--gold); }
 .rm__goods button:disabled { opacity: 0.55; }

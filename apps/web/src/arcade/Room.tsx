@@ -1,4 +1,4 @@
-import { DECOR, MACHINE_AT, MASTERY, NEONS, noMastery, readKrazyk, krazykAt, ROOM_FLOORS, ROOM_WALLS, roomItem, type Finish } from '@krazy/economy';
+import { trickOf, ROOM_LIGHTS, DECOR, MACHINE_AT, MASTERY, NEONS, noMastery, readKrazyk, krazykAt, ROOM_FLOORS, ROOM_WALLS, roomItem, type Finish } from '@krazy/economy';
 import { CABINET, cabinet, cabinRoom, formatClock, HALL_TILE as T, krazyk, PIECE, piece, walker, WALKER, type KrazykForm, type PieceId } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -7,7 +7,9 @@ import { frameHue } from '../app/frames';
 import { registry } from '../app/games';
 import { buzz } from '../app/haptics';
 import { DIFFICULTY_LABEL } from '../app/labels';
-import { saveLook, useMyRoom, type RoomCard } from '../app/room';
+import { saveLook, SIGN_LONG, type RoomCard } from '../app/room';
+import { setRoomSong } from '../app/music';
+import { isOpen, SONGS, useWon } from '../app/songs';
 import { sfx } from '../app/sound';
 import { useForms } from '../app/forms';
 import { useAvatar } from '../app/avatar';
@@ -21,50 +23,84 @@ import { lookOf } from '../world/AvatarArt';
 import { useBuddy } from './Buddy';
 import { DollPic } from './DollPic';
 import { DOLLS_NAME, DollShelf, inOrder } from './Dolls';
-import { arrange, BACK, doorOf, fits, frontOf, isFlat, roomSolid, sizeOf, widthOf, type Spots } from './roomMap';
+import { playAct } from './act';
+import { before, behind, moveAt, trickTime } from './gardenTricks';
+import type { SpotId } from './hallMap';
+import { arrange, BACK, DOOR, doorOf, fits, frontOf, isFlat, roomSolid, sizeOf, widthOf, type Spots } from './roomMap';
+import { disco, roomShade } from './roomLight';
+import { signatureOf } from './signatures';
 import { useArrows } from './useArrows';
 import { advance, aim, calm, COLS, feetAt, fit, follow, foot, nearest, path, S, shadow, standing, type Walker, keepSigns } from './walk';
 import '../styles/world.css';
 import '../styles/room.css';
 
-const SPEED = 7.5;
+const FINISHES = { floor: ROOM_FLOORS, wall: ROOM_WALLS, light: ROOM_LIGHTS } as const;
+type FinishKind = keyof typeof FINISHES;
+type Tab = 'things' | 'sign' | 'song' | FinishKind;
+const TABS: readonly (readonly [Tab, string])[] = [['things', 'רהיטים'], ['floor', 'רצפה'], ['wall', 'קיר'], ['light', 'תאורה'], ['sign', 'שלט'], ['song', 'שיר']];
+const SPEED = 7.5, RUN = 13;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
-type Goal = { machine?: string; dolls?: boolean; out?: boolean };
-/** The two halves of the arcade, one tap apart. */
-export function ArcadeTabs({ here }: { here: 'hall' | 'mine' }) {
-  const navigate = useNavigate();
-  return (
-    <nav className="halves" aria-label="ארקייד">
-      <button aria-pressed={here === 'hall'} onClick={() => here !== 'hall' && navigate('/arcade')}>
-        האולם
-      </button>
-      <button aria-pressed={here === 'mine'} onClick={() => here !== 'mine' && navigate('/arcade/mine')}>
-        שלי
-      </button>
-    </nav>
-  );
+export interface Goal { machine?: string; dolls?: boolean; out?: boolean; spot?: SpotId; run?: boolean }
+type Tile = readonly [number, number];
+
+/** Where the player stood when a machine or a game took them away: there they come back to, once. */
+let stood: Tile | null = null;
+export const takeStood = (): Tile | null => {
+  const was = stood;
+  stood = null;
+  return was;
+};
+/** What walks and what is seen: the same for the hall and for the part under it. */
+export function useWorld(start: Tile) {
+  const me = useRef<Walker>(standing(...start)), pal = useRef<Walker>(standing(start[0] - 1, start[1]));
+  const view = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), world = useRef<HTMLDivElement>(null);
+  const cam = useRef<{ x: number; y: number } | null>(null), leaving = useRef(false);
+  const walk = useRef<(to: Tile, goal: Goal) => void>(() => undefined), speak = useRef<(line: string) => void>(() => undefined);
+  const stay = () => void (stood = [Math.round(me.current.x), Math.round(me.current.y)]);
+  return { me, pal, view, stage, canvas, world, cam, leaving, walk, speak, stay };
+}
+export type World = ReturnType<typeof useWorld>;
+/** The hall over one's own part, for whoever's arcade it is. */
+export interface HallPart {
+  readonly rows: number;
+  readonly light: string;
+  readonly solid: Uint8Array;
+  readonly floor: HTMLCanvasElement;
+  draw(x: { g: CanvasRenderingContext2D; list: { foot: number; draw(): void }[]; cx: number; cy: number; W: number; H: number; now: number; dt: number; solid: Uint8Array }): void;
+  arrive(id: SpotId): void;
+  by(at: Tile): void;
+  hello(): void;
+  readonly signs: React.ReactNode;
+  dock(toMine: () => void): React.ReactNode;
+  readonly sheets: React.ReactNode;
 }
 
-export function MyRoom() {
-  const { ready } = useWallet(), room = useMyRoom();
-  return ready ? <RoomView room={room} mine /> : null;
-}
-
-/** An arcade of one's own: a machine with a cup for every game one is good at, and the dolls. */
-export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: boolean; /** What a visitor may do at a machine. */ onMachine?: (game: string) => React.ReactNode }) {
+/**
+ * An arcade: a machine with a cup for every game one is good at, the dolls, and what was put in it.
+ * One's own has the hall above it, on the same floor. A friend's is this part alone.
+ */
+export function RoomView({ room, mine, onMachine, hall, world: given }: { room: RoomCard; mine: boolean; /** What a visitor may do at a machine. */ onMachine?: (game: string) => React.ReactNode; hall?: HallPart; world?: World }) {
   const navigate = useNavigate();
   const wallet = useWallet(), buddy = useBuddy(), forms = useForms();
   const { look } = room;
   const size = useMemo(() => sizeOf(room.machines.length), [room.machines.length]);
   const ids = useMemo(() => [...room.machines.map((m) => `m:${m.game}`), ...room.decor.filter((d) => !look.stored.includes(d)).map((d) => `d:${d}`)], [room.machines, room.decor, look.stored]);
   const at = useMemo(() => arrange(size, ids, look.at), [size, ids, look.at]);
-  const solid = useMemo(() => roomSolid(size, at), [size, at]);
+  /** How far down the hall pushes this part; the places in it are counted from its own back wall. */
+  const down0 = hall?.rows ?? 0, above = hall?.solid;
+  const solid = useMemo(() => {
+    const own = roomSolid(size, at);
+    if (!above) return own;
+    const all = new Uint8Array(above.length + own.length);
+    all.set(above), all.set(own, above.length);
+    return all;
+  }, [size, at, above]);
   const dolls = useMemo(() => inOrder(room.dolls, look.order), [room.dolls, look.order]);
 
   // Its shelf has an address of its own, so the profile can lead straight to it.
-  const [params] = useSearchParams();
+  const [params] = useSearchParams(), won = useWon();
   const [open, setOpen] = useState<Goal | null>(() => (mine && params.has('dolls') ? { dolls: true } : null));
-  const [edit, setEdit] = useState(false), [held, setHeld] = useState<string | null>(null), [tab, setTab] = useState<'things' | 'floor' | 'wall' | 'neon'>('things');
+  const [edit, setEdit] = useState(false), [held, setHeld] = useState<string | null>(null), [tab, setTab] = useState<Tab>('things');
   const [note, setNote] = useState(''), [soon, setSoon] = useState(false);
   const noteTimer = useRef(0);
   const tell = (text: string) => {
@@ -74,10 +110,18 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
   };
   useEffect(() => () => window.clearTimeout(noteTimer.current), []);
 
-  const view = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), world = useRef<HTMLDivElement>(null);
-  const door = doorOf(size);
-  const me = useRef<Walker>(standing(door[0], door[1] - 1)), pal = useRef<Walker>(standing(door[0] - 1, door[1] - 1));
-  const cam = useRef<{ x: number; y: number } | null>(null), goal = useRef<Goal>({});
+  const door = doorOf(size), alone = useWorld([door[0], door[1] + 1]), here = given ?? alone;
+  const { me, pal, view, stage, canvas, world, cam } = here, goal = useRef<Goal>({});
+  /** Which part one walks in now: the bar under the picture is for it. */
+  const [inMine, setInMine] = useState(() => me.current.y >= down0), wasMine = useRef(inMine);
+  const [say, setSay] = useState(''), bubble = useRef<HTMLParagraphElement>(null), sayTimer = useRef(0), cheer = useRef(0), trick = useRef(0);
+  here.speak.current = (line) => {
+    setSay(line);
+    cheer.current = performance.now() + 900;
+    window.clearTimeout(sayTimer.current);
+    sayTimer.current = window.setTimeout(() => setSay(''), 3_200);
+  };
+  useEffect(() => () => window.clearTimeout(sayTimer.current), []);
   /** A few of the closest Krazyks live here too. */
   const family = useMemo(() => {
     if (!mine) return [];
@@ -88,7 +132,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
   useEffect(() => {
     for (const key of pets.current.keys()) if (!family.includes(key)) pets.current.delete(key);
     family.forEach((key, i) => {
-      const spot = nearest(solid, size.x0 + 3 + i * 3, size.rows - 4);
+      const spot = nearest(solid, size.x0 + 3 + i * 3, down0 + size.rows - 4);
       if (!pets.current.has(key) && spot) pets.current.set(key, { ...standing(...spot), rest: 1 + i });
     });
     // Whatever was moved on top of someone sends them aside.
@@ -96,19 +140,21 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
       const spot = nearest(solid, Math.round(w.x), Math.round(w.y));
       if (spot && (spot[0] !== Math.round(w.x) || spot[1] !== Math.round(w.y))) ([w.x, w.y] = spot), (w.way = []);
     }
-  }, [family, solid, size]);
+  }, [family, solid, size, down0, me, pal]);
 
   const arrive = () => {
     const g = goal.current;
     goal.current = {};
+    if (g.spot) return hall?.arrive(g.spot);
     if (!g.machine && !g.dolls && !g.out) return;
     me.current.look = g.out ? undefined : 'back';
-    if (g.out) return navigate(mine ? '/arcade' : '/friends');
+    if (g.out) return navigate('/friends');
     sfx.tap();
     buzz(8);
     setOpen(g);
   };
-  const walk = (to: readonly [number, number], g: Goal) => {
+  const walk = (to: Tile, g: Goal) => {
+    if (here.leaving.current) return;
     const w = me.current, same = JSON.stringify(g) !== '{}' && JSON.stringify(g) === JSON.stringify(goal.current);
     goal.current = g;
     if ((same && w.way.length) || calm()) {
@@ -120,13 +166,27 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
     if (!way.length && !w.way.length) return arrive();
     w.way = [...(w.way[0] ? [w.way[0]] : []), ...way];
   };
-  useArrows(me, solid, (to) => walk(to, {}), ([x, y]) => {
+  here.walk.current = walk;
+  const toMine = () => walk([door[0], down0 + door[1] + 2], { run: true }), toHall = () => walk([door[0], down0 - 4], { run: true });
+  /** The companion's own trick, and everybody near sees it. */
+  const perform = (from: { x: number; y: number }) => {
+    const key = `${buddy!.series}:${buddy!.i}`;
+    trick.current = performance.now();
+    here.speak.current(signatureOf(key).tap);
+    sfx.voice(key, true, buddy!.form);
+    playAct(buddy!.series, buddy!.i, from, buddy!.form);
+  };
+  /** A place in this part, as one of the whole floor. */
+  const low = ([x, y]: Tile): Tile => [x, y + down0];
+  useArrows(me, solid, (to) => walk(to, {}), ([x, Y]) => {
+    const y = Y - down0;
+    if (y < 0) return hall?.by([x, Y]);
     const near = Object.entries(at).filter(([id]) => id.startsWith('m:')).map(([id, p]) => ({ id, p, d: Math.hypot(frontOf(p)[0] + 0.5 - x, frontOf(p)[1] - y) })).sort((a, b) => a.d - b.d)[0];
-    if (near && near.d < 2.6) walk(frontOf(near.p), { machine: near.id.slice(2) });
+    if (near && near.d < 2.6) walk(low(frontOf(near.p)), { machine: near.id.slice(2) });
   }, edit);
-  const tileOf = (e: React.MouseEvent): readonly [number, number] | null => {
+  const tileOf = (e: React.MouseEvent): Tile | null => {
     const box = view.current!.getBoundingClientRect(), c = cam.current;
-    return c && [Math.floor(((e.clientX - box.left) / S + c.x) / T), Math.floor(((e.clientY - box.top) / S + c.y) / T)];
+    return c && [Math.floor(((e.clientX - box.left) / S + c.x) / T), Math.floor(((e.clientY - box.top) / S + c.y) / T) - down0];
   };
   const thingAt = (t: readonly [number, number]) =>
     Object.entries(at)
@@ -184,8 +244,10 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
     const t = tileOf(e);
     if (!t) return;
     if (!edit) {
-      if (t[1] >= size.rows - 1 && Math.abs(t[0] + 0.5 - door[0]) < 2) return walk(door, { out: true });
-      const to = nearest(solid, ...t);
+      if (!hall && t[1] < BACK && Math.abs(t[0] + 0.5 - door[0]) < 1.6) return walk([door[0], 2], { out: true });
+      const box = view.current!.getBoundingClientRect(), c = cam.current!, [bx, by] = feetAt(pal.current);
+      if (buddy && Math.hypot(bx - (e.clientX - box.left) / S - c.x, by - 13 - (e.clientY - box.top) / S - c.y) < 16) return perform({ x: e.clientX, y: e.clientY });
+      const to = nearest(solid, ...low(t));
       return to && walk(to, {});
     }
     // Rearranging by taps: whatever is under the finger is picked up, and then put where it is tapped.
@@ -211,7 +273,9 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
   // At a friend's, the friend is there too.
   const host = useMemo(() => (mine ? null : lookOf(room.avatar)), [mine, room.avatar]);
   const floor = useMemo(() => cabinRoom(COLS, size.rows, size.x0, size.wide, BACK, look.floor, look.wall, look.neon), [size, look.floor, look.wall, look.neon]);
-  const now_ = { drag, gaze, floor, at, solid, size, held, edit, machines: room.machines, person: mineLook, host, buddy, arrive, forms };
+  const kind = buddy ? trickOf(buddy.series, buddy.i) : null;
+  const shade = useMemo(() => (look.light === 'day' ? null : roomShade(size, at, look.light)), [size, at, look.light]);
+  const now_ = { drag, gaze, floor, at, solid, size, held, edit, machines: room.machines, person: mineLook, host, buddy, arrive, forms, hall, down: down0, trick: kind, shade, light: look.light };
   const scene = useRef(now_);
   scene.current = now_;
   useEffect(() => {
@@ -224,27 +288,31 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
     seen.observe(v);
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      if (!world.current) return;
       const dt = Math.min(0.05, (now - was) / 1000), q = scene.current, w = me.current, p = pal.current;
       was = now;
-      if (advance(w, dt, SPEED)) q.arrive();
+      if (advance(w, dt, goal.current.run ? RUN : SPEED)) q.arrive();
       const trotting = still ? false : follow(p, w, q.solid, dt, SPEED);
       for (const o of pets.current.values()) {
         advance(o, dt, 1.7);
         if (still || o.way.length || (o.rest -= dt) > 0) continue;
         o.rest = 2 + Math.random() * 6;
         const to = nearest(q.solid, Math.round(o.x + (Math.random() - 0.5) * 9), Math.round(o.y + (Math.random() - 0.5) * 7));
-        if (to) o.way = [...path(q.solid, [Math.round(o.x), Math.round(o.y)], to)];
+        if (to && to[1] >= q.down + BACK) o.way = [...path(q.solid, [Math.round(o.x), Math.round(o.y)], to)];
       }
-      const [px, py] = feetAt(w), c = (cam.current = aim(cam.current, q.edit ? { ...w, ...q.gaze.current } : w, { W, H }, q.size.rows, dt)), cx = Math.round(c.x), cy = Math.round(c.y);
+      const [px, py] = feetAt(w), c = (cam.current = aim(cam.current, q.edit ? { ...w, x: q.gaze.current.x, y: q.gaze.current.y + q.down } : w, { W, H }, q.down + q.size.rows, dt)), cx = Math.round(c.x), cw = Math.round(c.y), cy = cw - q.down * T;
       if (world.current) keepSigns(world.current.querySelectorAll<HTMLElement>('.rm__machine small'), cx, W);
       g.fillStyle = '#0b0626';
       g.fillRect(0, 0, W, H);
       g.drawImage(q.floor, -cx, -cy);
+      if (q.hall) g.drawImage(q.hall.floor, -cx, -cw);
+      const mineNow = w.y >= q.down - 0.5;
+      if (mineNow !== wasMine.current) setInMine((wasMine.current = mineNow));
       const blink = (Math.floor(now / 460) % 2) as 0 | 1, list: { foot: number; draw(): void }[] = [];
       const carried = q.drag.current?.moved && q.drag.current.id ? q.drag.current : null;
       if (carried) {
         // Held against the edge, the view goes on that way.
-        const X = ((carried.to[0] + 0.5) * T - c.x) / W, Y = ((carried.to[1] + 0.5) * T - c.y) / H, go = dt * 7;
+        const X = ((carried.to[0] + 0.5) * T - c.x) / W, Y = ((carried.to[1] + 0.5) * T - cy) / H, go = dt * 7;
         q.gaze.current = { x: clamp(q.gaze.current.x + (X < 0.16 ? -go : X > 0.84 ? go : 0), q.size.x0, q.size.x0 + q.size.wide), y: clamp(q.gaze.current.y + (Y < 0.16 ? -go : Y > 0.84 ? go : 0), 0, q.size.rows) };
       }
       // The picture and the name on a machine go with it.
@@ -260,16 +328,16 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
         const X = x * T + Math.round((widthOf(id) * T - wide) / 2) - cx, Y = (y + 1) * T - h + (flat ? 12 : 0) - cy;
         if (X > W || X + wide < 0 || Y > H || Y + h < 0) continue;
         list.push({
-          foot: flat ? -1 : (y + 1) * T - 1,
+          foot: flat ? -1 : (y + 1 + q.down) * T - 1,
           draw: () => {
             if (q.held === id) (g.fillStyle = !lifted ? 'rgba(255,210,63,.45)' : lifted.ok ? 'rgba(95,211,141,.6)' : 'rgba(255,60,80,.6)'), g.fillRect(x * T - cx, y * T - cy, widthOf(id) * T, T);
             g.drawImage(pic, X, Y - up);
           },
         });
       }
-      list.push({ foot: py, draw: () => (shadow(g, px - cx, py - cy, 9), g.drawImage(walker(q.person, { ...(w.look ? { look: w.look } : {}), foot: foot(w) }, false), px - WALKER.cx - cx, py - WALKER.h - cy - (foot(w) ? 1 : 0))) });
+      list.push({ foot: py, draw: () => (shadow(g, px - cx, py - cw, 9), g.drawImage(walker(q.person, { ...(w.look ? { look: w.look } : {}), foot: foot(w) }, now < cheer.current), px - WALKER.cx - cx, py - WALKER.h - cw - (foot(w) ? 1 : 0))) });
       if (q.host) {
-        const spot = nearest(q.solid, doorOf(q.size)[0] + 2, doorOf(q.size)[1] - 1);
+        const spot = nearest(q.solid, doorOf(q.size)[0] + 2, doorOf(q.size)[1] + 1);
         if (spot) {
           const [x, y] = feetAt({ x: spot[0], y: spot[1] });
           list.push({ foot: y, draw: () => (shadow(g, x - cx, y - cy, 9), g.drawImage(walker(q.host!, { foot: 0 }, now % 4000 < 900), x - WALKER.cx - cx, y - WALKER.h - cy)) });
@@ -277,30 +345,40 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
       }
       const little = (who: Walker, k: { series: string; i: number }, how: '' | 'shine', moving: boolean, form: KrazykForm) => {
         const [x, y] = feetAt(who), hop = still ? 0 : Math.abs(Math.sin(who.gone * 3)) * (moving ? 4 : 0);
-        list.push({ foot: y - 0.5, draw: () => (shadow(g, x - cx, y - cy, 7), g.drawImage(krazyk(krazykAt(k.series, k.i), how, (now + x * 31) % 4100 < 130 ? 'blink' : '', form), x - 14 - cx, Math.round(y - 27 - hop) - cy)) });
+        list.push({ foot: y - 0.5, draw: () => (shadow(g, x - cx, y - cw, 7), g.drawImage(krazyk(krazykAt(k.series, k.i), how, (now + x * 31) % 4100 < 130 ? 'blink' : '', form), x - 14 - cx, Math.round(y - 27 - hop) - cw)) });
       };
-      if (q.buddy) little(p, q.buddy, q.buddy.how, trotting, q.buddy.form);
+      const t = now - trick.current;
+      if (q.buddy && trick.current && t < trickTime(q.trick!)) {
+        const [x, y] = feetAt(p), [mx, my] = moveAt(q.trick!, t), b = q.buddy;
+        list.push({ foot: y - 0.5, draw: () => (shadow(g, x - cx, y - cw, 7), behind(g, q.trick!, t, x - cx, y - cw), g.drawImage(krazyk(krazykAt(b.series, b.i), b.how, 'happy', b.form), x - 14 - cx + mx, Math.round(y - 27) - cw + my), before(g, q.trick!, t, x - cx, y - cw)) });
+      } else if (q.buddy) little(p, q.buddy, q.buddy.how, trotting, q.buddy.form);
+      if (q.hall && cw < q.down * T) q.hall.draw({ g, list, cx, cy: cw, W, H, now, dt, solid: q.solid });
       for (const [key, o] of pets.current) little(o, readKrazyk(key)!, shiny.current.has(key) ? 'shine' : '', o.way.length > 0, q.forms(key));
       list.sort((a, b) => a.foot - b.foot).forEach((t) => t.draw());
+      if (q.shade && !q.edit) g.drawImage(q.shade, -cx, -cy);
+      if (q.light === 'disco' && !q.edit) disco(g, q.size, now, cx, cy, W, H, still);
+      if (bubble.current) bubble.current.style.transform = `translate(-50%, -100%) translate(${(cx + Math.max(56, Math.min(W - 56, px - cx))) * S}px, ${(py - 44) * S}px)`;
       if (q.edit) {
         g.fillStyle = 'rgba(255,255,255,.1)';
         for (let x = q.size.x0; x <= q.size.x0 + q.size.wide; x++) g.fillRect(x * T - cx, BACK * T - cy, 1, (q.size.rows - 1 - BACK) * T);
         for (let y = BACK; y < q.size.rows; y++) g.fillRect(q.size.x0 * T - cx, y * T - cy, q.size.wide * T, 1);
       }
-      world.current!.style.transform = `translate3d(${-cx * S}px, ${-cy * S}px, 0)`;
+      world.current.style.transform = `translate3d(${-cx * S}px, ${-cw * S}px, 0)`;
     };
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
       seen.disconnect();
     };
+    // Everything that changes is read through `scene`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const shiny = useRef(wallet.shelf.shining);
   shiny.current = wallet.shelf.shining;
 
   const chosen = open?.machine ? room.machines.find((m) => m.game === open.machine) : null;
   /** Nothing is bought by one tap: what it is, its price and what is left are said first. */
-  const [ask, setAsk] = useState<{ kind: 'item' | 'floor' | 'wall'; id: string; name: string; price: number } | null>(null);
+  const [ask, setAsk] = useState<{ kind: 'item' | FinishKind; id: string; name: string; price: number } | null>(null);
   const buy = async () => {
     if (!ask || !(await wallet.buyOnce(roomItem(ask.kind, ask.id), ask.price)).ok) return setAsk(null);
     sfx.reveal('rare');
@@ -315,8 +393,8 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
     }
     setAsk(null);
   };
-  const owns = (kind: 'floor' | 'wall', f: Finish) => f.price === 0 || wallet.purchases.some((p) => p.itemId === roomItem(kind, f.id));
-  const finishes = (kind: 'floor' | 'wall', all: readonly Finish[]) =>
+  const owns = (kind: FinishKind, f: Finish) => f.price === 0 || wallet.purchases.some((p) => p.itemId === roomItem(kind, f.id));
+  const finishes = (kind: FinishKind, all: readonly Finish[]) =>
     all.map((f) => {
       const mineToo = owns(kind, f), on = look[kind] === f.id;
       return (
@@ -327,45 +405,63 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
         </button>
       );
     });
-  const wallX = size.x0 + size.wide / 2;
+  // The song of an arcade is heard in it: by its owner, and by whoever visits.
+  useEffect(() => {
+    setRoomSong(inMine || !mine ? look.song || null : null);
+    return () => setRoomSong(null);
+  }, [inMine, mine, look.song]);
+  const signTo = DOOR[0] - 0.6, dollsFrom = DOOR[1] + 1.6;
   return (
-    <div className="page page--tabs rm">
+    <div className={`page page--tabs rm ${hall ? `hall is-${hall.light}` : ''}`}>
       <header className="hall__top">
-        {mine ? <ArcadeTabs here="mine" /> : <h1><span>{`הארקייד של ${room.name || 'חבר'}`}</span></h1>}
+        <h1>
+          <span>{mine ? 'ארקייד' : `הארקייד של ${room.name || 'חבר'}`}</span>
+        </h1>
         <span className="head-end">
           <Purse />
         </span>
       </header>
 
       <div ref={view} className={`hw ${edit ? 'is-edit' : ''}`} onClick={tap} onPointerDown={down} onPointerMove={move} onPointerUp={drop} onPointerCancel={() => ((drag.current = null), setHeld(null))}>
-        <div className="hw__stage">
+        <div ref={stage} className="hw__stage">
           <canvas ref={canvas} aria-hidden="true" />
-          <div ref={world} className="hw__world" style={{ width: COLS * T * S, height: size.rows * T * S }}>
-            <b className="rm__neon" dir="auto" style={{ left: (size.x0 + 0.4) * T * S, width: (size.wide / 2 - 1) * T * S, '--neon': look.neon } as React.CSSProperties}>
-              {room.name || 'KRAZY'}
-            </b>
-            <button className="rm__dolls" style={{ left: (wallX - 0.4) * T * S, width: (size.wide / 2) * T * S }} onClick={(e) => (e.stopPropagation(), !edit && setOpen({ dolls: true }))} aria-label={`${DOLLS_NAME}, ${dolls.length} בובות`}>
-              <span>
-                {dolls.slice(0, size.wide > 16 ? 7 : 4).map((d) => (
-                  <DollPic key={d.id} d={d} size={36} />
-                ))}
-                {!dolls.length && <small>{mine ? `${DOLLS_NAME}: לראות מה אפשר להשיג` : DOLLS_NAME}</small>}
-              </span>
-            </button>
-            {room.machines.map((m) => {
-              const spot = at[`m:${m.game}`];
-              if (!spot) return null;
-              const [x, y] = spot, up = held === `m:${m.game}` ? 12 : 0;
-              return (
-                <button key={m.game} data-game={m.game} className="rm__machine" style={{ left: x * T * S, top: ((y + 1) * T - 56) * S - up, pointerEvents: edit ? 'none' : undefined }} onClick={(e) => (e.stopPropagation(), walk(frontOf(spot), { machine: m.game }))} aria-label={`${registry.get(m.game).meta.name}, גביע ${MASTERY[m.rank - 1]!.name}`}>
-                  <GameIcon id={m.game} size={40} />
-                  <small>{registry.get(m.game).meta.name}</small>
-                </button>
-              );
-            })}
+          <div ref={world} className="hw__world" style={{ width: COLS * T * S, height: (down0 + size.rows) * T * S }}>
+            {!edit && hall?.signs}
+            <div className="rm__area" style={{ top: down0 * T * S }}>
+              <b className={`rm__neon ${(look.sign || room.name).length > 8 ? 'is-long' : ''}`} dir="auto" style={{ left: (size.x0 + 0.4) * T * S, width: (signTo - size.x0 - 0.4) * T * S, '--neon': look.neon } as React.CSSProperties}>
+                {look.sign || room.name || 'KRAZY'}
+              </b>
+              <button className="rm__dolls" style={{ left: dollsFrom * T * S, width: (size.x0 + size.wide - 0.4 - dollsFrom) * T * S }} onClick={(e) => (e.stopPropagation(), !edit && setOpen({ dolls: true }))} aria-label={`${DOLLS_NAME}, ${dolls.length} בובות`}>
+                <span>
+                  {dolls.slice(0, size.wide > 16 ? 7 : 4).map((d) => (
+                    <DollPic key={d.id} d={d} size={36} />
+                  ))}
+                  {!dolls.length && <small>{mine ? `${DOLLS_NAME}: לראות מה אפשר להשיג` : DOLLS_NAME}</small>}
+                </span>
+              </button>
+              {room.machines.map((m) => {
+                const spot = at[`m:${m.game}`];
+                if (!spot) return null;
+                const [x, y] = spot, up = held === `m:${m.game}` ? 12 : 0;
+                return (
+                  <button key={m.game} data-game={m.game} className="rm__machine" style={{ left: x * T * S, top: ((y + 1) * T - 56) * S - up, pointerEvents: edit ? 'none' : undefined }} onClick={(e) => (e.stopPropagation(), walk(low(frontOf(spot)), { machine: m.game }))} aria-label={`${registry.get(m.game).meta.name}, גביע ${MASTERY[m.rank - 1]!.name}`}>
+                    <GameIcon id={m.game} size={40} />
+                    <small>{registry.get(m.game).meta.name}</small>
+                  </button>
+                );
+              })}
+            </div>
+            <p ref={bubble} className={`hw__say ${say ? 'is-on' : ''}`} role="status">
+              {say}
+            </p>
           </div>
         </div>
-        {!room.machines.length && !edit && (
+        {hall && !edit && (
+          <button className="hw__me" aria-label="להגיד שלום" onClick={(e) => (e.stopPropagation(), sfx.tap(), hall.hello())}>
+            👋
+          </button>
+        )}
+        {!room.machines.length && !edit && inMine && (
           <div className="rm__first">
             <b>{mine ? 'המכונה הראשונה שלך קרובה' : 'עוד אין כאן מכונות'}</b>
             <small>{mine ? `כל משחק שאוספים בו ${MACHINE_AT} ⭐ מקבל כאן מכונה עם גביע` : ''}</small>
@@ -383,41 +479,57 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
                 {held.startsWith('d:') && <button onClick={() => (saveLook({ stored: [...look.stored, held.slice(2)] }), setHeld(null))}>לאחסן</button>}
               </>
             ) : (
-              ([['things', 'רהיטים'], ['floor', 'רצפה'], ['wall', 'קיר'], ['neon', 'ניאון']] as const).map(([id, name]) => (
+              TABS.map(([id, name]) => (
                 <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
                   {name}
                 </button>
               ))
             )}
-            <button className="is-done" onClick={() => (setEdit(false), setHeld(null))}>
-              ✓ סיימתי
+            <button className="is-done" aria-label="סיימתי" onClick={() => (setEdit(false), setHeld(null))}>
+              ✓
             </button>
           </header>
           <div className="rm__goods">
-            {tab === 'things'
-              ? DECOR.map((d) => {
-                  const own = room.decor.includes(d.id), out = own && !look.stored.includes(d.id);
-                  return (
-                    <button key={d.id} aria-pressed={out} onClick={() => (out ? show(`d:${d.id}`) : own ? saveLook({ stored: look.stored.filter((x) => x !== d.id) }) : setAsk({ kind: 'item', ...d }))}>
-                      <Thing id={d.id as PieceId} />
-                      <b>{d.name}</b>
-                      <small>{out ? 'להזיז' : own ? 'להוציא' : <Coins n={d.price} size={12} />}</small>
-                    </button>
-                  );
-                })
-              : tab === 'neon'
-                ? NEONS.map((c) => (
-                    <button key={c} aria-pressed={look.neon === c} onClick={() => saveLook({ neon: c })} aria-label="צבע ניאון">
-                      <i className="swatch" style={{ background: c }} aria-hidden="true" />
-                      <small>{look.neon === c ? '✓' : 'חינם'}</small>
-                    </button>
-                  ))
-                : finishes(tab, tab === 'floor' ? ROOM_FLOORS : ROOM_WALLS)}
+            {tab === 'things' ? (
+              DECOR.map((d) => {
+                const own = room.decor.includes(d.id), out = own && !look.stored.includes(d.id);
+                return (
+                  <button key={d.id} aria-pressed={out} onClick={() => (out ? show(`d:${d.id}`) : own ? saveLook({ stored: look.stored.filter((x) => x !== d.id) }) : setAsk({ kind: 'item', ...d }))}>
+                    <Thing id={d.id as PieceId} />
+                    <b>{d.name}</b>
+                    <small>{out ? 'להזיז' : own ? 'להוציא' : <Coins n={d.price} size={12} />}</small>
+                  </button>
+                );
+              })
+            ) : tab === 'sign' ? (
+              <>
+                <label className="rm__sign">
+                  <small>מה כתוב על השלט</small>
+                  <input value={look.sign} maxLength={SIGN_LONG} placeholder={room.name || 'KRAZY'} dir="auto" onChange={(e) => saveLook({ sign: e.target.value })} />
+                </label>
+                {NEONS.map((c) => (
+                  <button key={c} className="is-small" aria-pressed={look.neon === c} onClick={() => saveLook({ neon: c })} aria-label="צבע ניאון">
+                    <i className="swatch" style={{ background: c }} aria-hidden="true" />
+                    <small>{look.neon === c ? '✓' : 'חינם'}</small>
+                  </button>
+                ))}
+              </>
+            ) : tab === 'song' ? (
+              [{ id: '', name: 'השיר הרגיל', icon: '🔈' }, ...SONGS.filter((x) => isOpen(x, won))].map((x) => (
+                <button key={x.id} aria-pressed={look.song === x.id} onClick={() => saveLook({ song: x.id })}>
+                  <i className="rm__song" aria-hidden="true">{x.icon}</i>
+                  <b>{x.name}</b>
+                  <small>{look.song === x.id ? '✓' : 'לנגן כאן'}</small>
+                </button>
+              ))
+            ) : (
+              finishes(tab, FINISHES[tab])
+            )}
           </div>
         </section>
-      ) : (
+      ) : inMine || !hall ? (
         <nav className="gdn__bar is-icons" aria-label="בארקייד שלי">
-          <button className="is-main" onClick={() => ((gaze.current = { x: me.current.x, y: me.current.y }), setEdit(true), tell('גוררים כל דבר למקום חדש'))}>
+          <button className="is-main" onClick={() => ((gaze.current = { x: me.current.x, y: Math.max(0, me.current.y - down0) }), setEdit(true), tell('גוררים כל דבר למקום חדש'))}>
             <span aria-hidden="true">🛠️</span>
             לעצב
           </button>
@@ -429,7 +541,13 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
             <span aria-hidden="true">🕹️</span>
             <bdi dir="ltr">{room.machines.length}/{registry.list().length}</bdi>
           </button>
+          <button onClick={toHall}>
+            <span aria-hidden="true">⬆️</span>
+            לאולם
+          </button>
         </nav>
+      ) : (
+        hall.dock(toMine)
       )}
 
       <Sheet open={open !== null} onClose={() => setOpen(null)} label={open?.dolls ? DOLLS_NAME : 'מכונה'}>
@@ -451,7 +569,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
             )}
             {onMachine?.(chosen.game) ?? (
               <>
-                <button className="k-btn k-btn--primary" onClick={() => navigate(`/stages/${chosen.game}`)}>
+                <button className="k-btn k-btn--primary" onClick={() => (here.stay(), navigate(`/stages/${chosen.game}`))}>
                   לשחק
                 </button>
                 {chosen.best && (
@@ -460,6 +578,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
                     onClick={() => {
                       const b = chosen.best!;
                       startRace({ game: chosen.game, d: b.d, ms: b.ms, p: b.p ?? [[100, 100]], who: 'השיא שלי', mine: true });
+                      here.stay();
                       navigate(`/play/${chosen.game}?d=${b.d}`);
                     }}
                   >
@@ -492,6 +611,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
       <Sheet open={soon} onClose={() => setSoon(false)} label="המכונות הבאות">
         <Soon onOpen={(g) => navigate(`/stages/${g}`)} />
       </Sheet>
+      {hall?.sheets}
       <TabBar />
     </div>
   );

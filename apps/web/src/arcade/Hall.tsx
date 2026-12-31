@@ -1,69 +1,63 @@
-import { FUN, heatLevel, krazykAt, PULL_PRICE, readKrazyk, trickOf, SPARKS_FOR_NIGHT, WAVES, cleanAvatar } from '@krazy/economy';
+import { FUN, heatLevel, krazykAt, PULL_PRICE, readKrazyk, SPARKS_FOR_NIGHT, WAVES, cleanAvatar } from '@krazy/economy';
 import { HALL_COLORS, HALL_TILE as T, hallFloor, krazyBox, krazyBoxUrl, krazyk, lowWall, machine, MACHINE, rug, walker, WALKER, type HallLight, type MachineId } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAvatar } from '../app/avatar';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { buzz } from '../app/haptics';
+import { useMyRoom } from '../app/room';
 import { sfx } from '../app/sound';
 import { ARCADE_TOUR } from '../app/tours';
 import { useTour } from '../app/useTour';
 import { ALL_KRAZYKS, useWallet } from '../app/wallet';
 import { Coins } from '../components/Coin';
 import { Sheet } from '../components/Sheet';
-import { TabBar } from '../components/TabBar';
 import { Tour } from '../components/Tour';
-import { Purse } from '../components/Purse';
 import { useOnline, type Friend } from '../online/account';
 import { Face } from '../online/faces';
 import { lookOf } from '../world/AvatarArt';
-import { ArcadeTabs } from './Room';
-import { useBuddy } from './Buddy';
 import { BOX_COLOR } from './colors';
-import { BACK, COLS, free, GATES, inWing, LOW_WALLS, nearest, path, PEDESTALS, PLANTS, ROWS, solidMap, spotById, SPOTS, type SpotId } from './hallMap';
-import { advance, aim, calm, feetAt, fit, follow, foot, keepSigns, S, shadow, standing, type Walker } from './walk';
-import { playAct } from './act';
-import { before, behind, moveAt, trickTime } from './gardenTricks';
-import { useArrows } from './useArrows';
-import { signatureOf } from './signatures';
+import { BACK, COLS, GATES, inWing, LOW_WALLS, OUT, path, PEDESTALS, PLANTS, ROWS, solidMap, spotById, SPOTS, type SpotId } from './hallMap';
+import { RoomView, takeStood, useWorld, type HallPart, type World } from './Room';
+import { advance, calm, feetAt, foot, nearest, S, shadow, standing, type Walker } from './walk';
 import '../styles/world.css';
 
-/** Tiles a second: a brisk walk across the hall takes about three. */
-const SPEED = 7.5, RUN = 13;
 const ROUTE: Partial<Record<SpotId, string>> = { claw: '/arcade/claw', wheel: '/arcade/wheel', shoot: '/arcade/shoot', pins: '/arcade/pins', prizes: '/arcade/prizes', shelf: '/shelf/all', packs: '/shop' };
 const HELLO = ['יאללה, למנוף!', 'היום זה היום של הקופסה הטובה', 'ראית את הקפסולה הזהובה?', 'עוד משיכה אחת ודי. אולי שתיים', 'מי שמייצב את המנוף, מנצח'];
-/** Where the player went from here: back from a machine, they stand by it. */
-let last: SpotId | null = null;
+const DOCK: readonly { id: SpotId; icon: string; name: string }[] = [
+  { id: 'claw', icon: '🕹️', name: 'מנוף' },
+  { id: 'wheel', icon: '🎡', name: 'גלגל' },
+  { id: 'shoot', icon: '🎯', name: 'קליעה' },
+  { id: 'pins', icon: '📍', name: 'פצ׳ינקו' },
+  { id: 'prizes', icon: '🎟️', name: 'דלפק' },
+  { id: 'packs', icon: '🎁', name: 'חנות' },
+];
 
-/** The arcade: a big lit room one walks about in. Tap a machine to go to it, tap again to be there at once. */
+/** The arcade, one place: the hall with its machines, and through the way below it one's own part, to build. */
 export function Hall() {
+  const { ready } = useWallet(), room = useMyRoom(), { pathname } = useLocation();
+  const [stood] = useState(takeStood);
+  const world = useWorld(stood ?? (pathname === '/arcade/mine' ? [OUT[1], ROWS + BACK + 1] : [12, 10]));
+  const hall = useHall(world, stood !== null);
+  return ready ? <RoomView room={room} mine world={world} hall={hall} /> : null;
+}
+
+/** Everything of the hall: what stands in it, who walks about, and what each place opens. */
+function useHall(at: World, back: boolean): HallPart {
   const navigate = useNavigate();
   const wallet = useWallet();
   const { shelf, freePulls, tickets } = wallet;
-  const avatar = useAvatar(), buddy = useBuddy();
   const { social } = useOnline();
   const level = heatLevel(wallet.heat.total).level;
   const light: HallLight = level >= WAVES[2]!.level ? 'gold' : level >= WAVES[1]!.level ? 'neon' : 'small';
   const wings = useMemo(() => ({ neon: level >= WAVES[1]!.level, gold: level >= WAVES[2]!.level }), [level]);
   const solid = useMemo(() => solidMap(wings), [wings]);
   const [night, setNight] = useState(false);
-  const [say, setSay] = useState('');
   const [met, setMet] = useState<Friend | null>(null);
   const tour = useTour('arcade', true);
   const ready = shelf.sparks >= SPARKS_FOR_NIGHT, nightly = Boolean(shelf.night);
   const mine = useMemo(() => [...shelf.count.keys()].reverse(), [shelf]);
   const here = useMemo(() => (social?.friends ?? []).filter((f) => f.online).slice(0, 5), [social]);
-
-  const view = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), bubble = useRef<HTMLParagraphElement>(null);
-  const start = spotById(last ?? 'claw').stand;
-  const me = useRef<Walker>(last ? { ...standing(...start), look: undefined } : standing(12, 10));
-  const pal = useRef<Walker>(standing(me.current.x - 1, me.current.y));
   const guests = useRef(new Map<string, Walker & { rest: number }>());
   const tags = useRef(new Map<string, HTMLButtonElement>());
-  const cam = useRef<{ x: number; y: number } | null>(null);
-  const signs = useRef<HTMLElement[]>([]);
-  const goal = useRef<{ id: SpotId | null; run: boolean }>({ id: null, run: false });
-  const leaving = useRef(false);
-  const cheer = useRef(0);
   const near = useRef<SpotId | undefined>(undefined);
 
   /* ---------- the still part: floor, walls, rugs, the shelf ---------- */
@@ -75,11 +69,10 @@ export function Hall() {
     rug(g, 12 * T, 8.2 * T, 58, 26, '#5a1f6b', '#ff5ca8');
     rug(g, 18.5 * T, 12.6 * T, 60, 13, '#3b2390', '#8f6bff');
     rug(g, 12 * T, 18.2 * T, 46, 14, '#3b2390', '#ffd23f');
-    // The way in, below.
-    g.fillStyle = '#120a34';
-    g.fillRect(10 * T, (ROWS - 1) * T, 4 * T, T);
+    // Below, a ledge with a way through it, to one's own part.
+    for (const [x, w] of [[0, OUT[0]], [OUT[1] + 1, COLS - OUT[1] - 1]] as const) (g.fillStyle = '#120a34'), g.fillRect(x * T, (ROWS - 1) * T, w * T, T), (g.fillStyle = c.trim), g.fillRect(x * T, (ROWS - 1) * T, w * T, 2);
     g.fillStyle = '#ffd23f';
-    for (let i = 0; i < 8; i++) g.fillRect(10 * T + 3 + i * 8, (ROWS - 1) * T + 4, 4, 2);
+    for (const y of [3, 9]) g.fillRect(OUT[0] * T + 10, (ROWS - 1) * T + y, 12, 2), g.fillRect(OUT[0] * T + 13, (ROWS - 1) * T + y + 2, 6, 2);
     // A neon sign over the claw.
     g.strokeStyle = c.trim;
     g.lineWidth = 2;
@@ -128,151 +121,59 @@ export function Hall() {
     return out;
   }, [wings, nightly, ready, shelf.count]);
 
-  const look = useMemo(() => lookOf(avatar), [avatar]);
   const looks = useMemo(() => new Map(here.map((f) => [f.id, lookOf(cleanAvatar(f.avatar as never, { has: () => true } as never))])), [here]);
-  const art = useMemo(() => (buddy ? { calm: krazyk(krazykAt(buddy.series, buddy.i), buddy.how, '', buddy.form), glad: krazyk(krazykAt(buddy.series, buddy.i), buddy.how, 'happy', buddy.form) } : null), [buddy]);
-
   // Friends who are in the app now walk about too.
   useEffect(() => {
     const all = guests.current;
     for (const id of all.keys()) if (!here.some((f) => f.id === id)) all.delete(id);
     here.forEach((f, i) => {
       if (all.has(f.id)) return;
-      const at = nearest(solid, [7, 16, 8, 17, 12][i]!, [14, 15, 9, 6, 22][i]!)!;
-      all.set(f.id, { ...standing(...at), rest: 1 + i });
+      const spot = nearest(solid, [7, 16, 8, 17, 12][i]!, [14, 15, 9, 6, 22][i]!)!;
+      all.set(f.id, { ...standing(...spot), rest: 1 + i });
     });
   }, [here, solid]);
 
-  const arrive = (id: SpotId) => {
-    const w = me.current;
-    w.look = spotById(id).look;
-    if (id === 'night') return nightly ? leave('claw') : setNight(true);
-    if (id === 'neon' || id === 'gold') {
-      const n = id === 'neon' ? 1 : 2, at = WAVES[n]!.level;
-      return speak(wings[id] ? `האגף פתוח! מכאן הגיעו ${WAVES[n]!.families.length * 7} קרייזיקים למנוף` : `האגף נפתח ברמת חריפות ${at}. עוד ${at - level} רמות`);
-    }
-    leave(id);
-  };
-  /** Steps up to it, the picture comes closer, and the machine itself opens. */
-  const leave = (id: SpotId) => {
-    if (leaving.current) return;
-    leaving.current = true;
-    last = id;
-    me.current.look = 'back';
-    const go = () => navigate(ROUTE[id]!);
-    sfx.coinIn();
-    buzz(12);
-    if (calm() || !stage.current) return go();
-    zoom(1, 2.1, 300);
-    window.setTimeout(go, 290);
-  };
   const zoom = (from: number, to: number, ms: number) => {
-    const el = stage.current, c = cam.current, v = view.current;
-    if (!el || !c || !v) return;
-    const [x, y] = feetAt(me.current);
+    const el = at.stage.current, c = at.cam.current;
+    if (!el || !c || !at.view.current) return;
+    const [x, y] = feetAt(at.me.current);
     el.style.transformOrigin = `${(x - c.x) * S}px ${(y - 34 - c.y) * S}px`;
     el.animate([{ transform: `scale(${from})`, opacity: to > from ? 1 : 0.4 }, { transform: `scale(${to})`, opacity: to > from ? 0.25 : 1 }], { duration: ms, easing: 'ease-in', fill: 'forwards' });
   };
-  const sayTimer = useRef(0);
-  const speak = (line: string) => {
-    setSay(line);
-    cheer.current = performance.now() + 900;
-    window.clearTimeout(sayTimer.current);
-    sayTimer.current = window.setTimeout(() => setSay(''), 3_200);
+  /** Steps up to it, the picture comes closer, and the machine itself opens. */
+  const leave = (id: SpotId) => {
+    if (at.leaving.current) return;
+    at.leaving.current = true;
+    at.me.current.look = 'back';
+    const go = () => (at.stay(), navigate(ROUTE[id]!));
+    sfx.coinIn();
+    buzz(12);
+    if (calm() || !at.stage.current) return go();
+    zoom(1, 2.1, 300);
+    window.setTimeout(go, 290);
   };
-  const walk = (to: readonly [number, number], id: SpotId | null, run = false) => {
-    if (leaving.current) return;
-    const w = me.current;
-    // Again on the same machine while on the way: there at once.
-    if (id && goal.current.id === id && w.way.length) {
-      [w.x, w.y] = to;
-      w.way = [];
-      goal.current = { id: null, run };
-      return arrive(id);
+  const arrive = (id: SpotId) => {
+    at.me.current.look = spotById(id).look;
+    if (id === 'night') return nightly ? leave('claw') : setNight(true);
+    if (id === 'neon' || id === 'gold') {
+      const n = id === 'neon' ? 1 : 2, need = WAVES[n]!.level;
+      return at.speak.current(wings[id] ? `האגף פתוח! מכאן הגיעו ${WAVES[n]!.families.length * 7} קרייזיקים למנוף` : `האגף נפתח ברמת חריפות ${need}. עוד ${need - level} רמות`);
     }
-    const from = w.way[0] ?? ([Math.round(w.x), Math.round(w.y)] as const), way = path(solid, from, to);
-    goal.current = { id, run };
-    if (!way.length && from[0] === to[0] && from[1] === to[1] && !w.way.length) {
-      goal.current.id = null;
-      return id ? arrive(id) : undefined;
+    leave(id);
+  };
+  const toSpot = (id: SpotId, run = false) => at.walk.current(spotById(id).stand, { spot: id, ...(run ? { run } : {}) });
+  const first = useRef(back);
+  const draw: HallPart['draw'] = ({ g, list, cx, cy, W, H, now, dt, solid: all }) => {
+    const w = at.me.current;
+    // The sign of whatever one stands at would cover the player.
+    const by = w.way.length ? undefined : SPOTS.find((t) => t.stand[0] === Math.round(w.x) && t.stand[1] === Math.round(w.y))?.id;
+    if (by !== near.current) {
+      near.current = by;
+      for (const el of at.world.current?.querySelectorAll('.hw__spot') ?? []) el.classList.toggle('is-near', by !== undefined && el.classList.contains(`is-${by}`));
     }
-    w.way = [...(w.way[0] ? [w.way[0]] : []), ...way];
-    if (calm()) (([w.x, w.y] = to), (w.way = []), id && arrive(id));
-  };
-  const toSpot = (id: SpotId, run = false) => walk(spotById(id).stand, id, run);
-  useArrows(me, solid, (to) => walk(to, null), ([x, y]) => {
-    const near = [...SPOTS].map((s) => ({ s, d: Math.min(Math.hypot(s.stand[0] - x, s.stand[1] - y), Math.hypot(Math.max(s.box[0] - x, 0, x - s.box[0] - s.box[2]), Math.max(s.box[1] - y, 0, y - s.box[1] - s.box[3]))) })).sort((a, b) => a.d - b.d)[0]!;
-    if (near.d < 2.3) toSpot(near.s.id);
-  });
-  const act = useRef({ arrive });
-  act.current = { arrive };
-  const trick = useRef(0);
-  const perform = (from: { x: number; y: number }) => {
-    const key = `${buddy!.series}:${buddy!.i}`;
-    trick.current = performance.now();
-    speak(signatureOf(key).tap);
-    sfx.voice(key, true, buddy!.form);
-    playAct(buddy!.series, buddy!.i, from, buddy!.form);
-  };
-  const tapFloor = (e: React.MouseEvent) => {
-    const box = view.current!.getBoundingClientRect(), c = cam.current;
-    if (!c) return;
-    const px = (e.clientX - box.left) / S + c.x, py = (e.clientY - box.top) / S + c.y, [bx, by] = feetAt(pal.current);
-    // On the companion: its own trick, and everybody near sees it.
-    if (buddy && Math.hypot(bx - px, by - 13 - py) < 16) return perform({ x: e.clientX, y: e.clientY });
-    const at = nearest(solid, Math.floor(px / T), Math.floor(py / T));
-    if (at) walk(at, null);
-  };
-
-  /* ---------- every frame ---------- */
-  const kind = buddy ? trickOf(buddy.series, buddy.i) : null;
-  const scene = useRef({ floor, things, look, looks, art, solid, trick: kind });
-  scene.current = { floor, things, look, looks, art, solid, trick: kind };
-  useEffect(() => {
-    const cv = canvas.current!, v = view.current!;
-    const g = cv.getContext('2d');
-    if (!g) return;
-    let raf = 0, was = performance.now(), W = 0, H = 0;
-    const size = () => void ({ W, H } = fit(cv, v));
-    size();
-    const seen = new ResizeObserver(size);
-    seen.observe(v);
-    let first = last !== null;
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (now - was) / 1000);
-      was = now;
-      const q = scene.current, w = me.current;
-      if (advance(w, dt, goal.current.run ? RUN : SPEED)) {
-        const id = goal.current.id;
-        goal.current = { id: null, run: false };
-        if (id) act.current.arrive(id);
-      }
-      // The companion keeps a step behind.
-      const p = pal.current, moving = follow(p, w, q.solid, dt, SPEED);
-      // The sign of whatever one stands at would cover the player.
-      const at = w.way.length ? undefined : SPOTS.find((t) => t.stand[0] === Math.round(w.x) && t.stand[1] === Math.round(w.y))?.id;
-      if (at !== near.current) {
-        near.current = at;
-        for (const el of world.current?.querySelectorAll('.hw__spot') ?? []) el.classList.toggle('is-near', at !== undefined && el.classList.contains(`is-${at}`));
-      }
-      for (const f of guests.current.values()) {
-        advance(f, dt, 2.6);
-        if (f.way.length || (f.rest -= dt) > 0) continue;
-        f.rest = 3 + Math.random() * 6;
-        f.look = undefined;
-        const at = nearest(q.solid, Math.round(f.x + (Math.random() - 0.5) * 9), Math.round(f.y + (Math.random() - 0.5) * 7));
-        if (at && at[1] > BACK) f.way = [...path(q.solid, [Math.round(f.x), Math.round(f.y)], at)];
-      }
-
-      const [px, py] = feetAt(w), c = (cam.current = aim(cam.current, w, { W, H }, ROWS, dt));
-      const cx = Math.round(c.x), cy = Math.round(c.y);
-
-      g.fillStyle = '#0b0626';
-      g.fillRect(0, 0, W, H);
-      g.drawImage(q.floor, -cx, -cy);
-      const blink = (Math.floor(now / 420) % 2) as 0 | 1;
-      const list: { foot: number; draw(): void }[] = q.things.map((t) => ({
+    const blink = (Math.floor(now / 420) % 2) as 0 | 1;
+    for (const t of things)
+      list.push({
         foot: t.foot,
         draw: () => {
           const pic = typeof t.id === 'string' ? machine(t.id, blink) : t.id;
@@ -280,51 +181,23 @@ export function Hall() {
           const x = t.x - cx, y = Math.round(t.foot) - (typeof t.id === 'string' ? 0 : 14) - h - cy;
           if (x < W && x + wide > 0 && y < H && y + h > 0) g.drawImage(pic, x, y, wide, h);
         },
-      }));
-      const person = (who: Walker, face: ReturnType<typeof lookOf>, glad: boolean) => {
-        const [x, y] = feetAt(who);
-        list.push({ foot: y, draw: () => (shadow(g, x - cx, y - cy, 9), g.drawImage(walker(face, { ...(who.look ? { look: who.look } : {}), foot: foot(who) }, glad), x - WALKER.cx - cx, y - WALKER.h - cy - (foot(who) ? 1 : 0))) });
-      };
-      person(w, q.look, now < cheer.current);
-      for (const [id, f] of guests.current) if (q.looks.has(id)) person(f, q.looks.get(id)!, false);
-      if (q.art) {
-        const [x, y] = feetAt(p), hop = Math.abs(Math.sin(p.gone * 2.2)) * (moving ? 5 : now < cheer.current ? 8 : 0), pic = now < cheer.current ? q.art.glad : q.art.calm;
-        const t = now - trick.current, kind = trick.current && t < trickTime(q.trick!) ? q.trick! : null, [mx, my] = kind ? moveAt(kind, t) : [0, 0];
-        list.push({
-          foot: y - 0.5,
-          draw: () => {
-            shadow(g, x - cx, y - cy, 7);
-            if (kind) behind(g, kind, t, x - cx, y - cy);
-            g.drawImage(kind ? q.art!.glad : pic, x - 11 - cx + mx, Math.round(y - 23 - (kind ? 0 : hop)) - cy + my, 22, 22);
-            if (kind) before(g, kind, t, x - cx, y - cy);
-          },
-        });
+      });
+    for (const [id, f] of guests.current) {
+      advance(f, dt, 2.6);
+      if (!f.way.length && (f.rest -= dt) <= 0) {
+        f.rest = 3 + Math.random() * 6;
+        f.look = undefined;
+        const to = nearest(all, Math.round(f.x + (Math.random() - 0.5) * 9), Math.round(f.y + (Math.random() - 0.5) * 7));
+        if (to && to[1] > BACK && to[1] < ROWS - 1) f.way = [...path(all, [Math.round(f.x), Math.round(f.y)], to)];
       }
-      // The one behind the counter.
-      list.push({ foot: 11 * T, draw: () => g.drawImage(krazyk(krazykAt('s2', 3), '', blink ? 'happy' : ''), 18 * T - cx, 11 * T - 34 - cy + blink, 30, 30) });
-      list.sort((a, b) => a.foot - b.foot).forEach((t) => t.draw());
-
-      const move = `translate3d(${-cx * S}px, ${-cy * S}px, 0)`;
-      if (world.current) {
-        world.current.style.transform = move;
-        if (!signs.current.length) signs.current = [...world.current.querySelectorAll<HTMLElement>('.hw__spot > span')];
-        keepSigns(signs.current, cx, W);
-      }
-      if (bubble.current) bubble.current.style.transform = `translate(-50%, -100%) translate(${(cx + Math.max(56, Math.min(W - 56, px - cx))) * S}px, ${(py - 44) * S}px)`;
-      for (const [id, f] of guests.current) {
-        const el = tags.current.get(id), [x, y] = feetAt(f);
-        if (el) el.style.transform = `translate(-50%, -100%) translate(${x * S}px, ${y * S}px)`;
-      }
-      if (first) (first = false), !calm() && zoom(1.9, 1, 320);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => {
-      cancelAnimationFrame(raf);
-      seen.disconnect();
-    };
-    // Everything that changes is read through `scene`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+      const face = looks.get(id), [x, y] = feetAt(f), el = tags.current.get(id);
+      if (el) el.style.transform = `translate(-50%, -100%) translate(${x * S}px, ${y * S}px)`;
+      if (face) list.push({ foot: y, draw: () => (shadow(g, x - cx, y - cy, 9), g.drawImage(walker(face, { ...(f.look ? { look: f.look } : {}), foot: foot(f) }, false), x - WALKER.cx - cx, y - WALKER.h - cy - (foot(f) ? 1 : 0))) });
+    }
+    // The one behind the counter.
+    list.push({ foot: 11 * T, draw: () => g.drawImage(krazyk(krazykAt('s2', 3), '', blink ? 'happy' : ''), 18 * T - cx, 11 * T - 34 - cy + blink, 30, 30) });
+    if (first.current) (first.current = false), !calm() && zoom(1.9, 1, 320);
+  };
 
   const name: Readonly<Record<SpotId, string>> = { claw: 'המנוף', wheel: FUN[0]!.name, shoot: FUN[1]!.name, pins: FUN[2]!.name, prizes: 'דלפק הפרסים', shelf: 'הקרייזיקים שלי', packs: 'חבילות', night: 'ליל האגדי', neon: 'אגף הניאון', gold: 'אגף הזהב' };
   const under: Readonly<Record<SpotId, React.ReactNode>> = {
@@ -339,63 +212,43 @@ export function Hall() {
     neon: wings.neon ? 'פתוח' : `🔒 רמה ${WAVES[1]!.level}`,
     gold: wings.gold ? 'פתוח' : `🔒 רמה ${WAVES[2]!.level}`,
   };
-  const DOCK: readonly { id: SpotId; icon: string; name: string }[] = [
-    { id: 'claw', icon: '🕹️', name: 'מנוף' },
-    { id: 'wheel', icon: '🎡', name: 'גלגל' },
-    { id: 'shoot', icon: '🎯', name: 'קליעה' },
-    { id: 'pins', icon: '📍', name: 'פצ׳ינקו' },
-    { id: 'prizes', icon: '🎟️', name: 'דלפק' },
-    { id: 'shelf', icon: '👾', name: 'קרייזיקים' },
-    { id: 'packs', icon: '🎁', name: 'חנות' },
-  ];
 
-  return (
-    <div className={`page page--tabs hall is-${light}`}>
-      <header className="hall__top">
-        <ArcadeTabs here="hall" />
-        <span className="head-end">
-          <Purse />
-        </span>
-      </header>
-
-      <div ref={view} className="hw" onClick={tapFloor}>
-        <div ref={stage} className="hw__stage">
-          <canvas ref={canvas} aria-hidden="true" />
-          <div ref={world} className="hw__world" style={{ width: COLS * T * S, height: ROWS * T * S }}>
-            {SPOTS.map(({ id, box: [x, y, w, h] }) => (
-              <button
-                key={id}
-                className={`hw__spot is-${id} ${(id === 'claw' && freePulls > 0) || (id === 'night' && (ready || nightly)) ? 'is-free' : ''}`}
-                style={{ left: x * T * S, top: y * T * S, width: w * T * S, height: h * T * S }}
-                onClick={(e) => (e.stopPropagation(), toSpot(id))}
-              >
-                <span>
-                  <b>{name[id]}</b>
-                  <small>{under[id]}</small>
-                </span>
-              </button>
-            ))}
-            {here.map((f) => (
-              <button
-                key={f.id}
-                ref={(el) => void (el ? tags.current.set(f.id, el) : tags.current.delete(f.id))}
-                className="hw__friend"
-                onClick={(e) => (e.stopPropagation(), setMet(f))}
-                aria-label={`${f.name}, באפליקציה עכשיו`}
-              >
-                <b dir="auto">{f.name}</b>
-              </button>
-            ))}
-            <p ref={bubble} className={`hw__say ${say ? 'is-on' : ''}`} role="status">
-              {say}
-            </p>
-          </div>
-        </div>
-        <button className="hw__me" aria-label="להגיד שלום" onClick={(e) => (e.stopPropagation(), sfx.tap(), speak(shelf.pulls ? HELLO[Math.floor(Math.random() * HELLO.length)]! : 'המשיכה הראשונה חינם, ובטוח תופסת!'))}>
-          👋
-        </button>
-      </div>
-
+  return {
+    rows: ROWS,
+    light,
+    solid,
+    floor,
+    draw,
+    arrive,
+    /** What Enter opens from here. */
+    by: ([x, y]) => {
+      const one = SPOTS.map((s) => ({ s, d: Math.min(Math.hypot(s.stand[0] - x, s.stand[1] - y), Math.hypot(Math.max(s.box[0] - x, 0, x - s.box[0] - s.box[2]), Math.max(s.box[1] - y, 0, y - s.box[1] - s.box[3]))) })).sort((a, b) => a.d - b.d)[0]!;
+      if (one.d < 2.3) toSpot(one.s.id);
+    },
+    hello: () => at.speak.current(shelf.pulls ? HELLO[Math.floor(Math.random() * HELLO.length)]! : 'המשיכה הראשונה חינם, ובטוח תופסת!'),
+    signs: (
+      <>
+        {SPOTS.map(({ id, box: [x, y, w, h] }) => (
+          <button
+            key={id}
+            className={`hw__spot is-${id} ${(id === 'claw' && freePulls > 0) || (id === 'night' && (ready || nightly)) ? 'is-free' : ''}`}
+            style={{ left: x * T * S, top: y * T * S, width: w * T * S, height: h * T * S }}
+            onClick={(e) => (e.stopPropagation(), toSpot(id))}
+          >
+            <span>
+              <b>{name[id]}</b>
+              <small>{under[id]}</small>
+            </span>
+          </button>
+        ))}
+        {here.map((f) => (
+          <button key={f.id} ref={(el) => void (el ? tags.current.set(f.id, el) : tags.current.delete(f.id))} className="hw__friend" onClick={(e) => (e.stopPropagation(), setMet(f))} aria-label={`${f.name}, באפליקציה עכשיו`}>
+            <b dir="auto">{f.name}</b>
+          </button>
+        ))}
+      </>
+    ),
+    dock: (toMine) => (
       <nav className="hw__dock" aria-label="לאן הולכים">
         {DOCK.map((d) => (
           <button key={d.id} className={d.id === 'claw' && freePulls > 0 ? 'is-free' : ''} onClick={() => toSpot(d.id, true)}>
@@ -403,8 +256,14 @@ export function Hall() {
             {d.name}
           </button>
         ))}
+        <button className="is-mine" onClick={toMine}>
+          <span aria-hidden="true">🛠️</span>
+          שלי
+        </button>
       </nav>
-
+    ),
+    sheets: (
+      <>
       <Sheet open={night} onClose={() => setNight(false)} label="ליל האגדי">
         <div className="nightly">
           <h2 className="store-sheet__title">🌙 ליל האגדי</h2>
@@ -440,8 +299,8 @@ export function Hall() {
           </div>
         )}
       </Sheet>
-      <TabBar />
-      <Tour open={tour.open} steps={ARCADE_TOUR} onClose={tour.close} />
-    </div>
-  );
+        <Tour open={tour.open} steps={ARCADE_TOUR} onClose={tour.close} />
+      </>
+    ),
+  };
 }
