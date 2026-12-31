@@ -7,7 +7,7 @@ import { ENGLISH_MORE } from './english2';
 import { ENGLISH_EXTRA } from './english3';
 
 const englishFor = (written: string): string | undefined => ENGLISH[written] ?? ENGLISH_MORE[written] ?? ENGLISH_EXTRA[written];
-import { assignClues, cluesByAnswer, editorial, isReligious, mixError, MIX_BY_LEVEL, subjectSpread, SUBJECT_CAP, TIERS, type Clue, type Tier } from './editorial';
+import { HEAVY, assignClues, cluesByAnswer, editorial, isReligious, mixError, MIX_BY_LEVEL, subjectSpread, SUBJECT_CAP, TIERS, type Clue, type Tier } from './editorial';
 import { LIBRARY, type LibraryWord } from './library';
 
 /** Where clues come from: mixed (plain, clever higher up), clever only, or English clues for Hebrew answers. */
@@ -314,7 +314,8 @@ function makeShelf(mode: ClueMode, difficulty: Difficulty) {
   if (!lib) return null;
   const sharing = ([1, 2, 3, 4, 5] as const).filter((d) => GRID[mode][d][0] === rows && GRID[mode][d][1] === cols);
   const place = sharing.indexOf(difficulty);
-  let grids = lib.grids;
+  if (lib.first && difficulty === 1) return { rows, cols, grids: lib.grids.slice(0, lib.first) };
+  let grids = lib.grids.slice(lib.first ?? 0);
   if (mode === 'english') {
     // Easier words first: each level gets the next slice.
     const byWord = englishByWord();
@@ -325,13 +326,16 @@ function makeShelf(mode: ClueMode, difficulty: Difficulty) {
   } else {
     // Friendlier grids go to the first levels: fewer names, fewer two-letter words, and a plain
     // clue for every word. Of the rest, those with the most wordplay in them are the last level's.
-    const size = Math.floor(grids.length / sharing.length), clues = clueIndex();
+    // The first level's stand apart, when the shelf has them.
+    const levels = sharing.length - (lib.first ? 1 : 0), at = place - (lib.first ? 1 : 0);
+    const size = Math.floor(grids.length / levels), clues = clueIndex();
     // The last level picks first: one board per stage.
     const witty = [...grids].sort((a, b) => tough(b, clues) - tough(a, clues)).slice(0, Math.min(size, STAGES_PER_LEVEL));
     const easy = grids.filter((g) => !witty.includes(g)).sort((a, b) => unfriendly(a, clues) - unfriendly(b, clues));
-    if (place === 4) grids = witty;
-    else if (place < 2) grids = easy.slice(place * size, (place + 1) * size);
-    else grids = easy.slice(2 * size).filter((_, i) => i % 2 === place - 2);
+    const plain = levels - 3;
+    if (at === levels - 1) grids = witty;
+    else if (at < plain) grids = easy.slice(at * size, (at + 1) * size);
+    else grids = easy.slice(plain * size).filter((_, i) => i % 2 === at - plain);
   }
   return { rows, cols, grids };
 }
@@ -344,7 +348,9 @@ function laidShelf(mode: ClueMode, difficulty: Difficulty): Placed[][] {
   if (!out) {
     const grids = makeShelf(mode, difficulty)?.grids ?? [];
     const plain = (g: Placed[], top: Tier) => g.filter((p) => p.options!.some((c) => c.tier <= top && !isReligious(c))).length;
-    const all = grids.map((g) => fromLibrary(g, mode)).filter((g): g is Placed[] => !!g && (mode === 'english' || plain(g, 3) === g.length));
+    // The first level: no clue that leans on a name, where there is another plain one.
+    const light = (g: Placed[] | null) => (difficulty === 1 && mode === 'mixed' && g ? g.map((p) => (p.options?.some((c) => c.tier <= 2 && !HEAVY.has(c.clue)) ? { ...p, options: p.options.filter((c) => !HEAVY.has(c.clue)) } : p)) : g);
+    const all = grids.map((g) => light(fromLibrary(g, mode))).filter((g): g is Placed[] => !!g && (mode === 'english' || plain(g, 3) === g.length));
     // On the first level nearly every word has a plain clue.
     const easy = all.filter((g) => mode === 'english' || plain(g, 2) >= g.length - 2);
     out = mode === 'mixed' ? chained(difficulty === 1 && easy.length >= 12 ? easy : all, difficulty) : all;

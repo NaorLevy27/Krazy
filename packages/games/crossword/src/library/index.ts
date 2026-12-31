@@ -12,6 +12,8 @@ export interface Library {
   readonly rows: number;
   readonly cols: number;
   readonly grids: readonly (readonly LibraryWord[])[];
+  /** So many at the start are the first level's: everyday words only, no names and nothing one has to have studied. */
+  readonly first?: number;
 }
 
 const asLib = (x: unknown) => x as Library;

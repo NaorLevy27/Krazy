@@ -11,6 +11,9 @@ import { BANK_H } from './bank-h';
 import { modernBank } from './bank-modern';
 import { CHECKED } from './checked';
 import { CURATED } from './curated';
+import { MORE } from './more';
+
+export { HEAVY } from './more';
 
 /*
  * The editorial layer of the arrowword: a hand-written bank of newspaper-style clues, each
@@ -296,6 +299,11 @@ export function cluesByAnswer(): Map<string, Clue[]> {
   const out = new Map<string, Clue[]>();
   for (const c of editorial().clues) out.set(c.answer, [...(out.get(c.answer) ?? []), c]);
   for (const [answer, clues] of curated()) out.set(answer, clues);
+  for (const line of MORE.trim().split('\n')) {
+    const [written = '', ...rest] = line.split('|'), answer = normalize(written.replace(' ', '')), have = out.get(answer) ?? [], subject = (have.find((c) => !isReligious(c)) ?? have[0])?.subject ?? 'lang';
+    const more = Array.from({ length: rest.length / 2 }, (_, i): Clue => ({ answer, written, clue: rest[2 * i]!, tier: Number(rest[2 * i + 1]) as Tier, subject, kind: 'def', status: 'editorial', ...(written.includes(' ') ? { parts: written.split(' ').map((w) => w.length) } : {}) }));
+    out.set(answer, [...have, ...more.filter((c) => !have.some((x) => x.clue === c.clue))]);
+  }
   return (index = out);
 }
 
