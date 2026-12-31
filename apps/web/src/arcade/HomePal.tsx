@@ -36,13 +36,13 @@ export function HomePal() {
   const tap = () => {
     setTurn((n) => n + 1);
     setLine(sign.tap);
-    sfx.voice(key);
-    playAct(k.series, k.i, middleOf(body.current));
+    sfx.voice(key, true, k.form);
+    playAct(k.series, k.i, middleOf(body.current), k.form);
   };
   return (
-    <button ref={body} className={`hx__pal idle-${sign.idle} ${enter ? `in-${sign.enter}` : ''}`} style={{ '--big': 1 + bond.rank * 0.09 } as React.CSSProperties} onClick={tap} aria-label={`${who.name}, ${RARITY_LABEL[rarityOf(k.i)]}. להפעיל את הטריק`}>
+    <button ref={body} className={`hx__pal idle-${sign.idle} ${enter ? `in-${sign.enter}` : ''}`} style={{ '--big': 1 + Math.min(3, bond.rank) * 0.06 } as React.CSSProperties} onClick={tap} aria-label={`${who.name}, ${RARITY_LABEL[rarityOf(k.i)]}. להפעיל את הטריק`}>
       <span className="hx__body">
-        <Performer machine={k.series} i={k.i} how={k.how} face={face} size={112} turn={turn} />
+        <Performer machine={k.series} i={k.i} how={k.how} form={k.form} face={face} size={112} turn={turn} />
       </span>
       {bond.now && <em className="bond-mark">{bond.now.icon}</em>}
       <small>{who.name}</small>

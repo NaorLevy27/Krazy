@@ -7,7 +7,7 @@ import { INK, sheet, type Draw } from './sheet';
  */
 const GRASS = ['#2c8a5c', '#298355', '#37996a', '#1f6d47'] as const;
 
-export type PlantId = 'tree' | 'blossom' | 'bush' | 'lamp' | 'bench' | 'shroom' | 'fountain' | 'arch' | 'bookcase';
+export type PlantId = 'tree' | 'blossom' | 'bush' | 'lamp' | 'bench' | 'shroom' | 'fountain' | 'arch' | 'bookcase' | 'tent' | 'fire' | 'easel';
 export const PLANT: Readonly<Record<PlantId, { readonly w: number; readonly h: number }>> = {
   tree: { w: 36, h: 46 },
   blossom: { w: 36, h: 46 },
@@ -18,6 +18,9 @@ export const PLANT: Readonly<Record<PlantId, { readonly w: number; readonly h: n
   fountain: { w: 48, h: 44 },
   arch: { w: 64, h: 46 },
   bookcase: { w: 160, h: 88 },
+  tent: { w: 48, h: 36 },
+  fire: { w: 20, h: 22 },
+  easel: { w: 24, h: 32 },
 };
 
 const blob = (r: Draw, cx: number, cy: number, rx: number, ry: number, c: string) => {
@@ -60,6 +63,22 @@ const PAINT: Readonly<Record<PlantId, (r: Draw, f: number) => void>> = {
     r(0, 6, 9, 40, INK), r(1, 7, 7, 38, '#8a5a34'), r(55, 6, 9, 40, INK), r(56, 7, 7, 38, '#8a5a34'), r(0, 0, 64, 14, INK), r(1, 1, 62, 11, '#1d6a48');
     for (let i = 0; i < 15; i++) r(2 + i * 4, 2 + ((i * 5) % 7), 3, 3, ['#ff7dbd', '#ffd23f', '#fff', '#5ce1e6'][(i + f) % 4]!);
     for (const [x, y] of [[2, 18], [5, 25], [2, 32], [57, 16], [60, 24], [57, 34]] as const) r(x, y, 3, 3, '#3fae72');
+  },
+  tent(r) {
+    for (let y = 0; y < 34; y++) {
+      const h = 2 + Math.floor(y * 0.66);
+      r(24 - h - 1, y + 1, h * 2 + 2, 1, INK), r(24 - h, y + 1, h, 1, y % 8 < 4 ? '#e8319f' : '#ff7dbd'), r(24, y + 1, h, 1, y % 8 < 4 ? '#b01f78' : '#d1559f');
+    }
+    for (let y = 12; y < 34; y++) r(24 - Math.floor((y - 11) * 0.42), y + 1, Math.floor((y - 11) * 0.84) + 1, 1, '#2a0f3f');
+    r(0, 34, 48, 2, INK), r(23, 0, 2, 3, '#ffd23f'), r(25, 0, 5, 3, '#5ce1e6');
+  },
+  fire(r, f) {
+    r(1, 17, 18, 5, INK), r(2, 18, 7, 3, '#8a5a34'), r(11, 18, 7, 3, '#66401f'), r(7, 19, 6, 2, '#c07f45');
+    const k = f ? 1 : 0;
+    blob(r, 10, 12, 6, 6, '#e8402e'), r(7 + k * 3, 2 + k, 3, 6, '#e8402e'), r(12 - k * 3, 5, 2, 4, '#ff8a1f'), blob(r, 10, 13, 4, 4, '#ff8a1f'), blob(r, 10, 15, 2, 2, '#ffe14a'), r(9 + k, 8, 2, 4, '#ffe14a');
+  },
+  easel(r) {
+    r(4, 6, 2, 26, INK), r(18, 6, 2, 26, INK), r(11, 0, 2, 26, INK), r(1, 3, 22, 21, INK), r(2, 4, 20, 19, '#e0a268'), r(4, 6, 16, 15, '#fff8e8');
   },
   bookcase(r, f) {
     // A roof of leaves, a sign, and three boards for whoever was caught last.

@@ -1,8 +1,9 @@
-import { allDolls, cleanAvatar, DECOR, dollsOf, leagueOf, NEONS, ROOM_FLOORS, ROOM_WALLS, roomItem, LEAGUES, SKILL_DOLLS, STORY, type Avatar, type Doll } from '@krazy/economy';
+import { allDolls, cleanAvatar, DECOR, dollsOf, leagueOf, NEONS, ROOM_FLOORS, ROOM_WALLS, roomItem, LEAGUES, readKrazyk, SKILL_DOLLS, STORY, type Avatar, type Doll } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { usePlaces } from '../online/league';
 import { useAvatar } from './avatar';
+import { AT_CAMP, useCampKept, useMyCamp, type CampOne } from './camp';
 import { ghostOf, type Track } from './ghosts';
 import { registry } from './games';
 import { topRecord, useRecords } from './records';
@@ -42,6 +43,9 @@ export interface RoomCard {
   readonly dolls: readonly Doll[];
   /** The quickest clean solve at each level, by "zip:3", for a friend to race. */
   readonly times: Readonly<Record<string, readonly [ms: number, track?: Track]>>;
+  /** Who is at the camp, and at whose camp a snack was left, by friend. Cards from before 8.3 have neither. */
+  readonly camp?: readonly CampOne[];
+  readonly left?: Readonly<Record<string, string>>;
 }
 const KEY = 'krazy.room', CARD = 'krazy.room.card';
 const PLAIN: RoomLook = { at: {}, floor: ROOM_FLOORS[0]!.id, wall: ROOM_WALLS[0]!.id, neon: NEONS[0]!, stored: [], order: [] };
@@ -105,7 +109,8 @@ export function useMyRoom(): RoomCard {
   const input = useMemo(() => ({ results, duels: heat.events.filter((e) => e.id.startsWith('duel:') && e.base > 0).map((e) => ({ at: e.at, won: e.why === 'won' })), passed: story.passed, weeks, places }), [results, heat.events, story.passed, weeks, places]);
   const dolls = useMemo(() => dollsOf(input).filter((d) => !d.game || registry.has(d.game)), [input]);
   const decor = useMemo(() => DECOR.filter((d) => purchases.some((p) => p.itemId === roomItem('item', d.id))).map((d) => d.id), [purchases]);
-  return useMemo(() => ({ v: 1, name: name.trim(), avatar, look, decor, machines, dolls, times }), [name, avatar, look, decor, machines, dolls, times]);
+  const camp = useMyCamp(), { left } = useCampKept();
+  return useMemo(() => ({ v: 1, name: name.trim(), avatar, look, decor, machines, dolls, times, camp, left: left ?? {} }), [name, avatar, look, decor, machines, dolls, times, camp, left]);
 }
 /** A friend's room as it came over the net: only what this app knows, whatever is in it. */
 export function readCard(raw: unknown): RoomCard | null {
@@ -139,6 +144,8 @@ export function readCard(raw: unknown): RoomCard | null {
       machines,
       dolls,
       times,
+      camp: (Array.isArray(x.camp) ? x.camp : []).filter((c) => readKrazyk(c?.key)).slice(0, AT_CAMP).map((c) => ({ key: c.key, form: Math.round(num(c.form, 4)) as 0, shine: c.shine === true })),
+      left: Object.fromEntries(Object.entries(x.left ?? {}).filter(([, d]) => /^\d{4}-\d\d-\d\d$/.test(String(d))).slice(0, 60)),
     };
   } catch {
     return null;

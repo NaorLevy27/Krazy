@@ -10,7 +10,7 @@ import '../styles/sound.css';
 export function Music() {
   const { song, musicLevel, muted } = useSettings(), { pathname } = useLocation();
   useEffect(readyMusic, []);
-  useEffect(() => setMusic(songById(song) ?? null, muted ? 0 : musicLevel, /^\/(play|table|party)\//.test(pathname) ? 'play' : /^\/(arcade|visit|shelf)/.test(pathname) ? 'arcade' : 'home'), [song, musicLevel, muted, pathname]);
+  useEffect(() => setMusic(songById(song) ?? null, muted ? 0 : musicLevel, /^\/(play|table|party)\//.test(pathname) ? 'play' : /^\/(arcade|visit|shelf|camp)/.test(pathname) ? 'arcade' : 'home'), [song, musicLevel, muted, pathname]);
   return null;
 }
 /** Everything quiet, and back again, in one tap. */

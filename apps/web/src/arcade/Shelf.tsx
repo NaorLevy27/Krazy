@@ -3,6 +3,7 @@ import { COMPANION, doesAsMuchAs, SECOND_AT, secondTrick, type KTrick, bondAt, G
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { setPlain, useForms, usePlain } from '../app/forms';
 import { saveAvatar, useAvatar } from '../app/avatar';
 import { buzz } from '../app/haptics';
 import { sfx } from '../app/sound';
@@ -18,6 +19,7 @@ import { shareKrazyk } from './shareCard';
 import { KrazykPic } from './KrazykPic';
 import { Performer } from './Performer';
 import { Reveal } from './Reveal';
+import { Ribbons, RibbonShelf } from './Ribbons';
 
 const WHEN: Readonly<Record<string, string>> = { winter: 'בחורף', carnival: 'בפורים', spring: 'באביב', summer: 'בקיץ' };
 
@@ -32,6 +34,7 @@ const EVERYONE: readonly One[] = [...SERIES.flatMap((s) => s.krazyks.map((_, i) 
 export function ShelfScreen() {
   const [params] = useSearchParams();
   const friend = params.get('friend');
+  const forms = useForms();
   const { social } = useOnline();
   const who = friend ? social?.friends.find((f) => f.id === friend) : undefined;
   const wallet = useWallet();
@@ -76,6 +79,7 @@ export function ShelfScreen() {
           {met}/{ALL_KRAZYKS}
         </span>
       </header>
+      {!friend && <RibbonShelf />}
       {!friend && (
         <What id="powder" className="shf__powder">
           <span>
@@ -106,7 +110,7 @@ export function ShelfScreen() {
             const key = krazykKey(k.series, k.i), here = has(k), give = canGive(k), extra = friend ? 0 : doublesOf(shelf, k.series, k.i), name = krazykAt(k.series, k.i).name;
             return (
               <button key={key} className={`shf__one is-${k.r} ${here ? 'is-mine' : ''} ${give ? 'is-give' : ''}`} onClick={() => setOpen(key)} aria-label={here || give ? name : `חסר: ${RARITY_LABEL[k.r]}`}>
-                {here || give ? <KrazykPic machine={k.series} i={k.i} how={here && shelf.shining.has(key) ? 'shine' : ''} size={76} mute /> : <Blank rarity={k.r} />}
+                {here || give ? <KrazykPic machine={k.series} i={k.i} how={here && shelf.shining.has(key) ? 'shine' : ''} form={friend ? 0 : forms(key)} size={76} mute /> : <Blank rarity={k.r} />}
                 {(here || give) && <b>{name}</b>}
                 <small>{RARITY_LABEL[k.r]}</small>
                 {extra > 0 && <em dir="ltr">+{extra}</em>}
@@ -127,7 +131,7 @@ export function ShelfScreen() {
 
 export function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { series: string; i: number; shelf: Shelf; friend: { id: string; name: string } | null; onGiven(): void; onBox(c: Catch): void; onTrick(trick: string): void }) {
   const wallet = useWallet();
-  const avatar = useAvatar();
+  const avatar = useAvatar(), forms = useForms(), plain = usePlain();
   const navigate = useNavigate();
   const { social } = useOnline();
   const k = krazykAt(series, i), r = rarityOf(i), key = krazykKey(series, i);
@@ -165,7 +169,7 @@ export function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { se
   return (
     <div className={`kcard is-${r}`}>
       <button className="kcard__pic" onClick={() => (perform(), buzz(8))} aria-label={has ? k.name : 'עוד לא נתפס'}>
-        {has ? <Performer machine={series} i={i} how={shelf.shining.has(key) ? 'shine' : ''} size={140} turn={hop} act={act} /> : <Blank rarity={r} size={110} />}
+        {has ? <Performer machine={series} i={i} how={shelf.shining.has(key) ? 'shine' : ''} form={friend ? 0 : forms(key)} size={140} turn={hop} act={act} /> : <Blank rarity={r} size={110} />}
       </button>
       {duo && hop > 0 && (
         <p className="kcard__line" key={hop}>
@@ -214,6 +218,12 @@ export function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { se
               </button>
             )}
           </div>
+          {bond.rank >= SECOND_AT && (
+            <button className="kcard__trick" aria-pressed={plain.has(key)} onClick={() => setPlain(key, !plain.has(key))}>
+              {plain.has(key) ? '✨ להראות את הצורה החדשה' : '↩ להראות את הצורה המקורית'}
+            </button>
+          )}
+          <Ribbons of={key} />
           <button className="k-btn k-btn--secondary k-btn--block" onClick={() => navigate(`/shelf?at=${key}`)}>
             🍓 להאכיל ולשחק בגן
           </button>

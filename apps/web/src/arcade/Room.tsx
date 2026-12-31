@@ -1,5 +1,5 @@
 import { DECOR, MACHINE_AT, MASTERY, NEONS, noMastery, readKrazyk, krazykAt, ROOM_FLOORS, ROOM_WALLS, roomItem, type Finish } from '@krazy/economy';
-import { CABINET, cabinet, cabinRoom, formatClock, HALL_TILE as T, krazyk, PIECE, piece, walker, WALKER, type PieceId } from '@krazy/ui';
+import { CABINET, cabinet, cabinRoom, formatClock, HALL_TILE as T, krazyk, PIECE, piece, walker, WALKER, type KrazykForm, type PieceId } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { startRace } from '../app/ghosts';
@@ -9,6 +9,7 @@ import { buzz } from '../app/haptics';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { saveLook, useMyRoom, type RoomCard } from '../app/room';
 import { sfx } from '../app/sound';
+import { useForms } from '../app/forms';
 import { useAvatar } from '../app/avatar';
 import { useWallet } from '../app/wallet';
 import { Coins } from '../components/Coin';
@@ -51,7 +52,7 @@ export function MyRoom() {
 /** An arcade of one's own: a machine with a cup for every game one is good at, and the dolls. */
 export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: boolean; /** What a visitor may do at a machine. */ onMachine?: (game: string) => React.ReactNode }) {
   const navigate = useNavigate();
-  const wallet = useWallet(), buddy = useBuddy();
+  const wallet = useWallet(), buddy = useBuddy(), forms = useForms();
   const { look } = room;
   const size = useMemo(() => sizeOf(room.machines.length), [room.machines.length]);
   const ids = useMemo(() => [...room.machines.map((m) => `m:${m.game}`), ...room.decor.filter((d) => !look.stored.includes(d)).map((d) => `d:${d}`)], [room.machines, room.decor, look.stored]);
@@ -205,7 +206,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
   // At a friend's, the friend is there too.
   const host = useMemo(() => (mine ? null : lookOf(room.avatar)), [mine, room.avatar]);
   const floor = useMemo(() => cabinRoom(COLS, size.rows, size.x0, size.wide, BACK, look.floor, look.wall, look.neon), [size, look.floor, look.wall, look.neon]);
-  const now_ = { drag, gaze, floor, at, solid, size, held, edit, machines: room.machines, person: mineLook, host, buddy, arrive };
+  const now_ = { drag, gaze, floor, at, solid, size, held, edit, machines: room.machines, person: mineLook, host, buddy, arrive, forms };
   const scene = useRef(now_);
   scene.current = now_;
   useEffect(() => {
@@ -269,12 +270,12 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
           list.push({ foot: y, draw: () => (shadow(g, x - cx, y - cy, 9), g.drawImage(walker(q.host!, { foot: 0 }, now % 4000 < 900), x - WALKER.cx - cx, y - WALKER.h - cy)) });
         }
       }
-      const little = (who: Walker, k: { series: string; i: number }, how: '' | 'shine', moving: boolean) => {
+      const little = (who: Walker, k: { series: string; i: number }, how: '' | 'shine', moving: boolean, form: KrazykForm) => {
         const [x, y] = feetAt(who), hop = still ? 0 : Math.abs(Math.sin(who.gone * 3)) * (moving ? 4 : 0);
-        list.push({ foot: y - 0.5, draw: () => (shadow(g, x - cx, y - cy, 7), g.drawImage(krazyk(krazykAt(k.series, k.i), how, (now + x * 31) % 4100 < 130 ? 'blink' : ''), x - 14 - cx, Math.round(y - 27 - hop) - cy)) });
+        list.push({ foot: y - 0.5, draw: () => (shadow(g, x - cx, y - cy, 7), g.drawImage(krazyk(krazykAt(k.series, k.i), how, (now + x * 31) % 4100 < 130 ? 'blink' : '', form), x - 14 - cx, Math.round(y - 27 - hop) - cy)) });
       };
-      if (q.buddy) little(p, q.buddy, q.buddy.how, trotting);
-      for (const [key, o] of pets.current) little(o, readKrazyk(key)!, shiny.current.has(key) ? 'shine' : '', o.way.length > 0);
+      if (q.buddy) little(p, q.buddy, q.buddy.how, trotting, q.buddy.form);
+      for (const [key, o] of pets.current) little(o, readKrazyk(key)!, shiny.current.has(key) ? 'shine' : '', o.way.length > 0, q.forms(key));
       list.sort((a, b) => a.foot - b.foot).forEach((t) => t.draw());
       if (q.edit) {
         g.fillStyle = 'rgba(255,255,255,.1)';

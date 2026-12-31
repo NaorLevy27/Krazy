@@ -129,7 +129,7 @@ export function Hall() {
 
   const look = useMemo(() => lookOf(avatar), [avatar]);
   const looks = useMemo(() => new Map(here.map((f) => [f.id, lookOf(cleanAvatar(f.avatar as never, { has: () => true } as never))])), [here]);
-  const art = useMemo(() => (buddy ? { calm: krazyk(krazykAt(buddy.series, buddy.i), buddy.how), glad: krazyk(krazykAt(buddy.series, buddy.i), buddy.how, 'happy') } : null), [buddy]);
+  const art = useMemo(() => (buddy ? { calm: krazyk(krazykAt(buddy.series, buddy.i), buddy.how, '', buddy.form), glad: krazyk(krazykAt(buddy.series, buddy.i), buddy.how, 'happy', buddy.form) } : null), [buddy]);
 
   // Friends who are in the app now walk about too.
   useEffect(() => {
@@ -206,8 +206,8 @@ export function Hall() {
     const key = `${buddy!.series}:${buddy!.i}`;
     trick.current = performance.now();
     speak(signatureOf(key).tap);
-    sfx.voice(key);
-    playAct(buddy!.series, buddy!.i, from);
+    sfx.voice(key, true, buddy!.form);
+    playAct(buddy!.series, buddy!.i, from, buddy!.form);
   };
   const tapFloor = (e: React.MouseEvent) => {
     const box = view.current!.getBoundingClientRect(), c = cam.current;

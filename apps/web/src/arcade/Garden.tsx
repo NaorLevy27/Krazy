@@ -1,8 +1,9 @@
 import { bondAt, cravers, favourite, krazykAt, mealsOn, readKrazyk, SECOND_AT, secondTrick, trickOf, type KMood, type KTrick, type SnackId } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
-import { BIT, bit, gardenFloor, HALL_TILE as T, krazyk, plant, PLANT, walker, WALKER, type KrazykFace, type PlantId } from '@krazy/ui';
+import { BIT, bit, gardenFloor, HALL_TILE as T, krazyk, plant, PLANT, walker, WALKER, type KrazykFace, type KrazykForm, type PlantId } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useForms } from '../app/forms';
 import { useAvatar } from '../app/avatar';
 import { buzz } from '../app/haptics';
 import { sfx } from '../app/sound';
@@ -58,7 +59,7 @@ export function Garden() {
   const navigate = useNavigate();
   const wallet = useWallet(), { shelf, points, finds } = wallet;
   const [params, setParams] = useSearchParams();
-  const avatar = useAvatar(), buddy = useBuddy();
+  const avatar = useAvatar(), buddy = useBuddy(), forms = useForms();
   const pal = buddy ? `${buddy.series}:${buddy.i}` : null;
   const mine = useMemo(() => [...shelf.count.keys()].filter((key) => readKrazyk(key)), [shelf]);
   const solid = useMemo(gardenSolid, []);
@@ -92,10 +93,10 @@ export function Garden() {
   /** Everything that stands, by where its foot is. */
   const things = useMemo(() => {
     const out: { id: PlantId; x: number; foot: number }[] = GROWS.map(([id, x, y]) => ({ id, x: x * T - Math.round((PLANT[id].w - (id === 'bench' ? 2 : 1) * T) / 2), foot: (y + 1) * T - 1 }));
-    out.push({ id: 'bookcase', x: 7 * T, foot: 7 * T }, { id: 'fountain', x: 10 * T, foot: 22 * T + 6 }, { id: 'arch', x: 10 * T, foot: 39 * T });
+    out.push({ id: 'bookcase', x: 7 * T, foot: 7 * T }, { id: 'fountain', x: 10 * T, foot: 22 * T + 6 }, { id: 'arch', x: 10 * T, foot: 39 * T }, { id: 'tent', x: 17 * T, foot: 10 * T + 8 }, { id: 'fire', x: 20 * T - 2, foot: 11 * T });
     return out;
   }, []);
-  const onBoards = useMemo(() => [...mine].reverse().slice(0, 18).map((key) => art(key, shelf.shining.has(key))), [mine, shelf.shining]);
+  const onBoards = useMemo(() => [...mine].reverse().slice(0, 18).map((key) => art(key, shelf.shining.has(key), '', forms(key))), [mine, shelf.shining, forms]);
 
   const timer = useRef(0);
   const speak = (key: string | null, line: string) => {
@@ -140,6 +141,7 @@ export function Garden() {
     if (!place) return;
     last = place;
     if (place === 'case') return navigate('/shelf/all');
+    if (place === 'camp') return navigate('/camp');
     last = null;
     navigate('/arcade');
   };
@@ -274,7 +276,7 @@ export function Garden() {
 
   /* ---------- every frame ---------- */
   const look = useMemo(() => lookOf(avatar), [avatar]);
-  const now_ = { look, pal, shining: shelf.shining, onBoards, talk, met, found, wants, points, arrive, act, back, speak };
+  const now_ = { look, pal, shining: shelf.shining, onBoards, talk, met, found, wants, points, arrive, act, back, speak, forms };
   const scene = useRef(now_);
   scene.current = now_;
   useEffect(() => {
@@ -380,7 +382,7 @@ export function Garden() {
                 const a = now / 900 + n * 1.257;
                 (g.fillStyle = n % 2 ? '#fff3a6' : '#ffd23f'), g.fillRect(Math.round(X + Math.cos(a) * 17), Math.round(Y - 13 + Math.sin(a) * 13), 2, 2);
               }
-            g.drawImage(art(key, q.shining.has(key), face), X - 14 + mx, Math.round(Y - 27 - hop + my));
+            g.drawImage(art(key, q.shining.has(key), face, q.forms(key)), X - 14 + mx, Math.round(Y - 27 - hop + my));
             if (kind && !still) before(g, kind, t, X + mx, Y + my);
             if (r.meal) {
               // Three bites, and crumbs.
@@ -466,7 +468,7 @@ export function Garden() {
             {PLACES.map(({ id, box: [x, y, w, h], stand }) => (
               <button key={id} className={`hw__spot is-${id}`} style={{ left: x * T * S, top: y * T * S, width: w * T * S, height: h * T * S }} onClick={(e) => (e.stopPropagation(), walk(stand, { place: id }))}>
                 <span>
-                  <b>{id === 'case' ? 'המדף' : 'לארקייד'}</b>
+                  <b>{id === 'case' ? 'המדף' : id === 'camp' ? 'המחנה' : 'לארקייד'}</b>
                   {id === 'case' && (
                     <small>
                       <bdi dir="ltr">
@@ -512,8 +514,11 @@ export function Garden() {
           <button className="is-main" onClick={() => ((last = null), navigate('/shelf/all'))}>
             📚 המדף
           </button>
+          <button className="is-camp" onClick={() => ((last = 'camp'), navigate('/camp'))}>
+            🏕️ מחנה
+          </button>
           <button onClick={throwBall}>🎾 כדור</button>
-          <button onClick={callAll}>📣 כולם אליי</button>
+          <button onClick={callAll}>📣 אליי</button>
         </nav>
         {met && <GardenPanel key={met} id={met} onFeed={(x) => void feed(met, x)} onTrick={() => perform(met)} onGrow={() => void grow(met)} onCard={() => setOpen(met)} />}
       </div>
@@ -538,7 +543,7 @@ onTrick={() => undefined}
   );
 }
 
-function art(key: string, shining: boolean, face: KrazykFace = '') {
+function art(key: string, shining: boolean, face: KrazykFace = '', form: KrazykForm = 0) {
   const k = readKrazyk(key)!;
-  return krazyk(krazykAt(k.series, k.i), shining ? 'shine' : '', face);
+  return krazyk(krazykAt(k.series, k.i), shining ? 'shine' : '', face, form);
 }

@@ -1,6 +1,7 @@
 import { bondOf, doesAsMuchAs, hasKrazyk, krazykAt, RARITY_LABEL, rarityOf, readKrazyk } from '@krazy/economy';
 import type { KrazykFace } from '@krazy/ui';
 import { useEffect, useRef, useState, useMemo } from 'react';
+import { useForms } from '../app/forms';
 import { useAvatar } from '../app/avatar';
 import { useSettings } from '../app/settings';
 import { sfx } from '../app/sound';
@@ -16,8 +17,8 @@ export function useBuddy() {
   const { buddy } = useAvatar();
   const { shelf } = useWallet();
   const k = readKrazyk(buddy);
-  const shines = shelf.shining.has(buddy ?? '');
-  return useMemo(() => (k && hasKrazyk(shelf, k.series, k.i) ? { ...k, how: shines ? ('shine' as const) : ('' as const) } : null), [k?.series, k?.i, shelf, shines]);
+  const shines = shelf.shining.has(buddy ?? ''), form = useForms()(buddy ?? '');
+  return useMemo(() => (k && hasKrazyk(shelf, k.series, k.i) ? { ...k, how: shines ? ('shine' as const) : ('' as const), form } : null), [k?.series, k?.i, shelf, shines, form]);
 }
 const FACE: Readonly<Record<Moment, KrazykFace>> = { hi: 'happy', good: 'happy', miss: 'sad', hint: 'wow', win: 'happy', lose: 'sad', tap: 'wow', wait: 'blink', sleep: 'blink', wake: 'wow' };
 /** What it does with its body at each moment: always the same, so it can be read without the words. */
@@ -49,7 +50,7 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
     const quiet = !always && t - spoke.current < (m === 'miss' ? 7_000 : 15_000);
     if (!quiet) spoke.current = t;
     // Each has a voice of its own.
-    if (k && !quietPal && (m === 'win' || m === 'lose' || m === 'tap')) sfx.voice(`${k.series}:${k.i}`, m !== 'lose');
+    if (k && !quietPal && (m === 'win' || m === 'lose' || m === 'tap')) sfx.voice(`${k.series}:${k.i}`, m !== 'lose', k.form);
     said.current = m !== 'wait' && m !== 'sleep';
     setNow({ m, line: quiet || quietPal ? '' : line, at: t });
   };
@@ -152,8 +153,8 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
   const bond = bondOf(purchases, id);
   return (
     <span className={`buddy is-${rarityOf(k.i)} ${quietPal ? 'is-small' : ''} ${doesAsMuchAs(k.i, 'legendary') ? 'is-legend' : ''}`}>
-      <button ref={body} className={`buddy__body ${act}`} key={now?.at ?? 0} onClick={() => (say('tap', true), !quietPal && playAct(k.series, k.i, middleOf(body.current)))} aria-label={`${krazykAt(k.series, k.i).name}, ${RARITY_LABEL[rarityOf(k.i)]}, המלווה שלך`}>
-        <Performer machine={k.series} i={k.i} how={k.how} face={asleep ? 'blink' : now ? FACE[now.m] : blink ? 'blink' : gaze} size={quietPal ? 30 : 42 + bond.rank} turn={now?.m === 'tap' ? now.at : 0} />
+      <button ref={body} className={`buddy__body ${act}`} key={now?.at ?? 0} onClick={() => (say('tap', true), !quietPal && playAct(k.series, k.i, middleOf(body.current), k.form))} aria-label={`${krazykAt(k.series, k.i).name}, ${RARITY_LABEL[rarityOf(k.i)]}, המלווה שלך`}>
+        <Performer machine={k.series} i={k.i} how={k.how} form={k.form} face={asleep ? 'blink' : now ? FACE[now.m] : blink ? 'blink' : gaze} size={quietPal ? 30 : 42 + bond.rank} turn={now?.m === 'tap' ? now.at : 0} />
         {!quietPal && <Bits of={signatureOf(id).bit} turn={now?.m === 'win' ? now.at : 0} />}
         {asleep && <i className="buddy__zzz" aria-hidden="true">z</i>}
         {bond.now && <em className="bond-mark">{bond.now.icon}</em>}

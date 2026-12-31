@@ -3,7 +3,7 @@ import { COLS, nearest } from './walk';
 
 /* The garden as a map of tiles: the same walking as in the hall, on other ground. */
 export const ROWS = 40;
-export type PlaceId = 'case' | 'out';
+export type PlaceId = 'case' | 'out' | 'camp';
 export interface Place {
   readonly id: PlaceId;
   readonly box: readonly [x: number, y: number, w: number, h: number];
@@ -13,6 +13,7 @@ export interface Place {
 export const PLACES: readonly Place[] = [
   { id: 'case', box: [7, 1.5, 10, 5.5], stand: [12, 7], look: 'back' },
   { id: 'out', box: [10, 36.2, 4, 2.8], stand: [12, 37], look: undefined },
+  { id: 'camp', box: [17, 7.6, 4, 3.4], stand: [18, 11], look: 'back' },
 ];
 export const placeById = (id: PlaceId) => PLACES.find((p) => p.id === id)!;
 
@@ -34,7 +35,7 @@ export function ground(x: number, y: number): Ground {
 export const GROWS: readonly (readonly [PlantId, number, number])[] = [
   ['tree', 2, 5], ['blossom', 19, 6], ['tree', 6, 15], ['blossom', 14, 13], ['tree', 20, 19], ['tree', 6, 25], ['blossom', 15, 27], ['tree', 17, 36], ['blossom', 3, 36], ['tree', 1, 24],
   ['bush', 5, 9], ['bush', 21, 10], ['bush', 9, 14], ['bush', 1, 18], ['bush', 22, 25], ['bush', 9, 30], ['bush', 7, 35], ['bush', 21, 34], ['bush', 14, 34],
-  ['shroom', 5, 18], ['shroom', 17, 24], ['shroom', 1, 33], ['shroom', 16, 10], ['shroom', 9, 26],
+  ['shroom', 5, 18], ['shroom', 17, 24], ['shroom', 1, 33], ['shroom', 9, 26],
   ['bench', 4, 12], ['bench', 17, 22], ['bench', 5, 33],
   ['lamp', 10, 10], ['lamp', 13, 16], ['lamp', 6, 20], ['lamp', 17, 20], ['lamp', 13, 26], ['lamp', 10, 33], ['lamp', 19, 31],
 ];
@@ -48,6 +49,9 @@ export function gardenSolid(): Uint8Array {
   for (let y = 2; y < 7; y++) for (let x = 7; x < 17; x++) put(x, y);
   for (const x of [10, 11, 12]) for (const y of [20, 21]) put(x, y);
   for (const x of [10, 13]) put(x, 38);
+  // The tent and its fire.
+  for (const x of [17, 18, 19]) put(x, 9), put(x, 10);
+  put(20, 10);
   for (const [id, x, y] of GROWS) {
     const [dx, w] = FOOT[id] ?? [0, 1];
     for (let i = 0; i < w; i++) put(x + dx + i, y);
