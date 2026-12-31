@@ -2,6 +2,7 @@ import { alsoFits, lockedCells, wordNudge, type CrosswordMove, type CrosswordPuz
 import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { isHebrew, keyOf } from '../shared/keys';
 import type { GameViewProps } from '../../app/views';
 import { GameTools, ToolButton } from '../shared/GameTools';
 import { useFit } from '../shared/useFit';
@@ -171,12 +172,21 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Backspace') press('back');
-      else if (/^[א-ת]$/.test(e.key)) press(e.key);
+      const k = keyOf(e);
+      if (k === 'back' || isHebrew(k)) return press(k);
+      if (k === 'enter') return goEntry(e.shiftKey ? -1 : 1);
+      const step = { ArrowUp: -cols, ArrowDown: cols, ArrowLeft: 1, ArrowRight: -1 }[k];
+      if (step === undefined) return;
+      // To the next square with a letter in it, over whatever stands between.
+      const across = Math.abs(step) === 1;
+      for (let c = cursor.cell + step; c >= 0 && c < puzzle.solution.length && (!across || Math.floor(c / cols) === Math.floor(cursor.cell / cols)); c += step) {
+        const here = entries.filter((x) => x.cells.includes(c));
+        if (here.length) return setCursor({ cell: c, dir: (here.find((x) => x.dir === (across ? 'across' : 'down')) ?? here[0]!).dir });
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [press]);
+  });
 
   const inActive = new Set(active.cells), breaks = breaksOf(active);
 

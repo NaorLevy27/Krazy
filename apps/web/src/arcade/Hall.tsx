@@ -23,6 +23,7 @@ import { BACK, COLS, free, GATES, inWing, LOW_WALLS, nearest, path, PEDESTALS, P
 import { advance, aim, calm, feetAt, fit, follow, foot, keepSigns, S, shadow, standing, type Walker } from './walk';
 import { playAct } from './act';
 import { before, behind, moveAt, trickTime } from './gardenTricks';
+import { useArrows } from './useArrows';
 import { signatureOf } from './signatures';
 import '../styles/world.css';
 
@@ -199,6 +200,10 @@ export function Hall() {
     if (calm()) (([w.x, w.y] = to), (w.way = []), id && arrive(id));
   };
   const toSpot = (id: SpotId, run = false) => walk(spotById(id).stand, id, run);
+  useArrows(me, solid, (to) => walk(to, null), ([x, y]) => {
+    const near = [...SPOTS].map((s) => ({ s, d: Math.hypot(s.stand[0] - x, s.stand[1] - y) })).sort((a, b) => a.d - b.d)[0]!;
+    if (near.d < 2.3) toSpot(near.s.id);
+  });
   const act = useRef({ arrive });
   act.current = { arrive };
   const trick = useRef(0);

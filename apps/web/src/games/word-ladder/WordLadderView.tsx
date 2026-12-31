@@ -3,6 +3,7 @@ import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { displayWord, normalize } from '@krazy/lexicon';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { isHebrew, keyOf } from '../shared/keys';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import '../crossword/crossword.css';
@@ -68,9 +69,8 @@ export function WordLadderView({ puzzle, state, onMove, disabled, solved, contro
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Backspace') press('back');
-      else if (e.key === 'Enter') press('enter');
-      else if (/^[א-ת]$/.test(e.key)) press(e.key);
+      const k = keyOf(e);
+      if (k === 'back' || k === 'enter' || isHebrew(k)) press(k);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

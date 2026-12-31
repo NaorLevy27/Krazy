@@ -4,6 +4,7 @@ import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { displayWord } from '@krazy/lexicon';
 import { useCallback, useEffect, useState } from 'react';
 import { gx } from '../../app/settings';
+import { keyOf } from '../shared/keys';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import '../crossword/crossword.css';
@@ -63,9 +64,9 @@ export function EscapeRoomView({ puzzle, state, onMove, disabled, solved, contro
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Backspace') press('back');
-      else if (e.key === 'Enter') onMove({ kind: 'answer', text: typed });
-      else if (/^[א-ת0-9]$/.test(e.key)) press(e.key);
+      const k = keyOf(e);
+      if (k === 'enter') onMove({ kind: 'answer', text: typed });
+      else if (k === 'back' || /^[א-ת0-9]$/.test(k)) press(k);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

@@ -3,6 +3,7 @@ import { keyRows, keyValue } from '../shared/hebrewKeys';
 import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { displayLetter } from '@krazy/lexicon';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { isHebrew, keyOf } from '../shared/keys';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import { useFit } from '../shared/useFit';
@@ -55,12 +56,17 @@ export function WordSquareView({ puzzle, state, onMove, disabled, solved, contro
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Backspace') press('back');
-      else if (/^[א-ת]$/.test(e.key)) press(e.key);
+      const k = keyOf(e), go = { ArrowUp: -n, ArrowDown: n, ArrowLeft: 1, ArrowRight: -1 }[k];
+      if (go !== undefined) {
+        const to = sel + go, along = Math.abs(go) === 1;
+        if (to < 0 || to >= n * n || (along && Math.floor(to / n) !== Math.floor(sel / n))) return;
+        return setSel(to);
+      }
+      if (k === 'back' || isHebrew(k)) press(k);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [press]);
+  }, [press, sel, n]);
 
   const clueFor = (kind: 'row' | 'col', k: number) => (kind === 'row' ? puzzle.rowClues[k] : puzzle.colClues[k]);
   const missed = !solved && state.letters.every(Boolean) && state.letters.some((ch, i) => ch !== solutionAt(puzzle, i));

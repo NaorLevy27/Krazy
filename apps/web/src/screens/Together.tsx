@@ -3,6 +3,7 @@ import { COINS_PER_STAR } from '@krazy/economy';
 import { DIFFICULTIES, type Difficulty } from '@krazy/game-sdk';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useRooms } from '../app/modes';
 import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { Coins } from '../components/Coin';
@@ -58,7 +59,7 @@ function lastChoice(): Choice {
 /** Everything that is played with a friend, in one place: what waits, a new game, and what was. */
 export function Together() {
   const navigate = useNavigate();
-  const { session, social } = useOnline();
+  const { session, social } = useOnline(), rooms = useRooms();
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   useEffect(() => void (session && refreshSocial().catch((e: unknown) => setError(sayError(e)))), [session]);
@@ -97,6 +98,16 @@ export function Together() {
             <History social={social} />
           </Sheet>
         </>
+      )}
+      {rooms && (
+        <button className="tg__local" onClick={() => navigate('/party')}>
+          <span aria-hidden="true">👥</span>
+          <span>
+            <b>חדר</b>
+            <small>2–4 שחקנים, כולם נגד כולם או בקבוצות</small>
+          </span>
+          <i aria-hidden="true">‹</i>
+        </button>
       )}
       <button className="tg__local" onClick={() => navigate('/local')}>
         <span aria-hidden="true">📱</span>

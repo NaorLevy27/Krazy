@@ -4,6 +4,7 @@ import { NativeKeys, useDeviceKeyboard } from '../shared/NativeKeys';
 import { displayLetter, displayWord, normalize } from '@krazy/lexicon';
 import { IconBulb } from '@krazy/ui';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { isHebrew, keyOf } from '../shared/keys';
 import type { GameViewProps } from '../../app/views';
 import './wordle.css';
 
@@ -51,10 +52,9 @@ export function WordleView({ puzzle, state, onMove, disabled, solved: finished, 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey) return;
-      if (e.key === 'Backspace') press('back');
-      else if (e.key === 'Enter') press('enter');
-      else if (/^[א-ת]$/.test(e.key)) press(normalize(e.key));
+      const k = keyOf(e);
+      if (k === 'back' || k === 'enter') press(k);
+      else if (isHebrew(k)) press(normalize(k));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

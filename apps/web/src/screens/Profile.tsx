@@ -53,12 +53,10 @@ export function Profile() {
   const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 12);
 
   const tiles: Tile[] = [
-    { to: '/friends', emoji: '👥', title: 'חברים', badge: waitingFor(social) },
     { to: '/me', emoji: '👗', title: 'המלתחה' },
     { to: '/achievements', emoji: '🏆', title: 'הישגים', ...(ach ? { meta: `${ach.done}/${ach.all}` } : {}) },
     { to: '/gifts', emoji: '🎁', title: 'המתנות שלי' },
-    { to: '/trail', emoji: '🎟️', title: 'קרייזי פס', badge: pass.waits, meta: pass.waits ? '' : howFar(pass) },
-    { to: '/arcade/mine', emoji: '🕹️', title: 'הארקייד שלי' },
+    { to: '/trail', emoji: '🗓️', title: 'קרייזי פס', badge: pass.waits, meta: pass.waits ? '' : howFar(pass) },
     { to: '/settings?s=sound', emoji: settings.muted ? '🔇' : '🎵', title: 'סאונד' },
     { to: '/settings', emoji: '⚙️', title: 'הגדרות' },
   ];

@@ -1,5 +1,6 @@
 import { magnitudeHint, points, question, ROUND, spell, total, verdict, type MagnitudleMove, type MagnitudlePuzzle, type MagnitudleState } from '@krazy/game-magnitudle';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { keyOf } from '../shared/keys';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import './magnitudle.css';
@@ -38,6 +39,19 @@ export function MagnitudleView({ puzzle, state, onMove, disabled, controls }: Ga
     setText('');
     setScale(1);
   };
+
+  const keys = useRef({ press, submit, over });
+  keys.current = { press, submit, over };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const k = keyOf(e), q = keys.current;
+      if (q.over) return;
+      if (k === 'enter') q.submit();
+      else if (k === 'back' || /^[0-9.]$/.test(k)) q.press(k);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   return (
     <div className="pz mg">

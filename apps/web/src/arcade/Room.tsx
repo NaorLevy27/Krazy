@@ -22,6 +22,7 @@ import { useBuddy } from './Buddy';
 import { DollPic } from './DollPic';
 import { DOLLS_NAME, DollShelf, inOrder } from './Dolls';
 import { arrange, BACK, doorOf, fits, frontOf, isFlat, roomSolid, sizeOf, widthOf, type Spots } from './roomMap';
+import { useArrows } from './useArrows';
 import { advance, aim, calm, COLS, feetAt, fit, follow, foot, nearest, path, S, shadow, standing, type Walker, keepSigns } from './walk';
 import '../styles/world.css';
 import '../styles/room.css';
@@ -119,6 +120,10 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
     if (!way.length && !w.way.length) return arrive();
     w.way = [...(w.way[0] ? [w.way[0]] : []), ...way];
   };
+  useArrows(me, solid, (to) => walk(to, {}), ([x, y]) => {
+    const near = Object.entries(at).filter(([id]) => id.startsWith('m:')).map(([id, p]) => ({ id, p, d: Math.hypot(frontOf(p)[0] + 0.5 - x, frontOf(p)[1] - y) })).sort((a, b) => a.d - b.d)[0];
+    if (near && near.d < 2.6) walk(frontOf(near.p), { machine: near.id.slice(2) });
+  }, edit);
   const tileOf = (e: React.MouseEvent): readonly [number, number] | null => {
     const box = view.current!.getBoundingClientRect(), c = cam.current;
     return c && [Math.floor(((e.clientX - box.left) / S + c.x) / T), Math.floor(((e.clientY - box.top) / S + c.y) / T)];

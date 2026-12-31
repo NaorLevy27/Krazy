@@ -1,0 +1,96 @@
+/*
+ * A computer's window: the same screens, laid out for width. The five places stand in a rail at the
+ * side, lists and worlds take the room there is, and a game has its board on one side and whatever
+ * is pressed or read on the other. Nothing here reaches a phone, also not one held sideways.
+ */
+@media (min-width: 700px) and (min-height: 560px) {
+  :root { --page-max: 640px; }
+}
+
+@media (min-width: 1000px) and (min-height: 560px) {
+  :root { --page-max: 760px; --rail: 204px; --side: 372px; }
+
+  /* ---------- the rail ---------- */
+  #root:has(.tabs) { padding-inline-start: var(--rail); }
+  #root .tabs { inset: 0 0 0 auto; width: var(--rail); display: block; padding: 0; background: #160d45; box-shadow: 0 0 0 2px #5a42c8; pointer-events: auto; }
+  #root .tabs::before { content: 'KRAZY'; display: block; padding: 30px 0 26px; color: #fff; font: 400 44px/1 var(--font-arcade); letter-spacing: 1px; text-align: center; text-shadow: 0 0 6px #ff5ca8, 0 0 22px #ff5ca8; }
+  .kb-open #root .tabs { display: block; }
+  #root .tabs > div { grid-template-columns: 1fr; gap: 6px; max-width: none; padding: 0 12px; background: none; box-shadow: none; }
+  #root .tabs button, #root .tabs .is-home { grid-template-columns: 34px 1fr; justify-items: start; align-items: center; gap: 12px; width: 100%; height: 56px; margin: 0; padding: 0 14px; background: none; box-shadow: none; font-size: 17px; text-align: start; }
+  #root .tabs button > span, #root .tabs .is-home > span { width: 34px; height: 34px; }
+  #root .tabs .is-on, #root .tabs .is-home.is-on { background: #d1268b; box-shadow: none; }
+  #root .tabs .is-on::before { inset: 0 0 0 auto; width: 5px; height: auto; }
+  #root .tabs .is-home { order: -1; }
+  #root .page--tabs, #root .page.prof, #root .page.shf.has-tabs { padding-bottom: 26px; }
+  #root .page.doors { height: calc(100dvh - 40px); }
+
+  /* ---------- the pages ---------- */
+  #root .page.prof, #root .page.shopx, #root .page.ach, #root .page.gb, #root .page.lib, #root .page.stages, #root .page.prz, #root .page.shf { max-width: 940px; }
+  /* The worlds are twenty-four tiles across; wider than that there is nothing to see. */
+  #root .page.hall, #root .page.rm, #root .page.gdn { max-width: 792px; }
+  #root .hx { --page-max: 1080px; display: grid; grid-template: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr) / minmax(0, 1.05fr) minmax(0, 1fr); column-gap: 34px; row-gap: 14px; padding: 18px 26px; }
+  #root .hx > * { grid-column: 2; }
+  #root .hx > .hx__top { grid-area: 1 / 1 / 2 / 3; }
+  #root .hx > .hx__stage { grid-area: 2 / 1 / 7 / 2; }
+  #root .hx > .tray { grid-row: 3; }
+  #root .hx > .hx__row { grid-row: 4; }
+  #root .hx > .hx__day { grid-row: 5; }
+  #root .hx__logo { flex-basis: 150px; width: 150px; }
+  #root .hx__hero { padding-bottom: 12%; }
+  #root .hx__hero > svg { height: min(86%, 560px); max-height: none; }
+  #root .hx__hero > .hx__pal { width: 140px; }
+  #root .hx__stage::before { bottom: 9%; width: 84%; height: 56px; }
+  #root .hx__play { min-height: 172px; }
+  #root .hx__play b { font-size: 78px; }
+  #root .shopx__packs { grid-template-columns: repeat(4, 1fr); }
+  #root .shopx__shelf button { min-height: 176px; }
+  #root .shopx__shelf svg:not(.coin) { width: 96px; height: 96px; }
+  #root .prz__perks { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 14px 18px; }
+
+  /* A machine is taller than it is wide. */
+  #root .page.mach { max-width: min(760px, 82dvh); }
+
+  /* What comes from below on a phone opens in the middle here. */
+  body .sheet__panel { top: 50%; bottom: auto; width: calc(100% - 48px); max-width: 560px; max-height: calc(100dvh - 48px); padding-bottom: var(--s-5); overflow-y: auto; opacity: 0; box-shadow: 0 0 0 3px #5a42c8, 0 24px 80px #000; transform: translateY(-46%); transition: transform 180ms var(--ease), opacity 180ms var(--ease); }
+  body .sheet.is-open .sheet__panel { opacity: 1; transform: translateY(-50%); }
+  body .sheet:not(.is-open) .sheet__panel { transition: transform 180ms var(--ease), opacity 180ms var(--ease), visibility 0s linear 180ms; }
+  body .sheet__scrim { background: rgba(6, 2, 30, 0.72); }
+  body .sheet__grip { visibility: hidden; }
+  body .drw__panel { width: 430px; padding: 22px 22px 26px; }
+
+  /* ---------- a game: the board here, the rest beside it ---------- */
+  #root .page--play:has(.pz > .pz__stage, .sdk) { max-width: 780px; padding-bottom: 18px; }
+  #root .page--play .pz { position: relative; }
+  #root .page--play .pz > .pz__stage { container-type: size; }
+  #root .page--play:has(.bd, .cw, .gl, .hg, .ms, .tv-route, .wd, .ws, .wq, .sdk, .pz .nono__modes) { max-width: 1120px; }
+  #root .page--play :is(.bd, #root .cw, #root .gl, #root .hg, #root .ms, #root .tv-route, #root .wd, #root .ws, #root .wq, #root .pz:has(> .nono__modes)):has(> .pz__stage), #root .page--play .sdk { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 16px; padding-block: 0; padding-inline: calc(100% - var(--side) - var(--gutter)) var(--gutter); }
+  #root .page--play :is(.bd, #root .cw, #root .gl, #root .hg, #root .ms, #root .tv-route, #root .wd, #root .ws, #root .wq, #root .pz:has(> .nono__modes)) > .pz__stage, #root .page--play .sdk > .sdk-zoom { position: absolute; inset-block: 0; inset-inline-start: var(--gutter); width: calc(100% - var(--side) - 2 * var(--gutter) - 28px); }
+  #root .page--play :is(.gt, .sdk-tools) { margin-top: 0; }
+
+  #root .page--play .pz__board { width: min(100cqw, 100cqh); }
+  #root .page--play .lp { width: min(100cqw, 80cqh); }
+  #root .page--play :is(.gl__globe, .wd__card) { width: min(92cqw, 92cqh); }
+  #root .page--play :is(.bd__map, .tr__map) { width: min(100cqw, 123cqh); }
+  #root .page--play .ws__cell { font-size: calc(min(100cqw, 100cqh) / var(--n) * 0.62); }
+  #root .page--play .cw__grid { --u: min(calc((100cqw - 2px * var(--cols)) / var(--cols)), calc((100cqh - 2px * var(--rows)) / var(--rows)), 76px); }
+  #root .page--play .gc__grid { --u: min(calc(100cqw / var(--n) - 8px), calc(100cqh / var(--n) - 8px), 110px); }
+  #root .page--play .pr__grid { --u: min(calc(100cqw / var(--cols) - 8px), calc(100cqh / var(--rows) - 8px), 130px); }
+  #root .page--play .sq__pads { --u: min(calc(100cqw / var(--cols) - 12px), calc(100cqh / var(--rows) - 12px), 170px); }
+  #root .page--play .ms__frame { --u: min(calc((100cqw - 6px * (var(--n) + 1)) / (var(--n) + 1.4)), calc((100cqh - 6px * (var(--n) + 1)) / (var(--n) + 1.4)), 110px); }
+  #root .page--play .nono { --u: min(calc(100cqw / (var(--n) + var(--kr) * var(--clue))), calc(100cqh / (var(--m) + var(--kc) * var(--clue)))); }
+
+  #root .page--play .sdk { --board: min(calc(100dvh - 130px), 660px); }
+  #root .page--play .sdk > .sdk-zoom { display: grid; place-items: center; overflow: visible; }
+  #root .page--play .sdk-board { --cell: calc(var(--board) / 9); width: var(--board); }
+  #root .page--play .sdk-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #root .page--play .sdk-key { height: 68px; background: #2a1a78; }
+  #root .page--play .wdl { --tile: min(74px, calc((100dvh - 330px) / 6.8)); }
+  #root .page--play .wdl-keys { width: 100%; max-width: 600px; margin-inline: auto; }
+}
+
+/* A mouse shows where it is. */
+@media (hover: hover) and (pointer: fine) {
+  #root .page button:not(:disabled):hover, #root .tabs button:not(.is-on):hover, body .sheet__panel button:not(:disabled):hover, body .drw button:not(:disabled):hover { filter: brightness(1.14); }
+  #root .tabs button:not(.is-on):hover { background: #2a1a78; }
+  #root .hw { cursor: pointer; }
+}

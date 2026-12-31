@@ -40,19 +40,19 @@ const nameOf = (s: PartySeat, me: number | null) => (s.seat === me ? 'אני' : 
 
 /** One tap from home: finds a match and goes in. */
 export function FindMatch() {
-  const { mode } = useParams(), ranked = mode === 'ranked', bot = mode === 'bot', [own] = useDailyLevel(), navigate = useNavigate(), { session, social } = useOnline(), avatar = useAvatar();
+  const { mode } = useParams(), bot = mode === 'bot', [own] = useDailyLevel(), navigate = useNavigate(), { session, social } = useOnline(), avatar = useAvatar();
   const [error, setError] = useState<string | null>(null), [turn, setTurn] = useState(0), asked = useRef(-1);
   const guest = !bot && !session;
   useEffect(() => {
     if (guest || asked.current === turn) return;
     asked.current = turn;
-    void (bot ? trainParty(own, { name: social?.me.name ?? 'אני', avatar }) : findParty(ranked ? 'ranked' : 'quick', LEVEL)).then(
+    void (bot ? trainParty(own, { name: social?.me.name ?? 'אני', avatar }) : findParty(LEVEL)).then(
       (p) => window.location.hash.startsWith('#/find/') && navigate(`/party/${p.id}`, { replace: true }),
       (e: unknown) => setError(say(e)),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guest, turn]);
-  if (guest) return ranked ? <NeedsAccount title="🔥 מדורג" line="הדירוג נשמר בחשבון, וכך מוצאים יריב ברמה שלך." /> : <NeedsAccount title="⚡ מהיר מול שחקן" line="כדי שהיריב יראה מול מי הוא משחק צריך שם. זה לוקח רגע." />;
+  if (guest) return <NeedsAccount title="🔥 מדורג" line="הדירוג נשמר בחשבון, וכך מוצאים יריב ברמה שלך." />;
   return (
     <Stage>
       <h2>{error ? 'לא הצלחנו להתחיל' : 'מכינים לוח…'}</h2>
