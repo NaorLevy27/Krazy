@@ -1,0 +1,18 @@
+/* The player's own library of gifts. */
+.gb { display: flex; flex-direction: column; gap: 12px; }
+.gb ul { margin: 0; padding: 0; list-style: none; }
+.gb .gb__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; padding-inline: var(--gutter); }
+.gb__tile { display: grid; justify-items: center; align-content: start; gap: 1px; width: 100%; height: 100%; padding: 8px 4px; border: 0; background: #160d45; box-shadow: inset 0 0 0 2px #5a42c8; color: #fff; font: inherit; }
+.gb__tile.is-friend { box-shadow: inset 0 0 0 2px var(--gold); }
+.gb__tile b { font-size: 15px; line-height: 1.2; }
+.gb__tile small { color: var(--gold); font-size: 13px; font-weight: 700; }
+.gb__tile time { color: #cfc6f7; font-size: 12.5px; }
+.gb__none { display: grid; flex: 1; align-content: center; justify-items: center; gap: 8px; padding: 0 var(--gutter); text-align: center; }
+.gb__none span { font-size: 60px; }
+.gb__none p { margin: 0; }
+.gb__small { display: grid; gap: 6px; padding-inline: var(--gutter); }
+.gb__small h2 { margin: 0; font-size: 18px; }
+.gb__small li { display: grid; grid-template-columns: 1fr auto 48px; align-items: center; gap: 10px; min-height: 42px; border-bottom: 1px solid var(--line); }
+.gb__small time { color: #cfc6f7; font-size: 13px; text-align: end; }
+.gb__more { min-height: 44px; border: 0; background: none; color: var(--gold); font: inherit; font-weight: 700; }
+.gb > .fr-tabs { margin-inline: var(--gutter); }
