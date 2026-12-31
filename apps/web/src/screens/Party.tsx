@@ -31,7 +31,7 @@ const say = (e: unknown) => SAY[(e as { code?: string }).code ?? ''] ?? sayError
 /** Same level for everybody who meets by chance. */
 const LEVEL: Difficulty = 2;
 const TEAM = ['הכתומים', 'הכחולים'] as const;
-const nameOf = (s: PartySeat, me: number | null) => (s.seat === me ? 'אני' : `${s.human ? '' : '🤖 '}${iso(s.name)}`);
+const nameOf = (s: PartySeat, me: number | null) => (s.seat === me ? 'אני' : `${s.human ? '' : '🤖 בוט '}${iso(s.name)}`);
 
 /* ---------- on the way in ---------- */
 

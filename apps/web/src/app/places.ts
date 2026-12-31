@@ -20,7 +20,7 @@ export const keepScroll = (path: string, y: number) => scrolled.set(path, y);
 /** The last screen that is a place, and not a game or a machine: where "back" from one of those goes. */
 let from: string | null = null;
 export const keepOrigin = (path: string) => {
-  if (!/^\/(play|table|find|party)\/|^\/arcade\/(?!mine)/.test(path)) from = path;
+  if (!/^\/quick$|^\/(play|table|find|party)\/|^\/arcade\/(?!mine)/.test(path)) from = path;
 };
 export const originOr = (other: string) => from ?? other;
 

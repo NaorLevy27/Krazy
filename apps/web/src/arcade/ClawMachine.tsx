@@ -1,4 +1,4 @@
-import { CAPSULES, isTight, NEED, needFor, ODDS, PULL_PRICE, RARITY_LABEL, refillAt, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, WONDERFUL_IN, type Boxed, type CapsuleRarity, type Target } from '@krazy/economy';
+import { CAPSULES, isTight, NEED, needFor, ODDS, PULL_PRICE, pullPrice, RARITY_LABEL, refillAt, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, WONDERFUL_IN, type Boxed, type CapsuleRarity, type Target } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -10,14 +10,16 @@ import { useWallet, type Catch } from '../app/wallet';
 import { Coins } from '../components/Coin';
 import { Sheet } from '../components/Sheet';
 import { WalletCoins } from '../components/WalletCoins';
-import { Pit, type Load } from './pit';
+import { HALF_X, HALF_Z, HOLE_X, HOLE_Z, Pit, SIDE, BALL, type Grab, type Load } from './pit';
+import { CAPSULE_COLOR } from './colors';
+import { ClawFrame } from './ClawFrame';
 import { PitView } from './pitView';
 import { Reveal } from './Reveal';
 import { Stick } from './Stick';
 
 /** The one machine, and one heap: who is in the boxes is anybody's guess. */
 export function ClawMachine() {
-  return useWallet().ready ? <Machine /> : null;
+  return useWallet().ready ? <Machine /> : <ClawFrame />;
 }
 
 const COLOR = '#ff5ca8';
@@ -33,6 +35,41 @@ const GRIP = [
   [0.4, 'אחיזה רופפת…'],
   [0, 'בקושי נוגע…'],
 ] as const;
+
+/** After it slipped: the one thing that would have helped most. Sides are the player's own, on the glass. */
+export function advice({ dx, dz, level, still }: Pick<Grab, 'dx' | 'dz' | 'level' | 'still'>): string {
+  if (Math.hypot(dx, dz) < 0.17) return still < 0.75 ? 'כמעט! לחכות שהמנוף יפסיק להתנדנד' : level < 0.6 ? 'כמעט! הקופסה עמדה עקום. לבחור אחת ישרה' : 'כמעט! ממש על הקצה. עוד פעם בדיוק שם';
+  return `כמעט! לכוון קצת יותר ${Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'ימינה' : 'שמאלה') : dz < 0 ? 'לעומק, אל הקיר' : 'קדימה, אליך'}`;
+}
+/** What the ring says, while aiming. */
+type Mark = 'good' | 'side' | 'none';
+const MARK: Readonly<Record<Mark, string>> = { good: 'בול! עכשיו להוריד', side: 'קרוב, עוד קצת לאמצע', none: 'אין פה כלום. הטבעת מראה איפה יורדים' };
+
+/** The heap from above, small: how deep the claw is, with no guessing. */
+function topView(g: CanvasRenderingContext2D, p: Pit, good: Mark): void {
+  const { width: w, height: h } = g.canvas, at = (x: number, z: number) => [((x + HALF_X) / (HALF_X * 2)) * w, ((z + HALF_Z) / (HALF_Z * 2)) * h] as const, k = w / (HALF_X * 2);
+  g.fillStyle = '#1b0f52';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#05020f';
+  const [hx, hz] = at(HOLE_X, HOLE_Z);
+  g.fillRect(0, hz, hx, h);
+  for (const t of [...p.things].sort((a, b) => a.body.position.y - b.body.position.y)) {
+    if (t.held) continue;
+    const [x, y] = at(t.body.position.x, t.body.position.z), up = Math.min(1, t.body.position.y / 2);
+    g.globalAlpha = 0.55 + up * 0.45;
+    g.fillStyle = t.kind === 'capsule' ? CAPSULE_COLOR[t.rarity ?? 'common']! : t.kind === 'gold' ? '#ffc21a' : '#d99a5c';
+    const r = (t.kind === 'capsule' ? BALL : SIDE / 2) * k * 0.92;
+    if (t.kind === 'capsule') g.beginPath(), g.arc(x, y, r, 0, 7), g.fill();
+    else g.fillRect(x - r, y - r, r * 2, r * 2), (g.strokeStyle = '#3a1c0a'), g.strokeRect(x - r, y - r, r * 2, r * 2);
+  }
+  g.globalAlpha = 1;
+  const c = p.hub(), [x, y] = at(c.x, c.z);
+  g.strokeStyle = good === 'good' ? '#5dff9e' : good === 'side' ? '#ffe14a' : '#ffffff';
+  g.lineWidth = 3;
+  g.beginPath(), g.arc(x, y, 9, 0, 7), g.stroke();
+  g.fillStyle = g.strokeStyle;
+  g.fillRect(x - 1.5, y - 1.5, 3, 3);
+}
 
 function Machine() {
   const navigate = useNavigate();
@@ -58,12 +95,15 @@ function Machine() {
   }, [now, busy, won, round]);
   const stock = useMemo(() => stockOf(wallet.purchases, round * STOCK_HOURS * 3_600_000 + 1), [wallet.purchases, round]);
   const left = night ? 1 : stock.boxes + stock.capsules.length;
-  const caught = useRef<Catch | null>(null);
+  const caught = useRef<Catch | null>(null), last = useRef('');
   const live = useRef(wallet);
   live.current = wallet;
   const misses = night ? (wallet.shelf.night?.misses ?? 0) : wallet.shelf.misses;
-  const price = night || wallet.freePulls ? 0 : PULL_PRICE;
+  const price = night || wallet.freePulls ? 0 : pullPrice(misses);
   const can = wallet.coins >= price;
+  /** What to do better next time, from a slip until the claw moves again; and what the ring says meanwhile. */
+  const [tip, setTip] = useState<string | null>(null), [mark, setMark] = useState<Mark>('none');
+  const above = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
   /** Seconds left to aim; null until the claw is moved. Then it goes down by itself. */
   const [aim, setAim] = useState<number | null>(null);
@@ -92,7 +132,7 @@ function Machine() {
         if (e === 'bump') sfx.bump(), buzz(18), view.knock(0.22), view.burst(p.hub(), '#ffffff', 8, 2);
         if (e === 'closed') sfx.clamp(), buzz(10);
         if (e === 'strain') sfx.near(), buzz([8, 40, 8, 40, 8]), setSay('מחליק… מחזיק…');
-        if (e === 'slip' && t) sfx.slip(), buzz([40, 30, 60]), view.knock(0.3), view.burst(t.body.position, '#ff8fb1', 12), setSay('איי! ברח מהצבתות');
+        if (e === 'slip' && t) sfx.slip(), buzz([40, 30, 60]), view.knock(0.3), view.burst(t.body.position, '#ff8fb1', 12), setSay('איי! ברח מהצבתות'), setTip(last.current);
         if (e === 'out' && caught.current) {
           const c = caught.current;
           caught.current = null;
@@ -104,11 +144,12 @@ function Machine() {
         }
         if (e === 'ready') setBusy(false);
       },
-      ({ thing, grip }) => {
+      ({ thing, grip, ...how }) => {
+        last.current = advice(how);
         // The claw is closing. What comes of it is settled and written down now.
         const w = live.current, tries = night ? (w.shelf.night?.misses ?? 0) : w.shelf.misses;
         const target: Target = !thing || thing.kind !== 'capsule' ? (night ? 'gold' : 'box') : (thing.rarity as CapsuleRarity);
-        setSay(thing ? (isTight(tries) ? 'המנוף מהודק: זה שלך!' : GRIP.find(([k]) => grip >= k)![1]) : 'רק אוויר. לכוון מעל קופסה');
+        setSay(thing ? (isTight(tries) ? 'המנוף מהודק: זה שלך!' : GRIP.find(([k]) => grip >= k)![1]) : 'רק אוויר. זה לא עלה כלום');
         void w.pull(target, thing ? grip : 0, thing?.slot).then((c) => {
           if (c?.result === 'hold') caught.current = c;
           p.decide(c?.result ?? 'air', w.shelf.pulls ? needFor(target, tries) : 0.01);
@@ -121,13 +162,20 @@ function Machine() {
     fit();
     const watch = new ResizeObserver(fit);
     watch.observe(box);
-    let raf = 0, last = performance.now(), shown: number | null = null;
+    let raf = 0, before = performance.now(), shown: number | null = null, said: Mark = 'none', n = 0;
+    const small = above.current?.getContext('2d') ?? null;
     const frame = (t: number) => {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (t - last) / 1000);
-      last = t;
+      const dt = Math.min(0.05, (t - before) / 1000);
+      before = t;
       p.step(dt);
       const moving = Math.hypot(p.stick.x, p.stick.z) > 0.1;
+      if (p.phase === 'aim') {
+        const b = p.below(), m: Mark = !b.thing ? 'none' : b.off < 0.45 ? 'good' : 'side';
+        if (m !== said) setMark((said = m));
+        if (moving) setTip(null);
+      }
+      if (small && n++ % 3 === 0) topView(small, p, said);
       if (p.phase !== 'aim' || !p.things.length) time.current = null;
       else if (!waits.current && (moving || time.current !== null)) time.current = (time.current ?? AIM) - dt;
       const s = time.current === null ? null : Math.max(0, Math.ceil(time.current));
@@ -156,6 +204,7 @@ function Machine() {
     if (!p || busy || !can || won || !p.things.length || !p.drop()) return;
     setBusy(true);
     setSay(null);
+    setTip(null);
     if (price) sfx.coinIn();
     buzz(14);
   };
@@ -214,6 +263,7 @@ function Machine() {
             {aim === null && <small>שניות, מהתזוזה הראשונה</small>}
           </span>
         )}
+        <canvas ref={above} className="mach__above" width={150} height={105} role="img" aria-label="הערמה ממבט מלמעלה" />
         {failed && <p className="mach__none">המכשיר לא הצליח להציג את המכונה. כדאי לסגור ולפתוח את האפליקציה.</p>}
         {!left && !busy && !won && (
           <div className="mach__none" role="status">
@@ -223,18 +273,16 @@ function Machine() {
           </div>
         )}
       </div>
-      <p className="mach__say" role="status">
+      <p className={`mach__say ${tip && !busy ? 'is-tip' : aim !== null && !busy ? `is-${mark}` : ''}`} role="status">
         {busy ? (
           (say ?? 'יורד…')
+        ) : tip ? (
+          tip
+        ) : aim !== null ? (
+          MARK[mark]
         ) : (
           <>
-            {night ? 'האגדי בקופסה המוזהבת' : `נשארו ${stock.boxes} קופסאות ו־${stock.capsules.length} קפסולות`}
-            {!night && (
-              <>
-                {' '}
-                · <bdi dir="ltr">{clock(refillAt(now) - now)}</bdi>
-              </>
-            )}{' '}
+            {night ? 'האגדי בקופסה המוזהבת' : <>נשארו {left} · מילוי בעוד <bdi dir="ltr">{clock(refillAt(now) - now)}</bdi></>}{' '}
             ·{' '}
             <button className="mach__odds" onClick={() => setOdds(true)}>
               סיכויים
@@ -248,7 +296,7 @@ function Machine() {
           <b>להוריד</b>
           <small dir="rtl">
             {isTight(misses) && left ? 'המנוף מהודק! ' : ''}
-            {night ? 'ליל האגדי' : price ? can ? <Coins n={price} /> : <>חסרים <Coins n={price - wallet.coins} /></> : wallet.freePulls > 1 ? `${wallet.freePulls} משיכות חינם` : 'משיכה חינם'}
+            {night ? 'ליל האגדי' : price ? can ? <>{misses > 0 && 'חצי מחיר: '}<Coins n={price} /></> : <>חסרים <Coins n={price - wallet.coins} /></> : wallet.freePulls > 1 ? `${wallet.freePulls} משיכות חינם` : 'משיכה חינם'}
           </small>
         </button>
       </div>
@@ -289,15 +337,16 @@ function Machine() {
             אין הגרלה. האחיזה נקבעת לפי כמה קרוב למרכז ירדת, כמה ישר מונח מה שתפסת, וכמה המנוף היה יציב. לקופסה מספיקה אחיזה של {Math.round(NEED.box * 100)}%, ולקפסולה אגדית {Math.round(NEED.legendary * 100)}%, כי היא כבדה.
           </p>
           <p>יש {AIM} שניות לכוון, מהתזוזה הראשונה. כשהזמן נגמר המנוף יורד מעצמו.</p>
-          <p>אחרי {TIGHT_AFTER} החמצות ברצף המנוף מתהדק, ומה שנוגעים בו נתפס.</p>
+          <p>ירדת על אוויר? זה לא עולה כלום. משהו החליק מהצבתות? המשיכה הבאה בחצי מחיר, <Coins n={PULL_PRICE / 2} /> במקום <Coins n={PULL_PRICE} />.</p>
+          <p>אחרי {TIGHT_AFTER} החלקות ברצף המנוף מתהדק, ומה שנוגעים בו נתפס.</p>
           {!night && (
             <p>
-              בכל {STOCK_HOURS} שעות המכונה מתמלאת: {STOCK_BOXES} קופסאות ו־{STOCK_CAPSULES} קפסולות.
+              בכל {STOCK_HOURS} שעות עגולות המכונה מתמלאת, לפי השעון שמתחתיה: {STOCK_BOXES} קופסאות ו־{STOCK_CAPSULES} קפסולות.
             </p>
           )}
         </div>
       </Sheet>
-      {won && <Reveal c={won} onClose={after} action={night ? undefined : { label: <>עוד משיכה · {wallet.freePulls > 0 ? 'חינם' : <Coins n={PULL_PRICE} size={14} />}</>, go: after }} />}
+      {won && <Reveal c={won} onClose={after} action={night ? undefined : { label: <>עוד משיכה · {wallet.freePulls > 0 ? 'חינם' : <Coins n={pullPrice(misses)} size={14} />}</>, go: after }} />}
     </div>
   );
 }

@@ -1,0 +1,33 @@
+/* What waits right now: up to three cards, in a row of one height. */
+.tray { display: grid; flex: none; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 7px; height: 72px; }
+.tray > button { display: grid; align-content: center; justify-items: center; gap: 1px; width: 100%; min-width: 0; max-width: none; height: 72px; min-height: 0; padding: 4px 5px; background: linear-gradient(#b86a00, #7a3b00); box-shadow: inset 0 0 0 2px var(--gold); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.15; text-align: center; animation: none; }
+.tray > button > span:first-child { font-size: 21px; line-height: 1.1; }
+.tray b { max-width: 100%; color: #fff; font-size: 14px; line-height: 1.15; overflow-wrap: anywhere; }
+.tray small { color: #ffe7b0; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.tray.is-1 > button { grid-template-columns: auto 1fr; justify-items: start; column-gap: 12px; padding: 4px 15px; text-align: start; }
+.tray.is-1 > button > span:first-child { grid-row: 1 / 3; align-self: center; font-size: 30px; }
+.tray.is-1 b { font-size: 17px; }
+.tray.is-1 small { font-size: 14.5px; }
+.tray > .is-way { background: linear-gradient(90deg, #4b2bb8, #2a1a78); box-shadow: none; }
+.tray > .is-way .hx__bar { width: 100%; }
+@media (max-height: 740px) { .tray, .tray > button { height: 62px; } .tray > button > span:first-child { font-size: 17px; } }
+.fnd { display: grid; justify-items: center; gap: 8px; padding: 0 var(--gutter) 10px; text-align: center; }
+.fnd > :is(h2, p) { margin: 0; }
+.fnd strong { font: 700 30px/1.2 var(--font-digits); color: var(--gold); }
+.fnd .k-btn { width: 100%; }
+/* The ways to play, from the side. */
+.drw { position: fixed; inset: 0; z-index: 50; visibility: hidden; transition: visibility 0s 0.22s; }
+.drw.is-open { visibility: visible; transition: none; }
+.drw__scrim { position: absolute; inset: 0; background: rgba(6, 2, 30, 0.72); opacity: 0; transition: opacity 0.2s; }
+.is-open > .drw__scrim { opacity: 1; }
+.drw__panel { position: absolute; inset-block: 0; right: 0; display: flex; flex-direction: column; gap: 9px; width: min(320px, 84vw); padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px); overflow-y: auto; background: #1b0f52; box-shadow: 0 0 0 3px #ff5ca8, 0 0 40px #000; outline: none; transform: translateX(105%); transition: transform 0.22s ease-out; }
+.is-open > .drw__panel { transform: none; }
+.drw header { display: flex; align-items: center; justify-content: space-between; }
+.drw h2 { margin: 0; font: 400 30px/1 var(--font-arcade); }
+.drw header button { width: 44px; height: 44px; border: 0; background: #2a1a78; color: #fff; font-size: 19px; }
+.drw .modes { grid-template-columns: 1fr; grid-auto-rows: auto; gap: 8px; }
+.drw .mode { grid-template-columns: auto 1fr; column-gap: 11px; min-height: 82px; }
+.drw .mode > i { grid-row: 1 / 4; align-self: center; font-size: 34px; }
+.drw .mode > b { font-size: 22px; }
+.modes__soon { margin: 0; padding: 9px 12px; background: #160d45; color: #d8d0ff; font-size: 14.5px; line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) { .drw__panel, .drw__scrim { transition: none; } }

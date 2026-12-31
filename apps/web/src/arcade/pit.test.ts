@@ -74,6 +74,30 @@ describe('behind the glass', () => {
     }
     expect(t.p.things).toHaveLength(0);
   }, 60_000);
+  it('nothing is left hanging in the air when what it leaned on is gone', () => {
+    for (const s of ['f1', 'f2', 'f3']) {
+      const t = make(s, 'hold');
+      for (let i = 0; i < 4; i++) {
+        // From below the top: others lean on it.
+        const it = [...t.p.things].sort((a, b) => b.body.position.y - a.body.position.y)[Math.min(2, t.p.things.length - 1)]!.body.position;
+        t.steer(it.x, it.z, 3), t.go(), t.run(1.5);
+        const was = t.p.things.map((x) => x.body.position.y);
+        for (const x of t.p.things) x.body.wakeUp();
+        t.run(1);
+        t.p.things.forEach((x, n) => expect(was[n]! - x.body.position.y, `${s} ${i}`).toBeLessThan(0.06));
+      }
+    }
+  }, 60_000);
+  it('says which way the middle was', () => {
+    let grab: { dx: number; dz: number } | null = null;
+    const p: Pit = new Pit([{ kind: 'gold' }], () => undefined, (g) => ((grab = g), p.decide('slip', 0.5)), () => 0.5);
+    const at = p.things[0]!.body.position;
+    for (let i = 0; i < 300; i++) (p.stick = { x: Math.max(-1, Math.min(1, (at.x - 0.3 - p.x) * 2)), z: Math.max(-1, Math.min(1, (at.z + 0.25 - p.z) * 2)) }), p.step(1 / 60);
+    p.drop();
+    for (let i = 0; i < 200; i++) p.step(1 / 60);
+    expect(grab!.dx).toBeGreaterThan(0.15);
+    expect(grab!.dz).toBeLessThan(-0.1);
+  });
   it('a slow phone loses nobody', () => {
     const t = make('slow');
     for (let i = 0; i < 200; i++) t.p.step(0.2);

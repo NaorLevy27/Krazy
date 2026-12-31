@@ -1,9 +1,10 @@
 import { IconGrid, IconHome } from '@krazy/ui';
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { keepScroll, ROOT, scrollOf, tabOf, type TabId } from '../app/places';
+import { keepOrigin, keepScroll, ROOT, scrollOf, tabOf, type TabId } from '../app/places';
 import { useWallet } from '../app/wallet';
 import { useOnline, waitingFor } from '../online/account';
+import { openFind } from './Tray';
 import '../styles/nav.css';
 
 const line = { width: 23, height: 23, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
@@ -37,6 +38,12 @@ export function TabBar() {
     ...(freePulls > 0 ? { arcade: [String(freePulls), 'משיכת מנוף חינם מוכנה'] } : {}),
   };
   const go = (id: TabId) => {
+    // A mark leads to the very thing it marks. From inside its own place the tab is just the tab.
+    if (id !== here && mark[id]) {
+      if (id === 'arcade') return keepOrigin(ROOT.arcade), navigate('/arcade/claw');
+      if (id === 'me') return navigate('/friends');
+      if (id === 'shelf') openFind();
+    }
     const to = ROOT[id];
     if (id === here) {
       keepScroll(to, 0);

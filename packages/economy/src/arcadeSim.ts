@@ -1,6 +1,6 @@
 import { createRng, type Difficulty } from '@krazy/game-sdk';
 import { WEAR } from './avatar';
-import { BREW, familiesAt, openBox, poolOf, pull, PULL_PRICE, POWDER, rarityOf, SHINE, SPARKS_FOR_NIGHT, STOCK_BOXES, WELCOME } from './claw';
+import { BREW, familiesAt, openBox, poolOf, pull, pullPrice, POWDER, rarityOf, SHINE, SPARKS_FOR_NIGHT, STOCK_BOXES, WELCOME } from './claw';
 import { EVERY, EVERY_TICKETS } from './krazyks';
 import { coinsForPuzzle } from './coins';
 import { heatLevel } from './heat';
@@ -102,9 +102,9 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
     let free = n > 0 ? (pulls ? 1 : WELCOME) : 0, today = 0, hit = false;
     for (;;) {
       const more = stock > 0 && pool.some((k) => !have.has(k));
-      if (!free && (!more || claw < PULL_PRICE)) break;
+      if (!free && (!more || claw < pullPrice(misses))) break;
       if (free) free--;
-      else (claw -= PULL_PRICE), (spent.claw += PULL_PRICE);
+      else (claw -= pullPrice(misses)), (spent.claw += pullPrice(misses));
       if (!today++) sparks++;
       const capsule = packLeft > 0 && pulls > 0 && rand() < FOR_CAPSULE;
       const aim = Math.max(0, Math.min(1, (HAND[p.name] ?? 0.7) + (rand() - 0.5) * 0.9));

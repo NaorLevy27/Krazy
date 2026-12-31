@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-/** The six ways to play. Every place that offers them reads this one list. */
-export type ModeId = 'quick' | 'ranked' | 'party' | 'free' | 'story' | 'together';
+/** The ways to play. Every place that offers them reads this one list. A bot is always named before one goes in. */
+export type ModeId = 'quick' | 'match' | 'ranked' | 'party' | 'free' | 'story' | 'together';
 export interface Mode {
   readonly id: ModeId;
   readonly icon: string;
@@ -12,12 +12,13 @@ export interface Mode {
   readonly to: string;
 }
 export const MODES: readonly Mode[] = [
-  { id: 'quick', icon: '⚡', name: 'משחק מהיר', line: 'סיבוב אחד מול יריב או בוט', time: 'כ־2 דק׳', gain: '🪙 + 🌶️', to: '/find/quick' },
-  { id: 'ranked', icon: '🔥', name: 'מדורג', line: 'אחד על אחד, שלושה משחקים', time: 'כ־6 דק׳', gain: '🔥 להבות', to: '/find/ranked' },
-  { id: 'party', icon: '👥', name: 'מרובה משתתפים', line: '2–4 שחקנים, חדר עם קוד', time: '6–12 דק׳', gain: '🪙 + 🌶️', to: '/party' },
+  { id: 'quick', icon: '⚡', name: 'משחק מהיר', line: 'לבד, מול השיא שלי', time: 'כ־2 דק׳', gain: '⭐ + שיא', to: '/quick' },
   { id: 'free', icon: '🎮', name: 'פריסטייל', line: 'אימון לבד, כל המשחקים', time: '1–10 דק׳', gain: '⭐ + שיא', to: '/games/free' },
   { id: 'story', icon: '🗺️', name: 'המסע', line: 'סיפור, תחנה אחרי תחנה', time: 'כ־3 דק׳', gain: '🎁 פרסים', to: '/story' },
   { id: 'together', icon: '🤝', name: 'יחד', line: 'הזמנה לחבר, או טלפון אחד', time: 'כ־6 דק׳', gain: '🪙 + מאזן', to: '/together' },
+  { id: 'match', icon: '🌐', name: 'מול שחקן', line: 'יריב אמיתי. אין מישהו פנוי? בוט 🤖', time: 'כ־2 דק׳', gain: '🪙 + 🌶️', to: '/find/quick' },
+  { id: 'ranked', icon: '🔥', name: 'מדורג', line: 'אחד על אחד, שלושה משחקים', time: 'כ־6 דק׳', gain: '🔥 להבות', to: '/find/ranked' },
+  { id: 'party', icon: '👥', name: 'מרובה משתתפים', line: '2–4 שחקנים, חדר עם קוד', time: '6–12 דק׳', gain: '🪙 + 🌶️', to: '/party' },
 ];
 const KEY = 'krazy.mode', listeners = new Set<() => void>();
 const read = (): ModeId => {
@@ -49,8 +50,8 @@ export function setRooms(up: boolean): void {
 }
 export const roomsUp = () => rooms;
 export const useRooms = (): boolean => useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => rooms);
-export const offered = (m: Mode, up: boolean) => up || (m.id !== 'ranked' && m.id !== 'party');
-/** What was played last is what the big button plays. */
+export const offered = (m: Mode, up: boolean) => up || (m.id !== 'match' && m.id !== 'ranked' && m.id !== 'party');
+/** What was played last is marked in the menu. */
 export function setMode(id: ModeId): void {
   try {
     localStorage.setItem(KEY, id);

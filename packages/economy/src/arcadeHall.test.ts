@@ -1,7 +1,7 @@
 import { createRng } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { ARCADE_PLAYERS, simulateArcade, type ArcadeRun } from './arcadeSim';
-import { familiesAt, NEED, needFor, NO_DOUBLES, openBox, poolOf, pull, rarityOf, refillAt, seasonAt, SEASONS, STOCK_BOXES, TIGHT_AFTER, WONDERFUL_IN, type Target } from './claw';
+import { familiesAt, NEED, needFor, NO_DOUBLES, openBox, poolOf, pull, PULL_PRICE, pullPrice, rarityOf, refillAt, seasonAt, SEASONS, STOCK_BOXES, TIGHT_AFTER, WONDERFUL_IN, type Target } from './claw';
 import { capsuleItem, stockOf } from './krazyks';
 import { cityStars, coinsForPuzzle, coinsSpent, inCoins, stockCoins } from './coins';
 
@@ -96,11 +96,20 @@ describe('a month in the arcade', () => {
   });
   it('the shelf outlasts the month, and coins have more than one place to go', () => {
     const active = runs(2);
-    expect(mean(active, (r) => r.dolls)).toBeLessThan(shelf * 0.9);
+    expect(mean(active, (r) => r.dolls)).toBeLessThan(shelf * 0.95);
     expect(mean(active, (r) => r.left / r.earned)).toBeLessThan(0.15);
     for (const i of [0, 1, 2]) expect(mean(runs(i), (r) => (r.spent.packs + r.spent.shop + r.spent.shine) / r.earned)).toBeGreaterThan(0.25);
   });
   it('the founder’s fifty thousand don’t finish the game for a regular player', () => {
     expect(mean(runs(1, 30, 53_000), (r) => r.dolls)).toBeLessThan(shelf * 0.9);
+  });
+});
+
+describe('what a try costs', () => {
+  it('half after a slip, and never more than a short game or two bring', () => {
+    expect(pullPrice(0)).toBe(PULL_PRICE);
+    expect(pullPrice(1)).toBe(PULL_PRICE / 2);
+    expect(pullPrice(3)).toBe(PULL_PRICE / 2);
+    expect(PULL_PRICE).toBeLessThanOrEqual(800);
   });
 });

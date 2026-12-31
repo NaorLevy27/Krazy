@@ -1,8 +1,12 @@
 import type { SavedGame } from '@krazy/storage';
 import { formatClock } from '@krazy/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { registry } from '../app/games';
+import { useDailyLevel } from '../app/dailyLevel';
+import { keepOrigin } from '../app/places';
+import { pickQuick, startQuick } from '../app/quick';
+import { useRecords } from '../app/records';
 import { store } from '../app/store';
 import { GameIcon } from '../components/GameIcon';
 import { NeedsNet } from '../components/Net';
@@ -11,7 +15,7 @@ import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
 import { playPath } from '../session/challenge';
 
-/** The ways to play, all six on one screen. */
+/** The ways to play, all on one screen, with the day's page over them. */
 export function PlayMenu() {
   const [params] = useSearchParams();
   // Links from before the menu pointed at the games themselves.
@@ -24,6 +28,7 @@ export function PlayMenu() {
       </header>
       <NeedsNet what="משחקים עם אחרים" />
       <Half />
+      <Today />
       <ModeCards tall />
       <TabBar />
     </div>
@@ -53,4 +58,30 @@ function Half() {
       <i aria-hidden="true">‹</i>
     </button>
   );
+}
+
+function Today() {
+  const navigate = useNavigate();
+  return (
+    <button className="modes__half is-day" onClick={() => navigate('/daily')}>
+      <span className="modes__pic" aria-hidden="true">📅</span>
+      <span>
+        <b>האתגר היומי</b>
+        <small>שלושה משחקים, רגוע או מאתגר</small>
+      </span>
+      <i aria-hidden="true">‹</i>
+    </button>
+  );
+}
+/** From the menu to a quick game. */
+export function QuickStart() {
+  const navigate = useNavigate(), records = useRecords(), [d] = useDailyLevel(), once = useRef(false);
+  useEffect(() => {
+    if (once.current) return;
+    once.current = true;
+    keepOrigin('/games');
+    void startQuick(pickQuick(records, d)).then((to) => navigate(to, { replace: true }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
 }

@@ -29,15 +29,6 @@
 .hx__pal > small { position: absolute; top: calc(100% + 1px); left: 50%; padding: 3px 8px; background: #160d45; font-size: 13px; font-weight: 700; white-space: nowrap; transform: translateX(-50%); }
 .hx__say { position: absolute; z-index: 3; bottom: calc(100% + 8px); left: 0; width: max-content; max-width: 168px; padding: 8px 11px; background: #fff; color: #1a1046; font-size: 14.5px; font-weight: 700; line-height: 1.25; text-align: center; animation: say 3.2s both; }
 .hx__say::after { content: ''; position: absolute; top: 100%; left: 42px; border: 7px solid transparent; border-top-color: #fff; }
-/* One line of news, of one height whatever is in it. */
-.hx__news { flex: none; height: 54px; }
-.hx__news > button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; max-width: none; height: 54px; min-height: 0; padding: 4px 12px; background: linear-gradient(90deg, #4b2bb8, #2a1a78); box-shadow: none; font-size: 15.5px; font-weight: 700; text-align: start; animation: none; }
-.hx__news > .is-hot, .hx__news > .upd { background: linear-gradient(90deg, #b86a00, #7a3b00); box-shadow: inset 0 0 0 2px var(--gold); }
-.hx__banner > span:first-child, .hx__news .upd > span:first-child { font-size: 25px; line-height: 1; }
-.hx__banner > span:nth-child(2) { flex: 1; min-width: 0; }
-.hx__banner b { display: block; font-size: 15.5px; line-height: 1.2; }
-.hx__banner small { color: #e6deff; font-size: 13.5px; font-weight: 600; }
-.hx__banner > u { font-size: 20px; text-decoration: none; }
 .hx__day { display: flex; flex: none; align-items: center; gap: 7px; min-height: 58px; padding: 6px 12px; background: #160d45; box-shadow: inset 0 0 0 2px #5a42c8; text-align: start; }
 .hx__day > span { flex: 1; min-width: 0; }
 .hx__day b { display: block; font-size: 17px; line-height: 1.2; }
@@ -45,4 +36,11 @@
 .hx__day > i { position: relative; display: grid; font-style: normal; }
 .hx__day > .is-done { opacity: 0.6; }
 .hx__day em { position: absolute; inset-inline-end: -5px; bottom: -5px; display: grid; place-items: center; width: 18px; height: 18px; background: #1f7a50; font: 700 12px/1 var(--font-digits); }
-@media (max-height: 740px) { .hx { gap: 6px; padding-bottom: calc(env(safe-area-inset-bottom) + 84px); } .hx__play { min-height: 84px; } .hx__play b { font-size: 44px; } .hx__news, .hx__news > button { height: 48px; } .hx__day { min-height: 52px; } }
+@media (max-height: 740px) { .hx { gap: 6px; padding-bottom: calc(env(safe-area-inset-bottom) + 84px); } .hx__play { min-height: 84px; } .hx__play b { font-size: 44px; } .hx__day { min-height: 52px; } }
+.hx__row { display: grid; flex: none; grid-template-columns: 1.55fr 1fr; gap: 9px; }
+.hx__row .hx__go { margin-bottom: 6px; }
+.hx__quick { display: grid; align-content: center; justify-items: center; gap: 3px; min-width: 0; margin-bottom: 6px; padding: 6px 7px; background: linear-gradient(#12806a, #0d4554); box-shadow: inset 0 0 0 3px #6fe3c4, 0 7px 0 #08302f; text-align: center; }
+.hx__quick:active { transform: translateY(4px); box-shadow: inset 0 0 0 3px #6fe3c4, 0 3px 0 #08302f; }
+.hx__quick b { font-size: 16px; line-height: 1.15; }
+.hx__quick small { font-size: 13px; font-weight: 600; line-height: 1.2; }
+@media (max-height: 740px) { .hx__quick svg { width: 26px; height: 26px; } }

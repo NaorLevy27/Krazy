@@ -54,6 +54,7 @@ export class PitView {
   private readonly claw = new THREE.Group();
   private readonly prongs: { readonly root: THREE.Group; readonly tip: THREE.Group }[] = [];
   private readonly mark: THREE.Mesh;
+  private readonly plumb: THREE.Mesh;
   private readonly lamps: THREE.Mesh[] = [];
   private readonly bits: { m: THREE.Mesh; v: THREE.Vector3; life: number }[] = [];
   private readonly skins = new Map<string, THREE.Material[]>();
@@ -103,12 +104,19 @@ export class PitView {
     }
     this.scene.add(this.claw);
     // Where it would come down.
-    this.mark = new THREE.Mesh(this.keep(new THREE.RingGeometry(0.3, 0.46, 20)), this.keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false })));
+    // Seen through whatever stands before it: it is what one aims by.
+    this.mark = new THREE.Mesh(this.keep(new THREE.RingGeometry(0.34, 0.54, 24)), this.keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false })));
+    this.mark.renderOrder = 9;
     this.mark.rotation.x = -Math.PI / 2;
-    const dot = new THREE.Mesh(this.keep(new THREE.CircleGeometry(0.42, 18)), this.keep(new THREE.MeshBasicMaterial({ color: 0x05020f, transparent: true, opacity: 0.42, depthWrite: false })));
+    const dot = new THREE.Mesh(this.keep(new THREE.CircleGeometry(0.62, 20)), this.keep(new THREE.MeshBasicMaterial({ color: 0x05020f, transparent: true, opacity: 0.45, depthWrite: false, depthTest: false })));
+    dot.renderOrder = 8;
     dot.position.z = -0.005;
     this.mark.add(dot);
     this.scene.add(this.mark);
+    // A plumb line from the claw down to it.
+    this.plumb = this.mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 4), this.keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false })));
+    this.plumb.renderOrder = 9;
+    this.scene.add(this.plumb);
   }
   private keep<T extends { dispose(): void }>(x: T): T {
     this.bin.push(x);
@@ -210,7 +218,7 @@ export class PitView {
     this.camera.aspect = w / h;
     const tan = Math.tan((this.camera.fov * Math.PI) / 360);
     // Wide enough for the frame, tall enough for the rail.
-    this.wide = Math.max((HALF_X + 0.35) / (tan * this.camera.aspect), 3.9 / tan) + HALF_Z;
+    this.wide = Math.max((HALF_X + 0.1) / (tan * this.camera.aspect), 3.5 / tan) + HALF_Z * 0.75;
     this.camera.updateProjectionMatrix();
   }
   knock(k: number): void {
@@ -250,6 +258,11 @@ export class PitView {
     this.mark.visible = show;
     this.mark.position.set(h.x, under.top + 0.03, h.z);
     (this.mark.material as THREE.MeshBasicMaterial).color.set(under.thing ? (under.off < 0.45 ? '#5dff9e' : '#ffe14a') : '#ffffff');
+    const drop = h.y - 0.7 - under.top;
+    this.plumb.visible = show && drop > 0.1;
+    this.plumb.position.set(h.x, under.top + drop / 2, h.z);
+    this.plumb.scale.y = Math.max(0.01, drop);
+    (this.plumb.material as THREE.MeshBasicMaterial).color.copy((this.mark.material as THREE.MeshBasicMaterial).color);
     const pulse = 1 + Math.sin(t * 6) * 0.05;
     this.mark.scale.set(pulse, pulse, 1);
 

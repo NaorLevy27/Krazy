@@ -37,6 +37,11 @@ export type PitEvent = 'bump' | 'closed' | 'strain' | 'slip' | 'out' | 'ready' |
 export interface Grab {
   readonly thing: Thing | null;
   readonly grip: number;
+  /** Where its middle was from the claw, how level it lay and how still the claw was: what to do better. */
+  readonly dx: number;
+  readonly dz: number;
+  readonly level: number;
+  readonly still: number;
 }
 type Outcome = 'hold' | 'slip' | 'air';
 
@@ -198,7 +203,7 @@ export class Pit {
         this.grip = b.thing ? Math.max(0.02, (1 - b.off ** 1.5) * 0.7 + level * 0.18 + still * 0.12) * (b.off > 0.94 ? 0.3 : 1) : 0;
         this.outcome = null;
         this.on('bump');
-        this.ask({ thing: b.thing, grip: this.grip });
+        this.ask({ thing: b.thing, grip: this.grip, dx: b.thing ? b.thing.body.position.x - h.x : 0, dz: b.thing ? b.thing.body.position.z - h.z : 0, level, still });
       }
     } else if (this.phase === 'close') {
       go(0, 0, 14);
@@ -262,6 +267,8 @@ export class Pit {
     this.leanX = Math.max(-0.7, Math.min(0.7, this.leanX + this.wx * dt));
     this.leanZ = Math.max(-0.7, Math.min(0.7, this.leanZ + this.wz * dt));
 
+    // Whatever leaned on what is taken out falls at once: a sleeping box would stay in the air.
+    if (this.phase !== 'aim' && this.phase !== 'drop') for (const t of this.things) if (t.body.sleepState) t.body.wakeUp();
     this.carry(dt);
     this.placeProngs();
     this.world.step(STEP);

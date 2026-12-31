@@ -32,7 +32,7 @@ import {
   legendsLeft,
   NIGHT_ITEM,
   poolOf,
-  PULL_PRICE,
+  pullPrice,
   readKrazyk,
   hasKrazyk,
   heatForDuel,
@@ -386,8 +386,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const s = shelfNow();
       const night = target === 'gold' && s.night !== null;
       const free = !night && freeLeft(s, freeADay) > 0;
-      const price = night || free ? 0 : PULL_PRICE;
+      const price = night || free ? 0 : pullPrice(s.misses);
       if (live.current < price) return null;
+      // Closed on nothing: no coins, no free try and no miss. Nothing happened.
+      if (grip <= 0) return { result: 'air', machine: 's1', doll: 0, fresh: false };
       step('pull');
       const at = Date.now(), first = !s.pulls && !night;
       const result = clawPull(target, grip, night ? s.night!.misses : s.misses, first);
