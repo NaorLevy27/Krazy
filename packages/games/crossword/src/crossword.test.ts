@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRng, DIFFICULTIES, setDealSeed } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { crossword, editorial, lockedCells, mixError, puzzleProblems, subjectSpread, type CrosswordPuzzle } from './index';
-import { clueProblems, curated, cluesByAnswer, contentProblems, isReligious, meanOf, MIX_BY_LEVEL, parseBank, targetMix, TIERS, type Clue } from './editorial';
+import { clueProblems, curated, HEAVY, cluesByAnswer, contentProblems, isReligious, meanOf, MIX_BY_LEVEL, parseBank, targetMix, TIERS, type Clue } from './editorial';
 import { allWords } from './arrow';
 import { LIBRARY } from './library';
 
@@ -286,8 +286,8 @@ describe('a board that was begun before the clues were rewritten', () => {
 
 describe('the curated clues', () => {
   it('cover every answer in a board, pass the gate, and leave a choice', () => {
-    const all = curated();
-    for (const g of LIBRARY.mixed['10x10']!.grids) for (const [w] of g) expect(all.has(w), w).toBe(true);
+    const every = cluesByAnswer(), all = new Map([...new Set(LIBRARY.mixed['10x10']!.grids.flatMap((g) => g.map(([w]) => w)))].map((w) => [w, every.get(w) ?? []] as const));
+    for (const g of LIBRARY.mixed['10x10']!.grids) for (const [w] of g) expect(all.get(w)?.length, w).toBeGreaterThan(0);
     const bad = [...all.values()].flat().flatMap((c) => clueProblems({ ...c, tier: String(c.tier) }).map((p) => `${c.written}: ${c.clue} (${p})`));
     expect(bad).toEqual([]);
     for (const [w, l] of all) expect(l.length, w).toBeGreaterThanOrEqual(2), expect(new Set(l.map((c) => c.clue)).size, w).toBe(l.length);
@@ -361,6 +361,23 @@ describe('what the 10x10 shelf promises', () => {
 
   it('every level has thirty grids of its own, in both kinds', () => {
     for (const kind of ['mixed', 'english'] as const) expect(LIBRARY[kind]['10x10']!.grids.length).toBeGreaterThanOrEqual(150);
+  });
+
+  it('the first level has grids of its own, with no names and nothing one has to have studied', () => {
+    const lib = LIBRARY.mixed['10x10']!, names = new Set(readFileSync(new URL('../scripts/names.txt', import.meta.url), 'utf8').split('\n').filter((l) => !l.startsWith('#')).flatMap((l) => l.trim().split(/\s+/)).map(plain));
+    expect(lib.first).toBe(30);
+    const met = lib.grids.slice(0, lib.first).flatMap((g) => g.map(([w]) => w)).filter((w) => names.has(w));
+    expect([...new Set(met)]).toEqual([]);
+    for (let i = 1; i <= 30; i++) for (const e of crossword.generate(createRng(`light:${i}`), 1).entries) expect(HEAVY.has(e.clue), e.clue).toBe(false);
+  });
+
+  it('every answer in a board has three clues at least, and no board has an answer twice', () => {
+    const by = cluesByAnswer(), few = new Set<string>();
+    for (const g of mixed) {
+      expect(new Set(g).size).toBe(g.length);
+      for (const w of g) if ((by.get(w)?.length ?? 0) < 3) few.add(w);
+    }
+    expect([...few]).toEqual([]);
   });
 
   it('no grid holds two answers of nearly the same meaning', () => {

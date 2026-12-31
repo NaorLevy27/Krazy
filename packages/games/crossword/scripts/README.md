@@ -9,3 +9,5 @@ A full 10x10 arrowword (every square a letter or a clue) takes seconds of search
 5. `npx tsx scripts/accept.ts [30|100]` shows what a player meets over a level: clue repeats, rating shares, two-letter share.
 
 The tests hold the shelf to these goals, so run them after changing clues.
+
+The first level has grids of its own, at the start of `mixed-10x10.json` (`first` says how many): run `fill` on the words without those in `names.txt` and with a clue of rating 1 or 2, keep about 45 two-letter words, then `first.py` picks thirty that share few answers.
