@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAILY_BONUS_HARD, DAY_CAP, EVERY, EVERY_TICKETS, HEAT_BASE, MACHINE_AT, MASTERY, HEAT_TITLES, ODDS, PALETTES, POWDER, PULL_PRICE, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN, BANK_COINS, BANK_POINTS, DAILY_POINTS, FINISHED, FREEZES, FULL_A_DAY, GAME_DUST, LAST_WEEK, PAST_FULL, SOLVED, TOUR_STEP, TOUR_STEPS, GUESTS, STORY, SKIP_PRICE, TRIES, WEEKLY_POINTS } from '@krazy/economy';
+import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAILY_BONUS_HARD, DAY_CAP, EVERY, EVERY_COINS, HEAT_BASE, MACHINE_AT, MASTERY, HEAT_TITLES, ODDS, PALETTES, POWDER, PULL_PRICE, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN, BANK_COINS, BANK_POINTS, DAILY_POINTS, FINISHED, FREEZES, FULL_A_DAY, GAME_DUST, LAST_WEEK, PAST_FULL, SOLVED, TOUR_STEP, TOUR_STEPS, GUESTS, STORY, SKIP_PRICE, TRIES, WEEKLY_POINTS } from '@krazy/economy';
 import { coinsText } from '../components/Coin';
 import { useRooms } from '../app/modes';
 import { gx } from '../app/settings';
@@ -148,7 +148,8 @@ const PARTS: readonly Part[] = [
       'שלוש המשיכות הראשונות חינם, ואחר כך אחת בכל יום. הראשונה בכלל בטוח תופסת. ביום ההולדת יש שלוש.',
       `ירדת על אוויר? זה לא עולה כלום, גם לא משיכת חינם. אם משהו החליק, המשיכה הבאה בחצי מחיר.`,
       `משיכה עולה ${coinsText(PULL_PRICE)} מטבעות. עם רמת החריפות מצטרפים למכונה קרייזיקים חדשים, ובכל עונה מגיעים אורחים.`,
-      'מכונות הכרטיסים (גלגל, קליעה, פצ׳ינקו) נותנות 🎟️ לפי ביצוע. בדלפק מחליפים אותם בפרס שבוחרים, בלי מזל. גם קרבות נותנים כרטיסים.',
+      'המכונות הקטנות (גלגל, קליעה, פצ׳ינקו) חינם. בכל אחת הסיבוב הראשון של היום נותן מטבעות לפי הביצוע, ואחריו משחקים בשביל הכיף.',
+      'בדלפק הפרסים קונים במטבעות בדיוק את מה שבוחרים, בלי מזל.',
     ],
   },
   {
@@ -179,9 +180,9 @@ const PARTS: readonly Part[] = [
     lines: [
       `מפלצות קטנות שגרות באולם. יש ${SERIES.reduce((n, m) => n + m.krazyks.length, GUESTS.length)}, ולכל אחד שם, אופי וטריק. כולם באותה ערמה, ומי בקופסה מתגלה רק כשפותחים.`,
       'כל מי שנתפס גר בגן, בלשונית ״קרייזיקים״. מטיילים ביניהם, נוגעים באחד כדי לדבר איתו, ובסוף השביל עומד המדף עם כולם.',
-      'אוכל, ימי משחק יחד ושדרוג במטבעות מקרבים אליך קרייזיק. מי שקרוב אליך מוצא לך בגן מטבעות וכרטיסים בכל יום, ולומד טריק שני.',
+      'אוכל, ימי משחק יחד ושדרוג במטבעות מקרבים אליך קרייזיק. מי שקרוב אליך מוצא לך בגן מטבעות בכל יום, ולומד טריק שני.',
       'קרייזיק שמתקרבים אליו משתנה: צעיף, צורה בוגרת עם גלימה, הילה, ובסוף צורת אגדה. זה רק מראה, ואפשר לחזור למקורי בכרטיס שלו.',
-      `כל ${EVERY} קרייזיקים שונים נותנים ${EVERY_TICKETS} כרטיסים לדלפק.`,
+      `כל ${EVERY} קרייזיקים שונים נותנים ${coinsText(EVERY_COINS)} מטבעות.`,
       `כפילות נשמרת אצלך: נותנים אותה במתנה לחבר, או ממיסים לאבקת צ׳ילי (${(['common', 'rare', 'epic', 'wonderful'] as const).map((r) => `${RARITY_LABEL[r]} ${POWDER[r]}`).join(', ')}). באבקה מבשלים אחד שחסר. גם כל משחק נותן אבקה: ${GAME_DUST.solved} על פתרון, עד ${GAME_DUST.aDay} ביום.`,
       `האגדי עומד מאחורי הזכוכית. כל יום שמושכים בו נותן ניצוץ, ועם תפיסה שניים. ${SPARKS_FOR_NIGHT} ניצוצות פותחים את ליל האגדי.`,
       'מלווה: בוחרים קרייזיק אחד, והוא בא הביתה, לאולם ולמשחקים. לכל אחד כניסה, חגיגת ניצחון, קול ומשפטים משלו, ונגיעה בו מפעילה את הטריק שלו.',

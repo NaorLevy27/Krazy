@@ -10,66 +10,62 @@ import { Coins } from '../components/Coin';
 import { WalletCoins } from '../components/WalletCoins';
 
 export type Stage = 'ready' | 'on' | 'over';
-/** Paying, the end of a go and its tickets: the same for every ticket machine. */
+/** A go and what it ends with, the same for every small machine: the first of a day pays, the rest are for fun. */
 export function useFun(id: FunId) {
-  const wallet = useWallet();
+  const { paysToday, won } = useWallet();
   const [stage, setStage] = useState<Stage>('ready');
   const [got, setGot] = useState(0);
-  const start = async () => {
-    if (stage === 'on' || !(await wallet.play(id))) return false;
+  const [paid, setPaid] = useState(false);
+  const start = () => {
+    if (stage === 'on') return;
     sfx.coinIn();
     buzz(14);
     setGot(0);
     setStage('on');
-    return true;
   };
-  const { won } = wallet;
   const end = useCallback(
-    (tickets: number) => {
-      setGot(tickets);
+    (coins: number) => {
+      setGot(coins);
+      setPaid(coins > 0 && paysToday(id));
       setStage('over');
-      void won(id, tickets);
-      sfx.reveal(tickets >= 15 ? 'wonderful' : tickets >= 6 ? 'rare' : 'common');
+      void won(id, coins);
+      sfx.reveal(coins >= 375 ? 'wonderful' : coins >= 150 ? 'rare' : 'common');
       buzz([20, 30, 40]);
     },
-    [won, id],
+    [won, paysToday, id],
   );
-  return { stage, got, start, end };
+  return { stage, got, paid, start, end };
 }
 
-export function FunFrame({ id, stage, got, onStart, children, note, live }: { id: FunId; stage: Stage; got: number; onStart(): void; children: ReactNode; note: ReactNode; live?: ReactNode }) {
-  const f = funById(id)!;
+export function FunFrame({ id, fun, children, note, live }: { id: FunId; fun: ReturnType<typeof useFun>; children: ReactNode; note: ReactNode; live?: ReactNode }) {
   const navigate = useNavigate();
-  const { coins, tickets } = useWallet();
-  const can = coins >= f.price;
+  const { stage, got, paid } = fun, pays = useWallet().paysToday(id);
   return (
     <div className={`page mach fun is-${id}`}>
       <header className="mach__top">
         <button className="icon-btn" onClick={() => navigate(originOr('/arcade'))} aria-label="חזרה">
           <IconBack />
         </button>
-        <h1>{f.name}</h1>
+        <h1>{funById(id)!.name}</h1>
         <WalletCoins />
       </header>
-      <p className="fun__tickets">
-        יש לך {tickets} 🎟️ · <button onClick={() => navigate('/arcade/prizes')}>לדלפק ←</button>
-      </p>
+      <p className="fun__today">{pays ? 'חינם. הסיבוב של היום נותן מטבעות' : 'הפרס של היום כבר אצלך. ממשיכים בשביל הכיף'}</p>
       {children}
       <p className="mach__say" role="status">
         {stage === 'over' ? (
-          <b className="fun__got">{got ? <><bdi dir="ltr">+{got}</bdi> 🎟️</> : 'הפעם בלי כרטיסים'}</b>
+          <b className="fun__got">{paid ? <Coins n={got} sign="+" size={22} /> : got ? `${got} נקודות` : 'הפעם לא פגע'}</b>
         ) : stage === 'on' ? (
           live
         ) : (
           note
         )}
       </p>
-        <div className={`mach__pad ${stage === 'on' ? 'is-off' : ''}`}>
-          <button className="mach__go" disabled={!can || stage === 'on'} onClick={onStart}>
-            <b>{stage === 'over' ? 'עוד סיבוב' : 'להתחיל'}</b>
-            <small>{can ? <Coins n={f.price} /> : <>חסרים <Coins n={f.price - coins} /></>}</small>
-          </button>
-        </div>
+      <div className={`mach__pad ${stage === 'on' ? 'is-off' : ''}`}>
+        <button className="mach__go" disabled={stage === 'on'} onClick={fun.start}>
+          <b>{stage === 'over' ? 'עוד סיבוב' : 'להתחיל'}</b>
+          <small>{pays ? 'הסיבוב של היום' : 'בשביל הכיף'}</small>
+        </button>
+      </div>
     </div>
   );
 }

@@ -96,7 +96,7 @@ export const TRIES = 2, SKIP_PRICE = 1_000;
 export function storyPrizes(chapter: number, station: number): readonly TourPrize[] {
   if (station === STATIONS - 1) return [{ kind: 'krazyk', id: chapterFriend(chapter) }, { kind: 'coins', n: 1_500 + 500 * chapter }];
   if (station === 4) return [{ kind: 'capsule', rarity: chapter < 3 ? 'rare' : 'epic' }];
-  if (station === 2 || station === 7) return [{ kind: 'tickets', n: 15 + 5 * chapter }];
+  if (station === 2 || station === 7) return [{ kind: 'coins', n: 400 + 125 * chapter }];
   return [{ kind: 'coins', n: 300 + 100 * chapter }];
 }
 

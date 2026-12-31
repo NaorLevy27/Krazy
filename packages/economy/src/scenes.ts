@@ -51,7 +51,7 @@ export const BONDS: readonly Bond[] = [
   { name: 'מכרים', at: 1, icon: '💗', gives: 'מציאות בשבילך בגן, בכל יום' },
   { name: 'חברים', at: 3, icon: '🎀', gives: 'צעיף משלו וטריק שני' },
   { name: 'חברים טובים', at: 7, icon: '⭐', gives: 'צורה בוגרת עם גלימה, ומציאות גדולות' },
-  { name: 'החבר הכי טוב', at: 15, icon: '👑', gives: 'הילה, צליל עשיר, וגם כרטיסים' },
+  { name: 'החבר הכי טוב', at: 15, icon: '👑', gives: 'הילה, צליל עשיר, ומציאות שוות יותר' },
   { name: 'אגדת הגן', at: 30, icon: '🌟', gives: 'צורת אגדה וטריק חתום כפול' },
 ];
 /** Straight to the next one for coins, whatever is still missing. */
@@ -95,22 +95,21 @@ export interface Find {
   readonly id: string;
   readonly key: string;
   readonly coins: number;
-  readonly tickets: number;
 }
 /** The hours at which the day's finds turn up: two are there in the morning. */
 export const FIND_HOURS: readonly number[] = [0, 0, 10, 13, 16, 19];
-const FOUND: readonly number[] = [40, 60, 90, 110, 150];
+const FOUND: readonly number[] = [40, 60, 90, 110, 140];
 /** The day's finds up to now. `ranks`: how close each was when the day began, so the list never moves under one's feet. */
 export function findsOf(day: string, ranks: ReadonlyMap<string, number>, hour: number): readonly Find[] {
   return [...ranks]
     .filter(([, rank]) => rank > 0)
     .map(([key, rank]) => {
       const rng = createRng(`find:${day}:${key}`);
-      return { key, rank, luck: rng.next() ** (1 / rank), ticket: rng.next() < 0.35 };
+      return { key, rank, luck: rng.next() ** (1 / rank) };
     })
     .sort((a, b) => b.luck - a.luck || (a.key < b.key ? -1 : 1))
     .slice(0, FIND_HOURS.length)
-    .map(({ key, rank, ticket }, n) => ({ id: `find:${day}:${n}`, key, ...(rank > 3 && ticket ? { coins: 0, tickets: rank > 4 ? 10 : 6 } : { coins: FOUND[rank - 1]!, tickets: 0 }) }))
+    .map(({ key, rank }, n) => ({ id: `find:${day}:${n}`, key, coins: FOUND[rank - 1]! }))
     .filter((_, n) => hour >= FIND_HOURS[n]!);
 }
 /** Three who feel like something today: seen in the garden with their favourite on their mind. */
@@ -138,9 +137,9 @@ export const COMPANION: Readonly<Record<DollRarity, string>> = {
 };
 /** A small thing it brings from the hall after a game: once a day at most, and not every day. */
 export const palGiftId = (day: string) => `palgift:${day}`;
-export function palGift(day: string, key: string): { readonly coins: number; readonly tickets?: number } | null {
+export function palGift(day: string, key: string): { readonly coins: number } | null {
   const rng = createRng(`palgift:${day}:${key}`);
   if (rng.next() > 0.4) return null;
-  return rng.next() < 0.6 ? { coins: 100 + 50 * rng.int(0, 3) } : { coins: 0, tickets: 5 + rng.int(0, 5) };
+  return { coins: 100 + 50 * rng.int(0, 3) };
 }
 export const palMendItem = (day: string) => `palmend:${day.slice(0, 7)}`;

@@ -282,7 +282,7 @@ function Brought() {
     <p className="done__pal">
       <KrazykPic machine={k.series} i={k.i} how={k.how} size={44} face="happy" mute />
       <span>
-        {krazykAt(k.series, k.i).name} מביא לך משהו מהאולם: {brought.coins > 0 ? <Coins n={brought.coins} sign="+" size={15} /> : <b>+{brought.tickets} 🎟️</b>}
+        {krazykAt(k.series, k.i).name} מביא לך משהו מהאולם: <Coins n={brought.coins} sign="+" size={15} />
       </span>
     </p>
   );

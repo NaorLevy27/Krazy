@@ -23,10 +23,10 @@ describe('the pins', () => {
     expect(strong.fell).toBe(300);
     expect(weak.x - strong.x).toBeGreaterThan(BOARD * 0.2);
   });
-  it('a go is worth about twelve tickets without aiming, and more with the right moment', () => {
+  it('a go is worth about three hundred coins without aiming, and more with the right moment', () => {
     const any = Math.max(...[0.2, 0.5, 0.8].map((f) => play(f).each)), timed = Math.max(...[0.3, 0.5, 0.7].flatMap((f) => [0.2, 0.4, 0.6, 0.8].map((s) => play(f, (p) => Math.abs((p.time * 1.15) % (Math.PI * 2) - s * Math.PI * 2) < 0.08, 120).each)));
-    expect(any * BALLS).toBeGreaterThan(3.5);
+    expect(any * BALLS).toBeGreaterThan(87);
     expect(timed).toBeGreaterThan(any * 1.12);
-    expect(timed * BALLS).toBeLessThan(15);
+    expect(timed * BALLS).toBeLessThan(375);
   }, 60_000);
 });

@@ -115,7 +115,7 @@ export function Garden() {
     setMet(key);
     buzz(8);
     if (find) {
-      speak(key, find.coins ? `מצאתי לך ${find.coins} מטבעות!` : `מצאתי לך ${find.tickets} כרטיסים!`);
+      speak(key, `מצאתי לך ${find.coins} מטבעות!`);
       sfx.coin();
       cheer.current = now + 900;
       return void wallet.takeFind(find.id);
@@ -337,7 +337,7 @@ export function Garden() {
             }
             if (now < r.glad) g.drawImage(bit('heart'), X + 6, Y - 38 - (still ? 0 : Math.round((now / 60) % 8)));
             if (find) {
-              g.drawImage(bit(find.coins ? 'coin' : 'ticket'), X + 11, Y - 9);
+              g.drawImage(bit('coin'), X + 11, Y - 9);
               (g.fillStyle = '#120a34'), g.fillRect(X - 3, Y - 41 + bob, 6, 13), (g.fillStyle = '#ffd23f'), g.fillRect(X - 2, Y - 40 + bob, 4, 7), g.fillRect(X - 2, Y - 32 + bob, 4, 3);
             } else if (q.wants.has(key) && !r.meal && !kind && !(now < r.glad)) {
               (g.fillStyle = '#120a34'), g.fillRect(X + 5, Y - 44 + bob, 17, 17), (g.fillStyle = '#fff'), g.fillRect(X + 6, Y - 43 + bob, 15, 15), g.fillRect(X + 5, Y - 26 + bob, 3, 3);
