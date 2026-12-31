@@ -45,7 +45,7 @@ export function SudokuView({
     const onKey = (e: KeyboardEvent) => {
       if (e.key >= '1' && e.key <= '9') input(Number(e.key));
       else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') erase();
-      else if (e.key === 'n') setNotesMode((v) => !v);
+      else if (e.key === 'n' || e.key === 'מ') setNotesMode((v) => !v);
       else if (e.key.startsWith('Arrow')) {
         e.preventDefault();
         const r = rowOf(selected), c = colOf(selected);

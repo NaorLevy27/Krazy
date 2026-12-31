@@ -1,5 +1,6 @@
 import { lines, type MagicMove, type MagicPuzzle, type MagicState } from '@krazy/game-magic-square';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { keyOf } from '../shared/keys';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import './magic-square.css';
@@ -32,9 +33,9 @@ export function MagicSquareView({ puzzle, state, onMove, disabled, solved, contr
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (/^[0-9]$/.test(e.key)) key(e.key);
-      else if (e.key === 'Backspace') key('back');
-      else if (e.key === 'Enter') key('next');
+      const k = keyOf(e);
+      if (/^[0-9]$/.test(k) || k === 'back') key(k);
+      else if (k === 'enter') key('next');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

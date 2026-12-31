@@ -139,6 +139,7 @@ export function FullApp() {
         <Route path="/games/friends" element={<Moved to="/together" />} />
         <Route path="/games/battle" element={<Moved to="/together" />} />
         <Route path="/games/versus" element={<Moved to="/together" />} />
+        <Route path="/find/quick" element={<Moved to="/find/ranked" />} />
         <Route path="/find/:mode" element={<FindMatch />} />
         <Route path="/party" element={<PartyMenu />} />
         <Route path="/party/:id" element={<PartyScreen />} />

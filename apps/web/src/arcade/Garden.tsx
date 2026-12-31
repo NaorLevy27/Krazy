@@ -19,6 +19,7 @@ import { GardenPanel } from './GardenPanel';
 import { before, behind, faceAt, moveAt, spreads, trickTime } from './gardenTricks';
 import { SOUND } from './Performer';
 import { Reveal } from './Reveal';
+import { useArrows } from './useArrows';
 import { Card } from './Shelf';
 import { advance, aim, calm, COLS, feetAt, fit, follow, foot, free, keepSigns, nearest, path, S, shadow, standing, type Walker } from './walk';
 import '../styles/world.css';
@@ -176,6 +177,12 @@ export function Garden() {
     const at = nearest(solid, Math.floor(x / T), Math.floor(y / T));
     if (at) walk(at, {});
   };
+  useArrows(me, solid, (to) => walk(to, {}), ([x, y]) => {
+    // Whoever is nearest, and else the place one stands by.
+    const [key, d] = [...all.current].map(([k, r]) => [k, Math.hypot(r.x - x, r.y - y)] as const).sort((a, b) => a[1] - b[1])[0] ?? ['', 9], place = PLACES.find((p) => Math.hypot(p.stand[0] - x, p.stand[1] - y) < 1.6);
+    if (d < 2.3) walk([x, y], { key });
+    else if (place) walk(place.stand, { place: place.id });
+  });
   const callAll = () => {
     for (const r of all.current.values()) (r.called = true), (r.rest = Math.random() * 0.8), (r.way = []), (r.act = null);
     cheer.current = performance.now() + 900;

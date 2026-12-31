@@ -1,6 +1,8 @@
 import { categoryOf, DARTS, OTHER_NAMES, remaining, valueOf, type DartleMove, type DartlePuzzle, type DartleState } from '@krazy/game-dartle';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { gx } from '../../app/settings';
+import { keyOf } from '../shared/keys';
+import { heKey, typedAs } from '../shared/layout';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import { keyRows } from '../shared/hebrewKeys';
@@ -68,9 +70,11 @@ export function DartleView({ puzzle, state, onMove, disabled, controls }: GameVi
   useEffect(() => {
     if (disabled) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') throwRef.current();
-      else if (e.key === 'Backspace') setTyped((t) => t.slice(0, -1));
-      else if (e.key.length === 1 && /[\u05d0-\u05eaA-Za-z ]/.test(e.key)) setTyped((t) => t + (latin ? e.key.toUpperCase() : e.key));
+      const k = keyOf(e), c = latin ? typedAs(e.key, 'en') : heKey(e.key);
+      if (k === 'enter') throwRef.current();
+      else if (k === 'back') setTyped((t) => t.slice(0, -1));
+      else if (c === ' ' && !e.ctrlKey) e.preventDefault(), setTyped((t) => (t && !t.endsWith(' ') ? `${t} ` : t));
+      else if (k && c.length === 1 && /[\u05d0-\u05eaA-Za-z]/.test(c)) setTyped((t) => t + (latin ? c.toUpperCase() : c));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

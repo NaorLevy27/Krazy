@@ -14,6 +14,7 @@ import './styles/meta.css';
 import './styles/profile.css';
 import './styles/games.css';
 import './styles/hall.css';
+import './styles/desktop.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

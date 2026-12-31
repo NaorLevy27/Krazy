@@ -1,3 +1,4 @@
+import { isHebrew, keyOf } from '../shared/keys';
 import { LETTERS, normalize } from '@krazy/lexicon';
 import { useEffect } from 'react';
 
@@ -29,7 +30,8 @@ export function LetterBoard({ hit, miss, disabled, onPick }: { hit: ReadonlySet<
   useEffect(() => {
     if (disabled) return;
     const onKey = (e: KeyboardEvent) => {
-      if (/^[א-ת]$/.test(e.key)) onPick(normalize(e.key));
+      const k = keyOf(e);
+      if (isHebrew(k)) onPick(normalize(k));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

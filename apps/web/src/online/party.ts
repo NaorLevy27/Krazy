@@ -146,15 +146,10 @@ export async function trainParty(level: Difficulty, me: { name: string; avatar: 
   writeLocal(l);
   return l.party;
 }
-/** A quick or a ranked match, with whoever looks for one now. */
-export async function findParty(mode: 'quick' | 'ranked', level: Difficulty): Promise<Party> {
-  const games = await drawFor(mode === 'ranked' ? 5 : 1), { boards, goods } = await dealBoards(games, level);
-  const ask = (n: number) => rpc<Party>('kz_party_find', { p_mode: mode, p_level: level, p_games: games.slice(0, n), p_goods: goods.slice(0, n), p_boards: boards.slice(0, n) });
-  // A server from before the best of five takes three.
-  return ask(games.length).catch((e: unknown) => {
-    if (mode === 'ranked' && (e as { code?: string }).code === 'bad_boards') return ask(3);
-    throw e;
-  });
+/** A ranked match, with whoever looks for one now: the best of five. */
+export async function findParty(level: Difficulty): Promise<Party> {
+  const games = await drawFor(5), { boards, goods } = await dealBoards(games, level);
+  return rpc<Party>('kz_party_find', { p_mode: 'ranked', p_level: level, p_games: games, p_goods: goods, p_boards: boards });
 }
 /** The host deals for everyone, and the server starts the clock. */
 export async function startParty(p: Party): Promise<Party> {

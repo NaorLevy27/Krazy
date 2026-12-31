@@ -1,5 +1,6 @@
 import { correctCount, type TriviaMove, type TriviaPuzzle, type TriviaState } from '@krazy/game-trivia';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { keyOf } from '../shared/keys';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
 import './trivia.css';
@@ -23,6 +24,19 @@ export function TriviaView({ puzzle, state, onMove, disabled, controls }: GameVi
     setReview(state.picks.length);
     onMove({ kind: 'answer', choice: i });
   };
+
+  const keys = useRef({ choose, answered, last });
+  keys.current = { choose, answered, last };
+  // 1 to 4 or the letter beside an answer, and Enter for the next question.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const k = keyOf(e), q = keys.current, i = /^[1-4]$/.test(k) ? Number(k) - 1 : LETTERS.indexOf(k);
+      if (k === 'enter' && q.answered && !q.last) setReview(null);
+      else if (i >= 0) q.choose(i);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   return (
     <div className="pz tv">

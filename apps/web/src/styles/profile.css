@@ -26,7 +26,7 @@
 }
 .page.prof > .shop__head { display: flex; align-items: center; justify-content: space-between; }
 /* Eight doors in two rows, an account and the week: all of it on one screen. */
-.page.prof .prof__grid { grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.page.prof .prof__grid { grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .prof .prof__tile { display: grid; align-content: center; justify-items: center; gap: 2px; min-height: 78px; padding: 6px 2px; text-align: center; }
 .prof .prof__tile > b { font-size: 13.5px; line-height: 1.15; }
 .prof .prof__tile > small { color: #d8d0ff; font-size: 12px; line-height: 1.15; }
