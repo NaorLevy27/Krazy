@@ -45,14 +45,14 @@ export function Buddy({ mistakes, progress, hinted, won }: Props) {
   const said = useRef(false);
   const spoke = useRef(0), [touched, setTouched] = useState(0);
   const say = (m: Moment, always = false) => {
-    // Quiet most of the time: a word every half a minute, unless something big happened.
+    // It shows what it feels, and speaks only at the end of a game or when it is touched.
     const t = Date.now(), own = k ? signatureOf(`${k.series}:${k.i}`) : null, line = !k ? '' : m === 'hi' ? own!.hi : m === 'win' ? own!.won : m === 'tap' && Math.random() < 0.6 ? own!.tap : lineOf(krazykAt(k.series, k.i).mood, m);
     const quiet = !always && t - spoke.current < (m === 'miss' ? 7_000 : 15_000);
     if (!quiet) spoke.current = t;
     // Each has a voice of its own.
     if (k && !quietPal && (m === 'win' || m === 'lose' || m === 'tap')) sfx.voice(`${k.series}:${k.i}`, m !== 'lose', k.form);
     said.current = m !== 'wait' && m !== 'sleep';
-    setNow({ m, line: quiet || quietPal ? '' : line, at: t });
+    setNow({ m, line: quiet || quietPal || (m !== 'win' && m !== 'lose' && m !== 'tap') ? '' : line, at: t });
   };
   /** A hop without a word. */
   const cheered = useRef(0), cheer = () => {

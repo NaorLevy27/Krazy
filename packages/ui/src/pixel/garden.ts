@@ -7,7 +7,7 @@ import { INK, sheet, type Draw } from './sheet';
  */
 const GRASS = ['#2c8a5c', '#298355', '#37996a', '#1f6d47'] as const;
 
-export type PlantId = 'tree' | 'blossom' | 'bush' | 'lamp' | 'bench' | 'shroom' | 'fountain' | 'arch' | 'bookcase' | 'easel';
+export type PlantId = 'tree' | 'blossom' | 'bush' | 'lamp' | 'bench' | 'shroom' | 'fountain' | 'arch' | 'bookcase';
 export const PLANT: Readonly<Record<PlantId, { readonly w: number; readonly h: number }>> = {
   tree: { w: 36, h: 46 },
   blossom: { w: 36, h: 46 },
@@ -18,7 +18,6 @@ export const PLANT: Readonly<Record<PlantId, { readonly w: number; readonly h: n
   fountain: { w: 48, h: 44 },
   arch: { w: 64, h: 46 },
   bookcase: { w: 160, h: 88 },
-  easel: { w: 24, h: 32 },
 };
 
 const blob = (r: Draw, cx: number, cy: number, rx: number, ry: number, c: string) => {
@@ -61,9 +60,6 @@ const PAINT: Readonly<Record<PlantId, (r: Draw, f: number) => void>> = {
     r(0, 6, 9, 40, INK), r(1, 7, 7, 38, '#8a5a34'), r(55, 6, 9, 40, INK), r(56, 7, 7, 38, '#8a5a34'), r(0, 0, 64, 14, INK), r(1, 1, 62, 11, '#1d6a48');
     for (let i = 0; i < 15; i++) r(2 + i * 4, 2 + ((i * 5) % 7), 3, 3, ['#ff7dbd', '#ffd23f', '#fff', '#5ce1e6'][(i + f) % 4]!);
     for (const [x, y] of [[2, 18], [5, 25], [2, 32], [57, 16], [60, 24], [57, 34]] as const) r(x, y, 3, 3, '#3fae72');
-  },
-  easel(r) {
-    r(4, 6, 2, 26, INK), r(18, 6, 2, 26, INK), r(11, 0, 2, 26, INK), r(1, 3, 22, 21, INK), r(2, 4, 20, 19, '#e0a268'), r(4, 6, 16, 15, '#fff8e8');
   },
   bookcase(r, f) {
     // A roof of leaves, a sign, and three boards for whoever was caught last.

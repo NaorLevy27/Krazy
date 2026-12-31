@@ -14,4 +14,3 @@ export const AT_HOME: Readonly<Record<KMood, readonly string[]>> = {
 };
 export const YUM = ['טעים!', 'עוד ביס…', 'ממממ', 'נגמר?'] as const;
 export const LOVED = ['זה! זה האהוב עליי!', 'איך ידעת?!', 'הכי טעים בעולם!'] as const;
-export const FETCHED = ['תפסתי! שוב!', 'הנה! לזרוק עוד!', 'ראית את זה?!'] as const;

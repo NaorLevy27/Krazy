@@ -32,9 +32,4 @@
 .modes__soon { margin: 0; padding: 9px 12px; background: #160d45; color: #d8d0ff; font-size: 14.5px; line-height: 1.35; }
 @media (prefers-reduced-motion: reduce) { .drw__panel, .drw__scrim { transition: none; } }
 
-/* What to do with them: five in a row, each one tap from home. */
-.acts { display: grid; flex: none; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.acts > button { position: relative; display: grid; align-content: center; justify-items: center; gap: 1px; min-width: 0; min-height: 52px; padding: 3px 1px; border: 0; background: var(--panel); box-shadow: inset 0 0 0 2px #5a42c8; color: #fff; font-size: 12.5px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
-.acts > button > span { font-size: 20px; line-height: 1.15; }
-.acts em { position: absolute; top: -5px; inset-inline-end: -3px; display: grid; place-items: center; min-width: 21px; height: 21px; padding: 0 5px; background: var(--gold); color: #1a0f3a; font: 700 13px/1 var(--font-digits); }
-@media (max-height: 740px) { .acts > button { min-height: 46px; } .acts > button > span { font-size: 17px; } }
+.drw__panel:focus-visible { outline: none; }

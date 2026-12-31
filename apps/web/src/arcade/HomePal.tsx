@@ -20,7 +20,6 @@ export function HomePal() {
   useEffect(() => {
     if (!sign || came === key) return;
     came = key;
-    setLine(sign.hi);
   }, [key, sign]);
   useEffect(() => {
     if (!line) return;

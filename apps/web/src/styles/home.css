@@ -21,7 +21,7 @@
 .hx__hero { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 26px; }
 .hx__hero > svg { flex: 0 1 auto; width: auto; min-width: 0; height: 100%; max-height: 380px; }
 .hx__mute { position: absolute; z-index: 2; top: 6px; inset-inline-end: 0; }
-.hx__pal { position: relative; flex: none; width: clamp(92px, 15dvh, 124px); margin-inline-start: -34px; padding: 0; background: none; }
+.hx__pal { position: relative; flex: none; width: clamp(76px, 12dvh, 98px); margin-inline-start: -34px; padding: 0; background: none; }
 .hx__body { display: block; transform-origin: 50% 100%; }
 .hx__body .perf { display: block; width: 100%; transform: scale(var(--big, 1)); transform-origin: 50% 100%; }
 .hx__pal .kzk { width: 100%; height: auto; }

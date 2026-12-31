@@ -37,21 +37,14 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('a quick match', () => {
-  it('nobody else is there: a bot sits down within seconds, says it is one, and plays to the end', async () => {
+  it('waits for a player and never fills with a bot, and the boards do not start alone', async () => {
     const p = await find(A, 'quick');
     expect(p).toMatchObject({ status: 'open', me: 0, total: 1, boards: ['board'] });
-    await pass(p.id, 5);
+    await pass(p.id, 300);
     const on = await look(A, p.id);
-    expect(on.status).toBe('playing');
-    expect(on.seats[1]).toMatchObject({ bot: true, human: false });
-    expect((await report(A, p.id, 0)).seats[0].rounds).toHaveLength(0); // not before the start
-    await pass(p.id, 8);
-    await report(A, p.id, 0);
-    await pass(p.id, 60);
-    const end = await look(A, p.id);
-    expect(end.status).toBe('done');
-    expect(end.seats.every((s: { rounds: unknown[] }) => s.rounds.length === 1)).toBe(true);
-    expect(await flames(A)).toBe(0);
+    expect(on.status).toBe('open');
+    expect(on.seats).toHaveLength(1);
+    await as(A, 'select public.kz_party_leave($1) r', [p.id]);
   });
   it('two who look at once meet, and get the same boards', async () => {
     const a = await find(A, 'quick'), b = await find(B, 'quick');
@@ -97,16 +90,25 @@ describe('a ranked match', () => {
     expect((await look(C, p.id)).status).toBe('done');
     expect(await flames(C)).toBeGreaterThan(before);
   });
-  it('far apart in flames do not meet, and against a bot nothing is lost', async () => {
-    await db.query('insert into krazy.flames (user_id, flames) values ($1, 900) on conflict (user_id) do update set flames = 900', [E]);
-    const p = await find(E, 'ranked'), q = await find(A, 'ranked');
-    expect(q.id).not.toBe(p.id);
-    await pass(p.id, 16);
-    expect((await look(E, p.id)).seats[1].bot).toBe(true);
-    for (let r = 0; r < 3; r++) (await pass(p.id, 10), await report(E, p.id, r, 0, 0), await pass(p.id, 160), await look(E, p.id));
-    expect((await look(E, p.id)).status).toBe('done');
-    expect(await flames(E)).toBe(900);
-    await as(A, 'select public.kz_party_leave($1) r', [q.id]);
+  it('far apart in flames do not meet, until the wait is long', async () => {
+    await db.query('update krazy.flames set flames = 900 where user_id = $1', [A]);
+    const a = await find(A, 'ranked'), c = await find(C, 'ranked');
+    expect(c.id).not.toBe(a.id);
+    await as(C, 'select public.kz_party_leave($1) r', [c.id]);
+    await pass(a.id, 60);
+    await look(A, a.id);
+    expect((await look(A, a.id)).status).toBe('open');
+    expect((await find(C, 'ranked')).id).toBe(a.id);
+    await as(A, 'select public.kz_party_leave($1) r', [a.id]);
+  });
+  it('a new season brings the rating half way down once, and remembers the highest', async () => {
+    await db.query("update krazy.flames set flames = 500, peak = 640, season = '2020-01', last_season = null where user_id = $1", [A]);
+    const news = await as(A, 'select public.kz_party_news() r');
+    expect(news.flames).toBe(300);
+    expect(news.season).toMatchObject({ peak: 300, last: '2020-01', lastPeak: 640 });
+    expect(await flames(A)).toBe(300);
+    await db.query("update krazy.flames set flames = 60, peak = 60, season = '2020-01' where user_id = $1", [B]);
+    expect(await flames(B)).toBe(60);
   });
 });
 
