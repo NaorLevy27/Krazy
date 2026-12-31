@@ -1,5 +1,6 @@
 import { COUNTRIES, searchCountries, type Country } from '@krazy/geo';
 import { useMemo, useState } from 'react';
+import { typedAs } from '../shared/layout';
 import './geo.css';
 
 interface Props {
@@ -50,7 +51,7 @@ export function CountryInput({ exclude, disabled, filter, onPick }: Props) {
       <input
         className="geo-in__field"
         value={text}
-        onChange={(e) => (setText(e.target.value), setNote(''))}
+        onChange={(e) => (setText(typedAs(e.target.value, 'he')), setNote(''))}
         onKeyDown={(e) => e.key === 'Enter' && enter()}
         placeholder="שם של מדינה…"
         aria-label="שם של מדינה"
@@ -60,6 +61,7 @@ export function CountryInput({ exclude, disabled, filter, onPick }: Props) {
         autoCorrect="off"
         spellCheck={false}
         dir="rtl"
+        lang="he"
       />
     </div>
   );

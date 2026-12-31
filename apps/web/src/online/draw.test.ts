@@ -44,7 +44,7 @@ describe('the draw of a battle', () => {
       expect(minutesOf(id, 3), id).toBeGreaterThanOrEqual(4);
       expect(minutesOf(id, 5)).toBeGreaterThan(minutesOf(id, 1));
     }
-    for (const g of inDraw) expect(minutesOf(g.id, 5, true), g.id).toBeLessThanOrEqual(3);
+    for (const g of inDraw) expect(minutesOf(g.id, 5), g.id).toBeLessThanOrEqual(6);
   });
   it('a best of three brings every game within a few matches, and keeps bringing them', () => {
     let worst = 0;

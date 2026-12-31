@@ -6,7 +6,7 @@ import { store } from '../app/store';
 import { noteTime, online, rpc, serverNow } from './account';
 import { dealBoards, drawFor } from './duel';
 import { startLocal, stepLocal, type LocalParty } from './localParty';
-import { pointsOf, prize, roundOf, type Outcome, type Round } from './score';
+import { pointsOf, prize, roundOf, takes, type Outcome, type Round } from './score';
 
 /*
  * A game of two to four at one time, on the same boards: quick, ranked, or a room of friends. All
@@ -67,20 +67,27 @@ export const seasonId = (season: string, cup: string) => `season:${season}:${SEA
 
 /* ---------- counting ---------- */
 
-export const seatPoints = (s: PartySeat) => pointsOf(s.rounds);
 export interface Line {
   readonly key: string;
   readonly seats: readonly PartySeat[];
-  readonly points: number;
+  /** Rounds taken. */
+  readonly wins: number;
   readonly mine: boolean;
   /** From 1; the same for a tie. */
   readonly place: number;
 }
-/** The table: a line for each player, or for each team, the best first. */
+/** Which side took each round that everyone has ended: a player, or with teams a team. Same as krazy.party_wins on the server. */
+export const sideOf = (p: Party, s: PartySeat) => (p.teams ? s.team : s.seat);
+export function takenIn(p: Party, i: number): number | null {
+  if (!p.seats.length || !p.seats.every((s) => s.rounds[i])) return null;
+  const at = takes(p.seats.map((s) => s.rounds[i]!));
+  return at === null ? null : sideOf(p, p.seats[at]!);
+}
+/** The table: a line for each player, or for each team, by the rounds it took. */
 export function table(p: Party): readonly Line[] {
-  const groups = p.teams ? [0, 1].map((t) => p.seats.filter((s) => s.team === t)) : p.seats.map((s) => [s]);
-  const all = groups.filter((g) => g.length).map((seats) => ({ key: p.teams ? `team${seats[0]!.team}` : seats[0]!.id, seats, points: seats.reduce((n, s) => n + seatPoints(s), 0), mine: seats.some((s) => s.seat === p.me) }));
-  return all.map((l) => ({ ...l, place: 1 + all.filter((x) => x.points > l.points).length })).sort((a, b) => a.place - b.place || Number(b.mine) - Number(a.mine));
+  const took = Array.from({ length: p.total }, (_, i) => takenIn(p, i)), groups = p.teams ? [0, 1].map((t) => p.seats.filter((s) => s.team === t)) : p.seats.map((s) => [s]);
+  const all = groups.filter((g) => g.length).map((seats) => ({ key: p.teams ? `team${seats[0]!.team}` : seats[0]!.id, seats, wins: took.filter((t) => t === sideOf(p, seats[0]!)).length, mine: seats.some((s) => s.seat === p.me) }));
+  return all.map((l) => ({ ...l, place: 1 + all.filter((x) => x.wins > l.wins).length })).sort((a, b) => a.place - b.place || Number(b.mine) - Number(a.mine));
 }
 /** First is a win, and first together a draw. Whoever stayed when the other left has won. */
 export function outcomeIn(p: Party): Outcome {
@@ -92,7 +99,7 @@ export function outcomeIn(p: Party): Outcome {
 }
 export const starsFor = (p: Party): number => {
   const mine = p.seats.find((s) => s.seat === p.me);
-  return !mine || mine.gone ? 0 : prize(seatPoints(mine), p.level, outcomeIn(p));
+  return !mine || mine.gone ? 0 : prize(pointsOf(mine.rounds), p.level, outcomeIn(p));
 };
 
 /* ---------- getting into one ---------- */
@@ -134,20 +141,25 @@ export const noteParty = (id: string, on: boolean) => {
 
 /** Against a bot, on this phone: for practice, and always called what it is. */
 export async function trainParty(level: Difficulty, me: { name: string; avatar: unknown }): Promise<Party> {
-  const games = await drawFor(1), { boards, goods } = await dealBoards(games, level, true), l = startLocal(games, goods, boards, level, me, Date.now());
+  const games = await drawFor(1), { boards, goods } = await dealBoards(games, level), l = startLocal(games, goods, boards, level, me, Date.now());
   memory.set(l.party.id, l);
   writeLocal(l);
   return l.party;
 }
 /** A quick or a ranked match, with whoever looks for one now. */
 export async function findParty(mode: 'quick' | 'ranked', level: Difficulty): Promise<Party> {
-  const games = await drawFor(mode === 'ranked' ? 3 : 1), { boards, goods } = await dealBoards(games, level, true);
-  return rpc<Party>('kz_party_find', { p_mode: mode, p_level: level, p_games: games, p_goods: goods, p_boards: boards });
+  const games = await drawFor(mode === 'ranked' ? 5 : 1), { boards, goods } = await dealBoards(games, level);
+  const ask = (n: number) => rpc<Party>('kz_party_find', { p_mode: mode, p_level: level, p_games: games.slice(0, n), p_goods: goods.slice(0, n), p_boards: boards.slice(0, n) });
+  // A server from before the best of five takes three.
+  return ask(games.length).catch((e: unknown) => {
+    if (mode === 'ranked' && (e as { code?: string }).code === 'bad_boards') return ask(3);
+    throw e;
+  });
 }
 /** The host deals for everyone, and the server starts the clock. */
 export async function startParty(p: Party): Promise<Party> {
   const games = p.pick?.length ? Array.from({ length: p.total }, (_, i) => p.pick![i % p.pick!.length]!) : await drawFor(p.total);
-  const { boards, goods } = await dealBoards(games, p.level, !p.pick?.length);
+  const { boards, goods } = await dealBoards(games, p.level);
   return rpc<Party>('kz_party_start', { p_party: p.id, p_games: games, p_goods: goods, p_boards: boards });
 }
 
@@ -177,6 +189,10 @@ export interface PartyView {
   set(patch: Readonly<Record<string, unknown>>): Promise<void>;
   report(result: GameResult, progress: number): void;
   finish(result: GameResult, progress: number): void;
+  /** Ends my round where it stands. */
+  skip(): void;
+  /** Says I am ready for the round that comes. */
+  next(): void;
   leave(): Promise<void>;
 }
 const BEAT = 1_000;
@@ -266,6 +282,13 @@ export function useParty(id: string): PartyView {
       void beat().catch(() => undefined);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [beat]),
+    skip: () => {
+      const p = latest.current;
+      if (!p || p.status !== 'playing' || mine.current.done || mine.current.round !== p.round) return;
+      mine.current = { ...mine.current, done: { base: Math.round(50 * Math.min(1, mine.current.progress)), speed: 0, ms: Math.max(0, (local ? Date.now() : serverNow()) - Date.parse(p.startAt!)), solved: false, cut: true } };
+      void beat().catch(() => undefined);
+    },
+    next: () => void (latest.current && !local && rpc<Party>('kz_party_next', { p_party: id, p_round: latest.current.round }).then(take, () => undefined)),
     leave: async () => {
       noteParty(id, false);
       if (!local) await rpc('kz_party_leave', { p_party: id }).catch(() => undefined);

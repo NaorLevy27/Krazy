@@ -36,9 +36,8 @@ import { SceneBack } from '../components/Scenes';
 import { frameHue, useFrame } from '../app/frames';
 import '../styles/season.css';
 import { useOnline } from '../online/account';
-import { HOLD_MS, holdsOnMistake } from '../online/score';
 import { duelId, leaveRoom, useDuel, type DuelView } from '../online/duel';
-import { DuelBar, DuelLobby, DuelResult, RoundCard, useRematch } from '../online/DuelStage';
+import { DuelBar, DuelLobby, DuelResult, RoundBar, useRematch } from '../online/DuelStage';
 
 export function Play() {
   usePhoneKeyboard();
@@ -191,34 +190,13 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
   const seen = shown || session.phase !== 'solved';
   const decided = duel ? duel.through && seen : false;
   const stopped = duel ? duel.between || duel.through : (match?.stopped ?? false);
-  // In a match a mistake never ends the game. It only holds the board for a moment, so guessing at random doesn't pay.
-  const holds = racing && holdsOnMistake(game.meta.id);
-  const [held, setHeld] = useState(false);
-  const mistakes = holds && session.puzzle && session.state ? game.competition.result(session.puzzle, session.state, 0).mistakes : 0;
-  const known = useRef<number | null>(null);
-  useEffect(() => {
-    if (!holds || !loadedOnce) return;
-    const before = known.current;
-    known.current = mistakes;
-    if (before === null || mistakes <= before) return;
-    setHeld(true);
-  }, [holds, mistakes, loadedOnce]);
-  // On its own, so nothing that changes meanwhile can leave the board held for good.
-  useEffect(() => {
-    if (!held) return;
-    const t = window.setTimeout(() => setHeld(false), HOLD_MS);
-    return () => window.clearTimeout(t);
-  }, [held]);
-  // In a match by points a hint is allowed, and each press of it costs.
-  const paidHints = duel?.duel?.format === 'points', asked = useRef(0), noHints = racing && !paidHints;
   const reportProgress = duel?.report ?? match?.report, reportEnd = duel?.finish ?? match?.finish;
   useEffect(() => {
     if (session.phase !== 'playing' || !session.puzzle || !session.state) return;
-    const r = game.competition.result(session.puzzle, session.state, 0);
-    reportProgress?.(asked.current ? { ...r, hintsUsed: Math.max(r.hintsUsed, asked.current) } : r, session.progress);
+    reportProgress?.(game.competition.result(session.puzzle, session.state, 0), session.progress);
   }, [reportProgress, game, session.phase, session.puzzle, session.state, session.progress]);
   useEffect(() => {
-    if (session.phase === 'solved' && session.result) reportEnd?.(asked.current ? { ...session.result, hintsUsed: Math.max(session.result.hintsUsed, asked.current) } : session.result, session.progress);
+    if (session.phase === 'solved' && session.result) reportEnd?.(session.result, session.progress);
   }, [reportEnd, session.phase, session.result, session.progress]);
   const leaving = async () => {
     if (match) return match.leave();
@@ -307,7 +285,7 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
   useEffect(() => (pageRef.current ? attachPinchZoom(pageRef.current) : undefined), []);
 
   return (
-    <div className={`page page--play ${held ? 'is-held' : ''}`} ref={pageRef}>
+    <div className={`page page--play ${racing ? 'is-racing' : ''}`} ref={pageRef}>
       <SceneBack />
       {frame && <i className={`board-frame is-${frame}`} style={{ '--hue': frameHue(game.meta.id) } as React.CSSProperties} aria-hidden="true" />}
       <header className="playbar">
@@ -326,13 +304,12 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
         </span>
         <div className="playbar__title">
           <span className="playbar__name">{game.meta.name}</span>
-          <span className="playbar__level">{match ? match.label : duel?.deciding ? 'סבב ההכרעה' : duel?.duel && (duel.duel.total ?? 1) > 1 ? duel.parts > 1 ? `סבב ${duel.at + 1}/${duel.duel.total} · לוח ${Math.min(duel.part + 1, duel.parts)}/${duel.parts}` : `סבב ${duel.at + 1} מתוך ${duel.duel.total}` : tale ? `המסע, תחנה ${tale.station + 1} · ${tale.line}` : stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
+          <span className="playbar__level">{match ? match.label : duel && duel.total > 1 ? `סבב ${duel.at + 1} מתוך ${duel.total}` : tale ? `המסע, תחנה ${tale.station + 1} · ${tale.line}` : stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
         </div>
         <div className="playbar__end">
           {racing ? (
-            // By points a round has its own clock, and it runs down.
-            <span className={`playbar__clock ${duel?.clock != null ? `is-down ${duel.clock < 15_000 ? 'is-short' : ''}` : ''}`} role="timer" aria-label={duel?.clock != null ? 'זמן שנשאר לסבב' : 'זמן'}>
-              {formatClock(duel?.clock != null ? Math.ceil(duel.clock / 1000) * 1000 : session.elapsedMs)}
+            <span className="playbar__clock" aria-label="זמן">
+              {formatClock(session.elapsedMs)}
             </span>
           ) : (
             <GhostClock clock={formatClock(session.elapsedMs)} on={ghostOn} race={race !== null} onOpen={() => setGhostOpen(true)} />
@@ -343,14 +320,7 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
       </header>
 
       {match?.bar}
-      {duel && <DuelBar view={duel} />}
-      {duel?.between && seen && <RoundCard view={duel} />}
-      {held && (
-        <p className="duel-next is-miss" role="status">
-          טעות! הלוח עצור לרגע
-          <i style={{ animationDuration: `${HOLD_MS}ms` }} />
-        </p>
-      )}
+      {duel && (duel.between && seen ? <RoundBar view={duel} /> : <DuelBar view={duel} />)}
 
       {race && (
         <div className="ghost" role="img" aria-label={`מרוץ מול הרפא: ${race.who}`}>
@@ -408,12 +378,12 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
         <View
           puzzle={session.puzzle}
           state={session.state}
-          onMove={held || stopped ? () => undefined : session.dispatch}
+          onMove={stopped ? () => undefined : session.dispatch}
           disabled={session.phase !== 'playing' || stopped}
           solved={session.phase === 'solved'}
           won={session.phase === 'solved' && Boolean(session.result?.solved)}
           paused={paused}
-          controls={{ undo: session.undo, canUndo: session.canUndo, hint: noHints ? () => undefined : () => (asked.current++, session.hint()), canHint: !noHints && !stopped && session.canHint, showNudge: noHints ? () => undefined : (((...a: Parameters<typeof session.showNudge>) => (a[2] || asked.current++, session.showNudge(...a))) as never) }}
+          controls={{ undo: session.undo, canUndo: session.canUndo, hint: racing ? () => undefined : session.hint, canHint: !racing && session.canHint, showNudge: racing ? () => undefined : (session.showNudge as never) }}
         />
       )}
 
@@ -452,11 +422,11 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
               הבנתי
             </button>
             {session.canReveal ? (
-              <button className="nudge__more" onClick={() => (asked.current++, session.reveal())}>
+              <button className="nudge__more" onClick={session.reveal}>
                 להראות לי
               </button>
             ) : (
-              <button className="nudge__more" onClick={() => (asked.current++, session.moreHint())}>
+              <button className="nudge__more" onClick={session.moreHint}>
                 עוד רמז
               </button>
             )}

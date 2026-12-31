@@ -259,3 +259,18 @@
     opacity: 0;
   }
 }
+
+/* Whatever stands above the board, all six rows stay over the keys. */
+.wdl-stage {
+  container-type: size;
+}
+
+.wdl-stage .wdl-board {
+  --fit: min(var(--tile), calc((100cqh - 32px) / 6));
+}
+
+.wdl-stage .wdl-board .wdl-tile {
+  width: var(--fit);
+  height: var(--fit);
+  font-size: calc(var(--fit) * 0.48);
+}
