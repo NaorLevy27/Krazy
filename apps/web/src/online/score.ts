@@ -6,6 +6,9 @@ import type { Difficulty, GameMeta, GameResult } from '@krazy/game-sdk';
  *   not solved    up to 50, for how far it got
  *   games of right answers (trivia...)   100 for all of them, in proportion, and speed the same way
  * The higher total wins. Stars follow the points, and the winner's are doubled.
+ *
+ * In a match of two also how it was solved counts (see `counted`), and nobody stops the other: a
+ * round goes on until both are done or its time is up.
  */
 
 export interface Round {
@@ -15,8 +18,13 @@ export interface Round {
   readonly speed: number;
   readonly ms: number;
   readonly solved: boolean;
-  /** Stopped, because the other side finished first. */
+  /** Stopped: by the clock, and in older matches because the other side finished first. */
   readonly cut?: boolean;
+  /** In a match of two: mistakes and hints, the points they cost together, and the bonus for none. */
+  readonly slips?: number;
+  readonly hints?: number;
+  readonly less?: number;
+  readonly clean?: number;
 }
 
 /**
@@ -53,7 +61,9 @@ export function roundOf(meta: GameMeta, d: Difficulty, r: Pick<GameResult, 'solv
 /** A round that needs no waiting for: everything right. It stops the round for both. */
 export const isRight = (r: Round) => r.base >= SOLVE;
 
-export const pointsOf = (rounds: readonly Round[]) => rounds.reduce((n, r) => n + r.base + r.speed, 0);
+/** Same as krazy.series_points on the server. */
+export const worth = (r: Round) => Math.max(0, r.base + r.speed + (r.clean ?? 0) - (r.less ?? 0));
+export const pointsOf = (rounds: readonly Round[]) => rounds.reduce((n, r) => n + worth(r), 0);
 export const timeOf = (rounds: readonly Round[]) => rounds.reduce((n, r) => n + r.ms, 0);
 
 /** Who took a round: the better answer, then the shorter time. -1 the first, 1 the second, 0 neither. */
@@ -84,3 +94,41 @@ export function prize(points: number, d: Difficulty, outcome: Outcome, forfeit: 
   const own = p > 0 ? Math.max(1, Math.round((p / ROUND_MAX) * 2 * d)) : 0;
   return outcome === 'won' ? own * 2 : own;
 }
+
+/* ---------- a match of two ---------- */
+
+export const SLIP = 10;
+export const HINT = 15;
+export const CLEAN = 10;
+/** Guesses that are part of playing: only those after them count as mistakes. */
+const FREE: Readonly<Record<string, number>> = { wordle: 3, globle: 4, nachshir: 3, 'nachshir-en': 3, hangman: 2, worldle: 1 };
+export const slipsIn = (gameId: string, r: Pick<GameResult, 'mistakes' | 'attempts'>) =>
+  // Where right answers are counted, a wrong one has cost its points already.
+  countsAnswers(gameId) ? 0 : Math.max(0, (gameId === 'wordle' ? (r.attempts ?? 1) - 1 : r.mistakes) - (FREE[gameId] ?? 0));
+
+/** One board of a round, finished or as it stands. */
+export interface Part {
+  /** 0 to 1: solved, or the right answers, or how far it got. */
+  readonly share: number;
+  readonly solved: boolean;
+  readonly slips: number;
+  readonly hints: number;
+}
+export function partOf(meta: Pick<GameMeta, 'id'>, r: Pick<GameResult, 'solved' | 'score' | 'mistakes' | 'attempts' | 'hintsUsed'>, progress: number): Part {
+  const most = MOST[meta.id];
+  return { share: most ? clamp((r.score ?? 0) / most) : r.solved ? 1 : clamp(progress) * (PARTIAL / SOLVE), solved: r.solved, slips: slipsIn(meta.id, r), hints: r.hintsUsed };
+}
+/**
+ * A round of `n` boards: 100 for all of them right, shared between them; up to 50 for the time left
+ * on its clock; 10 off a mistake and 15 off a hint, never more than half of what was solved; and 10
+ * for a round with neither. A round the clock ended has nothing for speed.
+ */
+export function counted(parts: readonly Part[], n: number, ms: number, cap: number, cut = false): Round {
+  const base = Math.round((SOLVE * parts.reduce((s, p) => s + p.share, 0)) / n), right = parts.length >= n && parts.every((p) => p.solved);
+  const slips = parts.reduce((s, p) => s + p.slips, 0), hints = parts.reduce((s, p) => s + p.hints, 0), less = Math.min(Math.floor(base / 2), slips * SLIP + hints * HINT);
+  return { base, speed: cut ? 0 : Math.round(SPEED * (base / SOLVE) * clamp(1 - ms / cap)), ms: Math.round(Math.max(0, ms)), solved: right, slips, hints, less, clean: right && base >= SOLVE && !slips && !hints ? CLEAN : 0, ...(cut ? { cut: true } : {}) };
+}
+/** Who took a round by points: -1 the first, 1 the second, 0 the same. */
+export const tookIt = (a: Round, b: Round): -1 | 0 | 1 => (worth(a) === worth(b) ? 0 : worth(a) > worth(b) ? -1 : 1);
+/** The same points after all the rounds: one short round more decides. */
+export const tied = (a: readonly Round[], b: readonly Round[], total: number) => a.length >= total && b.length >= total && pointsOf(a.slice(0, total)) === pointsOf(b.slice(0, total));

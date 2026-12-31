@@ -209,13 +209,16 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
     const t = window.setTimeout(() => setHeld(false), HOLD_MS);
     return () => window.clearTimeout(t);
   }, [held]);
+  // In a match by points a hint is allowed, and each press of it costs.
+  const paidHints = duel?.duel?.format === 'points', asked = useRef(0), noHints = racing && !paidHints;
   const reportProgress = duel?.report ?? match?.report, reportEnd = duel?.finish ?? match?.finish;
   useEffect(() => {
     if (session.phase !== 'playing' || !session.puzzle || !session.state) return;
-    reportProgress?.(game.competition.result(session.puzzle, session.state, 0), session.progress);
+    const r = game.competition.result(session.puzzle, session.state, 0);
+    reportProgress?.(asked.current ? { ...r, hintsUsed: Math.max(r.hintsUsed, asked.current) } : r, session.progress);
   }, [reportProgress, game, session.phase, session.puzzle, session.state, session.progress]);
   useEffect(() => {
-    if (session.phase === 'solved' && session.result) reportEnd?.(session.result, session.progress);
+    if (session.phase === 'solved' && session.result) reportEnd?.(asked.current ? { ...session.result, hintsUsed: Math.max(session.result.hintsUsed, asked.current) } : session.result, session.progress);
   }, [reportEnd, session.phase, session.result, session.progress]);
   const leaving = async () => {
     if (match) return match.leave();
@@ -323,12 +326,13 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
         </span>
         <div className="playbar__title">
           <span className="playbar__name">{game.meta.name}</span>
-          <span className="playbar__level">{match ? match.label : duel && duel.total > 1 ? `סבב ${duel.at + 1} מתוך ${duel.total}` : tale ? `המסע, תחנה ${tale.station + 1} · ${tale.line}` : stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
+          <span className="playbar__level">{match ? match.label : duel?.deciding ? 'סבב ההכרעה' : duel?.duel && (duel.duel.total ?? 1) > 1 ? duel.parts > 1 ? `סבב ${duel.at + 1}/${duel.duel.total} · לוח ${Math.min(duel.part + 1, duel.parts)}/${duel.parts}` : `סבב ${duel.at + 1} מתוך ${duel.duel.total}` : tale ? `המסע, תחנה ${tale.station + 1} · ${tale.line}` : stage !== null ? `שלב ${stage} · ${DIFFICULTY_LABEL[difficulty]}` : DIFFICULTY_LABEL[difficulty]}</span>
         </div>
         <div className="playbar__end">
           {racing ? (
-            <span className="playbar__clock" aria-label="זמן">
-              {formatClock(session.elapsedMs)}
+            // By points a round has its own clock, and it runs down.
+            <span className={`playbar__clock ${duel?.clock != null ? `is-down ${duel.clock < 15_000 ? 'is-short' : ''}` : ''}`} role="timer" aria-label={duel?.clock != null ? 'זמן שנשאר לסבב' : 'זמן'}>
+              {formatClock(duel?.clock != null ? Math.ceil(duel.clock / 1000) * 1000 : session.elapsedMs)}
             </span>
           ) : (
             <GhostClock clock={formatClock(session.elapsedMs)} on={ghostOn} race={race !== null} onOpen={() => setGhostOpen(true)} />
@@ -409,7 +413,7 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
           solved={session.phase === 'solved'}
           won={session.phase === 'solved' && Boolean(session.result?.solved)}
           paused={paused}
-          controls={{ undo: session.undo, canUndo: session.canUndo, hint: racing ? () => undefined : session.hint, canHint: !racing && session.canHint, showNudge: racing ? () => undefined : (session.showNudge as never) }}
+          controls={{ undo: session.undo, canUndo: session.canUndo, hint: noHints ? () => undefined : () => (asked.current++, session.hint()), canHint: !noHints && !stopped && session.canHint, showNudge: noHints ? () => undefined : (((...a: Parameters<typeof session.showNudge>) => (a[2] || asked.current++, session.showNudge(...a))) as never) }}
         />
       )}
 
@@ -448,11 +452,11 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
               הבנתי
             </button>
             {session.canReveal ? (
-              <button className="nudge__more" onClick={session.reveal}>
+              <button className="nudge__more" onClick={() => (asked.current++, session.reveal())}>
                 להראות לי
               </button>
             ) : (
-              <button className="nudge__more" onClick={session.moreHint}>
+              <button className="nudge__more" onClick={() => (asked.current++, session.moreHint())}>
                 עוד רמז
               </button>
             )}

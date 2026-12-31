@@ -88,7 +88,7 @@ export function Tray({ onPlay }: { /** Starts a quick game at once. */ onPlay():
   if (call && line) cards.push({ id: 'call', icon: '⚔️', title: <><bdi>{call.rival.name}</bdi> מחכה לך</>, line: 'להיכנס', go: () => navigate(ringing(call) ? '/together' : duelPath(call)) });
   if (pass.waits) cards.push({ id: 'pass', icon: '🎁', title: pass.waits === 1 ? 'פרס מחכה' : `${pass.waits} פרסים מחכים`, line: 'לקחת', go: () => navigate('/trail?take=1') });
   if (wallet.freePulls) cards.push({ id: 'claw', icon: '🕹️', title: wallet.freePulls === 1 ? 'מנוף חינם' : `${wallet.freePulls} מנופים חינם`, line: isBirthday(birthday) ? 'יום הולדת שמח!' : 'למשוך', go: () => navigate('/arcade/claw') });
-  if (snack) cards.push({ id: 'snack', icon: '🍪', title: <><bdi>{snack.name}</bdi> השאיר לך חטיף</>, line: `לקחת ${SNACK_COINS} מטבעות`, go: () => (sfx.reveal('rare'), void wallet.present(snack.id, SNACK_COINS)) });
+  if (snack) cards.push({ id: 'snack', icon: '🍪', title: <>חטיף מ<bdi>{snack.name}</bdi></>, line: `לקחת ${SNACK_COINS} מטבעות`, go: () => (sfx.reveal('rare'), void wallet.present(snack.id, SNACK_COINS)) });
   if (up && gap > 0 && gap <= NEAR && l.heat > 0) cards.push({ id: 'league', icon: up.icon, title: `עוד ${gap} 🌶️ ${toName(up.name)}`, line: 'לשחק', go: onPlay });
   const chips: ReactNode[] = [];
   if (wallet.drops.length) chips.push(<DropChip key="drop" className="tray__chip" />);

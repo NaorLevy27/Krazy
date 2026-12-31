@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameMeta } from '@krazy/game-sdk';
-import { holdsOnMistake, pointsOf, prize, roundOf, roundsWon, roundWinner } from './score';
+import { counted, holdsOnMistake, partOf, slipsIn, tied, tookIt, worth, pointsOf, prize, roundOf, roundsWon, roundWinner } from './score';
 
 const zip = { id: 'zip', minutes: 2, parMs: { 1: 20_000, 2: 40_000, 3: 60_000, 4: 90_000, 5: 120_000 } } as unknown as GameMeta;
 const trivia = { id: 'trivia', minutes: 3 } as unknown as GameMeta;
@@ -49,5 +49,36 @@ describe('rounds of a best-of match', () => {
   });
   it('counts only the rounds both have played', () => {
     expect(roundsWon([r(100, 1), r(0, 1), r(100, 1)], [r(100, 2), r(100, 9)])).toEqual([1, 1]);
+  });
+});
+
+describe('a match of two, by points', () => {
+  const board = (solved: boolean, slips = 0, hints = 0, share = solved ? 1 : 0) => ({ solved, slips, hints, share });
+  it('counts the answer, the time left, mistakes and hints', () => {
+    expect(counted([board(true)], 1, 0, 90_000)).toMatchObject({ base: 100, speed: 50, less: 0, clean: 10 });
+    expect(worth(counted([board(true)], 1, 45_000, 90_000))).toBe(135);
+    expect(worth(counted([board(true, 1, 1)], 1, 45_000, 90_000))).toBe(100);
+  });
+  it('the second to finish can still win, by being exact', () => {
+    const quick = counted([board(true, 4)], 1, 20_000, 90_000), exact = counted([board(true)], 1, 60_000, 90_000);
+    expect(tookIt(quick, exact)).toBe(1);
+  });
+  it('time that ran out still pays for how far it got, and nothing for speed', () => {
+    expect(counted([board(true), board(false, 0, 0, 0.25)], 3, 90_000, 90_000, true)).toMatchObject({ base: 42, speed: 0, clean: 0, solved: false, cut: true });
+    expect(worth(counted([], 1, 90_000, 90_000, true))).toBe(0);
+  });
+  it('mistakes never cost more than half of what was solved', () => {
+    expect(worth(counted([board(true, 30, 9)], 1, 90_000, 90_000))).toBe(50);
+  });
+  it('first guesses are part of a guessing game, and wrong answers are counted once', () => {
+    expect([slipsIn('wordle', { mistakes: 0, attempts: 4 }), slipsIn('wordle', { mistakes: 0, attempts: 6 }), slipsIn('bordle', { mistakes: 2 }), slipsIn('trivia', { mistakes: 5 })]).toEqual([0, 2, 2, 0]);
+    expect(partOf(trivia, { solved: true, score: 7, mistakes: 3, hintsUsed: 1 }, 1)).toMatchObject({ share: 0.7, slips: 0, hints: 1 });
+  });
+  it('even after all the rounds, and only then, there is one more', () => {
+    const a = counted([board(true)], 1, 30_000, 90_000), b = counted([board(true, 1)], 1, 30_000, 90_000);
+    expect(tied([a, b], [b, a], 2)).toBe(true);
+    expect(tied([a], [a], 2)).toBe(false);
+    expect(tied([a, a, b], [a, a, a], 2)).toBe(true);
+    expect(tied([a, a], [a, b], 2)).toBe(false);
   });
 });

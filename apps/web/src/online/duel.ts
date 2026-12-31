@@ -7,9 +7,9 @@ import { playPath } from '../session/challenge';
 import { generatePuzzle } from '../worker/client';
 import { callPush, noteTime, online, rpc, serverNow, useOnline, type Duel } from './account';
 import { drawGames } from './draw';
-import { drawMinutes, lengthOf, minutesText, seriesMinutes } from './length';
+import { boardsIn, drawMinutes, lengthOf, minutesText, roundCap, seriesMinutes } from './length';
 import { tableOf } from './table';
-import { goodTime, isRight, pointsOf, prize, roundOf, roundsWon, timeOf, type Outcome, type Round } from './score';
+import { counted, goodTime, isRight, partOf, pointsOf, prize, roundOf, roundsWon, tied, timeOf, type Outcome, type Part, type Round } from './score';
 
 /* ---------- kinds of match ---------- */
 
@@ -23,13 +23,18 @@ export interface Format {
   readonly by: 'best' | 'points';
 }
 export const FORMATS: readonly Format[] = [
-  { id: 'one', icon: '⚡', name: 'משחק יחיד', line: 'הכי מהיר מנצח', rounds: 1, by: 'best' },
-  { id: 'three', icon: '🥊', name: 'הטוב משלוש', line: 'הראשון עם 2', rounds: 3, by: 'best' },
-  { id: 'five', icon: '🏆', name: 'הטוב מחמש', line: 'הראשון עם 3', rounds: 5, by: 'best' },
+  { id: 'one', icon: '⚡', name: 'משחק יחיד', line: 'סבב אחד', rounds: 1, by: 'points' },
+  { id: 'five', icon: '🏆', name: 'סדרה של 5', line: 'מי שצובר יותר', rounds: 5, by: 'points' },
 ];
-/** How matches went before: only in the list of past ones. */
-const BY_POINTS: Format = { id: 'points', icon: '💯', name: 'מרוץ נקודות', line: '', rounds: 3, by: 'points' };
-export const formatOf = (d: Pick<Duel, 'format' | 'total'>): Format => FORMATS.find((f) => f.by === (d.format ?? 'points') && f.rounds === d.total) ?? BY_POINTS;
+/** Matches up to 8.4: by rounds, and the first to solve stopped the round. */
+const BEFORE: readonly Format[] = [
+  { id: 'one', icon: '⚡', name: 'משחק יחיד', line: '', rounds: 1, by: 'best' },
+  { id: 'three', icon: '🥊', name: 'הטוב משלוש', line: '', rounds: 3, by: 'best' },
+  { id: 'five', icon: '🏆', name: 'הטוב מחמש', line: '', rounds: 5, by: 'best' },
+];
+/** Another count of rounds, by points. */
+const BY_POINTS: Format = { id: 'points', icon: '💯', name: 'סדרה בנקודות', line: '', rounds: 3, by: 'points' };
+export const formatOf = (d: Pick<Duel, 'format' | 'total'>): Format => [...FORMATS, ...BEFORE].find((f) => f.by === (d.format ?? 'points') && f.rounds === d.total) ?? BY_POINTS;
 /** Rounds that take a best-of match. */
 export const roundsToWin = (total: number) => Math.floor(total / 2) + 1;
 
@@ -103,10 +108,6 @@ export const duelId = (seed: string | null) => (seed?.startsWith('duel:') ? seed
 export const duelPath = (d: Pick<Duel, 'id' | 'gameId' | 'games' | 'difficulty'>) => (tableOf(d) ? `/table/${d.id}` : playPath(offered(d)[0]!, duelSeed(d.id), d.difficulty));
 export const boardSeed = (id: string, i: number) => (i ? `${duelSeed(id)}~${i}` : duelSeed(id));
 
-/**
- * Invites a friend to play now, on boards made here that both get. The friend's phone rings.
- * With strikes, two games more than needed are drawn.
- */
 /** How long an invitation rings, and how long an accepted one waits for whoever invited. */
 export const RING_MS = 180_000;
 
@@ -136,7 +137,7 @@ export function ringPhone(kind: 'invite' | 'ready', id: string, until = Date.now
 }
 
 /** The boards of a match, one for each game. `cuts`: a middling game comes in its short cut. */
-export async function dealBoards(games: readonly string[], difficulty: Difficulty, cuts: boolean): Promise<{ readonly boards: string[]; readonly goods: number[] }> {
+export async function dealBoards(games: readonly string[], difficulty: Difficulty, cuts: boolean, not: readonly string[] = []): Promise<{ readonly boards: string[]; readonly goods: number[] }> {
   const boards: string[] = [];
   for (let i = 0, tries = 0; i < games.length; tries++) {
     const game = registry.get(games[i]!), cut = cuts && lengthOf(games[i]!) === 'medium';
@@ -150,7 +151,7 @@ export async function dealBoards(games: readonly string[], difficulty: Difficult
     if (game.endless) puzzle = game.endless(puzzle);
     const board = cut || game.endless ? game.serializePuzzle(puzzle) : raw;
     // The same board twice in one match: dealt again, within reason.
-    if (boards.includes(board) && tries < 20) continue;
+    if ((boards.includes(board) || not.includes(board)) && tries < 20 + 4 * games.length) continue;
     boards.push(board);
     i++;
   }
@@ -159,11 +160,19 @@ export async function dealBoards(games: readonly string[], difficulty: Difficult
 /** Games for a match by luck alone: short ones only. */
 export const drawFor = (rounds: number) => mix(rounds);
 
+/** What an even series ends with: a single short board. */
+const DECIDERS = ['zip', 'hangman', 'sequence', 'glance'] as const;
 export async function challenge(friend: string, pick: GamePick, chosen: readonly string[], difficulty: Difficulty, total: number, again: string | null = null): Promise<Duel> {
   const games = pick === 'choose' && chosen.length ? spread(chosen, total) : await mix(pick === 'strike' ? total + SPARE : total);
-  const { boards } = await dealBoards(games, difficulty, !(pick === 'choose' && chosen.length));
+  const cuts = !(pick === 'choose' && chosen.length), { boards } = await dealBoards(games, difficulty, cuts);
+  // A quick game has a few boards in its round, and one short game waits in case it ends even.
+  const extra = games.flatMap((g, i) => Array.from({ length: boardsIn(g, difficulty) - 1 }, () => ({ g, i })));
+  const { boards: others } = await dealBoards(extra.map((x) => x.g), difficulty, cuts, boards);
+  const more = games.map((_, i) => others.filter((_b, n) => extra[n]!.i === i));
+  const last = DECIDERS.filter((g) => registry.has(g))[Math.floor(Math.random() * DECIDERS.length)] ?? games[0]!;
+  const decider = { game: last, board: (await dealBoards([last], difficulty, true, [...boards, ...others])).boards[0]! };
   // 'mix': a name the app's older versions don't know, so they leave these matches alone.
-  const ask = { p_friend: friend, p_game: pick === 'choose' ? 'mix' : LOTTERY, p_difficulty: difficulty, p_puzzle: JSON.stringify({ boards }), p_mode: 'live', p_format: 'best', p_games: games, p_total: total };
+  const ask = { p_friend: friend, p_game: pick === 'choose' ? 'mix' : LOTTERY, p_difficulty: difficulty, p_puzzle: JSON.stringify({ boards, more, decider }), p_mode: 'live', p_format: 'points', p_games: games, p_total: total };
   const d = await rpc<Duel>('kz_duel_new', again ? { ...ask, p_again: again } : ask).catch((e: unknown) => {
     // A server that does not know rooms yet: an ordinary invitation, with a ring.
     if (again && e instanceof ServerError && e.status === 404) return rpc<Duel>('kz_duel_new', ask);
@@ -218,19 +227,50 @@ const boardsOf = (puzzle: string): readonly string[] => {
   return p && Array.isArray(p.boards) ? (p.boards as string[]) : [puzzle];
 };
 
+interface Decider {
+  readonly game: string;
+  readonly board: string;
+}
+/** Everything there is to play in a match of two by points: every round with its game and its boards' names, the decider last. */
+interface Leg {
+  readonly game: string;
+  readonly seeds: readonly string[];
+}
+const extrasOf = (puzzle: string): { readonly more: readonly (readonly string[])[]; readonly decider: Decider | null } => {
+  const p = JSON.parse(puzzle) as { more?: string[][]; decider?: Decider } | null;
+  return { more: Array.isArray(p?.more) ? p.more : [], decider: p?.decider && registry.has(p.decider.game) ? p.decider : null };
+};
+export function legsOf(d: Kind & Pick<Duel, 'id' | 'puzzle'>): readonly Leg[] {
+  const x = d.puzzle ? extrasOf(d.puzzle) : null, games = offered(d);
+  const legs = picksOf(d).map((i): Leg => ({ game: games[i]!, seeds: [boardSeed(d.id, i), ...(x?.more[i] ?? []).map((_, n) => `${boardSeed(d.id, i)}~b${n + 1}`)] }));
+  return x?.decider ? [...legs, { game: x.decider.game, seeds: [`${duelSeed(d.id)}~z`] }] : legs;
+}
+
 /** Puts the match's boards in the store, untouched, so the ordinary play screen opens them. Says what was already played. */
-async function layBoards(d: Duel): Promise<Round[]> {
+async function layBoards(d: Duel, done: Map<string, Part>): Promise<Round[]> {
   const boards = d.puzzle ? boardsOf(d.puzzle) : [];
   const games = offered(d);
   const rounds: Round[] = [];
-  for (const [i, raw] of boards.entries()) {
-    const game = registry.get(games[i]!);
-    const seed = boardSeed(d.id, i);
+  const x = d.puzzle && d.format === 'points' ? extrasOf(d.puzzle) : null;
+  const all = [...boards.map((raw, i) => ({ raw, id: games[i]!, seed: boardSeed(d.id, i) })), ...(x?.more ?? []).flatMap((m, i) => m.map((raw, n) => ({ raw, id: games[i]!, seed: `${boardSeed(d.id, i)}~b${n + 1}` }))), ...(x?.decider ? [{ raw: x.decider.board, id: x.decider.game, seed: `${duelSeed(d.id)}~z` }] : [])];
+  for (const { raw, id, seed } of all) {
+    const game = registry.get(id);
     const saved = await store.loadGame(seed);
     if (!saved) {
       const puzzle = game.deserializePuzzle(raw);
       await store.saveGame({ gameId: game.meta.id, seed, difficulty: d.difficulty, puzzle: raw, state: game.serializeState(game.createState(puzzle)), elapsedMs: 0, solved: false, updatedAt: Date.now() });
     }
+  }
+  // By points the server has the rounds; from here only the boards already done in the open one.
+  if (x) {
+    for (const leg of legsOf(d))
+      for (const seed of leg.seeds) {
+        const game = registry.get(leg.game), saved = await store.loadGame(seed);
+        if (!saved?.solved) continue;
+        const puzzle = game.deserializePuzzle(saved.puzzle), state = game.deserializeState(saved.state);
+        done.set(seed, partOf(game.meta, saved.result ?? game.competition.result(puzzle, state, saved.elapsedMs), game.competition.progress(puzzle, state)));
+      }
+    return rounds;
   }
   for (const [n, i] of picksOf(d).entries()) {
     const game = registry.get(games[i]!), saved = await store.loadGame(boardSeed(d.id, i));
@@ -246,6 +286,8 @@ async function layBoards(d: Duel): Promise<Round[]> {
 const LAST_MS = 60_000;
 /** From both being done to the next round: time to see who took it and read what comes. */
 const BREAK_MS = 9_000;
+/** A solved board is seen for a moment before the next one of its round. */
+const NEXT_BOARD_MS = 1_300;
 
 export interface DuelView {
   readonly duel: Duel | null;
@@ -274,6 +316,15 @@ export interface DuelView {
   readonly progress: number;
   /** Time left for the open round, once the other side has ended it; else null. */
   readonly left: number | null;
+  /** By points: the time left on the round's clock, for both alike; null before it runs and after. */
+  readonly clock: number | null;
+  /** The board of the round on the table, from 0, and how many it has. */
+  readonly part: number;
+  readonly parts: number;
+  /** An even series, and this is the round that decides it. */
+  readonly deciding: boolean;
+  /** The game of every round, the decider included once it is played. */
+  readonly games: readonly string[];
   /** This round is over for me, and the match is not: waiting for the other side, or between rounds. */
   readonly between: boolean;
   /** Milliseconds to the next round, once both are ready for it */
@@ -283,7 +334,7 @@ export interface DuelView {
   /** The result card, once there is one: closed to look at the board. */
   readonly cardOpen: boolean;
   showCard(open: boolean): void;
-  report(result: Pick<GameResult, 'score' | 'timeMs'>, progress: number): void;
+  report(result: GameResult, progress: number): void;
   finish(result: GameResult, progress: number): void;
   giveUp(): Promise<void>;
   cancel(): Promise<void>;
@@ -308,6 +359,9 @@ export function useDuel(id: string | null): DuelView {
   const [at, setAt] = useState(0);
   const [cardOpen, setCardOpen] = useState(true);
   const [now, setNow] = useState(serverNow);
+  /** Boards done so far, by name: a round by points is worked out from its own. */
+  const [done, setDone] = useState<ReadonlyMap<string, Part>>(new Map());
+  const [part, setPart] = useState(0), endedAt = useRef(0);
   const take = useCallback((d: Duel) => {
     noteTime(d.now);
     setFailed(false);
@@ -315,16 +369,16 @@ export function useDuel(id: string | null): DuelView {
     setNow(serverNow());
   }, []);
 
-  const total = duel?.total ?? 1;
 
   useEffect(() => {
     if (!id || !me) return;
     let alive = true;
     void rpc<Duel>('kz_duel', { p_duel: id, p_puzzle: true })
       .then(async (d) => {
-        const laid = await layBoards(d);
+        const was = new Map<string, Part>(), laid = await layBoards(d, was);
         if (!alive) return;
-        const known = d.players[me]?.rounds ?? NONE, count = d.total ?? 1;
+        setDone(was);
+        const known = d.players[me]?.rounds ?? NONE, count = (d.total ?? 1) + (d.format === 'points' ? 1 : 0);
         // A round closed by the clock is only on the server; one that never reached it is only here.
         const mine = known.length >= laid.length ? known : [...known, ...laid.slice(known.length)];
         setRounds(mine);
@@ -341,6 +395,8 @@ export function useDuel(id: string | null): DuelView {
   }, [id, me, take]);
 
   const theirs = (duel && duel.players[duel.rival.id]?.rounds) || NONE;
+  const byPoints = duel?.format === 'points', set = duel?.total ?? 1;
+  const even = byPoints && tied(rounds, theirs, set), total = set + (even ? 1 : 0);
   const startAt = duel?.startAt ? ms(duel.startAt) : null;
   const startsIn = startAt === null ? null : Math.max(0, startAt - now);
   const playing = duel?.status === 'playing' && startsIn === 0;
@@ -354,8 +410,11 @@ export function useDuel(id: string | null): DuelView {
   /** When the round on the table began, for an honest clock: it runs also when the app is put away. */
   const roundStart = useRef(0);
   // They finished. All right: the round stops at once. Not all right: a minute, and whatever is on the board counts.
-  const ahead = playing && !through && !between ? theirs[at] : undefined;
-  const deadline = !ahead ? null : isRight(ahead) ? theirRoundAt : theirRoundAt + LAST_MS;
+  const legs = useMemo(() => (duel && byPoints ? legsOf(duel) : []), [duel, byPoints]), leg = legs[at] ?? null;
+  const ahead = playing && !byPoints && !through && !between ? theirs[at] : undefined;
+  // By points nobody stops the other: a round has a clock of its own, the same on both screens.
+  const began = at === 0 ? startAt : roundStart.current || null, cap = leg ? roundCap(leg.game, duel!.difficulty) : 0;
+  const deadline = byPoints && leg && playing && !through && !between && began ? began + cap : !ahead ? null : isRight(ahead) ? theirRoundAt : theirRoundAt + LAST_MS;
 
   useEffect(() => {
     // The start moves along while the other side isn't here yet.
@@ -372,6 +431,8 @@ export function useDuel(id: string | null): DuelView {
     },
     [at],
   );
+  /** The board on the table as it stands, by points. */
+  const openPart = useRef<Part | null>(null);
   const openRef = useRef(open);
   openRef.current = open;
 
@@ -384,19 +445,41 @@ export function useDuel(id: string | null): DuelView {
   }, [ticking]);
   const left = deadline === null ? null : Math.max(0, deadline - now);
   useEffect(() => {
+    if (left === 0 && deadline !== null && serverNow() >= deadline && byPoints && leg) {
+      const ready = leg.seeds.flatMap((s) => done.get(s) ?? []);
+      return close(counted([...ready, ...(ready.length < leg.seeds.length && openPart.current ? [openPart.current] : [])], leg.seeds.length, cap, cap, true));
+    }
     if (left === 0 && deadline !== null && serverNow() >= deadline) close({ base: openRef.current?.base ?? 0, speed: 0, ms: serverNow() - (roundStart.current || serverNow()), solved: false, cut: true });
-  }, [left, deadline, close]);
+  }, [left, deadline, close, byPoints, leg, done, cap]);
+  // A round by points: the next board after a moment, and the round itself once all of them are done.
+  const ready = leg ? leg.seeds.flatMap((s) => done.get(s) ?? []).length : 0;
+  useEffect(() => {
+    if (!leg || rounds.length !== at) return;
+    if (ready >= leg.seeds.length) {
+      if (!playing || !began) return;
+      return close(counted(leg.seeds.map((s) => done.get(s)!), leg.seeds.length, Math.min(cap, (endedAt.current || serverNow()) - began), cap));
+    }
+  }, [leg, ready, playing, began, at, rounds.length, close, cap, done]);
+  // On its own: the match is looked at every second, and that must not put the next board off.
+  const nextBoard = !!leg && rounds.length === at && ready < leg.seeds.length && ready !== part;
+  useEffect(() => {
+    if (!nextBoard) return;
+    const t = window.setTimeout(() => setPart(ready), ready > part ? NEXT_BOARD_MS : 0);
+    return () => window.clearTimeout(t);
+  }, [nextBoard, ready, part]);
   const nextIn = nextAt === null ? null : Math.max(0, nextAt - now);
   useEffect(() => {
     if (nextAt === null || nextIn !== 0 || serverNow() < nextAt) return;
     roundStart.current = nextAt;
+    setPart(0);
+    openPart.current = null;
     setAt(at + 1);
   }, [nextAt, nextIn, at]);
 
   // What still has to reach the server. A dropped connection only delays it.
   const sent = useRef(0);
   const sentPoints = useRef(-1);
-  const points = pointsOf(rounds) + (between || through ? 0 : (open?.base ?? 0));
+  const points = pointsOf(rounds) + (between || through || rounds.length > at ? 0 : open ? Math.max(0, open.base - (open.less ?? 0)) : 0);
   const state = useRef({ rounds, points, progress, playing });
   state.current = { rounds, points, progress, playing };
   const poke = useRef<() => void>(() => undefined);
@@ -444,7 +527,7 @@ export function useDuel(id: string | null): DuelView {
   const picks = useMemo(() => (duel ? picksOf(duel) : []), [duel]);
   const gameAt = (i: number) => (duel && picks[i] !== undefined ? registry.get(offered(duel)[picks[i]]!) : null);
   const choosing = !!duel?.draw && duel.status === 'playing' && startsIn !== null && startsIn > REVEAL_MS;
-  const game = gameAt(at);
+  const game = byPoints ? (leg ? registry.get(leg.game) : null) : gameAt(at);
   const level = duel?.difficulty ?? 3;
   return {
     duel,
@@ -454,17 +537,22 @@ export function useDuel(id: string | null): DuelView {
     me,
     strike: choosing ? { games: offered(duel!), left: startsIn! - REVEAL_MS, mine: duel!.players[me]?.veto ?? null } : null,
     veto: useCallback((p_game: number) => void (id && rpc<Duel>('kz_duel_veto', { p_duel: id, p_game }).then(take, () => undefined)), [id, take]),
-    board: boardSeed(id ?? '', picks[at] ?? 0),
+    board: leg ? leg.seeds[Math.min(part, leg.seeds.length - 1)]! : boardSeed(id ?? '', picks[at] ?? 0),
+    clock: byPoints ? left : null,
+    part,
+    parts: leg?.seeds.length ?? 1,
+    deciding: even && at === set,
+    games: legs.length ? legs.slice(0, Math.max(total, rounds.length)).map((l) => l.game) : duel ? gamesOf(duel) : [],
     emote: useCallback((e: string) => void (id && rpc('kz_duel_emote', { p_duel: id, p_emote: e }).catch(() => undefined)), [id]),
     at,
     total,
     game,
-    nextGame: gameAt(at + 1),
+    nextGame: byPoints ? (at + 1 < total && legs[at + 1] ? registry.get(legs[at + 1]!.game) : null) : gameAt(at + 1),
     rounds,
     theirs,
     points,
     progress,
-    left,
+    left: byPoints ? (theirs[at] ? left : null) : left,
     between,
     nextIn,
     through,
@@ -474,19 +562,35 @@ export function useDuel(id: string | null): DuelView {
       (result, p) => {
         // Only for the board on the table: a finished one is already counted.
         if (!game || rounds.length !== at) return;
+        if (leg) {
+          const seed = leg.seeds[part];
+          if (!seed || done.has(seed)) return;
+          const p_ = (openPart.current = partOf(game.meta, { ...result, solved: false }, p));
+          const before = leg.seeds.flatMap((s) => done.get(s) ?? []);
+          setOpen(counted([...before, p_], leg.seeds.length, 0, 1, true));
+          return setProgress((before.length + p) / leg.seeds.length);
+        }
         // Speed is earned by finishing: an open board shows what it is worth without it.
         setOpen({ ...roundOf(game.meta, level, { ...result, solved: false }, p), speed: 0 });
         setProgress(p);
       },
-      [game, level, rounds.length, at],
+      [game, level, rounds.length, at, leg, part, done],
     ),
     finish: useCallback(
       (result: GameResult, p: number) => {
         if (!game || rounds.length !== at) return;
+        if (leg) {
+          const seed = leg.seeds[part];
+          if (!seed || done.has(seed)) return;
+          endedAt.current = serverNow();
+          openPart.current = null;
+          setProgress((leg.seeds.indexOf(seed) + 1) / leg.seeds.length);
+          return setDone(new Map(done).set(seed, partOf(game.meta, result, p)));
+        }
         const timeMs = roundStart.current ? Math.max(1, serverNow() - roundStart.current) : result.timeMs;
         close(roundOf(game.meta, level, { ...result, timeMs }, p));
       },
-      [game, level, rounds.length, at, close],
+      [game, level, rounds.length, at, close, leg, part, done],
     ),
     giveUp: useCallback(async () => {
       if (id) take(await rpc<Duel>('kz_duel_report', { p_duel: id, p_progress: 0, p_score: state.current.points, p_give_up: true }));
