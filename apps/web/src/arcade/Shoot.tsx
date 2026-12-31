@@ -3,7 +3,6 @@ import { krazyk } from '@krazy/ui';
 import { useEffect, useRef, useState } from 'react';
 import { buzz } from '../app/haptics';
 import { sfx } from '../app/sound';
-import { Coins } from '../components/Coin';
 import { FunFrame, useFun } from './FunFrame';
 
 const W = 320, H = 360;
@@ -104,11 +103,13 @@ export function Shoot() {
   return (
     <FunFrame
       id="shoot"
-      fun={fun}
-      note={`למטה ${TARGETS.slow}, באמצע ${TARGETS.quick}, למעלה ${TARGETS.tiny}`}
+      stage={stage}
+      got={fun.got}
+      onStart={() => void fun.start()}
+      note={<>למטה 1, באמצע 2, למעלה 3 🎟️</>}
       live={
         <>
-          <Coins n={live.got} /> · {live.shots} כדורים · {live.left} שנ׳
+          <b>{live.got} 🎟️</b> · {live.shots} כדורים · {live.left} שנ׳
         </>
       }
     >

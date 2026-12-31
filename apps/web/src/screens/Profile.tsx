@@ -57,7 +57,7 @@ export function Profile() {
     { to: '/me', emoji: '👗', title: 'המלתחה' },
     { to: '/achievements', emoji: '🏆', title: 'הישגים', ...(ach ? { meta: `${ach.done}/${ach.all}` } : {}) },
     { to: '/gifts', emoji: '🎁', title: 'המתנות שלי' },
-    { to: '/trail', emoji: '🗓️', title: 'קרייזי פס', badge: pass.waits, meta: pass.waits ? '' : howFar(pass) },
+    { to: '/trail', emoji: '🎟️', title: 'קרייזי פס', badge: pass.waits, meta: pass.waits ? '' : howFar(pass) },
     { to: '/arcade/mine', emoji: '🕹️', title: 'הארקייד שלי' },
     { to: '/settings?s=sound', emoji: settings.muted ? '🔇' : '🎵', title: 'סאונד' },
     { to: '/settings', emoji: '⚙️', title: 'הגדרות' },

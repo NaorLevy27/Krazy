@@ -1,4 +1,4 @@
-/* The arcade: hall, claw machine, small machines, shelf, counter, reveal, companion. */
+/* The arcade: hall, claw machine, ticket machines, shelf, counter, reveal, companion. */
 .kzk { display: block; image-rendering: pixelated; -webkit-user-drag: none; user-select: none; }
 .coin { flex: none; vertical-align: -0.14em; }
 .coins { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-family: var(--font-digits); font-weight: 700; }
@@ -198,8 +198,9 @@
 .stick i:nth-child(4) { right: 10px; top: 50%; transform: translateY(-50%); }
 .stick span { position: absolute; inset: 29px; border-radius: 50% !important; background: radial-gradient(circle at 38% 30%, #ff9ac9, #e8319f 55%, #a01367); box-shadow: 0 6px 0 #6b0d45; }
 
-/* ---------- small machines ---------- */
-.fun__today { flex: none; margin: 0; font-size: 14.5px; text-align: center; color: var(--gold); font-weight: 700; }
+/* ---------- ticket machines ---------- */
+.fun__tickets { flex: none; margin: 0; font-size: 14.5px; text-align: center; color: var(--gold); font-weight: 700; }
+.fun__tickets button { min-height: 30px; border: 0; background: none; color: var(--rose-ink); font: inherit; text-decoration: underline; }
 .fun__got { font-size: 21px; color: var(--gold) !important; }
 .fun .mach__say { min-height: 30px; line-height: 30px; }
 .lights { position: relative; flex: 1 1 0; min-height: 0; margin: auto; width: 100%; container-type: size; }
@@ -330,6 +331,7 @@
 @keyframes enter { from { opacity: 0; transform: translateY(-70vh) rotate(-24deg) scale(0.4); } }
 @media (prefers-reduced-motion: reduce) { .entrance .kzk, .entrance b, .entrance small, .is-legend > .buddy__body::before { animation: none; } }
 @keyframes halo { 50% { opacity: 0.35; transform: scale(1.18); } }
+.fun__tickets button { min-height: 44px; padding-inline: 6px; }
 /* How rare the companion is shows on it during a game. */
 .buddy:not(.is-common) { margin-inline-start: 5px; }
 .buddy:not(.is-common) > .buddy__body { box-shadow: 0 2px 0 var(--r); }

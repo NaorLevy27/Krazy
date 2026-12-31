@@ -88,7 +88,6 @@ export function prize(points: number, d: Difficulty, outcome: Outcome, forfeit: 
   if (forfeit === 'me') return 0;
   // The other side left early: at least a solved round's worth.
   const p = forfeit === 'rival' ? Math.max(points, FULL) : points;
-  // The last part was once paid in tickets.
   const own = p > 0 ? Math.max(1, Math.round((Math.min(p, 5 * FULL) / FULL) * 1.5 * d)) : 0;
-  return own && { won: own * 2 + 3, draw: own + 2, lost: own + 1 }[outcome];
+  return outcome === 'won' ? own * 2 : own;
 }

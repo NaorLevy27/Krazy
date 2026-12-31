@@ -4,9 +4,9 @@ import { useWallet } from '../app/wallet';
 import { coinsShort, coinsText, IconCoin } from './Coin';
 import '../styles/nav.css';
 
-/** Coins and the shop, in the same corner of every tab. */
+/** Coins, tickets and the shop, in the same corner of every tab. */
 export function Purse() {
-  const { coins, spent } = useWallet();
+  const { coins, tickets, spent } = useWallet();
   const navigate = useNavigate();
   const [gone, setGone] = useState<{ amount: number; at: number } | null>(null);
   useEffect(() => {
@@ -16,11 +16,12 @@ export function Purse() {
     return () => window.clearTimeout(t);
   }, [spent]);
   return (
-    <button className="purse" onClick={() => navigate('/shop')} aria-label={`${coinsText(coins)} מטבעות. לחנות`}>
+    <button className="purse" onClick={() => navigate('/shop')} aria-label={`${coinsText(coins)} מטבעות, ${tickets} כרטיסים. לחנות`}>
       <span>
         <IconCoin size={16} />
         {coinsShort(coins)}
       </span>
+      <span>🎟️ {coinsShort(tickets)}</span>
       <b>+ חנות</b>
       {gone && (
         <span key={gone.at} className="wallet-stars__spend" aria-hidden="true" dir="ltr">

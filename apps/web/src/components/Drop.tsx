@@ -77,6 +77,7 @@ function Drop({ id, onClose }: { id: string; onClose(): void }) {
             {w && <h2>{w.name}</h2>}
             <p className="drop__got">
               <Coins n={found.coins} sign="+" size={24} />
+              {found.tickets ? <span>+{found.tickets} 🎟️</span> : null}
             </p>
             <button className="k-btn k-btn--primary" onClick={(e) => (e.stopPropagation(), onClose())}>
               יופי!
@@ -105,7 +106,7 @@ function Drop({ id, onClose }: { id: string; onClose(): void }) {
   );
 }
 /** Used by the guide too: what each kind holds. */
-export const dropLine = () => DROP_ORDER.map((r) => `${RARITY_LABEL[r]}: ${DROP_PRIZE[r].coins} 🪙${DROP_PRIZE[r].wear ? ' ופריט לדמות' : ''}`).join(', ');
+export const dropLine = () => DROP_ORDER.map((r) => `${RARITY_LABEL[r]}: ${DROP_PRIZE[r].coins} 🪙${DROP_PRIZE[r].tickets ? ` ו־${DROP_PRIZE[r].tickets} 🎟️` : ''}${DROP_PRIZE[r].wear ? ' ופריט לדמות' : ''}`).join(', ');
 
 /** The little chili, in the colour of what it is now. */
 const Chili = ({ size }: { size: number }) => (

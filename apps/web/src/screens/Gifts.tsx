@@ -81,13 +81,14 @@ export function Gifts() {
       )}
       {small.length > 0 && (
         <section className="gb__small">
-          <h2>מטבעות</h2>
+          <h2>מטבעות וכרטיסים</h2>
           <ul>
             {(more ? small : small.slice(0, 6)).map((p) => (
               <li key={p.id}>
                 <span>{p.why}</span>
                 <b>
                   {p.coins > 0 && <Coins n={p.coins} sign="+" />}
+                  {p.tickets > 0 && ` +${p.tickets} 🎟️`}
                   {p.dust > 0 && ` +${p.dust} ✨`}
                 </b>
                 <time>{day(p.at)}</time>

@@ -15,13 +15,14 @@ export type DropRarity = (typeof DROP_ORDER)[number];
 export const DROP_ODDS: Readonly<Record<DropRarity, number>> = { common: 50, rare: 28, epic: 14, wonderful: 6, legendary: 2 };
 export interface DropPrize {
   readonly coins: number;
+  readonly tickets?: number;
   /** A piece for the character, of that rarity. */
   readonly wear?: CapsuleRarity;
 }
 export const DROP_PRIZE: Readonly<Record<DropRarity, DropPrize>> = {
   common: { coins: 150 },
-  rare: { coins: 450 },
-  epic: { coins: 900 },
+  rare: { coins: 300, tickets: 5 },
+  epic: { coins: 500, tickets: 15 },
   wonderful: { coins: 500, wear: 'rare' },
   legendary: { coins: 1_000, wear: 'legendary' },
 };

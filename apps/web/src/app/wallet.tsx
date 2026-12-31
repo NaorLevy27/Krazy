@@ -15,8 +15,8 @@ import {
   COINS_PER_STAR,
   dailyBonus,
   doublesOf,
-  funId,
-  FUN_MOST,
+  funById,
+  funItem,
   gaveItem,
   gotItem,
   krazykItem,
@@ -24,7 +24,8 @@ import {
   perkById,
   perkItem,
   prizeFor,
-  ticketCoins,
+  ticketsOf,
+  wonItem,
   FOUNDER_STARS,
   FOUNDER_WEAR,
   familiesAt,
@@ -161,6 +162,8 @@ export interface Wallet {
   families: readonly string[];
   /** Free tries left today. */
   freePulls: number;
+  /** Tickets for the prize counter. */
+  tickets: number;
   /** One try: paid and written down before the claw is even up, so a closed app changes nothing. Null when it can't be paid. */
   pull(target: Target, grip: number, slot?: number): Promise<Catch | null>;
   /** Spends the sparks: the lights go down, and the glass opens. */
@@ -184,10 +187,10 @@ export interface Wallet {
   playedWith(key: string): void;
   /** Writes down a gift, given or got; the gift's id makes it count once. */
   gift(way: 'gave' | 'got', key: string, id: string): Promise<void>;
-  /** Whether the next go of a small machine pays: the first of each day does. */
-  paysToday(fun: FunId): boolean;
-  /** Takes the coins of the day's go. False when it was taken. */
-  won(fun: FunId, coins: number): Promise<boolean>;
+  /** Pays for a go on a ticket machine. */
+  play(fun: FunId): Promise<boolean>;
+  /** What a go ended with. */
+  won(fun: FunId, tickets: number): Promise<void>;
   /** Prizes that do something, bought at the counter. */
   perks: ReadonlySet<string>;
   buyPerk(id: string): Promise<boolean>;
@@ -259,6 +262,7 @@ export interface Wallet {
 /** What the journey or a drop gave. */
 export interface Gift {
   readonly coins: number;
+  readonly tickets?: number;
   readonly wear: readonly WearItem[];
   readonly dust?: number;
   /** Someone who comes only here, as "tour:8". */
@@ -268,7 +272,7 @@ export interface Gift {
 const ALL_OWNED = 2_000;
 /** Two gifts told as one. */
 const together = (a: Gift | null, b: Gift | null): Gift | null =>
-  a && b ? { coins: a.coins + b.coins, dust: (a.dust ?? 0) + (b.dust ?? 0), wear: [...a.wear, ...b.wear], krazyks: [...(a.krazyks ?? []), ...(b.krazyks ?? [])] } : (a ?? b);
+  a && b ? { coins: a.coins + b.coins, tickets: (a.tickets ?? 0) + (b.tickets ?? 0), dust: (a.dust ?? 0) + (b.dust ?? 0), wear: [...a.wear, ...b.wear], krazyks: [...(a.krazyks ?? []), ...(b.krazyks ?? [])] } : (a ?? b);
 
 export interface LevelUp {
   readonly level: number;
@@ -348,7 +352,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const rows = results.map((r) => ({ seed: r.seed, gameId: r.gameId, solved: r.result.solved, stars: r.stars ?? 0 }));
     return (rows.reduce((n, r) => n + r.stars, 0) + dailyBonus(rows, DAILY_COUNT, countsForDay)) * COINS_PER_STAR + bonuses.reduce((n, b) => n + inCoins(b), 0);
   }, [results, bonuses]);
-  const coins = useMemo(() => lifetime + ticketCoins(purchases, heatEvents) - coinsSpent(purchases) + PREVIEW_COINS, [lifetime, purchases, heatEvents]);
+  const coins = useMemo(() => lifetime - coinsSpent(purchases) + PREVIEW_COINS, [lifetime, purchases]);
   live.current = coins;
 
   /** Writes purchases down, in order. The coins go at once; the save follows. */
@@ -375,6 +379,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const pool = useMemo(() => poolOf(families), [families]);
   const freeADay = isBirthday() ? 3 : 1;
   const freePulls = freeLeft(shelf, freeADay);
+  const tickets = useMemo(() => ticketsOf(purchases, heatEvents), [purchases, heatEvents]);
+  const purse = useRef(0);
+  purse.current = tickets;
 
   const pull = useCallback(
     async (target: Target, grip: number, slot = 0): Promise<Catch | null> => {
@@ -423,8 +430,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
   const prize = useCallback(
     async (machine: string, i: number) => {
-      if (hasKrazyk(shelfNow(), machine, i) || live.current < prizeFor(i)) return false;
-      await add(thing(prizeItemId(machine, i), prizeFor(i)));
+      if (hasKrazyk(shelfNow(), machine, i) || purse.current < prizeFor(i)) return false;
+      purse.current -= prizeFor(i);
+      await add(thing(prizeItemId(machine, i), 0));
       return true;
     },
     [add],
@@ -446,12 +454,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     },
     [add],
   );
+  const play = useCallback(
+    async (fun: FunId) => {
+      const price = funById(fun)!.price;
+      if (live.current < price) return false;
+      await add(thing(funItem(fun), price));
+      return true;
+    },
+    [add],
+  );
+  const won = useCallback((fun: FunId, n: number) => (n > 0 ? add(thing(wonItem(fun, n), 0)) : Promise.resolve()), [add]);
   const perks = useMemo(() => new Set(purchases.filter((p) => p.itemId.startsWith('perk:')).map((p) => p.itemId.slice(5))), [purchases]);
   const buyPerk = useCallback(
     async (id: string) => {
       const p = perkById(id);
-      if (!p || live.current < p.price || list.current.some((x) => x.itemId === perkItem(id))) return false;
-      await add(thing(perkItem(id), p.price, Date.now(), perkItem(id)));
+      if (!p || purse.current < p.tickets || list.current.some((x) => x.itemId === perkItem(id))) return false;
+      purse.current -= p.tickets;
+      await add(thing(perkItem(id), 0, Date.now(), perkItem(id)));
       return true;
     },
     [add],
@@ -551,12 +570,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     await add(thing(id, 0, Date.now(), id), ...m.missed.map((day) => thing(MEND_PREFIX + day, 0, Date.now(), MEND_PREFIX + day)));
   }, [add, row]);
   const palMend = epicPal && row.mend && !purchases.some((p) => p.itemId === palMendItem(localDay())) ? palMendNow : null;
-  /** A gift of coins, and with it pieces; the id makes it count once. */
+  /** A gift of coins, and with it pieces and tickets; the id makes it count once. */
   const give = useCallback(
     async (id: string, reason: string, g: Gift) => {
       const at = Date.now(), bonus: Bonus = { id, stars: 0, coins: g.coins, at, reason };
       // What came first, the mark that it was taken last: a phone that dies half way only gives again.
-      const extra = [...g.wear.map((w) => thing(wearId(w.id), 0, at, wearId(w.id))), ...(g.dust ? [thing(dustItem(g.dust), 0, at, `${id}:d`)] : []), ...(g.krazyks ?? []).map((k) => thing(krazykItem(readKrazyk(k)!.series, readKrazyk(k)!.i), 0, at, `${id}:k`))];
+      const extra = [...g.wear.map((w) => thing(wearId(w.id), 0, at, wearId(w.id))), ...(g.tickets ? [thing(`won:drop:${g.tickets}`, 0, at, `${id}:t`)] : []), ...(g.dust ? [thing(dustItem(g.dust), 0, at, `${id}:d`)] : []), ...(g.krazyks ?? []).map((k) => thing(krazykItem(readKrazyk(k)!.series, readKrazyk(k)!.i), 0, at, `${id}:k`))];
       if (extra.length) await add(...extra);
       setBonuses((bs) => [...bs, bonus]);
       live.current += g.coins;
@@ -578,7 +597,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async (key: string, reason: string, prizes: readonly TourPrize[]): Promise<Gift | null> => {
       if (giving.current.has(key)) return null;
       giving.current.add(key);
-      const g = { coins: 0, dust: 0, wear: [] as WearItem[], krazyks: [] as string[] }, rng = createRng(`${key}:${results[0]?.seed ?? ''}`);
+      const g = { coins: 0, tickets: 0, dust: 0, wear: [] as WearItem[], krazyks: [] as string[] }, rng = createRng(`${key}:${results[0]?.seed ?? ''}`);
       for (const p of prizes) {
         const owned = wardrobe(list.current);
         if (p.kind === 'krazyk') {
@@ -710,21 +729,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const f = finds.find((x) => x.id === id);
       if (!f || giving.current.has(id)) return null;
       giving.current.add(id);
-      return give(id, 'pal', { coins: f.coins, wear: [] });
+      return give(id, 'pal', { coins: f.coins, tickets: f.tickets, wear: [] });
     },
     [finds, give],
-  );
-
-  const paysToday = useCallback((fun: FunId) => !taken.has(funId(fun, localDay())), [taken]);
-  const won = useCallback(
-    async (fun: FunId, coins: number) => {
-      const id = funId(fun, localDay()), n = Math.min(FUN_MOST, Math.round(coins));
-      if (n <= 0 || taken.has(id) || giving.current.has(id)) return false;
-      giving.current.add(id);
-      await give(id, 'fun', { coins: n, wear: [] });
-      return true;
-    },
-    [taken, give],
   );
 
   const present = useCallback(
@@ -751,7 +758,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const rng = createRng(`${id}:${results[0]?.seed ?? ''}`), rand = () => rng.next();
       const rarity = rollDrop(rand), prize = DROP_PRIZE[rarity];
       const w = prize.wear ? openCapsule(prize.wear, wardrobe(list.current), rand) : null;
-      const g = await give(id, 'drop', { coins: prize.coins + (prize.wear && !w ? ALL_OWNED : 0), wear: w ? [w] : [] });
+      const g = await give(id, 'drop', { coins: prize.coins + (prize.wear && !w ? ALL_OWNED : 0), ...(prize.tickets ? { tickets: prize.tickets } : {}), wear: w ? [w] : [] });
       return { ...g, rarity };
     },
     [drops, give, results],
@@ -788,8 +795,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [ready, city.founder, purchases, add]);
 
   const value = useMemo(
-    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, pull, openNight, brew, prize, melt, feed, grow, points, finds, takeFind, present, playedWith, gift, paysToday, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, palMend, brought, broughtTold, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, bonuses, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
-    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, pull, openNight, brew, prize, melt, feed, grow, points, finds, takeFind, present, playedWith, gift, paysToday, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, palMend, brought, broughtTold, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, bonuses, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
+    () => ({ ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, feed, grow, points, finds, takeFind, present, playedWith, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, palMend, brought, broughtTold, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, bonuses, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
+    [ready, coins, results, purchases, refresh, shelf, pool, families, freePulls, tickets, pull, openNight, brew, prize, melt, feed, grow, points, finds, takeFind, present, playedWith, gift, play, won, perks, buyPerk, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, palMend, brought, broughtTold, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, bonuses, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

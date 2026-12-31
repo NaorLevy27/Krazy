@@ -25,7 +25,7 @@ export class Pins {
   time = 0;
   constructor(
     readonly pockets: readonly number[],
-    private readonly on: (e: 'pin' | 'in', x: number, coins: number) => void,
+    private readonly on: (e: 'pin' | 'in', x: number, tickets: number) => void,
     private readonly rand: () => number = Math.random,
   ) {}
   /** The middle of the sliding cup, and half its width. */
