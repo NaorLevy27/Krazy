@@ -86,6 +86,8 @@ export default defineConfig({
         importScripts: ['sw-rescue.js', 'push-sw.js'],
         // build.json says what is live; it must always come from the network.
         globIgnores: ['build.json'],
+        // Pictures are asked for as "logo.webp?v=4": the same file, also with no net.
+        ignoreURLParametersMatching: [/^v$/, /^utm_/, /^fbclid$/],
         // The app is one bundle of a little over 2 MiB (clue banks, songs, maps): precache it
         // whole so it plays offline. Above the default 2 MiB limit the build fails outright.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

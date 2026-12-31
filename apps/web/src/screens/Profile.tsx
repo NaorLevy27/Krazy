@@ -1,7 +1,6 @@
 import { What } from '../components/What';
 import { COINS_PER_STAR, heatLevel, HEAT_ICON } from '@krazy/economy';
 import { useEffect, useMemo, useState } from 'react';
-import { IconBack } from '@krazy/ui';
 import { useNavigate } from 'react-router-dom';
 import { loadAchievements } from '../app/achievements';
 import { useAvatar } from '../app/avatar';
@@ -17,18 +16,25 @@ import { Coins } from '../components/Coin';
 import { KrazykPic } from '../arcade/KrazykPic';
 import { Purse } from '../components/Purse';
 import { useOnline } from '../online/account';
+import { usePartyNews } from '../online/party';
+import { HeatCard } from '../components/HeatCard';
+import { Days } from '../components/Days';
+import { useKept } from '../app/net';
+import { waitingFor } from '../online/account';
+import { howFar, usePass } from './Trail';
 import { AvatarArt } from '../world/AvatarArt';
 import { registry } from '../app/games';
 
-interface Tile { to: string; emoji: string; title: string; meta: string; badge?: number }
+interface Tile { to: string; emoji: string; title: string; meta?: string; badge?: number }
 
-/** "Me": who she is in Krazy, and every door that leads to something of hers. */
+/** "Me": everything about the player in one place, friends and settings too. */
 export function Profile() {
   const navigate = useNavigate();
   const settings = useSettings();
   const avatar = useAvatar();
   const wallet = useWallet();
-  const { session } = useOnline();
+  const { session, social, sync } = useOnline(), { flames } = usePartyNews(), pass = usePass(), kept = useKept();
+  const [hot, setHot] = useState(false);
   const level = heatLevel(wallet.heat.total);
   const [history, setHistory] = useState(false);
   const [money, setMoney] = useState(false);
@@ -44,26 +50,23 @@ export function Profile() {
   const name = settings.name.trim();
   const solved = wallet.results.filter((r) => r.result.solved).length;
   const fromGames = wallet.results.reduce((s, r) => s + r.stars, 0) * COINS_PER_STAR;
-  const days = wallet.row.days;
   const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 12);
 
   const tiles: Tile[] = [
-    { to: '/gifts', emoji: '🎁', title: 'המתנות שלי', meta: 'מחברים ומהמשחק' },
-    { to: '/me', emoji: '👗', title: 'המלתחה', meta: 'הדמות והבגדים' },
-    { to: '/achievements', emoji: '🏆', title: 'הישגים', meta: ach ? `${ach.done} מתוך ${ach.all}` : '…' },
-    { to: '/arcade/mine', emoji: '🕹️', title: 'הארקייד שלי', meta: 'המכונות והעיצוב' },
-    { to: '/arcade/mine?dolls', emoji: '🏅', title: 'מדף הבובות', meta: 'מה הושג ומה נשאר' },
-    { to: '/visit/me', emoji: '👁️', title: 'בעיני חברים', meta: 'מה רואים כשמבקרים אצלך' },
-    { to: '/settings', emoji: '⚙️', title: 'הגדרות', meta: 'חשבון, צליל, מראה' },
+    { to: '/friends', emoji: '👥', title: 'חברים', badge: waitingFor(social) },
+    { to: '/me', emoji: '👗', title: 'המלתחה' },
+    { to: '/achievements', emoji: '🏆', title: 'הישגים', ...(ach ? { meta: `${ach.done}/${ach.all}` } : {}) },
+    { to: '/gifts', emoji: '🎁', title: 'המתנות שלי' },
+    { to: '/trail', emoji: '🎟️', title: 'קרייזי פס', badge: pass.waits, meta: pass.waits ? '' : howFar(pass) },
+    { to: '/arcade/mine', emoji: '🕹️', title: 'הארקייד שלי' },
+    { to: '/settings?s=sound', emoji: settings.muted ? '🔇' : '🎵', title: 'סאונד' },
+    { to: '/settings', emoji: '⚙️', title: 'הגדרות' },
   ];
 
   return (
     <div className="page prof">
       <header className="shop__head">
         <span className="sub__back">
-          <button className="icon-btn" onClick={() => navigate('/')} aria-label="חזרה">
-            <IconBack />
-          </button>
           <h1 className="shop__title">אני</h1>
         </span>
         <span className="head-end">
@@ -80,7 +83,7 @@ export function Profile() {
         <div className="prof__who">
           <h2>{name || gx('[השחקנית|השחקן] שלנו')}</h2>
           <What id="heat" className="prof__title">{HEAT_ICON} {level.title}</What>
-          <div className="prof__level" role="link" tabIndex={0} onClick={() => navigate('/levels')}>
+          <button className="prof__level" onClick={() => setHot(true)} aria-haspopup="dialog">
             <span>
               רמה {level.level}
             </span>
@@ -89,8 +92,9 @@ export function Profile() {
               {heatNumber(wallet.heat.total)} {HEAT_ICON}
               {level.to !== null && ` · עוד ${heatNumber(level.to - wallet.heat.total)} לרמה ${level.level + 1} ‹`}
             </small>
-          </div>
+          </button>
         </div>
+        {flames > 0 && <b className="prof__flames">🔥 {flames}</b>}
       </section>
 
       <section className="prof__stats" aria-label="סטטיסטיקה">
@@ -102,10 +106,7 @@ export function Profile() {
           <b>{heatNumber(wallet.lifetime)}</b>
           <span>מטבעות שהרווחת{wallet.lifetime > 0 && ' ‹'}</span>
         </button>
-        <div>
-          <b>{days}</b>
-          <span>ימים ברצף</span>
-        </div>
+        <Days cell />
       </section>
 
       <LeagueCard />
@@ -117,10 +118,8 @@ export function Profile() {
             <span className="prof__emoji" aria-hidden="true">
               {t.emoji}
             </span>
-            <span className="prof__text">
-              <b>{t.title}</b>
-              <small>{t.meta}</small>
-            </span>
+            <b>{t.title}</b>
+            {t.meta && <small>{t.meta}</small>}
             {t.badge ? <i className="prof__badge">{t.badge}</i> : null}
           </button>
         ))}
@@ -153,13 +152,18 @@ export function Profile() {
           </ul>
         </section>
       </Sheet>
-      {!session && (
-        <button className="fr-code" onClick={() => navigate('/settings?s=account')}>
-          ☁️ <b>ההתקדמות שמורה רק בטלפון הזה</b> <small>לשמור גם בענן ›</small>
-        </button>
-      )}
+      <button className={`prof__acc ${session ? '' : 'is-guest'}`} onClick={() => navigate('/settings?s=account')}>
+        <span aria-hidden="true">🔑</span>
+        <span>
+          <b>החשבון שלי</b>
+          <small>{!session ? 'ההתקדמות שמורה רק בטלפון הזה. לפתוח חשבון' : <><bdi>{session.name}</bdi> · {sync === 'offline' || sync === 'error' ? 'ממתין לחיבור' : 'שמור בענן ✓'}</>}</small>
+        </span>
+        <i aria-hidden="true">‹</i>
+      </button>
+      <HeatCard open={hot} onClose={() => setHot(false)} />
       <footer className="prof__foot">
         <button onClick={() => navigate('/guide')}>📖 איך משחקים</button>
+        {kept && <button onClick={() => navigate('/settings?s=app')}>✈️ מוכן לאופליין</button>}
         <VersionChip />
       </footer>
       <TabBar />

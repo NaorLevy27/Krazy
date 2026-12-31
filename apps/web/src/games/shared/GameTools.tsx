@@ -14,7 +14,7 @@ export function GameTools({ controls, children, undo = true }: { controls: GameC
         </button>
       )}
       {children}
-      <button className="gt__btn" onClick={controls.hint} disabled={!controls.canHint}>
+      <button className="gt__btn" data-point onClick={controls.hint} disabled={!controls.canHint}>
         <span className="gt__icon"><IconBulb /></span>
         <span className="gt__label">רמז</span>
       </button>

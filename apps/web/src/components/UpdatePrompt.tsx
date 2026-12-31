@@ -6,6 +6,18 @@ import { Sheet } from './Sheet';
 /** Read once per start, whichever screen asks first. */
 const updated = justUpdated();
 let told = false, quietUntil = 0;
+const heard = new Set<() => void>(), changed = () => heard.forEach((f) => f());
+/** Whether the chip has something to say now, for a place that shows one thing at a time. */
+export function useUpdateNews(): boolean {
+  const [ready, setReady] = useState(false), [, look] = useState(0);
+  useEffect(() => onUpdateReady(() => setReady(true)), []);
+  useEffect(() => {
+    const f = () => look((n) => n + 1);
+    heard.add(f);
+    return () => void heard.delete(f);
+  }, []);
+  return ready ? Date.now() >= quietUntil : updated && !told;
+}
 
 /**
  * "There's a new version": one small button with a place of its own at home and in the settings.
@@ -37,7 +49,7 @@ export function UpdateChip({ wide = false }: { wide?: boolean }) {
   };
   const close = () => {
     setOpen(false);
-    if (!ready) (told = true), setDone(false);
+    if (!ready) (told = true), setDone(false), changed();
   };
   const later = () => {
     stopped.current = true;
@@ -45,6 +57,7 @@ export function UpdateChip({ wide = false }: { wide?: boolean }) {
     setBusy(false);
     setSlow(null);
     setOpen(false);
+    changed();
   };
   const waits = ready && Date.now() >= quietUntil;
   if (!open && !waits && !(done && !ready)) return null;

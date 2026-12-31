@@ -18,6 +18,7 @@ import { store } from '../app/store';
 import { Tour } from '../components/Tour';
 import { usePhoneKeyboard } from '../app/phoneKeyboard';
 import { gx, useSettings } from '../app/settings';
+import { MuteButton } from '../components/Music';
 import { HelpButton } from '../components/HelpButton';
 import { gameTour, quickTour } from '../app/tours';
 import { offerLook } from './Onboarding';
@@ -332,6 +333,7 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
           ) : (
             <GhostClock clock={formatClock(session.elapsedMs)} on={ghostOn} race={race !== null} onOpen={() => setGhostOpen(true)} />
           )}
+          <MuteButton className="playbar__mute" />
           <HelpButton onClick={() => (setQuick(false), setRulesOpen(true))} label="איך משחקים" />
         </div>
       </header>

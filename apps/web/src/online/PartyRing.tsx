@@ -5,6 +5,7 @@ import { rpc, useOnline } from './account';
 import { Pal } from './DuelStage';
 import { Face } from './faces';
 import { iso } from './names';
+import { roomsUp } from '../app/modes';
 import { refreshParties, usePartyNews } from './party';
 import { settleParties } from './payParty';
 
@@ -15,11 +16,11 @@ export function PartyRing() {
   useEffect(() => {
     let last = 0;
     const ask = () => {
-      if (document.visibilityState !== 'visible' || Date.now() - last < 5_000) return;
+      if (document.visibilityState !== 'visible' || Date.now() - last < (roomsUp() ? 5_000 : 5 * 60_000)) return;
       last = Date.now();
       void refreshParties().catch(() => undefined);
     };
-    const back = () => ((last = 0), ask());
+    const back = () => (roomsUp() && (last = 0), ask());
     ask();
     const t = window.setInterval(ask, 1_000), sw = navigator.serviceWorker;
     window.addEventListener('focus', back);

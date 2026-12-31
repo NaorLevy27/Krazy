@@ -1,35 +1,30 @@
-import { bondOf, HEAT_ICON, heatLevel, krazykAt, TOUR_STEP } from '@krazy/economy';
-import type { SavedGame } from '@krazy/storage';
-import { formatClock } from '@krazy/ui';
+import { HEAT_ICON, heatLevel, TOUR_STEP } from '@krazy/economy';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { useBuddy } from '../arcade/Buddy';
-import { KrazykPic } from '../arcade/KrazykPic';
+import { HomePal } from '../arcade/HomePal';
 import { Opening } from '../arcade/Opening';
 import { useAvatar } from '../app/avatar';
 import { dailyGames } from '../app/daily';
 import { dailyPick, useDailyLevel, type DailyPick } from '../app/dailyLevel';
-import { setMode, useMode } from '../app/modes';
-import { registry } from '../app/games';
+import { useMode } from '../app/modes';
+import { useInstallOffer, useLine } from '../app/net';
 import { isBirthday, useSettings } from '../app/settings';
-import { store } from '../app/store';
 import { dateOf, useToday } from '../app/useToday';
 import { useWallet } from '../app/wallet';
 import { Confetti } from '../components/Confetti';
-import { Days } from '../components/Days';
 import { DropChip } from '../components/Drop';
 import { GameIcon } from '../components/GameIcon';
-import { HeatCard } from '../components/HeatCard';
 import { ModeSheet } from '../components/Modes';
+import { MuteButton } from '../components/Music';
+import { InstallSheet } from '../components/Net';
 import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
-import { UpdateChip } from '../components/UpdatePrompt';
+import { UpdateChip, useUpdateNews } from '../components/UpdatePrompt';
 import { calledBack, ringing, useOnline } from '../online/account';
 import { duelPath } from '../online/duel';
 import { usePartyNews } from '../online/party';
 import { Face } from '../online/faces';
-import { playPath } from '../session/challenge';
 import { wasWon } from '../session/stages';
 import { AvatarArt } from '../world/AvatarArt';
 import { howFar, usePass } from './Trail';
@@ -37,7 +32,7 @@ import '../styles/home.css';
 
 /** How long a press is before it opens the modes. */
 const LONG = 450;
-/** The one big button: a tap plays the last mode, a long press or the arrow offers the others. */
+/** The one big button: a tap plays the last mode, a long press offers the others, as the play tab does. */
 function PlayButton() {
   const navigate = useNavigate(), mode = useMode(), [open, setOpen] = useState(false);
   const press = useRef(0), held = useRef(false);
@@ -50,15 +45,11 @@ function PlayButton() {
   useEffect(() => up, []);
   return (
     <div className={`hx__go is-${mode.id}`}>
-      <button className="hx__play" onPointerDown={down} onPointerUp={up} onPointerLeave={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} onClick={() => !held.current && navigate(mode.to)} aria-label={`שחק: ${mode.name}`}>
+      <button className="hx__play" data-point onPointerDown={down} onPointerUp={up} onPointerLeave={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} onClick={() => !held.current && navigate(mode.to)} aria-label={`שחק: ${mode.name}`}>
         <b>שחק</b>
         <small>
           {mode.icon} {mode.name} · {mode.time}
         </small>
-      </button>
-      <button className="hx__more" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="לבחור מצב אחר">
-        <i aria-hidden="true">▲</i>
-        מצבים
       </button>
       {createPortal(<ModeSheet open={open} onClose={() => setOpen(false)} />, document.body)}
     </div>
@@ -66,154 +57,122 @@ function PlayButton() {
 }
 
 /**
- * The player in the middle with whoever comes along, what they have on top, and one button that
- * plays. Everything else is a small sign at the side, or has its own place in the tabs.
+ * Seven things and no more: who I am and how hot, the coins with the shop, the player with whoever
+ * comes along, one button that plays, the day's games with the streak in them, and one line of
+ * news. They are always in the same places; all the rest is in the tabs.
  */
 export function Home() {
-  const navigate = useNavigate();
   const wallet = useWallet();
-  const avatar = useAvatar(), buddy = useBuddy();
-  const bond = bondOf(wallet.purchases, buddy ? `${buddy.series}:${buddy.i}` : '');
+  const avatar = useAvatar();
   const level = heatLevel(wallet.heat.total);
-  const today = useToday();
-  const games = useMemo(() => dailyGames(dateOf(today)), [today]);
-  const [dayLevel] = useDailyLevel();
-  const [picks, setPicks] = useState<Record<string, DailyPick>>({});
-  const [half, setHalf] = useState<SavedGame | null>(null);
-  const { social } = useOnline(), { flames, open: match } = usePartyNews();
-  const call = social?.duels.find((d) => ringing(d) || calledBack(d));
-  const { birthday } = useSettings();
-  const pass = usePass();
-  const [hot, setHot] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    void Promise.all(games.map(async (g) => [g.meta.id, await dailyPick(g.meta.id, dateOf(today), dayLevel)] as const)).then((all) => alive && setPicks(Object.fromEntries(all)));
-    void store.recentGames(40).then((all) => alive && setHalf(all.find((g) => registry.has(g.gameId) && !g.solved && g.elapsedMs > 3_000) ?? null));
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [games, dayLevel]);
-  const done = games.filter((g) => picks[g.meta.id]?.saved && wasWon(picks[g.meta.id]!.saved!)).length;
-
-  // One place for news, and only the most urgent of it.
-  const banner: ReactNode = wallet.drops.length ? (
-    <DropChip className="hx__banner is-hot" />
-  ) : isBirthday(birthday) ? (
-    <Banner icon="🎂" title="יום הולדת שמח!" line="שלוש משיכות חינם מחכות במנוף" onOpen={() => navigate('/arcade')} />
-  ) : null;
+  const { birthday, name } = useSettings();
 
   return (
     <div className="hx">
       <header className="hx__top">
-        <button className="hx__me" onClick={() => setHot(true)} aria-haspopup="dialog" aria-label={`כרטיס החריפות. רמה ${level.level}, ${level.title}`}>
+        <span className="hx__me" aria-label={`${name.trim()} רמה ${level.level}, ${level.title}`} role="img">
           <i style={{ '--p': level.to === null ? 1 : (wallet.heat.total - level.from) / (level.to - level.from) } as React.CSSProperties} />
           <Face avatar={avatar} />
           <b>
             {HEAT_ICON} רמה {level.level}
           </b>
-        </button>
-        <img className="hx__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=4`} alt="Krazy" width={900} height={417} decoding="async" />
-        <span className="hx__money">
-          <Purse />
-          <button className="hx__flames" onClick={() => (setMode('ranked'), navigate('/find/ranked'))} aria-label={`${flames} להבות. למשחק מדורג`}>
-            🔥 {flames}
-          </button>
         </span>
+        <img className="hx__logo" src={`${import.meta.env.BASE_URL}brand/logo.webp?v=4`} alt="Krazy" width={900} height={417} decoding="async" />
+        <Purse />
       </header>
 
       <section className="hx__stage">
-        <button className="hx__hero" onClick={() => navigate('/me')}>
+        <MuteButton className="hx__mute" />
+        <div className="hx__hero">
           <svg viewBox="-40 -88 80 94" aria-hidden="true">
             <AvatarArt a={avatar} wave />
           </svg>
-          {buddy && (
-            <span className="hx__pal" style={{ '--big': 1 + bond.rank * 0.09 } as React.CSSProperties}>
-              <KrazykPic machine={buddy.series} i={buddy.i} how={buddy.how} size={104} className="is-bob" mute />
-              {bond.now && <em className="bond-mark">{bond.now.icon}</em>}
-            </span>
-          )}
-          <small>
-            👗 מלתחה{buddy && <span className="sr-only"> עם {krazykAt(buddy.series, buddy.i).name}</span>}
-          </small>
-        </button>
-        <nav className="hx__doors" aria-label="עוד">
-          <button onClick={() => navigate('/settings')}>
-            <span aria-hidden="true">⚙️</span>
-            הגדרות
-          </button>
-          <button onClick={() => navigate('/guide')}>
-            <span aria-hidden="true">📖</span>
-            הסברים
-          </button>
-          <button onClick={() => navigate('/profile')}>
-            <span aria-hidden="true">👤</span>
-            פרופיל
-          </button>
-        </nav>
-        <div className="hx__side">
-          <button className={done === games.length ? 'is-done' : ''} onClick={() => navigate('/daily')} aria-label={`האתגר היומי, ${done} מתוך ${games.length}`}>
-            <span aria-hidden="true">📅</span>
-            יומי {done === games.length ? '✓' : `${done}/${games.length}`}
-          </button>
-          <Days />
-          <button className={pass.waits ? 'is-hot' : ''} onClick={() => navigate('/trail')} aria-label={pass.waits ? `קרייזי פס, ${pass.waits} פרסים מחכים` : `קרייזי פס, ${howFar(pass)} לפרס הבא`}>
-            <span aria-hidden="true">🎁</span>
-            {pass.waits ? `${pass.waits} מחכים` : 'קרייזי פס'}
-            {!pass.waits && (
-              <i className="hx__bar">
-                <i style={{ transform: `scaleX(${1 - pass.left / TOUR_STEP})` }} />
-              </i>
-            )}
-          </button>
-          {half && (
-            <button onClick={() => navigate(playPath(half.gameId, half.seed, half.difficulty as never))} aria-label={`להמשיך את ${registry.get(half.gameId).meta.name}, ${formatClock(half.elapsedMs)}`}>
-              <GameIcon id={half.gameId} size={26} />
-              להמשיך
-            </button>
-          )}
-        </div>
-        <div className="hx__news">
-          {match && (
-            <button className="hx__chip is-friend" onClick={() => navigate(`/party/${match.id}`)}>
-              <span aria-hidden="true">⏱️</span>
-              <span>חזרה למשחק!</span>
-            </button>
-          )}
-          {/* Only a friend who waits right now: free pulls are marked on the arcade's own tab. */}
-          {call && !match && (
-            <button className="hx__chip is-friend" onClick={() => navigate(ringing(call) ? '/together' : duelPath(call))}>
-              <span aria-hidden="true">⚔️</span>
-              <span>
-                <bdi>{call.rival.name}</bdi> מחכה לך
-              </span>
-            </button>
-          )}
-          <UpdateChip />
+          <HomePal />
         </div>
       </section>
 
-      {banner}
+      <News />
       <PlayButton />
+      <Day />
 
       {isBirthday(birthday) && <Confetti pieces={28} balloons={3} />}
-      <HeatCard open={hot} onClose={() => setHot(false)} />
       <Opening />
       <TabBar />
     </div>
   );
 }
 
-function Banner({ icon, title, line, hot, onOpen }: { icon: string; title: string; line: string; hot?: boolean; onOpen(): void }) {
+/** The day's three and the days in a row, behind one tap. */
+function Day() {
+  const navigate = useNavigate(), today = useToday(), { row } = useWallet();
+  const games = useMemo(() => dailyGames(dateOf(today)), [today]);
+  const [dayLevel] = useDailyLevel();
+  const [picks, setPicks] = useState<Record<string, DailyPick>>({});
+  useEffect(() => {
+    let alive = true;
+    void Promise.all(games.map(async (g) => [g.meta.id, await dailyPick(g.meta.id, dateOf(today), dayLevel)] as const)).then((all) => alive && setPicks(Object.fromEntries(all)));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [games, dayLevel]);
+  const won = (id: string) => Boolean(picks[id]?.saved && wasWon(picks[id]!.saved!)), done = games.filter((g) => won(g.meta.id)).length;
+  const streak = row.mend && !row.today ? 'הרצף נקטע, אפשר לתקן' : row.days > 1 ? `🔥 ${row.days} ימים ברצף` : row.days === 1 ? '🔥 יום ראשון ברצף' : 'מתחילים רצף היום';
+  return (
+    <button className="hx__day" onClick={() => navigate('/daily')} aria-label={`האתגר היומי, ${done} מתוך ${games.length}. ${streak}`}>
+      <span>
+        <b>{done === games.length ? 'היומי הושלם ✓' : `היומי · ${done}/${games.length}`}</b>
+        <small>{streak}</small>
+      </span>
+      {games.map((g) => (
+        <i key={g.meta.id} className={won(g.meta.id) ? 'is-done' : ''}>
+          <GameIcon id={g.meta.id} size={34} />
+          {won(g.meta.id) && <em>✓</em>}
+        </i>
+      ))}
+    </button>
+  );
+}
+
+/** One line, always in the same place: whoever waits for me first, then what waits to be taken, and usually the way to the next prize. */
+function News() {
+  const navigate = useNavigate(), wallet = useWallet(), pass = usePass(), line = useLine(), { birthday } = useSettings();
+  const { social } = useOnline(), { open: match } = usePartyNews(), call = social?.duels.find((d) => ringing(d) || calledBack(d));
+  const fresh = useUpdateNews(), offer = useInstallOffer() && wallet.results.length > 1, [how, setHow] = useState(false);
+  const one = (): ReactNode => {
+    if (match && line) return <Banner icon="⏱️" title="חזרה למשחק!" line="הוא עוד לא נגמר" hot onOpen={() => navigate(`/party/${match.id}`)} />;
+    if (call && line) return <Banner icon="⚔️" title={<><bdi>{call.rival.name}</bdi> מחכה לך</>} line="לחיצה ונכנסים" hot onOpen={() => navigate(ringing(call) ? '/together' : duelPath(call))} />;
+    if (wallet.drops.length) return <DropChip className="hx__banner is-hot" />;
+    if (pass.waits) return <Banner icon="🎁" title={pass.waits === 1 ? 'פרס מחכה לך!' : `${pass.waits} פרסים מחכים לך!`} line="קרייזי פס" hot onOpen={() => navigate('/trail')} />;
+    if (isBirthday(birthday)) return <Banner icon="🎂" title="יום הולדת שמח!" line="שלוש משיכות חינם מחכות במנוף" hot onOpen={() => navigate('/arcade')} />;
+    if (fresh) return <UpdateChip wide />;
+    if (offer || how) return <Banner icon="📲" title="Krazy על מסך הבית" line="מסך מלא, וגם בלי אינטרנט" onOpen={() => setHow(true)} />;
+    return (
+      <Banner icon="🎁" title={`${howFar(pass)} לפרס הבא`} line={null} onOpen={() => navigate('/trail')}>
+        <i className="hx__bar">
+          <i style={{ transform: `scaleX(${1 - pass.left / TOUR_STEP})` }} />
+        </i>
+      </Banner>
+    );
+  };
+  return (
+    <div className="hx__news">
+      {one()}
+      <InstallSheet open={how} onClose={() => setHow(false)} />
+    </div>
+  );
+}
+
+function Banner({ icon, title, line, hot, onOpen, children }: { icon: string; title: ReactNode; line: string | null; hot?: boolean; onOpen(): void; children?: ReactNode }) {
   return (
     <button className={`hx__banner ${hot ? 'is-hot' : ''}`} onClick={onOpen}>
       <span aria-hidden="true">{icon}</span>
       <span>
         <b>{title}</b>
-        <small>{line}</small>
+        {line && <small>{line}</small>}
+        {children}
       </span>
-      <i aria-hidden="true">‹</i>
+      <u aria-hidden="true">‹</u>
     </button>
   );
 }

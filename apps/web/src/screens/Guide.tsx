@@ -1,5 +1,6 @@
 import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAILY_BONUS_HARD, DAY_CAP, EVERY, EVERY_TICKETS, HEAT_BASE, MACHINE_AT, MASTERY, HEAT_TITLES, ODDS, PALETTES, POWDER, PULL_PRICE, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN, BANK_COINS, BANK_POINTS, DAILY_POINTS, FINISHED, FREEZES, FULL_A_DAY, GAME_DUST, LAST_WEEK, PAST_FULL, SOLVED, TOUR_STEP, TOUR_STEPS, GUESTS, STORY, SKIP_PRICE, TRIES, WEEKLY_POINTS } from '@krazy/economy';
 import { coinsText } from '../components/Coin';
+import { useRooms } from '../app/modes';
 import { gx } from '../app/settings';
 import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
@@ -107,7 +108,7 @@ const PARTS: readonly Part[] = [
     icon: '🎯',
     title: 'מצבי המשחק',
     lines: [
-      '״שחק״ בבית פותח את המצב האחרון. לחיצה ארוכה או החץ שלידו מראים את כל השישה.',
+      '״שחק״ בבית פותח את המצב האחרון. לחיצה ארוכה עליו, או ״לשחק״ בסרגל, מראות את כל המצבים.',
       'משחק מהיר: לוח אחד מול מי שמחפש עכשיו, או מול בוט. גם בלי חשבון.',
       'מדורג: שלושה לוחות, ומי שצבר יותר נקודות מקבל להבות 🔥. היריב נבחר לפי הלהבות שלך. בהפסד יורדות פחות ממה שמקבלים על ניצחון, ומול בוט לא מפסידים כלום. הלהבות הן רק דירוג, ולא קונים בהן כלום.',
       'מרובה משתתפים: פותחים חדר ושולחים את הקוד. 2–4 שחקנים, כולם נגד כולם או 2 נגד 2, בסדרה של 3 עד 5 משחקים.',
@@ -178,7 +179,8 @@ const PARTS: readonly Part[] = [
       `כל ${EVERY} קרייזיקים שונים נותנים ${EVERY_TICKETS} כרטיסים לדלפק.`,
       `כפילות נשמרת אצלך: נותנים אותה במתנה לחבר, או ממיסים לאבקת צ׳ילי (${(['common', 'rare', 'epic', 'wonderful'] as const).map((r) => `${RARITY_LABEL[r]} ${POWDER[r]}`).join(', ')}). באבקה מבשלים אחד שחסר. גם כל משחק נותן אבקה: ${GAME_DUST.solved} על פתרון, עד ${GAME_DUST.aDay} ביום.`,
       `האגדי עומד מאחורי הזכוכית. כל יום שמושכים בו נותן ניצוץ, ועם תפיסה שניים. ${SPARKS_FOR_NIGHT} ניצוצות פותחים את ליל האגדי.`,
-      'מלווה: בוחרים קרייזיק אחד, והוא בא למשחקים ומגיב לפי האופי שלו.',
+      'מלווה: בוחרים קרייזיק אחד, והוא בא הביתה, לאולם ולמשחקים. לכל אחד כניסה, חגיגת ניצחון, קול ומשפטים משלו, ונגיעה בו מפעילה את הטריק שלו.',
+      'הטריק הוא הצגה בלבד: הוא לא פותר, לא מגלה ולא נותן נקודות.',
       'במטבעות אפשר להבריק קרייזיק, ואז הוא נוצץ בכל מקום.',
     ],
   },
@@ -198,10 +200,11 @@ const PARTS: readonly Part[] = [
     icon: '🙂',
     title: '״אני״ והניווט',
     lines: [
-      'בסרגל למטה: לשחק, ארקייד, בית, קרייזיקים וחברים. לאתגר היומי מגיעים ממסך הבית.',
-      'נגיעה בריבוע עם הדמות, למעלה בבית, פותחת את כרטיס החריפות: הרמה, המקום בין החברים, מה נפתח בהמשך, ומשם גם הפרופיל.',
-      '״אני״ הוא עלייך: הדמות והתואר, כמה פתרת, מה שיחקת לאחרונה, הישגים והקרייזיקים שלך. ההגדרות בגלגל השיניים.',
-      'עם חשבון (הגדרות ← חשבון) ההתקדמות נשמרת גם בענן, ומחכה בכל טלפון שמתחברים בו. בלי חשבון היא שמורה רק על המכשיר.',
+      'בסרגל למטה: לשחק, ארקייד, בית, קרייזיקים ואני. לאתגר היומי מגיעים ממסך הבית.',
+      'ב״אני״ נמצא כל מה ששלך: הדמות והמלתחה, חריפות וליגה, שליטה והישגים, חברים, מתנות, סאונד, הגדרות וחשבון. נגיעה ברמה מראה את המקום בין החברים ומה נפתח בהמשך.',
+      'סאונד: מוזיקה, אפקטים ורטט, כל אחד בעוצמה שלו. בוחרים שיר רקע מהרשימה, ועוד שירים נפתחים במסע, בקרייזי פס ובבובות הישג. הרמקול בבית ובמשחק משתיק הכול.',
+      'Krazy עובד גם בלי אינטרנט, אחרי שנפתח פעם אחת עם חיבור. חברים, משחקים ברשת והענן מחכים לחיבור.',
+      'עם חשבון (אני ← החשבון שלי) ההתקדמות נשמרת גם בענן, ומחכה בכל טלפון שמתחברים בו. בלי חשבון היא שמורה רק על המכשיר.',
       'סימן השאלה בכל מסך ובכל משחק מפעיל סיור קצר על המסך.',
     ],
   },
@@ -218,7 +221,7 @@ const PARTS: readonly Part[] = [
 
 export function Guide() {
   const navigate = useNavigate();
-  const [open, setOpen] = useState<string | null>('games');
+  const [open, setOpen] = useState<string | null>('games'), rooms = useRooms();
   return (
     <div className="page page--tabs guide">
       <header className="guide__top">
@@ -242,7 +245,7 @@ export function Guide() {
             </button>
             {open === p.id && (
               <ul className="guide__lines">
-                {p.lines.map((l, i) => (
+                {p.lines.filter((l) => rooms || p.id !== 'modes' || !/^(מדורג|מרובה משתתפים|מי שמתנתק|בהגרלה)/.test(l)).map((l, i) => (
                   <li key={i}>{gx(l)}</li>
                 ))}
               </ul>

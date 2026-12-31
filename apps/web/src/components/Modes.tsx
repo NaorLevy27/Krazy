@@ -1,6 +1,6 @@
 import { heatLevel, STATIONS, STORY } from '@krazy/economy';
 import { useNavigate } from 'react-router-dom';
-import { MODES, setMode, useMode, type Mode } from '../app/modes';
+import { MODES, offered, setMode, useMode, useRooms, type Mode } from '../app/modes';
 import { useWallet } from '../app/wallet';
 import { useOnline } from '../online/account';
 import { usePartyNews } from '../online/party';
@@ -9,7 +9,7 @@ import '../styles/modes.css';
 
 /** The six cards: a name, one line, how long, and what it gives. A tap plays, and is remembered. */
 export function ModeCards({ tall = false }: { /** Fills the screen it is on. */ tall?: boolean }) {
-  const navigate = useNavigate(), at = useMode(), { story, heat } = useWallet(), { social } = useOnline(), { flames } = usePartyNews();
+  const navigate = useNavigate(), at = useMode(), up = useRooms(), { story, heat } = useWallet(), { social } = useOnline(), { flames } = usePartyNews();
   const on = social?.friends.filter((f) => f.online).length ?? 0, here = story.next;
   // Where one stands says more than a description, when there is something to say.
   const line = (m: Mode) =>
@@ -19,7 +19,7 @@ export function ModeCards({ tall = false }: { /** Fills the screen it is on. */ 
     : m.line;
   return (
     <div className={`modes ${tall ? 'is-tall' : ''}`}>
-      {MODES.map((m) => (
+      {MODES.filter((m) => offered(m, up)).map((m) => (
         <button key={m.id} className={`mode is-${m.id} ${m.id === at.id ? 'is-last' : ''}`} onClick={() => (setMode(m.id), navigate(m.to))} aria-label={`${m.name}. ${line(m)}. ${m.time}. ${m.gain}`}>
           <i aria-hidden="true">{m.icon}</i>
           <b>{m.name}</b>

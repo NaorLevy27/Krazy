@@ -1,3 +1,4 @@
+import { NeedsNet } from '../components/Net';
 import { COINS_PER_STAR } from '@krazy/economy';
 import { DIFFICULTIES, type Difficulty } from '@krazy/game-sdk';
 import { useEffect, useState } from 'react';
@@ -78,6 +79,7 @@ export function Together() {
           <Purse />
         )}
       </header>
+      <NeedsNet />
       {!session ? (
         <Peek />
       ) : !social ? (

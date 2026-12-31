@@ -1,15 +1,15 @@
 /*
  * Five places, each with one address, and a tap on a tab always leads to it. Whatever is about the
- * player opens from the square at the corner of home. And one window at most opens by itself in a
- * visit.
+ * player is under the last of them, friends and settings too. And one window at most opens by
+ * itself in a visit.
  */
-export type TabId = 'games' | 'arcade' | 'home' | 'shelf' | 'friends';
-export const ROOT: Readonly<Record<TabId, string>> = { games: '/games', arcade: '/arcade', home: '/', shelf: '/shelf', friends: '/friends' };
+export type TabId = 'games' | 'arcade' | 'home' | 'shelf' | 'me';
+export const ROOT: Readonly<Record<TabId, string>> = { games: '/games', arcade: '/arcade', home: '/', shelf: '/shelf', me: '/profile' };
 const UNDER: readonly [TabId, readonly string[]][] = [
   ['games', ['/games', '/stages', '/story', '/together', '/table', '/local', '/party', '/find']],
   ['arcade', ['/arcade']],
   ['shelf', ['/shelf']],
-  ['friends', ['/friends', '/visit']],
+  ['me', ['/profile', '/friends', '/visit', '/me', '/gifts', '/achievements', '/settings', '/guide', '/trail', '/levels']],
 ];
 export const tabOf = (path: string): TabId => UNDER.find(([, all]) => all.some((p) => path === p || path.startsWith(`${p}/`)))?.[0] ?? 'home';
 

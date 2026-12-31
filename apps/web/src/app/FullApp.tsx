@@ -30,6 +30,9 @@ import { PinsGame } from '../arcade/PinsGame';
 import { Me } from '../screens/Me';
 import { Gifts } from '../screens/Gifts';
 import { Music } from '../components/Music';
+import { NetWord } from '../components/Net';
+import { startNet } from './net';
+import { ActStage } from '../arcade/act';
 import { Profile } from '../screens/Profile';
 import { keepOrigin, startAtHome } from './places';
 import { useSettings } from './settings';
@@ -68,6 +71,7 @@ const Moved = ({ to }: { to: string }) => <Navigate to={to + useLocation().searc
  */
 export function FullApp() {
   useState(startAtHome);
+  useState(startNet);
   const { welcomed } = useSettings();
   useClockSynced();
   // Signed out: that is where it goes on. And whoever has no character yet makes one, once.
@@ -109,6 +113,8 @@ export function FullApp() {
       <OnlineRuntime />
       <PartyRing />
       <Music />
+      <NetWord />
+      <ActStage />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<PlayMenu />} />

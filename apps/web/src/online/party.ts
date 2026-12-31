@@ -1,6 +1,7 @@
 import type { Difficulty, GameResult } from '@krazy/game-sdk';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { registry } from '../app/games';
+import { setRooms } from '../app/modes';
 import { store } from '../app/store';
 import { noteTime, online, rpc, serverNow } from './account';
 import { dealBoards, drawFor } from './duel';
@@ -280,7 +281,17 @@ let news: PartyNews = QUIET;
 const listeners = new Set<() => void>();
 export const usePartyNews = () => useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => news);
 export async function refreshParties(): Promise<void> {
-  const next = online().session ? await rpc<PartyNews>('kz_party_news') : QUIET;
+  let next = QUIET;
+  if (online().session) {
+    try {
+      next = await rpc<PartyNews>('kz_party_news');
+      setRooms(true);
+    } catch (e) {
+      // 404: this server has no rooms yet. Anything else says nothing about it.
+      if ((e as { status?: number }).status !== 404) throw e;
+      setRooms(false);
+    }
+  }
   if (JSON.stringify(next) === JSON.stringify(news)) return;
   news = next;
   listeners.forEach((l) => l());
