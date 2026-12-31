@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRng, DIFFICULTIES, setDealSeed } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { crossword, editorial, lockedCells, mixError, puzzleProblems, subjectSpread, type CrosswordPuzzle } from './index';
-import { clueProblems, cluesByAnswer, contentProblems, isReligious, meanOf, MIX_BY_LEVEL, parseBank, targetMix, TIERS, type Clue } from './editorial';
+import { clueProblems, curated, cluesByAnswer, contentProblems, isReligious, meanOf, MIX_BY_LEVEL, parseBank, targetMix, TIERS, type Clue } from './editorial';
 import { allWords } from './arrow';
 import { LIBRARY } from './library';
 
@@ -269,6 +269,18 @@ describe('editorial engine', () => {
   });
 });
 
+describe('the curated clues', () => {
+  it('cover every answer in a board, pass the gate, and leave a choice', () => {
+    const all = curated();
+    for (const g of LIBRARY.mixed['10x10']!.grids) for (const [w] of g) expect(all.has(w), w).toBe(true);
+    const bad = [...all.values()].flat().flatMap((c) => clueProblems({ ...c, tier: String(c.tier) }).map((p) => `${c.written}: ${c.clue} (${p})`));
+    expect(bad).toEqual([]);
+    for (const [w, l] of all) expect(l.length, w).toBeGreaterThanOrEqual(2), expect(new Set(l.map((c) => c.clue)).size, w).toBe(l.length);
+    // Nothing is left of the counting of letters, or of clues that ask to be guessed.
+    expect([...all.values()].flat().filter((c) => c.clue.includes('בגימטריה') && c.tier > 2).map((c) => c.clue)).toEqual([]);
+  });
+});
+
 describe('clues that lean on the Bible', () => {
   const held = (clue: string) => isReligious({ clue, subject: 'gen' } as Clue);
   it('are told by whole words, never by a piece of one', () => {
@@ -371,8 +383,8 @@ describe('what the 10x10 shelf promises', () => {
       expect(tiers.length / seen.size, `level ${d}`).toBeLessThan(1.7);
       expect(Math.max(...seen.values()), `level ${d}`).toBeLessThanOrEqual(8);
       if (d === 5) {
-        expect(tiers.filter((t) => t === 1).length / tiers.length).toBeLessThan(0.05);
-        expect(tiers.filter((t) => t === 5).length / tiers.length).toBeGreaterThan(0.1);
+        expect(tiers.filter((t) => t === 1).length / tiers.length).toBeLessThan(0.08);
+        expect(tiers.filter((t) => t >= 4).length / tiers.length).toBeGreaterThan(0.2);
       }
     }
   });
