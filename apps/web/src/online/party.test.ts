@@ -3,7 +3,7 @@ import { startLocal, stepLocal } from './localParty';
 import { outcomeIn, starsFor, table, type Party, type PartySeat } from './party';
 
 const T = Date.parse('2026-12-30T18:00:00Z'), me = { name: 'אני', avatar: null };
-const right = { base: 100, speed: 40, ms: 20_000, solved: true };
+const right = { base: 100, speed: 0, ms: 20_000, solved: true };
 const seat = (n: number, base: number, x: Partial<PartySeat> = {}): PartySeat => ({ seat: n, id: String(n), name: String(n), avatar: null, bot: false, human: true, team: n % 2, ok: true, here: true, gone: false, rounds: [{ ...right, base, speed: 0 }], progress: 1, flames: null, flamesWas: null, ...x });
 const party = (seats: PartySeat[], x: Partial<Party> = {}): Party => ({ ...startLocal(['zip'], [30_000], ['b'], 2, me, T).party, status: 'done', seats, ...x });
 
@@ -21,22 +21,23 @@ describe('a quick game with no net', () => {
   });
   it('time runs out for whoever does nothing, and it always ends', () => {
     let l = start();
-    for (let t = 0; t < 400_000 && l.party.status === 'playing'; t += 1_000) l = stepLocal(l, T + t, { progress: 0.5 });
+    for (let t = 0; t < 2_400_000 && l.party.status === 'playing'; t += 1_000) l = stepLocal(l, T + t, { progress: 0.5 });
     expect(l.party.status).toBe('done');
     expect(l.party.seats[0]!.rounds.every((r) => r.cut && r.base === 25)).toBe(true);
     expect(outcomeIn(l.party)).toBe('lost');
   });
 });
 describe('who won', () => {
-  it('by points, with the same place for the same points', () => {
-    const p = party([seat(0, 80), seat(1, 100), seat(2, 80), seat(3, 20)]);
-    expect(table(p).map((l) => [l.key, l.place])).toEqual([['1', 1], ['0', 2], ['2', 2], ['3', 4]]);
+  const games = (...rounds: number[][]) => rounds[0]!.map((_, n) => seat(n, 0, { rounds: rounds.map((r) => ({ ...right, base: r[n]!, ms: 1_000 * (n + 1) })) }));
+  it('by rounds taken, with the same place for the same number', () => {
+    const p = party(games([80, 100, 20], [100, 30, 0], [10, 50, 40]), { total: 3 });
+    expect(table(p).map((l) => [l.key, l.wins, l.place])).toEqual([['1', 2, 1], ['0', 1, 2], ['2', 0, 3]]);
     expect(outcomeIn(p)).toBe('lost');
-    expect(outcomeIn(party([seat(0, 100), seat(1, 100)]))).toBe('draw');
+    expect(outcomeIn(party(games([100, 20], [20, 100]), { total: 2 }))).toBe('draw');
   });
-  it('a team wins together, and its weaker player too', () => {
-    const p = party([seat(0, 10), seat(1, 60), seat(2, 100), seat(3, 30)], { teams: true });
-    expect(table(p)[0]).toMatchObject({ mine: true, points: 110, place: 1 });
+  it('a round is a team’s when its best player took it', () => {
+    const p = party(games([10, 60, 100, 30]), { teams: true, total: 1 });
+    expect(table(p)[0]).toMatchObject({ mine: true, wins: 1, place: 1 });
     expect(outcomeIn(p)).toBe('won');
   });
   it('whoever left gets nothing, and in a ranked match whoever stayed has won', () => {

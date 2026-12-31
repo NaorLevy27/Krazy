@@ -1,6 +1,7 @@
 import { cluesOf, cluesShown, decadeWord, MAX_GUESSES, searchSongs, songById, type NachshirMove, type NachshirPuzzle, type NachshirState } from '@krazy/game-nachshir';
 import { useMemo, useState } from 'react';
 import type { GameViewProps } from '../../app/views';
+import { typedAs } from '../shared/layout';
 import { GameTools } from '../shared/GameTools';
 import '../geo/geo.css';
 import './nachshir.css';
@@ -94,7 +95,8 @@ export function NachshirView({ puzzle, state, onMove, disabled, controls }: Game
             <input
               className="geo-in__field"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => setText(typedAs(e.target.value, en ? 'en' : 'he'))}
+              lang={en ? 'en' : 'he'}
               onKeyDown={(e) => e.key === 'Enter' && matches[0] && pick(matches[0].id)}
               placeholder={en ? 'Song or artist…' : 'שם השיר או הזמר…'}
               enterKeyHint="go"

@@ -17,8 +17,8 @@ export const MODES: readonly (Mode & { readonly side: Side })[] = [
   { id: 'story', side: 'solo', icon: '🗺️', name: 'המסע', line: 'סיפור, תחנה אחרי תחנה', time: 'כ־3 דק׳', gain: '🎁 פרסים', to: '/story' },
   { id: 'free', side: 'solo', icon: '🎮', name: 'פריסטייל', line: 'כל המשחקים, גם הארוכים', time: '1–10 דק׳', gain: '⭐ + שיא', to: '/games/free' },
   { id: 'train', side: 'solo', icon: '🤖', name: 'אימון מול בוט', line: 'יריב ממוחשב, גם בלי רשת', time: 'כ־2 דק׳', gain: '🪙', to: '/find/bot' },
-  { id: 'ranked', side: 'online', icon: '🔥', name: 'מדורג', line: 'אחד על אחד, יריב בדירוג שלך', time: 'כ־6 דק׳', gain: '🔥 דירוג', to: '/find/ranked' },
-  { id: 'match', side: 'online', icon: '⚡', name: 'מהיר מול שחקן', line: 'לוח אחד, מול מי שמחפש עכשיו', time: 'כ־2 דק׳', gain: '🪙 + 🌶️', to: '/find/quick' },
+  { id: 'ranked', side: 'online', icon: '🔥', name: 'מדורג', line: 'הטוב מחמישה, יריב בדירוג שלך', time: 'כ־8 דק׳', gain: '🔥 דירוג', to: '/find/ranked' },
+  { id: 'match', side: 'online', icon: '⚡', name: 'מהיר מול שחקן', line: 'משחק אחד, מול מי שמחפש עכשיו', time: 'כ־2 דק׳', gain: '🪙 + 🌶️', to: '/find/quick' },
   { id: 'together', side: 'online', icon: '🤝', name: 'יחד', line: 'להזמין חבר, או טלפון אחד', time: 'כ־6 דק׳', gain: '🪙 + מאזן', to: '/together' },
   { id: 'party', side: 'online', icon: '👥', name: 'מרובה משתתפים', line: '2–4 שחקנים, גם בקבוצות', time: '6–12 דק׳', gain: '🪙 + 🌶️', to: '/party' },
 ];

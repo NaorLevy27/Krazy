@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, isKnown, startsWith, type Answers, type Category, type PlacesTable as State } from '../../online/table';
+import { typedAs } from '../shared/layout';
 import { keyRows } from '../shared/hebrewKeys';
 import { useDeviceKeyboard } from '../shared/NativeKeys';
 import '../crossword/crossword.css';
@@ -67,7 +68,7 @@ function Write({ t, me, them, rival, live, left, onMove }: Props) {
             <li key={c.id} className={`${at === c.id && !device ? 'is-on' : ''} ${bad ? 'is-bad' : ''}`}>
               <label htmlFor={`pl-${c.id}`}>{c.name}</label>
               {device ? (
-                <input id={`pl-${c.id}`} value={v} disabled={stopped || !live} onChange={(e) => put(c.id, e.target.value)} placeholder={`${t.letter}…`} autoComplete="off" autoCorrect="off" enterKeyHint="next" />
+                <input id={`pl-${c.id}`} value={v} disabled={stopped || !live} lang="he" onChange={(e) => put(c.id, typedAs(e.target.value, 'he'))} placeholder={`${t.letter}…`} autoComplete="off" autoCorrect="off" enterKeyHint="next" />
               ) : (
                 <button id={`pl-${c.id}`} disabled={stopped} onClick={() => setAt(c.id)}>
                   {v || <i>{t.letter}…</i>}

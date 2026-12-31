@@ -24,7 +24,7 @@ function Cards({ side }: { side: Side }) {
   // Where one stands says more than a description, when there is something to say.
   const line = (m: Mode) =>
     m.id === 'story' ? (here ? `פרק ${here.chapter + 1}, תחנה ${here.station + 1} מתוך ${STATIONS}` : story.waits !== null ? `פרק ${story.waits + 1} נפתח ברמה ${STORY[story.waits]!.heat}, יש לך ${heatLevel(heat.total).level}` : 'הסיפור הושלם!')
-    : m.id === 'ranked' && flames ? `אחד על אחד. הדירוג שלך: ${flames} 🔥`
+    : m.id === 'ranked' && flames ? `הטוב מחמישה. הדירוג שלך: ${flames} 🔥`
     : m.id === 'together' && on ? (on === 1 ? 'חבר אחד מחובר עכשיו' : `${on} חברים מחוברים עכשיו`)
     : m.line;
   return (

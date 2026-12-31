@@ -11,13 +11,13 @@ export interface LocalParty {
   readonly goods: readonly number[];
   readonly plan: Round | null;
 }
-const INTRO = 7_000, BREAK = 9_000, CAP = 150_000, LAST = 45_000;
+const INTRO = 7_000, BREAK = 9_000, CAP = 900_000, LAST = 240_000;
 const NAMES = ['רובי', 'פיקסל', 'בלוקי', 'זיפי', 'ביפ', 'טורבו', 'גלידו', 'ניאון'];
 const iso = (t: number) => new Date(t).toISOString();
 
 export function botPlan(good: number, skill: number, random: () => number): Round {
-  const ms = Math.round(Math.min(CAP - 4_000, Math.max(9_000, good * (1.5 - 0.8 * skill) * (0.75 + 0.5 * random())))), ok = random() < 0.72 + 0.22 * skill;
-  return { base: ok ? 100 : 10 + Math.floor(random() * 30), speed: ok ? Math.round(50 * Math.max(0, 1 - ms / (2 * good))) : 0, ms, solved: ok };
+  const ms = Math.round(Math.min(150_000, Math.max(9_000, good * (1.5 - 0.8 * skill) * (0.75 + 0.5 * random())))), ok = random() < 0.72 + 0.22 * skill;
+  return { base: ok ? 100 : 10 + Math.floor(random() * 30), speed: 0, ms, solved: ok };
 }
 export function startLocal(games: readonly string[], goods: readonly number[], boards: readonly string[], level: Party['level'], me: { name: string; avatar: unknown }, now: number, random: () => number = Math.random): LocalParty {
   const seat = (n: number, x: Partial<PartySeat>): PartySeat => ({ seat: n, id: '', name: '', avatar: null, bot: false, human: true, team: n % 2, ok: true, here: true, gone: false, rounds: [], progress: 0, flames: null, flamesWas: null, ...x });

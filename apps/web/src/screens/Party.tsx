@@ -21,7 +21,8 @@ import { Pal, rulesOf } from '../online/DuelStage';
 import { Face } from '../online/faces';
 import { lengthOf, minutesOf, minutesText, roomMinutes } from '../online/length';
 import { iso } from '../online/names';
-import { findParty, trainParty, isLocal, noteParty, outcomeIn, partySeed, SAY, seatPoints, shareParty, starsFor, startParty, table, useParty, usePartyNews, type Party, type PartySeat, type PartyView } from '../online/party';
+import { findParty, trainParty, isLocal, noteParty, outcomeIn, partySeed, SAY, shareParty, sideOf, takenIn, starsFor, startParty, table, useParty, usePartyNews, type Party, type PartySeat, type PartyView } from '../online/party';
+import { countsAnswers } from '../online/score';
 import { payParty } from '../online/payParty';
 import { PlaySession, type Match } from './Play';
 import { ByLength } from './Together';
@@ -229,8 +230,8 @@ function Room({ id }: { id: string }) {
     label: `${isLocal(p.id) ? '🤖 אימון מול בוט' : p.mode === 'quick' ? '⚡ מול שחקן' : p.mode === 'ranked' ? '🔥 מדורג' : '👥 חדר'}${p.total > 1 ? ` · ${at + 1} מתוך ${p.total}` : ''}`,
     stopped: done || between || p.status === 'done',
     won: p.status === 'done' ? outcomeIn(p) === 'won' : null,
-    bar: <Bar p={p} left={!done && !between && p.status === 'playing' ? Date.parse(p.endAt!) - view.now : null} offline={view.offline} />,
-    card: p.status === 'done' ? <Result p={p} /> : done ? <Standing p={p} at={at} next={between ? Math.ceil((start - view.now) / 1000) : null} /> : null,
+    bar: done && p.status === 'playing' ? <Standing view={view} p={p} at={at} between={between} /> : <Bar p={p} view={view} left={!done && !between && p.status === 'playing' ? Date.parse(p.endAt!) - view.now : null} />,
+    card: p.status === 'done' ? <Result p={p} /> : null,
     report: view.report,
     finish: view.finish,
     leave: () => (p.status === 'done' ? home() : setAsking(true)),
@@ -310,41 +311,48 @@ function Count({ p, left, late }: { p: Party; left: number; late: boolean }) {
       <p>
         <b>{first.meta.name}:</b> {rulesOf(first, 1)[0]}
       </p>
-      <p>פתרון שווה 100 נקודות, ועד 50 על מהירות.</p>
+      <p>{p.total > 1 ? 'כל סבב הוא משחק שלם. מי שמתקדם יותר לוקח אותו.' : 'משחק אחד שלם. מי שמתקדם יותר מנצח.'}</p>
     </Stage>
   );
 }
 
-/** Everybody, above the board. */
-function Bar({ p, left, offline }: { p: Party; left: number | null; offline: boolean }) {
-  const best = Math.max(1, ...p.seats.map(seatPoints)), hurry = left !== null && left < 46_000;
+const wonOf = (p: Party, s: PartySeat) => Array.from({ length: p.total }, (_, i) => takenIn(p, i)).filter((t) => t === sideOf(p, s)).length;
+/** Everybody, above the board: rounds taken, and how far each is in this one. */
+function Bar({ p, view, left }: { p: Party; view: PartyView; left: number | null }) {
+  const hurry = left !== null && left < 31_000, ahead = left !== null ? p.seats.find((s) => s.seat !== p.me && s.rounds.length > p.round) : undefined;
   return (
     <div className="pt__bar-wrap">
       <div className={`pt__bar is-${p.seats.length}`}>
         {p.seats.map((s) => (
-          <span key={s.seat} className={`${s.seat === p.me ? 'is-me' : ''} ${p.teams ? `is-team${s.team}` : ''}`} role="group" aria-label={`${nameOf(s, p.me)}: ${seatPoints(s)} נקודות`}>
+          <span key={s.seat} className={`${s.seat === p.me ? 'is-me' : ''} ${p.teams ? `is-team${s.team}` : ''}`} role="group" aria-label={`${nameOf(s, p.me)}: ${wonOf(p, s)} סבבים`}>
             <b>
-              {seatPoints(s) === best && best > 1 && '👑 '}
               {nameOf(s, p.me)}
               {s.human && s.bot && ' 🤖'}
             </b>
-            <em>{seatPoints(s)}</em>
+            {p.total > 1 && <em>{'●'.repeat(wonOf(p, s)) || '○'}</em>}
             <i>
               <i style={{ width: `${Math.round((s.rounds.length > p.round ? 1 : s.progress) * 100)}%` }} />
             </i>
           </span>
         ))}
       </div>
-      {(offline || hurry) && (
+      {view.offline ? (
         <p className="duel-bar__last" role="status">
-          {offline ? 'אין חיבור כרגע. ממשיכים, והתוצאה תישלח כשיחזור' : `נשארו ${Math.max(0, Math.ceil(left! / 1000))} שניות לסבב`}
+          אין חיבור כרגע. ממשיכים, והתוצאה תישלח כשיחזור
         </p>
+      ) : (
+        ahead && (
+          <p className="duel-bar__after" role="status">
+            <span>{hurry ? `נשארו ${Math.max(0, Math.ceil(left! / 1000))} שניות לסבב` : ahead.rounds[p.round]?.solved && !countsAnswers(p.games![p.round]!) ? <>{nameOf(ahead, p.me)} כבר עם פתרון ✓</> : <>{nameOf(ahead, p.me)} כבר בסוף</>}</span>
+            <button onClick={view.skip}>לסיים כאן</button>
+          </p>
+        )
       )}
     </div>
   );
 }
 
-function Rows({ p, at }: { p: Party; at?: number }) {
+function Rows({ p }: { p: Party }) {
   return (
     <ol className="pt__rows">
       {table(p).map((l) => (
@@ -354,33 +362,26 @@ function Rows({ p, at }: { p: Party; at?: number }) {
             <b>{p.teams ? TEAM[l.seats[0]!.team] : nameOf(l.seats[0]!, p.me)}</b>
             {p.teams && <small>{l.seats.map((s) => nameOf(s, p.me)).join(', ')}</small>}
           </span>
-          {at !== undefined && <small>{l.seats.every((s) => s.rounds[at]) ? `+${l.seats.reduce((n, s) => n + s.rounds[at]!.base + s.rounds[at]!.speed, 0)}` : 'עוד משחק…'}</small>}
-          <strong>{l.points}</strong>
+          <strong aria-label={`${l.wins} סבבים`}>{l.wins}</strong>
         </li>
       ))}
     </ol>
   );
 }
-/** After my board: who is still at it, and then what comes next. */
-function Standing({ p, at, next }: { p: Party; at: number; next: number | null }) {
-  const mine = p.seats.find((s) => s.seat === p.me)!.rounds[at]!, game = next === null ? null : registry.get(p.games![p.round]!);
+/** My round is over: in the place of the bar, so the board stays in sight. Who took it, how it stands, and on. */
+function Standing({ view, p, at, between }: { view: PartyView; p: Party; at: number; between: boolean }) {
+  const [said, setSaid] = useState(-1), mine = p.seats.find((s) => s.seat === p.me)!, r = mine.rounds[at]!, taken = between ? takenIn(p, at) : null, who = p.seats.find((s) => sideOf(p, s) === taken);
+  const left = p.seats.filter((s) => s.rounds.length <= at).length, ours = taken !== null && taken === sideOf(p, mine), next = between ? registry.get(p.games![p.round]!) : null;
   return (
-    <div className="round-card" role="status">
-      <strong className={mine.solved ? 'is-won' : ''}>{mine.solved ? `פתרת! +${mine.base + mine.speed}` : mine.cut ? 'נגמר הזמן' : `+${mine.base + mine.speed}`}</strong>
-      <Rows p={p} at={at} />
-      {game ? (
-        <>
-          <div className="round-card__next">
-            <GameIcon id={game.meta.id} size={40} />
-            <span>
-              <b>הבא: {game.meta.name}</b>
-              <small>{rulesOf(game, 1)[0]}</small>
-            </span>
-          </div>
-          <span className="round-card__in">מתחילים בעוד {Math.max(0, next!)}</span>
-        </>
-      ) : (
-        <span>מחכים לאחרים…</span>
+    <div className={`rbar ${!between ? '' : ours ? 'is-mine' : who ? 'is-theirs' : ''}`} role="status">
+      <span>
+        <b>{!between ? (r.solved && !countsAnswers(p.games![at]!) ? 'פתרת!' : 'סיימת את הסבב') : ours ? (p.teams ? 'הסבב שלנו! 🔥' : 'הסבב שלך! 🔥') : who ? <>הסבב של {p.teams ? TEAM[who.team] : nameOf(who, p.me)}</> : 'אף אחד לא לקח'}</b>
+        <small>{between ? table(p).map((l) => `${p.teams ? TEAM[l.seats[0]!.team] : nameOf(l.seats[0]!, p.me)} ${l.wins}`).join(' · ') : left === 1 ? 'מחכים לאחרון' : `עוד ${left} בפנים`}</small>
+      </span>
+      {next && (
+        <button className="k-btn k-btn--primary" disabled={said === p.round} onClick={() => (setSaid(p.round), view.next())}>
+          {said === p.round ? 'מחכים לכולם…' : `הבא: ${next.meta.name}`}
+        </button>
       )}
     </div>
   );
@@ -409,7 +410,7 @@ function Result({ p }: { p: Party }) {
         </span>
         <h2>{me.gone ? 'יצאת באמצע' : won ? 'ניצחת! 🏆' : o === 'draw' ? 'תיקו!' : p.seats.length > 2 && !p.teams ? `מקום ${table(p).find((l) => l.mine)!.place}` : 'הפעם לא'}</h2>
         {quit && p.mode === 'ranked' && !me.gone && <p>{iso(quit.name)} יצא באמצע, והניצחון שלך.</p>}
-        <Rows p={p} />
+        {p.total > 1 && <Rows p={p} />}
         <div className="pt__gain">
           {change !== null && (
             <span className="is-flames">
@@ -541,7 +542,7 @@ function Lobby({ view, p, onOut }: { view: PartyView; p: Party; onOut(): void })
         </span>
         <span>
           <b>{p.total} משחקים · {DIFFICULTY_LABEL[p.level]}</b>
-          <small>{pick.length ? pick.map((g) => registry.get(g).meta.name).join(', ') : 'משחקים קצרים בהגרלה'} · {minutesText(time)}</small>
+          <small>{pick.length ? pick.map((g) => registry.get(g).meta.name).join(', ') : 'הגרלה'} · {minutesText(time)}</small>
         </span>
         {host && <em>לשנות</em>}
       </button>
@@ -597,7 +598,7 @@ function Lobby({ view, p, onOut }: { view: PartyView; p: Party; onOut(): void })
           <div className="tg__picks">
             <button className={pick.length ? '' : 'is-on'} aria-pressed={!pick.length} onClick={() => choose([])}>
               <b>🎲 הגרלה</b>
-              <small>רק משחקים קצרים. או לבחור כאן למטה; משחק ארוך צריך הסכמה של כולם</small>
+              <small>בלי משחקים ארוכים. או לבחור כאן למטה; משחק ארוך צריך הסכמה של כולם</small>
             </button>
           </div>
           <ByLength

@@ -2,6 +2,7 @@ import { fits, HEADINGS, type Heading, type PlacesMove, type PlacesPuzzle, type 
 import { useEffect, useState } from 'react';
 import type { GameViewProps } from '../../app/views';
 import { GameTools } from '../shared/GameTools';
+import { typedAs } from '../shared/layout';
 import { keyRows } from '../shared/hebrewKeys';
 import { useDeviceKeyboard } from '../shared/NativeKeys';
 import '../crossword/crossword.css';
@@ -50,7 +51,7 @@ export function PlacesView({ puzzle, state, onMove, disabled, solved, controls }
               {right ? (
                 <span className="pl__ok">✓ {right}</span>
               ) : device ? (
-                <input id={`pl-${h.id}`} value={v} disabled={disabled} onChange={(e) => put(h.id, e.target.value)} onBlur={() => send(h.id)} onKeyDown={(e) => e.key === 'Enter' && send(h.id)} placeholder={`${puzzle.letter}…`} autoComplete="off" autoCorrect="off" enterKeyHint="done" />
+                <input id={`pl-${h.id}`} value={v} disabled={disabled} lang="he" onChange={(e) => put(h.id, typedAs(e.target.value, 'he'))} onBlur={() => send(h.id)} onKeyDown={(e) => e.key === 'Enter' && send(h.id)} placeholder={`${puzzle.letter}…`} autoComplete="off" autoCorrect="off" enterKeyHint="done" />
               ) : (
                 <button id={`pl-${h.id}`} disabled={disabled} onClick={() => (send(at), setAt(h.id))}>
                   {v || <i>{puzzle.letter}…</i>}
