@@ -10,10 +10,9 @@ import { GameIcon } from '../components/GameIcon';
 import { formatClock, IconBack, IconCheck, ProgressBar } from '@krazy/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DAILY_BONUS } from '@krazy/economy';
 import { allDaily, dailyGames } from '../app/daily';
 import { DIFFICULTY_LABEL, hebrewDate } from '../app/labels';
-import { DAILY_LEVELS, dailyPick, useDailyLevel } from '../app/dailyLevel';
+import { bonusAt, DAILY_LEVELS, dailyPick, useDailyLevel, type DailyLevel } from '../app/dailyLevel';
 import { store } from '../app/store';
 import { TabBar } from '../components/TabBar';
 import { Tour } from '../components/Tour';
@@ -45,10 +44,20 @@ export function Daily() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [games, today, level]);
 
+  // How far each level is, so one can go on to the other.
+  const [at, setAt] = useState<Record<number, number>>({});
+  useEffect(() => {
+    let alive = true;
+    const three = dailyGames(dateOf(today));
+    void Promise.all(DAILY_LEVELS.map(async (d) => [d, (await Promise.all(three.map((g) => dailyPick(g.meta.id, dateOf(today), d)))).filter((p) => p.saved && wasWon(p.saved)).length] as const)).then((all) => alive && setAt(Object.fromEntries(all)));
+    return () => {
+      alive = false;
+    };
+  }, [today]);
   const main = useMemo(() => dailyGames(dateOf(today)), [today]);
   const won = (g: AnyGameModule) => Boolean(saved[g.meta.id] && wasWon(saved[g.meta.id]!));
   const extras = games.filter((g) => !main.some((m) => m.meta.id === g.meta.id));
-  const done = main.filter(won).length;
+  const done = main.filter(won).length, other = level === 3 ? 2 : 3, coins = (d: DailyLevel) => coinsText(bonusAt(d) * COINS_PER_STAR);
   const extraDone = extras.filter(won).length;
   const lost = main.some((g) => saved[g.meta.id]?.solved && !won(g));
   const open = (g: AnyGameModule) => void dailyPick(g.meta.id, dateOf(today), level).then((p) => navigate(p.path));
@@ -114,19 +123,25 @@ export function Daily() {
         <h2 className="section__title">שלושת המשחקים של היום</h2>
         <p className="daily__explain">
           {done === main.length
-            ? `סיימת את שלושתם! קיבלת בונוס של ${coinsText(DAILY_BONUS * COINS_PER_STAR)} 🪙. מחר יש שלושה חדשים`
+            ? `סיימת את שלושתם! קיבלת בונוס של ${coins(level)} 🪙`
             : lost
-              ? 'אחד מהשלושה לא הסתדר היום, אז אין בונוס. המטבעות על כל פתרון נשארים, ומחר יש שלושה חדשים'
-              : `שלושה משחקים, אותם לכולם היום. פותרים את שלושתם ומקבלים בונוס של ${coinsText(DAILY_BONUS * COINS_PER_STAR)} 🪙`}
+              ? 'אחד מהשלושה לא הסתדר, אז אין בונוס על הרמה הזו היום. המטבעות על כל פתרון נשארים'
+              : `פותרים את שלושתם ומקבלים בונוס של ${coins(level)} 🪙`}
         </p>
-        {done < main.length && (
-          <div className="fr-tabs daily__levels" role="radiogroup" aria-label="רמת המשחקים של היום">
-            {DAILY_LEVELS.map((d) => (
-              <button key={d} role="radio" aria-checked={level === d} className={level === d ? 'is-on' : ''} onClick={() => setLevel(d)}>
-                {DIFFICULTY_LABEL[d]}
-              </button>
-            ))}
-          </div>
+        <div className="fr-tabs daily__levels" role="radiogroup" aria-label="רמת המשחקים של היום">
+          {DAILY_LEVELS.map((d) => (
+            <button key={d} role="radio" aria-checked={level === d} className={level === d ? 'is-on' : ''} onClick={() => setLevel(d)}>
+              {DIFFICULTY_LABEL[d]}
+              <small>
+                {at[d] === main.length ? '✓ הושלם' : `${at[d] ?? 0}/${main.length} · ${coins(d)} 🪙`}
+              </small>
+            </button>
+          ))}
+        </div>
+        {done === main.length && (at[other] ?? 0) < main.length && (
+          <button className="k-btn k-btn--primary daily__next" onClick={() => setLevel(other)}>
+            {other === 3 ? 'עכשיו מאתגר' : 'יש גם רגוע'}: עוד {coins(other)} 🪙
+          </button>
         )}
         <GhostRow />
         {main.map(row)}
