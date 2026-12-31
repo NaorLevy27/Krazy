@@ -6,7 +6,7 @@ import { buzz } from '../app/haptics';
 import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
 import { Confetti } from '../components/Confetti';
-import { backdrop, horizon, picture, Z } from './campScene';
+import { backdrop, horizon, picture, Z } from './playScene';
 import { KrazykPic } from './KrazykPic';
 import { RibbonPic } from './Ribbons';
 import { signatureOf } from './signatures';
@@ -37,7 +37,7 @@ export function CampGame({ id, who, onEarn, onClose }: { id: CampGameId; who: Ca
   return (
     <div className="page cmp is-game">
       <header className="cmp__top">
-        <button className="icon-btn" onClick={onClose} aria-label="למחנה">
+        <button className="icon-btn" onClick={onClose} aria-label="חזרה">
           <IconBack />
         </button>
         <h1>
@@ -60,7 +60,7 @@ export function CampGame({ id, who, onEarn, onClose }: { id: CampGameId; who: Ca
             עוד פעם
           </button>
           <button className="k-btn k-btn--secondary" onClick={onClose}>
-            חזרה למחנה
+            חזרה לגן
           </button>
         </div>
       ) : (
@@ -328,7 +328,7 @@ function Paint({ who, onEnd }: GameProps) {
   };
   const done = () => {
     if (goodArt(art)) saveCamp({ art: { ...Object.fromEntries(Object.entries(kept.art ?? {}).slice(-11)), [who.key]: art } });
-    onEnd(gradeArt(art), 'הציור תלוי עכשיו על הכן במחנה');
+    onEnd(gradeArt(art), 'הציור תלוי עכשיו על הכן בגן');
   };
   return (
     <div className="cmp__art">

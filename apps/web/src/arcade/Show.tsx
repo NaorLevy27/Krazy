@@ -11,13 +11,13 @@ import { KrazykPic } from './KrazykPic';
 import { RibbonPic } from './Ribbons';
 
 /*
- * A show at the camp: three choices, a stage, and three judges who look at the style. Each of
+ * A show: three choices, a stage, and three judges who look at the style. Each of
  * those on the stage goes home with a title and a ribbon of its own; there is no first and no last.
  */
 export function Show({ id, who, others, onEarn, onClose }: { id: ShowId; who: CampOne; others: readonly (CampOne & { of: string | null })[]; onEarn(): void; onClose(): void }) {
   const wallet = useWallet(), show = SHOWS.find((s) => s.id === id)!, name = (key: string) => krazykAt(readKrazyk(key)!.series, readKrazyk(key)!.i).name;
   const [picks, setPicks] = useState<readonly ShowPick[]>([]), [over, setOver] = useState<Style | null>(null), seed = useRef(`${id}:${Date.now()}`);
-  // Those who are at the camp come on too; when it is quiet there, two from the garden.
+  // Those who are near come on too; when nobody is, two from the garden.
   const cast = useMemo(() => [...others, ...(['s9:2', 's4:1', 's7:3'] as const).filter((k) => k !== who.key && !others.some((o) => o.key === k)).map((key) => ({ key, form: 0 as const, shine: false, of: 'הגן' }))].slice(0, 2), [others, who.key]);
   const rivals = useMemo(() => (over ? othersAt(show, over, seed.current) : []), [over, show]);
   const judges = useMemo(() => {
@@ -44,7 +44,7 @@ export function Show({ id, who, others, onEarn, onClose }: { id: ShowId; who: Ca
   return (
     <div className="page cmp is-game">
       <header className="cmp__top">
-        <button className="icon-btn" onClick={onClose} aria-label="למחנה">
+        <button className="icon-btn" onClick={onClose} aria-label="חזרה">
           <IconBack />
         </button>
         <h1>
@@ -94,7 +94,7 @@ export function Show({ id, who, others, onEarn, onClose }: { id: ShowId; who: Ca
             עוד תצוגה, בסגנון אחר
           </button>
           <button className="k-btn k-btn--secondary" onClick={onClose}>
-            חזרה למחנה
+            סיימנו
           </button>
         </div>
       )}

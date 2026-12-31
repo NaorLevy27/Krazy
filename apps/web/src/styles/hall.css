@@ -335,8 +335,6 @@
 /* How rare the companion is shows on it during a game. */
 .buddy:not(.is-common) { margin-inline-start: 5px; }
 .buddy:not(.is-common) > .buddy__body { box-shadow: 0 2px 0 var(--r); }
-.buddy.is-epic > .buddy__body, .buddy.is-wonderful > .buddy__body { box-shadow: inset 0 0 0 2px var(--r); }
-.buddy.is-wonderful > .buddy__body::before { content: ''; position: absolute; z-index: -1; inset: -5px; background: radial-gradient(closest-side, var(--r), transparent); opacity: 0.55; }
 /* All the filters at once, no sliding. */
 .shf .shop-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; overflow: visible; }
 .shf .shop-tabs button { display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 0; min-height: 46px; padding: 0 2px; font-size: 13.5px; }
