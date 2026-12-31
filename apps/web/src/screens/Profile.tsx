@@ -48,6 +48,7 @@ export function Profile() {
   const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 12);
 
   const tiles: Tile[] = [
+    { to: '/gifts', emoji: '🎁', title: 'המתנות שלי', meta: 'מחברים ומהמשחק' },
     { to: '/me', emoji: '👗', title: 'המלתחה', meta: 'הדמות והבגדים' },
     { to: '/achievements', emoji: '🏆', title: 'הישגים', meta: ach ? `${ach.done} מתוך ${ach.all}` : '…' },
     { to: '/arcade/mine', emoji: '🕹️', title: 'הארקייד שלי', meta: 'המכונות והעיצוב' },

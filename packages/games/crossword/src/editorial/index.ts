@@ -276,11 +276,13 @@ export function curated(): Map<string, Clue[]> {
   for (const c of editorial().clues) old.set(c.answer, [...(old.get(c.answer) ?? []), c]);
   for (const line of CURATED.trim().split('\n')) {
     const [written = '', ...rest] = line.split('|'), answer = normalize(written.replace(' ', '')), known = old.get(answer) ?? [];
+    // One old line from the Bible doesn't make a plain new clue a religious one.
+    const subject = EVERYDAY_TOO.has(answer) ? 'lang' : ((known.find((c) => !isReligious(c)) ?? known[0])?.subject ?? 'lang');
     const clues = Array.from({ length: rest.length / 2 }, (_, i): Clue => {
       const clue = rest[2 * i]!, tier = Number(rest[2 * i + 1]) as Tier, same = known.find((c) => c.clue === clue);
       return same
         ? { ...same, tier }
-        : { answer, written, clue, tier, subject: EVERYDAY_TOO.has(answer) ? 'lang' : (known[0]?.subject ?? 'lang'), kind: 'def', status: 'editorial', ...(written.includes(' ') ? { parts: written.split(' ').map((w) => w.length) } : {}) };
+        : { answer, written, clue, tier, subject, kind: 'def', status: 'editorial', ...(written.includes(' ') ? { parts: written.split(' ').map((w) => w.length) } : {}) };
     });
     out.set(answer, clues);
   }

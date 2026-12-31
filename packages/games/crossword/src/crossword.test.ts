@@ -269,6 +269,21 @@ describe('editorial engine', () => {
   });
 });
 
+describe('a board that was begun before the clues were rewritten', () => {
+  it('takes the clues of today, keeps the rest as it was, and gives everyone the same', () => {
+    const p = crossword.generate(createRng('old'), 3), old = { ...p, entries: p.entries.map((e, i) => (i % 2 ? { ...e, clue: 'ירוק, ועם שכבות כמו בצל', short: 'ירוק, ועם שכבות כמו בצל' } : e)) };
+    const a = crossword.deserializePuzzle(JSON.stringify(old)), b = crossword.deserializePuzzle(JSON.stringify(old));
+    expect(a).toEqual(b);
+    a.entries.forEach((e, i) => {
+      expect(cluesByAnswer().get(e.answer)!.map((c) => c.clue)).toContain(e.clue);
+      expect(e.short).toBe(e.clue);
+      if (i % 2 === 0) expect(e).toEqual(p.entries[i]);
+    });
+    expect({ ...a, entries: [] }).toEqual({ ...p, entries: [] });
+    expect(crossword.deserializePuzzle(JSON.stringify(p))).toEqual(p);
+  });
+});
+
 describe('the curated clues', () => {
   it('cover every answer in a board, pass the gate, and leave a choice', () => {
     const all = curated();

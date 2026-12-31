@@ -26,6 +26,8 @@ import { LightWheel } from '../arcade/Wheel';
 import { Shoot } from '../arcade/Shoot';
 import { PinsGame } from '../arcade/PinsGame';
 import { Me } from '../screens/Me';
+import { Gifts } from '../screens/Gifts';
+import { Music } from '../components/Music';
 import { Profile } from '../screens/Profile';
 import { keepOrigin, startAtHome } from './places';
 import { useSettings } from './settings';
@@ -103,6 +105,7 @@ export function FullApp() {
       <PlacesKeeper />
       <LeagueKeeper />
       <OnlineRuntime />
+      <Music />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<PlayMenu />} />
@@ -139,6 +142,7 @@ export function FullApp() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/me" element={<Me />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/gifts" element={<Gifts />} />
         {/* The city is closed: every old door leads to the arcade. */}
         {['/world/*', '/wheel', '/house', '/museum', '/progress', '/quests'].map((p) => (
           <Route key={p} path={p} element={<Navigate to="/arcade" replace />} />

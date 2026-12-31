@@ -22,6 +22,8 @@ export interface Settings {
   readonly welcomed: boolean;
   /** Sound effects (arcade, taps). */
   readonly sound: boolean;
+  /** A quiet tune in the background. */
+  readonly music: boolean;
   /** A short buzz on a mistake and on a solve, where the device can. */
   readonly haptics: boolean;
   /** Bigger text across the app. */
@@ -49,7 +51,7 @@ export interface Settings {
 }
 
 const KEY = 'krazy.settings';
-const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, haptics: true, textSize: 'normal', contrast: 'normal', motion: 'system', keyboard: 'app', finish: '', sounds: '', trick: '', scene: '', pal: 'full', ghost: '' };
+const DEFAULTS: Settings = { name: PLAYER_NAME, theme: 'system', birthday: '', gender: 'f', palette: 'rose', welcomed: false, sound: true, music: true, haptics: true, textSize: 'normal', contrast: 'normal', motion: 'system', keyboard: 'app', finish: '', sounds: '', trick: '', scene: '', pal: 'full', ghost: '' };
 
 /** Settings with no default of their own, and what each may be. */
 const UNSET: Readonly<Record<string, readonly unknown[]>> = { check: ['word', 'letter'], dailyLevel: [2, 3] };

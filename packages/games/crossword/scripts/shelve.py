@@ -2,7 +2,7 @@
 import json,sys,collections
 mode,per=sys.argv[1],int(sys.argv[2])
 G=json.load(open(f'{mode}-usable.json')); B={a:[c[1] for c in ([x for x in l if not x[3]] or l)] for a,w,l,_ in json.load(open('bank.json'))}
-MIX={1:{1:.7,2:.3,3:0,4:0,5:0},2:{1:.35,2:.45,3:.2,4:0,5:0},3:{1:.2,2:.35,3:.35,4:.1,5:0},4:{1:.05,2:.2,3:.4,4:.28,5:.07},5:{1:0,2:.1,3:.35,4:.4,5:.15}}
+MIX={1:{1:.7,2:.3,3:0,4:0,5:0},2:{1:.35,2:.45,3:.2,4:0,5:0},3:{1:.2,2:.35,3:.35,4:.1,5:0},4:{1:.05,2:.25,3:.45,4:.25,5:0},5:{1:0,2:.15,3:.45,4:.4,5:0}}
 def miss(g,d):
     # how far the answers are from being clued at this level's mix (greedy, hardest first)
     n=len(g); left={t:MIX[d][t]*n for t in MIX[d]}; cost=0

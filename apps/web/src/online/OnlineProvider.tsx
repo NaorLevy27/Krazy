@@ -214,11 +214,11 @@ export function OnlineRuntime() {
           <span>
             <b>{iso(present.name)} שלח לך מתנה!</b>
             <br />
-            {krazykAt(k.series, k.i).name} כבר בגן שלך
+            {krazykAt(k.series, k.i).name} בגן שלך, ונשמר ב״מתנות שלי״
           </span>
         </p>
         <div className="invite__row">
-          <button className="k-btn k-btn--primary" onClick={() => (setPresent(null), navigate('/shelf/all'))}>
+          <button className="k-btn k-btn--primary" onClick={() => (setPresent(null), navigate('/gifts'))}>
             לראות
           </button>
           <button className="k-btn k-btn--ghost" onClick={() => setPresent(null)}>

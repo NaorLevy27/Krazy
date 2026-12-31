@@ -1,7 +1,7 @@
 import { compareBy, type Difficulty, type GameModule, type Rng } from '@krazy/game-sdk';
 import { normalize } from '@krazy/lexicon';
 import { buildArrowword, type Arrow, type ClueMode } from './arrow';
-import type { Subject, Tier } from './editorial';
+import type { Clue, Subject, Tier } from './editorial';
 
 export * from './editorial';
 import { BANK } from './bank';
@@ -73,6 +73,25 @@ export type CrosswordMove =
   | { readonly kind: 'guess'; readonly cell: number; readonly letter: string }
   | { readonly kind: 'clear'; readonly cell: number }
   | { readonly kind: 'reveal'; readonly cell?: number };
+
+/**
+ * A board dealt before the clues were rewritten takes the new ones: any clue that is no longer in
+ * the list gives way to one that is, near it in rating and short enough for its square. The same
+ * for everyone who opens that board, so two players in a match read the same.
+ */
+function todaysClues(p: CrosswordPuzzle): CrosswordPuzzle {
+  const now = cluesByAnswer(), alone = new Set(p.clueCells.filter((c) => c.entries.length === 1).map((c) => c.cell));
+  let changed = false;
+  const entries = p.entries.map((e) => {
+    const list = now.get(e.answer);
+    if (!list?.length || list.some((c) => c.clue === e.clue)) return e;
+    const room = alone.has(e.clueCell) ? 99 : 14, far = (c: Clue) => Math.max(0, c.clue.length - room) * 3 + Math.abs(c.tier - (e.tier ?? 2));
+    const c = [...list].sort((a, b) => far(a) - far(b))[0]!;
+    changed = true;
+    return { ...e, clue: c.clue, short: c.clue, tier: c.tier, subject: c.subject };
+  });
+  return changed ? { ...p, entries } : p;
+}
 
 function generateWith(mode: ClueMode, rng: Rng, difficulty: Difficulty): CrosswordPuzzle {
   const { rows, cols, placed } = buildArrowword(rng, difficulty, mode);
@@ -249,7 +268,7 @@ function makeCrossword(mode: ClueMode, meta: GameModule<CrosswordPuzzle, Crosswo
     hint: (p, s) => (isSolved(p, s) ? null : { kind: 'reveal' }),
     nudge: (p, s, lv) => crosswordNudge(p, s, lv),
     serializePuzzle: (p) => JSON.stringify(p),
-    deserializePuzzle: (raw) => JSON.parse(raw) as CrosswordPuzzle,
+    deserializePuzzle: (raw) => (mode === 'mixed' ? todaysClues(JSON.parse(raw) as CrosswordPuzzle) : (JSON.parse(raw) as CrosswordPuzzle)),
     serializeState: (s) => JSON.stringify(s),
     deserializeState: (raw) => JSON.parse(raw) as CrosswordState,
   };
@@ -286,11 +305,6 @@ export const englishCrossword = makeCrossword('english', {
   parMs: { 1: 400_000, 2: 480_000, 3: 540_000, 4: 620_000, 5: 750_000 },
 });
 
-/** True if a cell's letter is the last of every word through it: then it shows in final form. */
-export function endsAllWords(p: CrosswordPuzzle, cell: number): boolean {
-  const through = p.entries.filter((e) => e.cells.includes(cell));
-  return through.length > 0 && through.every((e) => e.cells[e.cells.length - 1] === cell);
-}
 export { BANK };
 
 /**

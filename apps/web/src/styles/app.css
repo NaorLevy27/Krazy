@@ -7277,8 +7277,6 @@ svg image {
   --u: min(76px, calc((var(--vvh) - 190px) / var(--n, 3)));
 }
 
-/* The word itself is lit up in the grid; the definition alone stays above it. */
-.kb-open .cw__pattern,
 .kb-open .wd__row.is-empty {
   display: none;
 }
