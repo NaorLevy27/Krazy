@@ -53,7 +53,7 @@ export function RibbonShelf() {
     <>
       <button className="rbn__shelf" onClick={() => setOpen(true)} aria-haspopup="dialog">
         <Strip all={all.slice(0, 5)} size={26} />
-        <b>{all.length === 1 ? 'סרט אחד' : `${all.length} סרטים`} מהמחנה ‹</b>
+        <b>{all.length === 1 ? 'סרט אחד' : `${all.length} סרטים`} ממשחקים ותצוגות ‹</b>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} label="הסרטים">
         {open && (

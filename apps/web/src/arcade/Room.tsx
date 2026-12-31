@@ -19,6 +19,7 @@ import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { lookOf } from '../world/AvatarArt';
 import { useBuddy } from './Buddy';
+import { Fun, type FunId } from './Fun';
 import { DollPic } from './DollPic';
 import { DOLLS_NAME, DollShelf, inOrder } from './Dolls';
 import { arrange, BACK, doorOf, fits, frontOf, isFlat, roomSolid, sizeOf, widthOf, type Spots } from './roomMap';
@@ -64,6 +65,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
   const [params] = useSearchParams();
   const [open, setOpen] = useState<Goal | null>(() => (mine && params.has('dolls') ? { dolls: true } : null));
   const [edit, setEdit] = useState(false), [held, setHeld] = useState<string | null>(null), [tab, setTab] = useState<'things' | 'floor' | 'wall' | 'neon'>('things');
+  const [fun, setFun] = useState<FunId | null>(() => (mine && (params.get('show') === 'snack' || params.get('show') === 'photo') ? { show: params.get('show') as 'snack' } : null));
   const [note, setNote] = useState(''), [soon, setSoon] = useState(false);
   const noteTimer = useRef(0);
   const tell = (text: string) => {
@@ -322,6 +324,8 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
         </button>
       );
     });
+  /** Who cooks and is photographed: the companion, else the closest one. */
+  const star = mine ? (buddy ? `${buddy.series}:${buddy.i}` : (family[0] ?? [...wallet.shelf.count.keys()][0] ?? null)) : null;
   const wallX = size.x0 + size.wide / 2;
   return (
     <div className="page page--tabs rm">
@@ -411,13 +415,30 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
           </div>
         </section>
       ) : (
-        <nav className="gdn__bar" aria-label="בארקייד שלי">
+        <nav className="gdn__bar is-icons" aria-label="בארקייד שלי">
           <button className="is-main" onClick={() => ((gaze.current = { x: me.current.x, y: me.current.y }), setEdit(true), tell('גוררים כל דבר למקום חדש'))}>
-            🛠️ לעצב
+            <span aria-hidden="true">🛠️</span>
+            לעצב
           </button>
-          <button onClick={() => setOpen({ dolls: true })}>🏅 {DOLLS_NAME}</button>
-          <button onClick={() => setSoon(true)}>
-            🕹️ <bdi dir="ltr">{room.machines.length}/{registry.list().length}</bdi>
+          {star && (
+            <>
+              <button onClick={() => setFun({ show: 'snack' })}>
+                <span aria-hidden="true">🍳</span>
+                לבשל
+              </button>
+              <button onClick={() => setFun({ show: 'photo' })}>
+                <span aria-hidden="true">📸</span>
+                לצלם
+              </button>
+            </>
+          )}
+          <button onClick={() => setOpen({ dolls: true })} aria-label={DOLLS_NAME}>
+            <span aria-hidden="true">🏅</span>
+            בובות
+          </button>
+          <button onClick={() => setSoon(true)} aria-label="המכונות הבאות">
+            <span aria-hidden="true">🕹️</span>
+            <bdi dir="ltr">{room.machines.length}/{registry.list().length}</bdi>
           </button>
         </nav>
       )}
@@ -461,6 +482,7 @@ export function RoomView({ room, mine, onMachine }: { room: RoomCard; mine: bool
           </div>
         )}
       </Sheet>
+      {fun && star && <Fun what={fun} who={star} others={family} onClose={() => setFun(null)} />}
       <Sheet open={ask !== null} onClose={() => setAsk(null)} label="קנייה לארקייד">
         {ask && (
           <div className="rm__buy">

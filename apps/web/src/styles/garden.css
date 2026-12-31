@@ -31,3 +31,9 @@
 .gdn__most { margin: 0; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .gdn__met { animation: none; } }
 .gdn__empty { position: absolute; inset: 14px 16px auto; display: grid; justify-items: center; gap: 10px; padding: 14px; background: rgba(11, 6, 38, 0.88); box-shadow: 0 0 0 2px #5a42c8; text-align: center; }
+
+/* Five things in a row: the picture above the word. */
+.gdn__bar.is-icons { gap: 6px; }
+.gdn__bar.is-icons button { display: grid; align-content: center; justify-items: center; gap: 1px; min-width: 0; min-height: 54px; padding: 3px 2px; font-size: 13.5px; line-height: 1.15; }
+.gdn__bar.is-icons button > span { font-size: 21px; line-height: 1.15; }
+.gdn__bar button:disabled { opacity: 0.6; }

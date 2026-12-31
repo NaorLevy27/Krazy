@@ -43,7 +43,7 @@ export interface RoomCard {
   readonly dolls: readonly Doll[];
   /** The quickest clean solve at each level, by "zip:3", for a friend to race. */
   readonly times: Readonly<Record<string, readonly [ms: number, track?: Track]>>;
-  /** Who is at the camp, and at whose camp a snack was left, by friend. Cards from before 8.3 have neither. */
+  /** Whom a visitor meets, and in whose garden a snack was left, by friend. Cards from before 8.3 have neither. */
   readonly camp?: readonly CampOne[];
   readonly left?: Readonly<Record<string, string>>;
 }

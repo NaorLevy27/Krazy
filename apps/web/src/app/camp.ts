@@ -7,9 +7,9 @@ import type { RoomCard } from './room';
 import { useWallet } from './wallet';
 
 /*
- * Who stays at the camp, what was left at whose camp, and the pictures painted there. Kept on the
- * phone with the other krazy.* keys, so it goes up with them; what friends may see of it is on the
- * room's card.
+ * Whom friends meet in my garden, what was left in whose garden, and the pictures painted. Kept on
+ * the phone with the other krazy.* keys, so it goes up with them; what friends may see of it is on
+ * the room's card.
  */
 export const AT_CAMP = 4;
 export interface CampOne {
@@ -61,7 +61,7 @@ export function useMyCamp(): readonly CampOne[] {
   }, [shelf, points, pal, forms, who]);
 }
 
-/** A snack left at a friend's camp: once a day, and the friend finds it on my card. */
+/** A snack left in a friend's garden: once a day, and the friend finds it on my card. */
 export const leftToday = (kept: Kept, friend: string) => kept.left?.[friend] === localDay();
 export const leaveSnack = (kept: Kept, friend: string) => saveCamp({ left: { ...Object.fromEntries(Object.entries(kept.left ?? {}).filter(([, day]) => day >= localDay(new Date(Date.now() - 7 * 86_400_000)))), [friend]: localDay() } });
 export const SNACK_COINS = 50;

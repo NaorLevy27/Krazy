@@ -17,7 +17,7 @@ import { ModeDrawer } from '../components/Modes';
 import { MuteButton } from '../components/Music';
 import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
-import { Tray } from '../components/Tray';
+import { Acts, Tray } from '../components/Tray';
 import { Face } from '../online/faces';
 import { wasWon } from '../session/stages';
 import { AvatarArt } from '../world/AvatarArt';
@@ -85,6 +85,7 @@ export function Home() {
         </div>
       </section>
 
+      <Acts />
       <Tray onPlay={play} />
       <PlayRow quick={quick} onQuick={play} />
       <Day />

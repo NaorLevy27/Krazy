@@ -106,7 +106,7 @@ export const SHOWS: readonly Show[] = [
     { ask: 'ומה מפזרים?', picks: [pick('✨', 'אבקת זהב', 'shiny'), pick('🍿', 'פופקורן', 'funny'), pick('🍫', 'שוקולד', 'cozy'), pick('🧄', 'שום', 'wild'), pick('☁️', 'ענן סוכר', 'dreamy')] },
   ] },
   { id: 'photo', name: 'צילום', icon: '📷', line: 'רקע, פוזה ומסגרת', steps: [
-    { ask: 'איפה מצלמים?', picks: [pick('gold', 'אולם זהב', 'shiny'), pick('candy', 'חנות ממתקים', 'funny'), pick('camp', 'ליד המדורה', 'cozy'), pick('jungle', 'ג׳ונגל', 'wild'), pick('sky', 'בין עננים', 'dreamy')] },
+    { ask: 'איפה מצלמים?', picks: [pick('gold', 'אולם זהב', 'shiny'), pick('candy', 'חנות ממתקים', 'funny'), pick('camp', 'ליד האח', 'cozy'), pick('jungle', 'ג׳ונגל', 'wild'), pick('sky', 'בין עננים', 'dreamy')] },
     { ask: 'באיזו פוזה?', picks: [pick('happy', 'חיוך של כוכב', 'shiny'), pick('wow', 'הפתעה', 'funny'), pick('blink', 'עיניים עצומות', 'cozy'), pick('left', 'מבט הצידה', 'wild'), pick('right', 'מבט לאופק', 'dreamy')] },
     { ask: 'ואיזו מסגרת?', picks: [pick('🌟', 'כוכבים', 'shiny'), pick('🤪', 'פרצופים', 'funny'), pick('🧡', 'לבבות', 'cozy'), pick('🔥', 'אש', 'wild'), pick('🌙', 'ירח', 'dreamy')] },
   ] },
