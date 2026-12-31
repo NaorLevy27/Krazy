@@ -1,10 +1,10 @@
-import { krazykAt, readKrazyk, RIBBON_COLORS, ribbonsOf, talentOf, CAMP_GAMES, type Ribbon, type RibbonColor } from '@krazy/economy';
+import { krazykAt, readKrazyk, RIBBON_COLORS, ribbonsOf, type Ribbon, type RibbonColor } from '@krazy/economy';
 import { useMemo, useState } from 'react';
 import { useForms } from '../app/forms';
 import { useWallet } from '../app/wallet';
 import { Sheet } from '../components/Sheet';
 import { KrazykPic } from './KrazykPic';
-import '../styles/camp.css';
+import '../styles/ribbons.css';
 
 /** A rosette, in pixels: a pleated ring, its button and two ends. */
 export function RibbonPic({ color, icon, size = 40 }: { color: RibbonColor; icon: string; size?: number }) {
@@ -26,17 +26,14 @@ const useRibbons = () => {
   const { purchases } = useWallet();
   return useMemo(() => ribbonsOf(purchases), [purchases]);
 };
-/** On a card: what this one brought home, and what it is good at. */
+/** On a card: the ribbons this one has. They are no longer given; those that were won stay. */
 export function Ribbons({ of }: { of: string }) {
-  const mine = useRibbons().filter((r) => r.key === of), good = CAMP_GAMES.find((g) => g.id === talentOf(of))!;
-  return (
+  const mine = useRibbons().filter((r) => r.key === of);
+  return mine.length ? (
     <div className="rbn__row">
-      <small>
-        {good.icon} הכי אוהב: {good.name}
-      </small>
-      {mine.length > 0 && <Strip all={mine.slice(0, 8)} />}
+      <Strip all={mine.slice(0, 8)} />
     </div>
-  );
+  ) : null;
 }
 const Strip = ({ all, size = 34 }: { all: readonly Ribbon[]; size?: number }) => (
   <span className="rbn__strip" role="img" aria-label={`${all.length} סרטים`}>
@@ -53,7 +50,7 @@ export function RibbonShelf() {
     <>
       <button className="rbn__shelf" onClick={() => setOpen(true)} aria-haspopup="dialog">
         <Strip all={all.slice(0, 5)} size={26} />
-        <b>{all.length === 1 ? 'סרט אחד' : `${all.length} סרטים`} ממשחקים ותצוגות ‹</b>
+        <b>{all.length === 1 ? 'סרט אחד' : `${all.length} סרטים`} ששמרנו ‹</b>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} label="הסרטים">
         {open && (

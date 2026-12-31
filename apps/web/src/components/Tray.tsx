@@ -1,4 +1,4 @@
-import { FIND_HOURS, krazykAt, LEAGUES, readKrazyk, TOUR_STEP, type Find } from '@krazy/economy';
+import { krazykAt, LEAGUES, readKrazyk, TOUR_STEP, type Find } from '@krazy/economy';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -6,14 +6,12 @@ import { signatureOf } from '../arcade/signatures';
 import { KrazykPic } from '../arcade/KrazykPic';
 import { toName } from '../app/labels';
 import { useInstallOffer, useLine } from '../app/net';
-import { SNACK_COINS } from '../app/camp';
-import { useSnack } from '../app/snacks';
 import { isBirthday, useSettings } from '../app/settings';
 import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
 import { calledBack, ringing, useOnline } from '../online/account';
 import { duelPath } from '../online/duel';
-import { usePartyNews } from '../online/party';
+import { seasonId, seasonPrize, usePartyNews } from '../online/party';
 import { howFar, usePass } from '../screens/Trail';
 import { Coins } from './Coin';
 import { DropChip } from './Drop';
@@ -80,15 +78,19 @@ const NEAR = 60;
  */
 export function Tray({ onPlay }: { /** Starts a quick game at once. */ onPlay(): void }) {
   const navigate = useNavigate(), wallet = useWallet(), pass = usePass(), line = useLine(), { birthday } = useSettings();
-  const { social } = useOnline(), { open: match } = usePartyNews(), call = social?.duels.find((d) => ringing(d) || calledBack(d));
+  const { social } = useOnline(), { open: match, season } = usePartyNews(), cup = season?.last ? seasonPrize(season.lastPeak) : null, cupId = cup ? seasonId(season!.last!, cup.cup) : '', call = social?.duels.find((d) => ringing(d) || calledBack(d));
   const { l, at } = useLeague(), up = LEAGUES[l.league + 1], gap = at.up === null ? 0 : at.up - l.heat;
-  const fresh = useUpdateNews(), snack = useSnack(), offer = useInstallOffer() && wallet.results.length > 1, [how, setHow] = useState(false);
+  const fresh = useUpdateNews(), offer = useInstallOffer() && wallet.results.length > 1, [how, setHow] = useState(false);
   const cards: Card[] = [];
   if (match && line) cards.push({ id: 'match', icon: '⏱️', title: 'חזרה למשחק!', line: 'הוא עוד לא נגמר', go: () => navigate(`/party/${match.id}`) });
   if (call && line) cards.push({ id: 'call', icon: '⚔️', title: <><bdi>{call.rival.name}</bdi> מחכה לך</>, line: 'להיכנס', go: () => navigate(ringing(call) ? '/together' : duelPath(call)) });
+  if (cup && !wallet.bonusIds.has(cupId)) cards.push({ id: 'season', icon: '🏆', title: `גביע ${cup.cup} מהעונה`, line: <>לקחת <Coins n={cup.coins} size={13} /></>, go: () => (sfx.reveal('epic'), void wallet.present(cupId, cup.coins)) });
   if (pass.waits) cards.push({ id: 'pass', icon: '🎁', title: pass.waits === 1 ? 'פרס מחכה' : `${pass.waits} פרסים מחכים`, line: 'לקחת', go: () => navigate('/trail?take=1') });
   if (wallet.freePulls) cards.push({ id: 'claw', icon: '🕹️', title: wallet.freePulls === 1 ? 'מנוף חינם' : `${wallet.freePulls} מנופים חינם`, line: isBirthday(birthday) ? 'יום הולדת שמח!' : 'למשוך', go: () => navigate('/arcade/claw') });
-  if (snack) cards.push({ id: 'snack', icon: '🍪', title: <>חטיף מ<bdi>{snack.name}</bdi></>, line: `לקחת ${SNACK_COINS} מטבעות`, go: () => (sfx.reveal('rare'), void wallet.present(snack.id, SNACK_COINS)) });
+  if (wallet.finds.length) {
+    const k = readKrazyk(wallet.finds[0]!.key)!;
+    cards.push({ id: 'find', icon: '🐾', title: wallet.finds.length === 1 ? `${krazykAt(k.series, k.i).name} מצא לך משהו` : `${wallet.finds.length} מצאו לך משהו`, line: 'לפתוח', go: openFind });
+  }
   if (up && gap > 0 && gap <= NEAR && l.heat > 0) cards.push({ id: 'league', icon: up.icon, title: `עוד ${gap} 🌶️ ${toName(up.name)}`, line: 'לשחק', go: onPlay });
   const chips: ReactNode[] = [];
   if (wallet.drops.length) chips.push(<DropChip key="drop" className="tray__chip" />);
@@ -119,38 +121,3 @@ export function Tray({ onPlay }: { /** Starts a quick game at once. */ onPlay():
   );
 }
 
-/* ---------- what to do with them ---------- */
-
-/** Everything there is to do with a Krazyk, each one tap from home, and each where it belongs. */
-export function Acts() {
-  const navigate = useNavigate(), { finds, shelf } = useWallet(), [out, setOut] = useState(false);
-  if (!shelf.count.size) return null;
-  const all = [
-    { icon: '🐾', name: 'משלחת', n: finds.length, go: () => (finds.length ? openFind() : setOut(true)) },
-    { icon: '🎪', name: 'לשחק בגן', n: 0, go: () => navigate('/shelf?play') },
-    { icon: '🍳', name: 'לבשל', n: 0, go: () => navigate('/arcade/mine?show=snack') },
-    { icon: '📸', name: 'לצלם', n: 0, go: () => navigate('/arcade/mine?show=photo') },
-    { icon: '🌳', name: 'לבקר חבר', n: 0, go: () => navigate('/shelf?visit') },
-  ];
-  return (
-    <nav className="acts" aria-label="מה עושים עם הקרייזיקים">
-      {all.map((a) => (
-        <button key={a.name} onClick={a.go} aria-label={a.n ? `${a.name}, ${a.n} מחכים` : a.name}>
-          <span aria-hidden="true">{a.icon}</span>
-          {a.name}
-          {a.n > 0 && <em>{a.n}</em>}
-        </button>
-      ))}
-      <Sheet open={out} onClose={() => setOut(false)} label="המשלחת">
-        <div className="fnd">
-          <h2>הם יצאו לחפש 🐾</h2>
-          <p>{[...FIND_HOURS].filter((h) => h > new Date().getHours()).length ? `המשלחת הבאה חוזרת ב־${FIND_HOURS.find((h) => h > new Date().getHours())}:00` : 'המשלחת הבאה חוזרת מחר בבוקר'}</p>
-          <p>יוצאים קרייזיקים שכבר מכירים אותך. ככל שקרובים יותר, מוצאים יותר.</p>
-          <button className="k-btn k-btn--primary" onClick={() => navigate('/shelf')}>
-            לגן, להתקרב אליהם
-          </button>
-        </div>
-      </Sheet>
-    </nav>
-  );
-}

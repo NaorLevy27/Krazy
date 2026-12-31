@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
+import { useDailyLevel } from '../app/dailyLevel';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { originOr } from '../app/places';
 import { sfx } from '../app/sound';
@@ -20,7 +21,7 @@ import { Pal, rulesOf } from '../online/DuelStage';
 import { Face } from '../online/faces';
 import { lengthOf, minutesOf, minutesText, roomMinutes } from '../online/length';
 import { iso } from '../online/names';
-import { findParty, isLocal, noteParty, outcomeIn, partySeed, SAY, seatPoints, shareParty, starsFor, startParty, table, useParty, usePartyNews, type Party, type PartySeat, type PartyView } from '../online/party';
+import { findParty, trainParty, isLocal, noteParty, outcomeIn, partySeed, SAY, seatPoints, shareParty, starsFor, startParty, table, useParty, usePartyNews, type Party, type PartySeat, type PartyView } from '../online/party';
 import { payParty } from '../online/payParty';
 import { PlaySession, type Match } from './Play';
 import { ByLength } from './Together';
@@ -37,19 +38,19 @@ const nameOf = (s: PartySeat, me: number | null) => (s.seat === me ? 'אני' : 
 
 /** One tap from home: finds a match and goes in. */
 export function FindMatch() {
-  const { mode } = useParams(), ranked = mode === 'ranked', navigate = useNavigate(), { session, social } = useOnline(), avatar = useAvatar();
+  const { mode } = useParams(), ranked = mode === 'ranked', bot = mode === 'bot', [own] = useDailyLevel(), navigate = useNavigate(), { session, social } = useOnline(), avatar = useAvatar();
   const [error, setError] = useState<string | null>(null), [turn, setTurn] = useState(0), asked = useRef(-1);
-  const guest = ranked && !session;
+  const guest = !bot && !session;
   useEffect(() => {
     if (guest || asked.current === turn) return;
     asked.current = turn;
-    void findParty(ranked ? 'ranked' : 'quick', LEVEL, { name: social?.me.name ?? 'אני', avatar }).then(
+    void (bot ? trainParty(own, { name: social?.me.name ?? 'אני', avatar }) : findParty(ranked ? 'ranked' : 'quick', LEVEL)).then(
       (p) => window.location.hash.startsWith('#/find/') && navigate(`/party/${p.id}`, { replace: true }),
       (e: unknown) => setError(say(e)),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guest, turn]);
-  if (guest) return <NeedsAccount title="🔥 מדורג" line="הלהבות נשמרות בחשבון, וכך מוצאים יריב ברמה שלך." />;
+  if (guest) return ranked ? <NeedsAccount title="🔥 מדורג" line="הדירוג נשמר בחשבון, וכך מוצאים יריב ברמה שלך." /> : <NeedsAccount title="⚡ מהיר מול שחקן" line="כדי שהיריב יראה מול מי הוא משחק צריך שם. זה לוקח רגע." />;
   return (
     <Stage>
       <h2>{error ? 'לא הצלחנו להתחיל' : 'מכינים לוח…'}</h2>
@@ -225,7 +226,7 @@ function Room({ id }: { id: string }) {
   // Between rounds the board that ended stays under the table.
   const between = p.status === 'playing' && before, at = between ? p.round - 1 : p.round, done = me.rounds.length > at;
   const match: Match = {
-    label: `${p.mode === 'quick' ? '⚡ משחק מהיר' : p.mode === 'ranked' ? '🔥 מדורג' : '👥 חדר'}${p.total > 1 ? ` · ${at + 1} מתוך ${p.total}` : ''}`,
+    label: `${isLocal(p.id) ? '🤖 אימון מול בוט' : p.mode === 'quick' ? '⚡ מול שחקן' : p.mode === 'ranked' ? '🔥 מדורג' : '👥 חדר'}${p.total > 1 ? ` · ${at + 1} מתוך ${p.total}` : ''}`,
     stopped: done || between || p.status === 'done',
     won: p.status === 'done' ? outcomeIn(p) === 'won' : null,
     bar: <Bar p={p} left={!done && !between && p.status === 'playing' ? Date.parse(p.endAt!) - view.now : null} offline={view.offline} />,
@@ -254,13 +255,23 @@ function Room({ id }: { id: string }) {
 }
 
 function Seeking({ view, p, onOut }: { view: PartyView; p: Party; onOut(): void }) {
-  const avatar = useAvatar(), long = view.now - Date.parse(p.createdAt), { flames } = usePartyNews();
+  const navigate = useNavigate(), avatar = useAvatar(), waited = view.now - Date.parse(p.createdAt), { flames } = usePartyNews();
   return (
     <Stage>
       <Player avatar={avatar} />
       <h2>מחפשים יריב…</h2>
-      <p>{p.mode === 'ranked' && flames ? `קרוב ל־${flames} הלהבות שלך. אין אף אחד? משחקים מול בוט.` : 'אין אף אחד? משחקים מול בוט.'}</p>
-      <i className="pt__dots" aria-hidden="true">{'●'.repeat(1 + (Math.max(0, Math.floor(long / 500)) % 4))}</i>
+      <p>{waited < 12_000 ? (p.mode === 'ranked' && flames ? `שחקן אמיתי, קרוב לדירוג שלך: ${flames} 🔥` : 'שחקן אמיתי, לא בוט') : 'אף אחד לא מחפש כרגע. ממשיכים לחפש כל עוד המסך פתוח.'}</p>
+      <i className="pt__dots" aria-hidden="true">{'●'.repeat(1 + (Math.max(0, Math.floor(waited / 500)) % 4))}</i>
+      {waited >= 12_000 && (
+        <>
+          <button className="k-btn k-btn--primary" onClick={() => navigate('/together', { replace: true })}>
+            🤝 להזמין חבר
+          </button>
+          <button className="k-btn k-btn--secondary" onClick={() => navigate('/find/bot', { replace: true })}>
+            🤖 בינתיים, אימון מול בוט
+          </button>
+        </>
+      )}
       <button className="k-btn k-btn--secondary" onClick={onOut}>
         לבטל
       </button>
@@ -384,7 +395,7 @@ function Result({ p }: { p: Party }) {
     if (won) sfx.win();
   }, [won]);
   const again = () => {
-    if (p.mode !== 'party') return navigate(`/find/${p.mode}`, { replace: true });
+    if (p.mode !== 'party') return navigate(`/find/${isLocal(p.id) ? 'bot' : p.mode}`, { replace: true });
     setBusy(true);
     void rpc<Party>('kz_party_again', { p_party: p.id }).then((n) => navigate(`/party/${n.id}`, { replace: true }), (e: unknown) => (setError(say(e)), setBusy(false)));
   };

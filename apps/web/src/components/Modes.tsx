@@ -1,28 +1,35 @@
 import { heatLevel, STATIONS, STORY } from '@krazy/economy';
-import { useEffect, useRef } from 'react';
+import type { SavedGame } from '@krazy/storage';
+import { formatClock } from '@krazy/ui';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { MODES, offered, setMode, useMode, useRooms, type Mode } from '../app/modes';
+import { registry } from '../app/games';
+import { MODES, offered, setMode, useMode, useRooms, type Mode, type Side } from '../app/modes';
+import { store } from '../app/store';
 import { useWallet } from '../app/wallet';
 import { useOnline } from '../online/account';
 import { usePartyNews } from '../online/party';
+import { playPath } from '../session/challenge';
+import { GameIcon } from './GameIcon';
+import { NeedsNet } from './Net';
 import { useDialogFocus } from './useDialogFocus';
 import '../styles/modes.css';
 import '../styles/tray.css';
 
-/** The cards: a name, one line, how long, and what it gives. A tap plays, and is remembered. */
-export function ModeCards({ tall = false }: { /** Fills the screen it is on. */ tall?: boolean }) {
+/** What is there on one side: a name, one line, how long, and what it gives. */
+function Cards({ side }: { side: Side }) {
   const navigate = useNavigate(), at = useMode(), up = useRooms(), { story, heat } = useWallet(), { social } = useOnline(), { flames } = usePartyNews();
   const on = social?.friends.filter((f) => f.online).length ?? 0, here = story.next;
   // Where one stands says more than a description, when there is something to say.
   const line = (m: Mode) =>
     m.id === 'story' ? (here ? `פרק ${here.chapter + 1}, תחנה ${here.station + 1} מתוך ${STATIONS}` : story.waits !== null ? `פרק ${story.waits + 1} נפתח ברמה ${STORY[story.waits]!.heat}, יש לך ${heatLevel(heat.total).level}` : 'הסיפור הושלם!')
-    : m.id === 'ranked' && flames ? `אחד על אחד. יש לך ${flames} 🔥`
+    : m.id === 'ranked' && flames ? `אחד על אחד. הדירוג שלך: ${flames} 🔥`
     : m.id === 'together' && on ? (on === 1 ? 'חבר אחד מחובר עכשיו' : `${on} חברים מחוברים עכשיו`)
     : m.line;
   return (
-    <div className={`modes ${tall ? 'is-tall' : ''}`}>
-      {MODES.filter((m) => offered(m, up)).map((m) => (
+    <div className="modes">
+      {MODES.filter((m) => m.side === side && offered(m, up)).map((m) => (
         <button key={m.id} className={`mode is-${m.id} ${m.id === at.id ? 'is-last' : ''}`} onClick={() => (setMode(m.id), navigate(m.to))} aria-label={`${m.name}. ${line(m)}. ${m.time}. ${m.gain}`}>
           <i aria-hidden="true">{m.icon}</i>
           <b>{m.name}</b>
@@ -36,9 +43,33 @@ export function ModeCards({ tall = false }: { /** Fills the screen it is on. */ 
     </div>
   );
 }
-/** The menu behind the big button: it comes in from the side, over whatever is there. */
+/** A game that was left in the middle. */
+function Half() {
+  const navigate = useNavigate(), [half, setHalf] = useState<SavedGame | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void store.recentGames(40).then((all) => alive && setHalf(all.find((g) => registry.has(g.gameId) && !g.solved && g.elapsedMs > 3_000) ?? null));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!half) return null;
+  return (
+    <button className="modes__half" onClick={() => navigate(playPath(half.gameId, half.seed, half.difficulty as never))}>
+      <GameIcon id={half.gameId} size={34} />
+      <span>
+        <b>להמשיך מאיפה שעצרת</b>
+        <small>
+          {registry.get(half.gameId).meta.name} · {formatClock(half.elapsedMs)}
+        </small>
+      </span>
+      <i aria-hidden="true">‹</i>
+    </button>
+  );
+}
+/** Behind the big button: alone or online, and under each what it has. It comes in from the side. */
 export function ModeDrawer({ open, onClose }: { open: boolean; onClose(): void }) {
-  const panel = useRef<HTMLDivElement>(null), up = useRooms();
+  const panel = useRef<HTMLDivElement>(null), up = useRooms(), at = useMode(), [side, setSide] = useState<Side>(at.side);
   useDialogFocus(panel, open);
   useEffect(() => {
     if (!open) return;
@@ -51,13 +82,22 @@ export function ModeDrawer({ open, onClose }: { open: boolean; onClose(): void }
       <div className="drw__scrim" onClick={onClose} />
       <div ref={panel} className="drw__panel" role="dialog" aria-modal="true" aria-label="מצבי משחק">
         <header>
-          <h2>לשחק</h2>
+          <h2>שחק</h2>
           <button onClick={onClose} aria-label="סגירה">
             ✕
           </button>
         </header>
-        <ModeCards />
-        {!up && <p className="modes__soon">🌐 אונליין מול שחקנים, מדורג וחדרים: בקרוב.</p>}
+        <div className="modes__sides" role="tablist" aria-label="עם מי משחקים">
+          {([['solo', '🎯', 'לבד'], ['online', '🌐', 'אונליין']] as const).map(([id, icon, name]) => (
+            <button key={id} role="tab" aria-selected={side === id} onClick={() => setSide(id)}>
+              <span aria-hidden="true">{icon}</span>
+              {name}
+            </button>
+          ))}
+        </div>
+        {open && (side === 'solo' ? <Half /> : <NeedsNet what="משחקים עם אחרים" />)}
+        <Cards side={side} />
+        {side === 'online' && !up && <p className="modes__soon">מדורג וחדרים נפתחים כשיש חיבור לרשת.</p>}
       </div>
     </div>,
     document.body,

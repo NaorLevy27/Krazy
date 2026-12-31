@@ -21,7 +21,7 @@ import { Visit } from '../screens/Visit';
 import { PlacesKeeper } from '../online/league';
 import { endRace } from './ghosts';
 import { RoomKeeper } from './room';
-import { FriendGarden, Garden } from '../arcade/Garden';
+import { Garden } from '../arcade/Garden';
 import { ShelfScreen } from '../arcade/Shelf';
 import { Prizes } from '../arcade/Prizes';
 import { LightWheel } from '../arcade/Wheel';
@@ -152,7 +152,7 @@ export function FullApp() {
         <Route path="/arcade" element={<Hall />} />
         <Route path="/shelf" element={<Garden />} />
         <Route path="/camp/*" element={<Navigate to="/shelf" replace />} />
-        <Route path="/garden/:id" element={<FriendGarden />} />
+        <Route path="/garden/:id" element={<Navigate to="/friends" replace />} />
         <Route path="/shelf/all" element={<ShelfScreen />} />
         <Route path="/arcade/shelf" element={<Moved to="/shelf/all" />} />
         <Route path="/local" element={<Local />} />

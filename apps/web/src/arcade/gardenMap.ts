@@ -3,7 +3,7 @@ import { COLS, nearest } from './walk';
 
 /* The garden as a map of tiles: the same walking as in the hall, on other ground. */
 export const ROWS = 40;
-export type PlaceId = 'case' | 'out' | 'easel';
+export type PlaceId = 'case' | 'out';
 export interface Place {
   readonly id: PlaceId;
   readonly box: readonly [x: number, y: number, w: number, h: number];
@@ -13,7 +13,6 @@ export interface Place {
 export const PLACES: readonly Place[] = [
   { id: 'case', box: [7, 1.5, 10, 5.5], stand: [12, 7], look: 'back' },
   { id: 'out', box: [10, 36.2, 4, 2.8], stand: [12, 37], look: undefined },
-  { id: 'easel', box: [17.5, 7.8, 2.4, 2.4], stand: [18, 10], look: 'back' },
 ];
 export const placeById = (id: PlaceId) => PLACES.find((p) => p.id === id)!;
 
@@ -49,8 +48,6 @@ export function gardenSolid(): Uint8Array {
   for (let y = 2; y < 7; y++) for (let x = 7; x < 17; x++) put(x, y);
   for (const x of [10, 11, 12]) for (const y of [20, 21]) put(x, y);
   for (const x of [10, 13]) put(x, 38);
-  // The easel.
-  put(18, 9);
   for (const [id, x, y] of GROWS) {
     const [dx, w] = FOOT[id] ?? [0, 1];
     for (let i = 0; i < w; i++) put(x + dx + i, y);

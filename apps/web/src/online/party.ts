@@ -56,6 +56,15 @@ export interface Party {
   readonly boards?: readonly string[] | null;
 }
 
+/* ---------- the season ---------- */
+
+/** What the highest rating of a month gives when it ends. */
+export const SEASON_PRIZES: readonly { readonly at: number; readonly cup: string; readonly coins: number }[] = [
+  { at: 60, cup: 'ארד', coins: 500 }, { at: 200, cup: 'כסף', coins: 1_500 }, { at: 400, cup: 'זהב', coins: 3_000 }, { at: 700, cup: 'יהלום', coins: 6_000 },
+];
+export const seasonPrize = (peak: number) => [...SEASON_PRIZES].reverse().find((p) => peak >= p.at) ?? null;
+export const seasonId = (season: string, cup: string) => `season:${season}:${SEASON_PRIZES.findIndex((p) => p.cup === cup) + 1}`;
+
 /* ---------- counting ---------- */
 
 export const seatPoints = (s: PartySeat) => pointsOf(s.rounds);
@@ -123,20 +132,17 @@ export const noteParty = (id: string, on: boolean) => {
   }
 };
 
-/** A quick or a ranked match. With no account or no net, quick is played here against a bot. */
-export async function findParty(mode: 'quick' | 'ranked', level: Difficulty, me: { name: string; avatar: unknown }): Promise<Party> {
-  const games = await drawFor(mode === 'ranked' ? 3 : 1), { boards, goods } = await dealBoards(games, level, true);
-  if (online().session) {
-    try {
-      return await rpc<Party>('kz_party_find', { p_mode: mode, p_level: level, p_games: games, p_goods: goods, p_boards: boards });
-    } catch (e) {
-      if (mode === 'ranked') throw e;
-    }
-  }
-  const l = startLocal(games, goods, boards, level, me, Date.now());
+/** Against a bot, on this phone: for practice, and always called what it is. */
+export async function trainParty(level: Difficulty, me: { name: string; avatar: unknown }): Promise<Party> {
+  const games = await drawFor(1), { boards, goods } = await dealBoards(games, level, true), l = startLocal(games, goods, boards, level, me, Date.now());
   memory.set(l.party.id, l);
   writeLocal(l);
   return l.party;
+}
+/** A quick or a ranked match, with whoever looks for one now. */
+export async function findParty(mode: 'quick' | 'ranked', level: Difficulty): Promise<Party> {
+  const games = await drawFor(mode === 'ranked' ? 3 : 1), { boards, goods } = await dealBoards(games, level, true);
+  return rpc<Party>('kz_party_find', { p_mode: mode, p_level: level, p_games: games, p_goods: goods, p_boards: boards });
 }
 /** The host deals for everyone, and the server starts the clock. */
 export async function startParty(p: Party): Promise<Party> {
@@ -271,6 +277,8 @@ export function useParty(id: string): PartyView {
 
 export interface PartyNews {
   readonly flames: number;
+  /** This month's highest rating, and that of the last month played. */
+  readonly season?: { readonly id: string; readonly peak: number; readonly last: string | null; readonly lastPeak: number } | null;
   /** Won, lost, drawn. */
   readonly record: readonly [number, number, number] | null;
   readonly calls: readonly { readonly id: string; readonly code: string; readonly name: string; readonly avatar: unknown; readonly players: number }[];

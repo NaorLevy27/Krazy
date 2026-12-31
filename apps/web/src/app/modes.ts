@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** The ways to play. Every place that offers them reads this one list. A bot is always named before one goes in. */
-export type ModeId = 'quick' | 'match' | 'ranked' | 'party' | 'free' | 'story' | 'together';
+export type ModeId = 'match' | 'ranked' | 'party' | 'free' | 'story' | 'train' | 'together';
 export interface Mode {
   readonly id: ModeId;
   readonly icon: string;
@@ -11,22 +11,24 @@ export interface Mode {
   readonly gain: string;
   readonly to: string;
 }
-export const MODES: readonly Mode[] = [
-  { id: 'quick', icon: '⚡', name: 'משחק מהיר', line: 'לבד, מול השיא שלי', time: 'כ־2 דק׳', gain: '⭐ + שיא', to: '/quick' },
-  { id: 'free', icon: '🎮', name: 'פריסטייל', line: 'אימון לבד, כל המשחקים', time: '1–10 דק׳', gain: '⭐ + שיא', to: '/games/free' },
-  { id: 'story', icon: '🗺️', name: 'המסע', line: 'סיפור, תחנה אחרי תחנה', time: 'כ־3 דק׳', gain: '🎁 פרסים', to: '/story' },
-  { id: 'together', icon: '🤝', name: 'יחד', line: 'הזמנה לחבר, או טלפון אחד', time: 'כ־6 דק׳', gain: '🪙 + מאזן', to: '/together' },
-  { id: 'match', icon: '🌐', name: 'מול שחקן', line: 'יריב אמיתי. אין מישהו פנוי? בוט 🤖', time: 'כ־2 דק׳', gain: '🪙 + 🌶️', to: '/find/quick' },
-  { id: 'ranked', icon: '🔥', name: 'מדורג', line: 'אחד על אחד, שלושה משחקים', time: 'כ־6 דק׳', gain: '🔥 להבות', to: '/find/ranked' },
-  { id: 'party', icon: '👥', name: 'מרובה משתתפים', line: '2–4 שחקנים, חדר עם קוד', time: '6–12 דק׳', gain: '🪙 + 🌶️', to: '/party' },
+/** Two halves: with nobody else, or with others. */
+export type Side = 'solo' | 'online';
+export const MODES: readonly (Mode & { readonly side: Side })[] = [
+  { id: 'story', side: 'solo', icon: '🗺️', name: 'המסע', line: 'סיפור, תחנה אחרי תחנה', time: 'כ־3 דק׳', gain: '🎁 פרסים', to: '/story' },
+  { id: 'free', side: 'solo', icon: '🎮', name: 'פריסטייל', line: 'כל המשחקים, גם הארוכים', time: '1–10 דק׳', gain: '⭐ + שיא', to: '/games/free' },
+  { id: 'train', side: 'solo', icon: '🤖', name: 'אימון מול בוט', line: 'יריב ממוחשב, גם בלי רשת', time: 'כ־2 דק׳', gain: '🪙', to: '/find/bot' },
+  { id: 'ranked', side: 'online', icon: '🔥', name: 'מדורג', line: 'אחד על אחד, יריב בדירוג שלך', time: 'כ־6 דק׳', gain: '🔥 דירוג', to: '/find/ranked' },
+  { id: 'match', side: 'online', icon: '⚡', name: 'מהיר מול שחקן', line: 'לוח אחד, מול מי שמחפש עכשיו', time: 'כ־2 דק׳', gain: '🪙 + 🌶️', to: '/find/quick' },
+  { id: 'together', side: 'online', icon: '🤝', name: 'יחד', line: 'להזמין חבר, או טלפון אחד', time: 'כ־6 דק׳', gain: '🪙 + מאזן', to: '/together' },
+  { id: 'party', side: 'online', icon: '👥', name: 'מרובה משתתפים', line: '2–4 שחקנים, גם בקבוצות', time: '6–12 דק׳', gain: '🪙 + 🌶️', to: '/party' },
 ];
 const KEY = 'krazy.mode', listeners = new Set<() => void>();
 const read = (): ModeId => {
   try {
     const id = localStorage.getItem(KEY);
-    return MODES.some((m) => m.id === id) ? (id as ModeId) : 'quick';
+    return MODES.some((m) => m.id === id) ? (id as ModeId) : 'story';
   } catch {
-    return 'quick';
+    return 'story';
   }
 };
 const UP = 'kz-rooms';
@@ -56,11 +58,11 @@ export function setMode(id: ModeId): void {
   try {
     localStorage.setItem(KEY, id);
   } catch {
-    // Quick again next time.
+    // The first again next time.
   }
   listeners.forEach((l) => l());
 }
-export const useMode = (): Mode => {
+export const useMode = (): (typeof MODES)[number] => {
   const id = useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), read), up = useRooms(), m = MODES.find((x) => x.id === id)!;
   return offered(m, up) ? m : MODES[0]!;
 };

@@ -1,4 +1,4 @@
-/* The six ways to play. */
+/* The ways to play: alone, or online. */
 .modes { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 10px; }
 .modes.is-tall { flex: 1; padding-inline: var(--gutter); }
 .mode { position: relative; display: grid; align-content: center; justify-items: start; gap: 4px; min-height: 128px; padding: 11px 12px; border: 0; color: #fff; font-family: inherit; text-align: start; }
@@ -27,3 +27,7 @@
 .mode.is-match { background: linear-gradient(135deg, #2f6fd0, #1c2f86); box-shadow: inset 0 0 0 2px #9fc4ff; }
 .modes__half.is-day { box-shadow: inset 0 0 0 2px #5a42c8; }
 .modes__pic { flex: none !important; font-size: 26px; }
+.mode.is-train { background: linear-gradient(135deg, #46518f, #20264f); box-shadow: inset 0 0 0 2px #aab6ff; }
+.modes__sides { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.modes__sides button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 58px; border: 0; background: #160d45; box-shadow: inset 0 0 0 2px #5a42c8; color: #fff; font: 400 25px/1 var(--font-arcade); }
+.modes__sides [aria-selected='true'] { background: linear-gradient(#ff3fa0, #c51a7d); box-shadow: inset 0 0 0 3px #ff9ccd; }

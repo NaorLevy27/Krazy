@@ -1,6 +1,6 @@
 import { HEAT_ICON, heatLevel } from '@krazy/economy';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { HomePal } from '../arcade/HomePal';
 import { Opening } from '../arcade/Opening';
 import { useAvatar } from '../app/avatar';
@@ -17,7 +17,7 @@ import { ModeDrawer } from '../components/Modes';
 import { MuteButton } from '../components/Music';
 import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
-import { Acts, Tray } from '../components/Tray';
+import { Tray } from '../components/Tray';
 import { Face } from '../online/faces';
 import { wasWon } from '../session/stages';
 import { AvatarArt } from '../world/AvatarArt';
@@ -25,13 +25,15 @@ import '../styles/home.css';
 
 /** The big one opens the ways to play; beside it a quick game, alone, that starts at once. */
 function PlayRow({ quick, onQuick }: { quick: Quick; onQuick(): void }) {
-  const [open, setOpen] = useState(false);
+  // Whoever comes back here to choose finds the choice open.
+  const [params, setParams] = useSearchParams(), [open, setOpen] = useState(() => params.has('play'));
+  const close = () => (setOpen(false), params.has('play') && setParams({}, { replace: true }));
   return (
     <div className="hx__row">
       <div className="hx__go">
         <button className="hx__play" data-point onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="שחק: לבחור איך">
           <b>שחק</b>
-          <small>כל המצבים ‹</small>
+          <small>לבד או אונליין ‹</small>
         </button>
       </div>
       <button className="hx__quick" onClick={onQuick} aria-label={`משחק מהיר: ${quickLine(quick)}`}>
@@ -39,7 +41,7 @@ function PlayRow({ quick, onQuick }: { quick: Quick; onQuick(): void }) {
         <b>⚡ משחק מהיר</b>
         <small>{quickLine(quick)}</small>
       </button>
-      <ModeDrawer open={open} onClose={() => setOpen(false)} />
+      <ModeDrawer open={open} onClose={close} />
     </div>
   );
 }
@@ -85,7 +87,6 @@ export function Home() {
         </div>
       </section>
 
-      <Acts />
       <Tray onPlay={play} />
       <PlayRow quick={quick} onQuick={play} />
       <Day />
