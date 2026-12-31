@@ -6,6 +6,8 @@ export type Rating = 0 | 1 | 2 | 3;
 export const DIFFICULTY_MULTIPLIER: Readonly<Record<Difficulty, number>> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 };
 
 export const DAILY_BONUS = 5;
+/** The day's three at מאתגר, on top of whatever the calm ones gave. */
+export const DAILY_BONUS_HARD = 10;
 
 /** Within this factor of the par time still earns two stars. */
 const TWO_STAR_SLACK = 1.75;
