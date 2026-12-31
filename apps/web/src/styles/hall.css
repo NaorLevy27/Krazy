@@ -348,3 +348,11 @@
 .buddy__zzz { position: absolute; top: -4px; inset-inline-start: 0; color: #fff; font: 700 16px/1 var(--font-digits); animation: zzz 2.2s ease-in-out infinite; }
 @keyframes zzz { 0% { opacity: 0; transform: translate(0, 6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(-7px, -12px) scale(1.4); } }
 :root[data-motion='reduce'] .buddy__zzz { animation: none; }
+.mach__above { position: absolute; z-index: 2; bottom: 12px; inset-inline-end: 14px; width: 110px !important; height: 77px !important; aspect-ratio: auto !important; border: 2px solid #fff; }
+.mach__warm { display: grid; justify-items: center; align-content: center; gap: 10px; width: 100%; height: 100%; background: linear-gradient(#5b2a7f, #2d1b78); color: #fff; font-size: 17px; font-weight: 700; }
+.mach__warm span { font-size: 46px; animation: bob 1s steps(3) infinite; }
+.mach__say.is-tip { color: #ffe14a; font-weight: 800; }
+.mach__say.is-good { color: #5dff9e; font-weight: 800; }
+.mach__say.is-side { color: #ffe14a; font-weight: 700; }
+.is-deep .mach__time { top: auto; bottom: 12px; }
+@media (max-height: 740px) { .mach__above { top: 12px; bottom: auto; width: 92px !important; height: 64px !important; } .is-deep .mach__time { top: 12px; bottom: auto; } }

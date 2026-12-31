@@ -107,8 +107,13 @@ export const SHINE: Readonly<Record<DollRarity, number>> = { common: 1_500, rare
 
 /* ---------- who is in the machine ---------- */
 
-/** Coins for a try. */
-export const PULL_PRICE = 1_000;
+/**
+ * Coins for a try: what a short game or two bring, so a small purse is never emptied by one. After
+ * a box that slipped the next try costs half, and a try that closed on nothing costs nothing at
+ * all: it is not even written down.
+ */
+export const PULL_PRICE = 700;
+export const pullPrice = (misses: number) => (misses > 0 ? PULL_PRICE / 2 : PULL_PRICE);
 /**
  * New Krazyks join the heap as heat grows. The families are only how they are kept here: a
  * player sees one heap and one collection.

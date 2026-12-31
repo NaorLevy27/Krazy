@@ -3,7 +3,7 @@ import { localDay } from '@krazy/game-sdk';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { KrazykPic } from '../arcade/KrazykPic';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
@@ -177,6 +177,14 @@ function Pass() {
     setLook(null);
     void wallet.takeTour(id, { step, option }).then(celebrate);
   };
+  // From a card that says a prize waits: the prize itself, at once.
+  const [params, setParams] = useSearchParams(), asked = params.has('take');
+  useEffect(() => {
+    if (!asked || !wallet.ready) return;
+    setParams({}, { replace: true });
+    if (waits) take();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked, wallet.ready]);
   const g = t.today.group, tomorrow = groupOf(localDay(new Date(new Date(now).setHours(36, 0, 0, 0))));
   const weekDone = t.weekly.filter((x) => x.done >= x.task.times).length;
   const node = look === null ? null : tourNode(id, look), canPick = look !== null && t.open.includes(look), got = look !== null && wallet.bonusIds.has(nodeId(id, look));

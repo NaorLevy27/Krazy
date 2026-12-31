@@ -29,9 +29,11 @@ import { Shoot } from '../arcade/Shoot';
 import { PinsGame } from '../arcade/PinsGame';
 import { Me } from '../screens/Me';
 import { Gifts } from '../screens/Gifts';
+import { FindGift } from '../components/Tray';
 import { Music } from '../components/Music';
 import { NetWord } from '../components/Net';
 import { startNet } from './net';
+import { ClawFrame } from '../arcade/ClawFrame';
 import { ActStage } from '../arcade/act';
 import { Profile } from '../screens/Profile';
 import { keepOrigin, startAtHome } from './places';
@@ -41,7 +43,7 @@ import { useClockSynced } from '../countdown/useClock';
 import { CountdownApp } from '../countdown/CountdownApp';
 import { Shop } from '../screens/Shop';
 import { Local } from '../screens/Local';
-import { PlayMenu } from '../screens/PlayMenu';
+import { PlayMenu, QuickStart } from '../screens/PlayMenu';
 import { CodeOverlay } from '../components/Recovery';
 import { Story } from '../screens/Story';
 import { LevelsScreen, PassScreen } from '../screens/Trail';
@@ -52,7 +54,8 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LeagueKeeper } from '../components/League';
 
 // The machine brings a physics engine with it: fetched only when someone walks up to one.
-const ClawMachine = lazy(() => import('../arcade/ClawMachine').then((m) => ({ default: m.ClawMachine })));
+const bring = () => import('../arcade/ClawMachine').then((m) => ({ default: m.ClawMachine }));
+const ClawMachine = lazy(bring);
 /** An address from before: links in old notifications and shared messages still arrive, with what they carry. */
 /** Remembers where games and machines are opened from. */
 function Origin() {
@@ -85,6 +88,11 @@ export function FullApp() {
     return () => document.removeEventListener('visibilitychange', here);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Brought ahead, once the phone has nothing better to do: it opens at once when it is wanted.
+  useEffect(() => {
+    const t = window.setTimeout(() => void bring().catch(() => undefined), 4_000);
+    return () => window.clearTimeout(t);
+  }, []);
   // A guest who finished a first game makes a character there and then.
   useEffect(() => {
     const ask = () => setOffer(true);
@@ -115,12 +123,14 @@ export function FullApp() {
       <Music />
       <NetWord />
       <ActStage />
+      <FindGift />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<PlayMenu />} />
         <Route path="/games/free" element={<Library />} />
         <Route path="/games/casual" element={<Moved to="/games/free" />} />
         <Route path="/games/alone" element={<Moved to="/games/free" />} />
+        <Route path="/quick" element={<QuickStart />} />
         <Route path="/shop" element={<Shop />} />
         <Route path="/story" element={<Story />} />
         <Route path="/trail" element={<PassScreen />} />
@@ -149,7 +159,7 @@ export function FullApp() {
         <Route path="/arcade/wheel" element={<LightWheel />} />
         <Route path="/arcade/shoot" element={<Shoot />} />
         <Route path="/arcade/pins" element={<PinsGame />} />
-        <Route path="/arcade/:id" element={<Suspense fallback={null}><ClawMachine /></Suspense>} />
+        <Route path="/arcade/:id" element={<Suspense fallback={<ClawFrame />}><ClawMachine /></Suspense>} />
         <Route path="/guide" element={<Guide />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/me" element={<Me />} />
