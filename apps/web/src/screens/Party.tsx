@@ -18,7 +18,7 @@ import { TabBar } from '../components/TabBar';
 import { callPush, rpc, sayError, useOnline } from '../online/account';
 import { Pal, rulesOf } from '../online/DuelStage';
 import { Face } from '../online/faces';
-import { drawMinutes, lengthOf, minutesOf, minutesText, seriesMinutes } from '../online/length';
+import { lengthOf, minutesOf, minutesText, roomMinutes } from '../online/length';
 import { iso } from '../online/names';
 import { findParty, isLocal, noteParty, outcomeIn, partySeed, SAY, seatPoints, shareParty, starsFor, startParty, table, useParty, usePartyNews, type Party, type PartySeat, type PartyView } from '../online/party';
 import { payParty } from '../online/payParty';
@@ -451,7 +451,7 @@ function Lobby({ view, p, onOut }: { view: PartyView; p: Party; onOut(): void })
   };
   const set = (patch: Record<string, unknown>) => act(() => view.set(patch));
   const pick = p.pick ?? [], choose = (all: string[]) => set({ pick: all.length ? all : null, long: all.some((g) => lengthOf(g) === 'long') });
-  const time = pick.length ? seriesMinutes(Array.from({ length: p.total }, (_, i) => pick[i % pick.length]!), p.level) : drawMinutes(p.total, p.level);
+  const time = roomMinutes(p.total, p.level, pick.length ? Array.from({ length: p.total }, (_, i) => pick[i % pick.length]!) : []);
   const waits = p.long ? p.seats.filter((s) => s.human && !s.ok && s.seat !== p.host) : [];
   const share = () => void shareParty(p.code!).then((r) => setNote(r === 'copied' ? 'הקישור הועתק' : r === 'failed' ? 'לא הצלחנו לשתף. אפשר להגיד את הקוד' : ''));
   const call = (id: string) =>

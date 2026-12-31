@@ -36,20 +36,20 @@ const SINGLES: readonly { id: string; name: string; table?: TableKind }[] = [
 const LAST = 'krazy.together';
 interface Choice {
   readonly kind: 'series' | 'single';
-  readonly rounds: 3 | 5;
+  readonly rounds: 5;
   readonly pick: GamePick;
   /** Of a series, by hand. */
   readonly games: readonly string[];
   readonly single: string;
   readonly level: Difficulty;
 }
-const USUAL: Choice = { kind: 'series', rounds: 3, pick: 'strike', games: [], single: 'table:pairs', level: 2 };
+const USUAL: Choice = { kind: 'series', rounds: 5, pick: 'strike', games: [], single: 'table:pairs', level: 2 };
 /** What was played last, offered again. */
 function lastChoice(): Choice {
   try {
     const c = { ...USUAL, ...(JSON.parse(localStorage.getItem(LAST) ?? '{}') as Partial<Choice>) };
-    const ok = DIFFICULTIES.includes(c.level) && (c.rounds === 3 || c.rounds === 5) && PICKS.some((p) => p.id === c.pick) && SINGLES.some((s) => s.id === c.single);
-    return ok ? { ...c, kind: c.kind === 'single' ? 'single' : 'series', games: c.games.filter(SHARED) } : USUAL;
+    const ok = DIFFICULTIES.includes(c.level) && PICKS.some((p) => p.id === c.pick) && SINGLES.some((s) => s.id === c.single);
+    return ok ? { ...c, rounds: 5, kind: c.kind === 'single' ? 'single' : 'series', games: c.games.filter(SHARED) } : USUAL;
   } catch {
     return USUAL;
   }
@@ -277,19 +277,19 @@ function NewGame({ social }: { social: Social }) {
       <button className="tg__sum" onClick={() => setSheet(choice.kind)}>
         {series ? (
           <span className="tg__sum-icon" aria-hidden="true">
-            {choice.rounds === 3 ? '🥊' : '🏆'}
+            🏆
           </span>
         ) : (
           <SingleIcon id={single.id} size={46} />
         )}
         <span>
           <b>{series ? FORMATS.find((f) => f.rounds === choice.rounds)!.name : single.name}</b>
-          <small>{series ? (choice.pick === 'choose' && games.length ? [...new Set(games)].map((g) => registry.get(g).meta.name).join(', ') : pick.line) : table ? table.how : 'אותו לוח לשניכם, באותו רגע. מי שפותר ראשון מנצח.'}</small>
+          <small>{series ? (choice.pick === 'choose' && games.length ? [...new Set(games)].map((g) => registry.get(g).meta.name).join(', ') : pick.line) : table ? table.how : 'אותו לוח לשניכם. דיוק ומהירות נספרים, וטעויות עולות.'}</small>
         </span>
         <em>לשנות</em>
       </button>
       <p className={`tg__time ${longs.length ? 'is-long' : ''}`}>
-        {longs.length ? `⏳ ${longs.length === 1 ? `${registry.get(longs[0]!).meta.name} הוא משחק ארוך` : `${longs.map((g) => registry.get(g).meta.name).join(' ו')} הם משחקים ארוכים`}. צפוי לקחת ${minutesText(time)}` : `⏱️ ${minutesText(time)}${series ? ' לכל הסדרה, גם אם מגיעים לסיבוב האחרון' : ''}`}
+        {longs.length ? `⏳ ${longs.length === 1 ? `${registry.get(longs[0]!).meta.name} הוא משחק ארוך` : `${longs.map((g) => registry.get(g).meta.name).join(' ו')} הם משחקים ארוכים`}. צפוי לקחת ${minutesText(time)}` : `⏱️ ${minutesText(time)}${series ? ' לכל הסדרה' : ''}`}
       </p>
 
       {levels && (
@@ -334,13 +334,6 @@ function NewGame({ social }: { social: Social }) {
       <Sheet open={sheet === 'series'} onClose={() => setSheet(null)} label="הסדרה">
         <div className="fr-pick">
           <h2 className="levels__title">איזו סדרה?</h2>
-          <div className="tg__kinds" role="radiogroup" aria-label="אורך הסדרה">
-            {([3, 5] as const).map((n) => (
-              <button key={n} role="radio" aria-checked={choice.rounds === n} className={choice.rounds === n ? 'is-on' : ''} onClick={() => set({ rounds: n })}>
-                {FORMATS.find((f) => f.rounds === n)!.name}
-              </button>
-            ))}
-          </div>
           <div className="tg__picks" role="radiogroup" aria-label="איך נקבעים המשחקים">
             {PICKS.map((p) => (
               <button key={p.id} role="radio" aria-checked={p.id === choice.pick} className={p.id === choice.pick ? 'is-on' : ''} onClick={() => set({ pick: p.id })}>
