@@ -42,9 +42,13 @@ export async function shareKrazyk(series: string, i: number, shines = false): Pr
   g.fillRect(W / 2 - 150, 1106, 300, 78);
   say(RARITY_LABEL[r], 1162, "800 52px 'Rubik Variable', sans-serif", '#160c45');
   say('Krazy', 1276, "400 72px 'Krazy Pixel', sans-serif", '#ffd23f');
+  return shareCanvas(el, 'krazyk.png', `תפסתי את ${k.name} ב-Krazy!`);
+}
+/** Through the phone's own share sheet, or saved. */
+export async function shareCanvas(el: HTMLCanvasElement, name: string, text: string): Promise<'shared' | 'saved' | 'closed' | 'failed'> {
   const blob = await new Promise<Blob | null>((ok) => el.toBlob(ok, 'image/png'));
   if (!blob) return 'failed';
-  const file = new File([blob], 'krazyk.png', { type: 'image/png' }), text = `תפסתי את ${k.name} ב-Krazy!`;
+  const file = new File([blob], name, { type: 'image/png' });
   try {
     if (navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], text });
@@ -55,7 +59,7 @@ export async function shareKrazyk(series: string, i: number, shines = false): Pr
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'krazyk.png';
+  a.download = name;
   a.click();
   window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   return 'saved';

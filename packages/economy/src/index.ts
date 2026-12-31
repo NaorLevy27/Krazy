@@ -33,3 +33,4 @@ export * from './mastery';
 export * from './scenes';
 export * from './dolls';
 export * from './league';
+export * from './camp';

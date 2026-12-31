@@ -49,10 +49,10 @@ export interface Bond {
 }
 export const BONDS: readonly Bond[] = [
   { name: 'מכרים', at: 1, icon: '💗', gives: 'מציאות בשבילך בגן, בכל יום' },
-  { name: 'חברים', at: 3, icon: '🎀', gives: 'טריק שני, ויותר מציאות' },
-  { name: 'חברים טובים', at: 7, icon: '⭐', gives: 'מציאות גדולות הרבה יותר' },
-  { name: 'החבר הכי טוב', at: 15, icon: '👑', gives: 'גם כרטיסים בין המציאות' },
-  { name: 'אגדת הגן', at: 30, icon: '🌟', gives: 'ניצוצות מסביב, והמציאות הכי גדולות' },
+  { name: 'חברים', at: 3, icon: '🎀', gives: 'צעיף משלו וטריק שני' },
+  { name: 'חברים טובים', at: 7, icon: '⭐', gives: 'צורה בוגרת עם גלימה, ומציאות גדולות' },
+  { name: 'החבר הכי טוב', at: 15, icon: '👑', gives: 'הילה, צליל עשיר, וגם כרטיסים' },
+  { name: 'אגדת הגן', at: 30, icon: '🌟', gives: 'צורת אגדה וטריק חתום כפול' },
 ];
 /** Straight to the next one for coins, whatever is still missing. */
 export const GROW_PRICE = 250;
@@ -69,7 +69,7 @@ export function pointsOf(purchases: readonly Item[], before = Infinity): Readonl
   const out = new Map<string, number>(), seen = new Set<string>();
   for (const { itemId, at = 0 } of purchases) {
     const [kind, series, i, a, b, snack] = itemId.split(':');
-    if ((kind !== 'treat' && kind !== 'with' && kind !== 'meal' && kind !== 'grow') || at >= before) continue;
+    if ((kind !== 'treat' && kind !== 'with' && kind !== 'meal' && kind !== 'grow' && kind !== 'camp') || at >= before) continue;
     const id = kind === 'grow' ? `grow:${series}:${i}:${a}` : itemId, key = `${series}:${i}`;
     if (seen.has(id)) continue;
     seen.add(id);
@@ -81,6 +81,8 @@ export function bondAt(treats: number): Bonded {
   const rank = BONDS.filter((b) => treats >= b.at).length;
   return { treats, rank, now: BONDS[rank - 1] ?? null, next: BONDS[rank] ?? null };
 }
+/** How it looks when it is that close: identity and nothing more. See KrazykForm in the painter. */
+export const formAt = (rank: number): 0 | 1 | 2 | 3 | 4 => Math.max(0, Math.min(4, rank - 1)) as 0 | 1 | 2 | 3 | 4;
 export const bondOf = (purchases: readonly Item[], key: string): Bonded => bondAt(pointsOf(purchases).get(key) ?? 0);
 export const mealsOn = (purchases: readonly Item[], key: string, day: string) => purchases.filter((p) => p.itemId.startsWith(`meal:${key}:${day}:`)).length;
 /** Its favourite is known once it was tried. */

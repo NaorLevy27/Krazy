@@ -1,6 +1,7 @@
 import { bondAt, favourite, GROW_PRICE, knowsFavourite, krazykAt, MEAL_PRICE, MEALS, mealsOn, RARITY_LABEL, rarityOf, readKrazyk, SNACKS, type SnackId } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
 import { bitUrl } from '@krazy/ui';
+import { useForms } from '../app/forms';
 import { useWallet } from '../app/wallet';
 import { Coins } from '../components/Coin';
 import { KrazykPic } from './KrazykPic';
@@ -14,7 +15,7 @@ export function GardenPanel({ id, onFeed, onTrick, onGrow, onCard }: { id: strin
   return (
     <section className="gdn__met" aria-label={who.name}>
       <header>
-        <KrazykPic machine={k.series} i={k.i} how={shelf.shining.has(id) ? 'shine' : ''} size={48} mute />
+        <KrazykPic machine={k.series} i={k.i} how={shelf.shining.has(id) ? 'shine' : ''} form={useForms()(id)} size={48} mute />
         <div>
           <b>{who.name}</b>
           <small>

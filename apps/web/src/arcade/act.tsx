@@ -1,4 +1,4 @@
-import { trickOf, type KTrick } from '@krazy/economy';
+import { secondTrick, trickOf, type KTrick } from '@krazy/economy';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sfx } from '../app/sound';
@@ -30,8 +30,12 @@ function pointed(): Act['to'] {
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 }
 const calm = () => document.documentElement.dataset.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-export function playAct(series: string, i: number, from: { readonly x: number; readonly y: number }): void {
-  const trick = trickOf(series, i);
+export function playAct(series: string, i: number, from: { readonly x: number; readonly y: number }, form = 0): void {
+  one(series, i, from, trickOf(series, i));
+  // A legend of its garden signs it with a second one.
+  if (form === 4) window.setTimeout(() => one(series, i, from, secondTrick(series, i)), LONG - 300);
+}
+function one(series: string, i: number, from: { readonly x: number; readonly y: number }, trick: KTrick): void {
   if (trick === 'lights') sfx.show();
   if (trick === 'dj') sfx.spin();
   if (!calm()) show?.({ at: Date.now(), trick, bit: signatureOf(`${series}:${i}`).bit, ...from, to: trick === 'look' ? pointed() : null });

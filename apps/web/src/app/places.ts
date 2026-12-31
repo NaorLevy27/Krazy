@@ -8,7 +8,7 @@ export const ROOT: Readonly<Record<TabId, string>> = { games: '/games', arcade: 
 const UNDER: readonly [TabId, readonly string[]][] = [
   ['games', ['/games', '/stages', '/story', '/together', '/table', '/local', '/party', '/find']],
   ['arcade', ['/arcade']],
-  ['shelf', ['/shelf']],
+  ['shelf', ['/shelf', '/camp']],
   ['me', ['/profile', '/friends', '/visit', '/me', '/gifts', '/achievements', '/settings', '/guide', '/trail', '/levels']],
 ];
 export const tabOf = (path: string): TabId => UNDER.find(([, all]) => all.some((p) => path === p || path.startsWith(`${p}/`)))?.[0] ?? 'home';
