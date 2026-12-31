@@ -61,6 +61,18 @@ describe('wallet', () => {
     expect(dailyBonus(recs, 2)).toBe(5);
   });
 
+  it('pays the harder three more, and both when both were done', () => {
+    const day = (level: number, games: string[], d = '2027-01-02') => games.map((g) => ({ seed: `daily:${d}:${g}:${level}`, gameId: g, solved: true, stars: 0 })), all = ['a', 'b', 'c'];
+    expect(dailyBonus(day(2, all), 3)).toBe(5);
+    expect(dailyBonus(day(3, all), 3)).toBe(10);
+    expect(dailyBonus([...day(2, all), ...day(3, all)], 3)).toBe(15);
+    // Some of each: still a full day. And it never goes down by playing on.
+    expect(dailyBonus([...day(2, ['a']), ...day(3, ['b', 'c'])], 3)).toBe(5);
+    expect(dailyBonus([...day(2, ['a']), ...day(3, all)], 3)).toBe(10);
+    // Days from before keep what they gave.
+    expect(dailyBonus(day(3, all, '2026-12-20'), 3)).toBe(5);
+  });
+
   it('balance = earned + bonus − spent', () => {
     expect(balance(recs, [{ itemId: 'tree', price: 6, at: 1 }], 2)).toBe(6 + 4 + 2 + 3 + 5 - 6);
   });

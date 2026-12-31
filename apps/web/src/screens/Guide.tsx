@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAY_CAP, EVERY, EVERY_TICKETS, HEAT_BASE, MACHINE_AT, MASTERY, HEAT_TITLES, ODDS, PALETTES, POWDER, PULL_PRICE, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN, BANK_COINS, BANK_POINTS, DAILY_POINTS, FINISHED, FREEZES, FULL_A_DAY, GAME_DUST, LAST_WEEK, PAST_FULL, SOLVED, TOUR_STEP, TOUR_STEPS, GUESTS, STORY, SKIP_PRICE, TRIES, WEEKLY_POINTS } from '@krazy/economy';
+import { ACHIEVEMENTS, achievementStars, COINS_PER_STAR, DAILY_BONUS, DAILY_BONUS_HARD, DAY_CAP, EVERY, EVERY_TICKETS, HEAT_BASE, MACHINE_AT, MASTERY, HEAT_TITLES, ODDS, PALETTES, POWDER, PULL_PRICE, RARITY_LABEL, SERIES, SPARKS_FOR_NIGHT, STOCK_HOURS, TIGHT_AFTER, TOP_LEVEL, WONDERFUL_IN, BANK_COINS, BANK_POINTS, DAILY_POINTS, FINISHED, FREEZES, FULL_A_DAY, GAME_DUST, LAST_WEEK, PAST_FULL, SOLVED, TOUR_STEP, TOUR_STEPS, GUESTS, STORY, SKIP_PRICE, TRIES, WEEKLY_POINTS } from '@krazy/economy';
 import { coinsText } from '../components/Coin';
 import { gx } from '../app/settings';
 import { IconBack } from '@krazy/ui';
@@ -74,7 +74,7 @@ const PARTS: readonly Part[] = [
     title: 'האתגר היומי',
     lines: [
       'כל יום יש שלושה משחקים קבועים, אותם לכולם: התשחץ ועוד שניים שמתחלפים.',
-      `אפשר לשחק אותם ברמה רגועה או מאתגרת. פותרים את שלושתם ומקבלים בונוס של ${DAILY_BONUS * COINS_PER_STAR} מטבעות.`,
+      `פותרים את שלושתם ברגוע ומקבלים בונוס של ${DAILY_BONUS * COINS_PER_STAR} מטבעות, ובמאתגר ${DAILY_BONUS_HARD * COINS_PER_STAR}. אפשר לשחק את שתי הרמות באותו יום, ולקבל את שני הבונוסים.`,
       'לכל משחק יש גם פאזל יומי משלו, כתוספת. הם נותנים מטבעות כרגיל אבל לא נחשבים לאתגר.',
       `ימים ברצף נספרים ופותחים הישגים. בכל חודש יש ${FREEZES} הקפאות במתנה: יום בלי משחק לא שובר את הרצף.`,
     ],

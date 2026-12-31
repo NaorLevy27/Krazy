@@ -1,4 +1,4 @@
-import { COINS_PER_STAR, DAILY_BONUS } from '@krazy/economy';
+import { COINS_PER_STAR, DAILY_BONUS, DAILY_BONUS_HARD } from '@krazy/economy';
 import type { GameMeta } from '@krazy/game-sdk';
 import type { TourStep } from '../components/Tour';
 
@@ -18,7 +18,7 @@ export const ARCADE_TOUR: readonly TourStep[] = [
 ];
 
 export const DAILY_TOUR: readonly TourStep[] = [
-  { target: '.daily__count', title: 'כמה נפתרו היום', text: `שלושת המשחקים של האתגר. כולם פתורים, ${DAILY_BONUS * COINS_PER_STAR} מטבעות בונוס.` },
+  { target: '.daily__count', title: 'כמה נפתרו היום', text: `שלושת המשחקים של האתגר. כולם פתורים, ${DAILY_BONUS * COINS_PER_STAR} מטבעות בונוס ברגוע ו־${DAILY_BONUS_HARD * COINS_PER_STAR} במאתגר.` },
   { target: '.daily__list', title: 'שלושת המשחקים של היום', text: 'אותם משחקים לכולם, וכל יום מתחלפים. יום אחרי יום נספר כרצף.' },
   { target: '.daily__extra', title: 'רשות', text: 'נגיעה פותחת את כולם. לכל שאר המשחקים יש גם פאזל יומי. נותנים מטבעות כרגיל, אבל לא חלק מהאתגר.', optional: true },
   NAV,

@@ -1,5 +1,5 @@
 import { spentFor } from './journey';
-import { DAILY_BONUS } from './stars';
+import { DAILY_BONUS, DAILY_BONUS_HARD } from './stars';
 
 export interface EarnRecord {
   readonly seed: string;
@@ -15,19 +15,30 @@ export interface PurchaseRecord {
   readonly at: number;
 }
 
-/** Days where every daily puzzle was solved. Daily seeds look like "daily:YYYY-MM-DD:game:level". */
+/** From this day on the harder three have a bonus of their own. Days before it keep what they gave. */
+const HARD_FROM = '2026-12-31';
+/**
+ * What full days gave. Daily seeds look like "daily:YYYY-MM-DD:game:level". The calm three and the
+ * harder three each pay, so a day can pay twice; three solved across both levels pay as calm.
+ */
 export function dailyBonus(records: readonly EarnRecord[], dailyGameCount: number, counts: (day: string, gameId: string) => boolean = () => true): number {
-  const perDay = new Map<string, Set<string>>();
+  const perDay = new Map<string, Record<'any' | 'calm' | 'hard', Set<string>>>();
   for (const r of records) {
     if (!r.solved || !r.seed.startsWith('daily:')) continue;
     const day = r.seed.split(':')[1]!;
     if (!counts(day, r.gameId)) continue;
-    if (!perDay.has(day)) perDay.set(day, new Set());
-    perDay.get(day)!.add(r.gameId);
+    if (!perDay.has(day)) perDay.set(day, { any: new Set(), calm: new Set(), hard: new Set() });
+    const at = perDay.get(day)!;
+    at.any.add(r.gameId);
+    (Number(r.seed.split(':')[3]) >= 3 ? at.hard : at.calm).add(r.gameId);
   }
-  let days = 0;
-  perDay.forEach((ids) => ids.size >= dailyGameCount && days++);
-  return days * DAILY_BONUS;
+  let stars = 0;
+  for (const [day, { any, calm, hard }] of perDay) {
+    const full = (ids: ReadonlySet<string>) => ids.size >= dailyGameCount;
+    if (day < HARD_FROM) stars += full(any) ? DAILY_BONUS : 0;
+    else stars += (full(hard) ? DAILY_BONUS_HARD : 0) + (full(calm) || (full(any) && !full(hard)) ? DAILY_BONUS : 0);
+  }
+  return stars;
 }
 
 export function earnedTotal(records: readonly EarnRecord[], dailyGameCount: number, counts?: (day: string, gameId: string) => boolean): number {
