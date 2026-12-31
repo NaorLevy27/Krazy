@@ -16,7 +16,6 @@ import { needsLook, OFFER, Onboarding } from '../screens/Onboarding';
 import { online, signedOut } from '../online/account';
 import { isVeteran, step } from '../online/measure';
 import { Hall } from '../arcade/Hall';
-import { MyRoom } from '../arcade/Room';
 import { Visit } from '../screens/Visit';
 import { PlacesKeeper } from '../online/league';
 import { endRace } from './ghosts';
@@ -157,7 +156,7 @@ export function FullApp() {
         <Route path="/shelf/all" element={<ShelfScreen />} />
         <Route path="/arcade/shelf" element={<Moved to="/shelf/all" />} />
         <Route path="/local" element={<Local />} />
-        <Route path="/arcade/mine" element={<MyRoom />} />
+        <Route path="/arcade/mine" element={<Hall />} />
         <Route path="/arcade/prizes" element={<Prizes />} />
         <Route path="/arcade/wheel" element={<LightWheel />} />
         <Route path="/arcade/shoot" element={<Shoot />} />

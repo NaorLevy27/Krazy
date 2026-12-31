@@ -12,9 +12,9 @@ import { STORY_SERIES } from './krazyks';
  */
 export type DollSkill = 'clean' | 'hard' | 'streak' | 'daily' | 'duel' | 'wide';
 export interface Doll {
-  /** "game:zip", "story:0", "skill:clean", "league:2027-01" */
+  /** "game:zip", "story:0", "skill:clean", "league:2027-01", "season:2027-01" */
   readonly id: string;
-  readonly kind: 'game' | 'story' | 'skill' | 'league';
+  readonly kind: 'game' | 'story' | 'skill' | 'league' | 'season';
   /** 1 to 4: plain, silver, gold, Krazy. A story doll has one look. 0: not earned yet. */
   readonly tier: number;
   readonly at: number;
@@ -50,6 +50,8 @@ export interface DollInput {
   readonly passed: readonly number[];
   readonly weeks?: readonly LeagueWeek[];
   readonly places?: Readonly<Record<string, readonly [number, number]>>;
+  /** Cups of the online seasons: "season:2027-01:3", with when each was given. */
+  readonly cups?: readonly { readonly id: string; readonly at: number }[];
 }
 /** Every doll earned, the newest first. */
 export const dollsOf = (x: DollInput): readonly Doll[] => allDolls(x, []).filter((d) => d.tier > 0).sort((a, b) => b.at - a.at);
@@ -57,7 +59,7 @@ export const dollsOf = (x: DollInput): readonly Doll[] => allDolls(x, []).filter
  * And those still to earn, at tier 0: with what they ask for and how far along it is. `games`:
  * the ones there are; `month`: the one that is on, for its league doll.
  */
-export function allDolls({ results, duels, passed, weeks = [], places = {} }: DollInput, games_: readonly string[], month?: string): readonly Doll[] {
+export function allDolls({ results, duels, passed, weeks = [], places = {}, cups = [] }: DollInput, games_: readonly string[], month?: string): readonly Doll[] {
   const won = results.filter((r) => r.result.solved).sort((a, b) => a.finishedAt - b.finishedAt), out: Doll[] = [];
   const climb = (points: readonly { readonly at: number; readonly n: number }[], steps: readonly number[]) => {
     let n = 0, tier = 0, at = 0;
@@ -114,6 +116,10 @@ export function allDolls({ results, duels, passed, weeks = [], places = {} }: Do
   }
   if (month && !months.has(month)) out.push({ id: `league:${month}`, kind: 'league', tier: 0, at: 0, week: { key: `${month}-01`, league: 1, place: null, of: 0 }, n: 0, next: null });
   out.push(...months.values());
+  for (const c of cups) {
+    const [, month = '', cup = ''] = /^season:(\d{4}-\d\d):([1-4])$/.exec(c.id) ?? [];
+    if (cup) out.push({ id: `season:${month}`, kind: 'season', tier: Number(cup), at: c.at, week: { key: `${month}-15`, league: Number(cup), place: null, of: 0 }, n: 0, next: null });
+  }
   return out;
 }
 /** Whoever told a chapter is the one on its doll. */
@@ -161,7 +167,27 @@ export const ROOM_WALLS: readonly Finish[] = [
   { id: 'night', name: 'שמי לילה', price: 3_000 },
   { id: 'gold', name: 'זהב', price: 6_000 },
 ];
+/** What the room is lit by. In the dark ones the machines light it themselves. */
+export const ROOM_LIGHTS: readonly Finish[] = [
+  { id: 'day', name: 'אור מלא', price: 0 },
+  { id: 'dusk', name: 'לילה', price: 2_500 },
+  { id: 'warm', name: 'שקיעה', price: 2_500 },
+  { id: 'disco', name: 'דיסקו', price: 6_000 },
+];
 export const NEONS: readonly string[] = ['#ff5ca8', '#5ce1e6', '#ffd23f', '#5fd38d', '#b06bff'];
-export const roomItem = (kind: 'item' | 'floor' | 'wall', id: string) => `room:${kind}:${id}`;
+export const roomItem = (kind: 'item' | 'floor' | 'wall' | 'light', id: string) => `room:${kind}:${id}`;
+/** Everything that can be got for the room, and the record that says it is owned. */
+export interface RoomGood { readonly kind: 'item' | 'floor' | 'wall' | 'light'; readonly id: string; readonly name: string; readonly price: number }
+export const ROOM_GOODS: readonly RoomGood[] = ([['item', DECOR], ['light', ROOM_LIGHTS], ['floor', ROOM_FLOORS], ['wall', ROOM_WALLS]] as const).flatMap(([kind, all]) => all.filter((x) => x.price > 0).map(({ id, name, price }) => ({ kind, id, name, price }))).sort((a, b) => a.price - b.price);
+/** At the counter, in tickets. */
+export const goodTickets = (g: Pick<RoomGood, 'price'>) => Math.ceil(g.price / 125) * 5;
+export const goodRarity = (g: Pick<RoomGood, 'price'>): 'common' | 'rare' | 'epic' | 'legendary' => (g.price <= 1_200 ? 'common' : g.price <= 2_500 ? 'rare' : g.price <= 5_000 ? 'epic' : 'legendary');
+/** One capsule in so many holds something for the arcade and not to wear. */
+export const GOOD_IN = 4;
+/** A piece of a rarity for the room, that is not owned yet; null when there is none. */
+export function drawGood(rarity: ReturnType<typeof goodRarity>, owned: ReadonlySet<string>, rand: () => number): RoomGood | null {
+  const pool = ROOM_GOODS.filter((g) => goodRarity(g) === rarity && !owned.has(roomItem(g.kind, g.id)));
+  return pool[Math.floor(rand() * pool.length)] ?? null;
+}
 /** Games with a machine of their own: those with a badge. */
 export const MACHINE_AT = MASTERY[0]!.at;

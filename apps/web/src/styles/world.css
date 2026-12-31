@@ -17,6 +17,8 @@
 .hw__friend b { position: absolute; left: 50%; top: 100%; padding: 1px 7px; background: rgba(11, 6, 38, 0.86); box-shadow: 0 0 0 1px #5fd38d; color: #fff; font-size: 12.5px; white-space: nowrap; transform: translateX(-50%); }
 .hw__say { position: absolute; left: 0; top: 0; width: max-content; max-width: 210px; margin: 0; padding: 7px 11px; background: #fff; color: #1a0f3a; font-size: 14px; font-weight: 700; line-height: 1.25; text-align: center; direction: rtl; opacity: 0; transition: opacity 0.15s; pointer-events: none; }
 .hw__say.is-on { opacity: 1; }
+.rm__area { position: absolute; left: 0; }
+.hw__dock .is-mine { background: #d1268b; }
 .hw__me { position: absolute; inset-inline-start: 10px; bottom: 10px; width: 46px; height: 46px; background: rgba(11, 6, 38, 0.8); box-shadow: inset 0 0 0 2px #3d2c91; font-size: 22px; }
 .hw__dock { display: grid; flex: none; grid-template-columns: repeat(7, 1fr); gap: 5px; }
 .hw__dock button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; padding: 3px 0; border: 0; background: var(--panel); color: #fff; font: 700 11.5px/1.1 inherit; font-family: inherit; font-size: 11.5px; }

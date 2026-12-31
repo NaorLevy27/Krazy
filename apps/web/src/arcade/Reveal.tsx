@@ -1,14 +1,16 @@
-import { RARITY_NAME, hasKrazyk, krazykAt, POWDER, RARITY_LABEL, RARITY_ORDER, rarityOf } from '@krazy/economy';
+import { goodRarity, RARITY_NAME, hasKrazyk, krazykAt, POWDER, RARITY_LABEL, RARITY_ORDER, rarityOf } from '@krazy/economy';
 import { krazyBoxUrl } from '@krazy/ui';
 import { saveAvatar, useAvatar } from '../app/avatar';
 import { AvatarArt } from '../world/AvatarArt';
 import { BOX_COLOR, CAPSULE_COLOR } from './colors';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { buzz } from '../app/haptics';
 import { sfx } from '../app/sound';
 import { useWallet, type Catch } from '../app/wallet';
 import { shareKrazyk } from './shareCard';
+import { GoodPic } from './GoodPic';
 import { KrazykPic } from './KrazykPic';
 
 /** How long the light builds in the crack before the lid goes: a rare one is worth waiting for. */
@@ -23,8 +25,8 @@ export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; acti
   const { melt, shelf } = useWallet();
   const [melted, setMelted] = useState(false);
   const avatar = useAvatar();
-  const wear = c.wear ?? null, capsule = c.wear !== undefined;
-  const rarity = capsule ? (wear?.rarity ?? 'common') : rarityOf(c.doll), rank = RARITY_ORDER.indexOf(rarity);
+  const wear = c.wear ?? null, piece = c.piece ?? null, capsule = c.wear !== undefined, navigate = useNavigate();
+  const rarity = capsule ? (wear?.rarity ?? (piece ? goodRarity(piece) : 'common')) : rarityOf(c.doll), rank = RARITY_ORDER.indexOf(rarity);
   const [stage, setStage] = useState<Stage>('closed');
   const doll = krazykAt(c.machine, c.doll);
   const color = capsule ? CAPSULE_COLOR[rarity]! : rarity === 'legendary' ? '#ffc928' : BOX_COLOR;
@@ -59,7 +61,7 @@ export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; acti
       className={`reveal is-at-${stage} is-${stage === 'closed' ? 'none' : rarity}`}
       role="dialog"
       aria-modal="true"
-      aria-label={shown ? `${wear?.name ?? doll.name}, ${RARITY_LABEL[rarity]}` : capsule ? 'קפסולה סגורה' : 'קופסה סגורה'}
+      aria-label={shown ? `${wear?.name ?? piece?.name ?? doll.name}, ${RARITY_LABEL[rarity]}` : capsule ? 'קפסולה סגורה' : 'קופסה סגורה'}
       style={{ '--build': `${BUILD[rarity]}ms` } as React.CSSProperties}
       onClick={stage === 'closed' ? crack : stage === 'crack' ? open : undefined}
     >
@@ -71,10 +73,12 @@ export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; acti
           <i key={i} className="reveal__bit" aria-hidden="true" style={{ '--a': `${(i * 137.5) % 360}deg`, '--far': `${110 + ((i * 53) % 150)}px`, '--late': `${(i % 6) * 40}ms` } as React.CSSProperties} />
         ))}
       <div className="reveal__card">
-        <p className="reveal__top">{!shown ? (stage === 'closed' ? (capsule ? 'מה בקפסולה?' : 'מי בפנים?') : '\u00a0') : capsule ? (wear ? 'פריט חדש לדמות!' : 'כל הארון שלך!') : c.fresh ? 'קרייזיק חדש!' : 'כפילות'}</p>
+        <p className="reveal__top">{!shown ? (stage === 'closed' ? (capsule ? 'מה בקפסולה?' : 'מי בפנים?') : '\u00a0') : capsule ? (piece ? 'משהו לארקייד שלך!' : wear ? 'פריט חדש לדמות!' : 'כל הארון שלך!') : c.fresh ? 'קרייזיק חדש!' : 'כפילות'}</p>
         {shown ? (
           <div className={`reveal__doll ${melted ? 'is-melted' : ''}`}>
-            {capsule ? (
+            {piece ? (
+              <GoodPic g={piece} size={150} />
+            ) : capsule ? (
               <svg className="reveal__wear" viewBox="-42 -86 84 92" width={196} height={196} aria-hidden="true">
                 <AvatarArt a={wear ? { ...avatar, [wear.slot]: wear.id } : avatar} cheer />
               </svg>
@@ -100,9 +104,14 @@ export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; acti
         {stage === 'closed' && <p className="reveal__line">נגיעה לפתיחה</p>}
         {shown && (
           <>
-            <h2>{capsule ? (wear?.name ?? 'אין מה להוסיף') : doll.name}</h2>
-            <p className="reveal__rarity">{capsule ? (wear ? RARITY_NAME[wear.rarity] : 'כל הפריטים אצלך') : RARITY_LABEL[rarity]}</p>
+            <h2>{capsule ? (wear?.name ?? piece?.name ?? 'אין מה להוסיף') : doll.name}</h2>
+            <p className="reveal__rarity">{capsule ? (piece ? RARITY_NAME[goodRarity(piece)] : wear ? RARITY_NAME[wear.rarity] : 'כל הפריטים אצלך') : RARITY_LABEL[rarity]}</p>
             {!capsule && <p className="reveal__line">{doll.line}</p>}
+            {piece && (
+              <button className="reveal__powder" onClick={() => (onClose(), navigate('/arcade/mine'))}>
+                לארקייד שלי, לסדר
+              </button>
+            )}
             {wear && (
               <button className="reveal__powder" onClick={() => (saveAvatar({ ...avatar, [wear.slot]: wear.id }), onClose())}>
                 ללבוש עכשיו
@@ -114,7 +123,7 @@ export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; acti
               </button>
             )}
             <button className="k-btn k-btn--primary" onClick={onClose} autoFocus>
-              {capsule ? 'לארון!' : 'לגן!'}
+              {piece ? 'יופי!' : capsule ? 'לארון!' : 'לגן!'}
             </button>
             {!capsule && c.fresh && rank > 1 && (
               <button className="reveal__powder" onClick={() => void shareKrazyk(c.machine, c.doll)}>

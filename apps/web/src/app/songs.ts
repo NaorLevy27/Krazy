@@ -25,7 +25,7 @@ export interface Song {
   readonly drums: '' | 'soft' | 'beat' | 'march';
   /** How many notes of the chord run between: none, some, all. */
   readonly run: 0 | 1 | 2;
-  readonly from?: { readonly kind: 'story' | 'trail' | 'dolls'; readonly n: number; readonly how: string };
+  readonly from?: { readonly kind: 'story' | 'trail' | 'dolls' | 'counter'; readonly n: number; readonly how: string };
 }
 const MINOR = [0, 2, 3, 5, 7, 8, 10], MAJOR = [0, 2, 4, 5, 7, 9, 11], DORIAN = [0, 2, 3, 5, 7, 9, 10];
 export const SONGS: readonly Song[] = [
@@ -39,6 +39,8 @@ export const SONGS: readonly Song[] = [
   { id: 'summit', name: 'כמעט בפסגה', icon: '🏔️', line: 'עולה ועולה', speed: 216, root: 57, scale: MINOR, chords: [0, 5, 6, 2, 3, 5, 6, 0], tune: 'a.c.e.h.f.h.j...g.i.k.i.j...g...d.f.h.k.j.h.f...g.i.k.l.h.......', lead: 'square', drums: 'beat', run: 1, from: { kind: 'trail', n: 20, how: 'להגיע לתחנה 20 בקרייזי פס' } },
   { id: 'medal', name: 'ריקוד הבובות', icon: '🏅', line: 'ואלס של מדף שלם', speed: 184, root: 60, scale: MAJOR, chords: [0, 4, 5, 2, 3, 0, 1, 4], tune: 'j..h.j..i..g.i..h..e.h..g.......h..f.h..j..h.j..k..i.k..i.......', lead: 'triangle', drums: 'soft', run: 2, from: { kind: 'dolls', n: 5, how: 'לצבור 5 בובות הישג' } },
   { id: 'disco', name: 'קרייזי דיסקו', icon: '🪩', line: 'למי שהמדף שלו מלא', speed: 244, root: 57, scale: MINOR, chords: [0, 0, 5, 5, 3, 3, 6, 4], tune: 'h.jh.lj.h.jh.l..m.lj.hj.h.......k.mk.mk.j.lj.h..i.ki.gi.e...g...', lead: 'square', drums: 'beat', run: 2, from: { kind: 'dolls', n: 15, how: 'לצבור 15 בובות הישג' } },
+  { id: 'midnight', name: 'אוטובוס לילה', icon: '🚌', line: 'חלונות, פנסים וגשם קל', speed: 172, root: 52, scale: DORIAN, chords: [0, 3, 0, 6, 5, 3, 4, 0], tune: 'e..g..h.j...h.g.e..g..h.g.......l..j..h.k...j.h.g..h..f.e.......', lead: 'triangle', drums: 'beat', run: 1, from: { kind: 'counter', n: 1, how: 'בדלפק הפרסים' } },
+  { id: 'highscore', name: 'שיא חדש', icon: '🥇', line: 'מהיר, של השלב האחרון', speed: 256, root: 60, scale: MAJOR, chords: [0, 5, 3, 4, 0, 5, 1, 4], tune: 'h.j.l.j.o.l.j...m.l.j.h.i.j.....h.j.l.j.o.n.l...m.k.i.k.j.......', lead: 'square', drums: 'beat', run: 2, from: { kind: 'counter', n: 1, how: 'בדלפק הפרסים' } },
 ];
 export const songById = (id: string) => SONGS.find((s) => s.id === id);
 /** The key on the piano of a letter in a tune, or null for a rest. */
@@ -53,8 +55,10 @@ export interface Won {
   readonly story: number;
   readonly trail: number;
   readonly dolls: number;
+  /** Taken at the counter. */
+  readonly songs?: ReadonlySet<string>;
 }
-export const isOpen = (s: Song, won: Won) => !s.from || won[s.from.kind] >= s.from.n;
+export const isOpen = (s: Song, won: Won) => !s.from || (s.from.kind === 'counter' ? won.songs?.has(s.id) === true : won[s.from.kind] >= s.from.n);
 /** The furthest station taken in any month: "tour:2026-12:14". */
 export const furthest = (ids: Iterable<string>): number => {
   let n = 0;
@@ -62,6 +66,6 @@ export const furthest = (ids: Iterable<string>): number => {
   return n;
 };
 export function useWon(): Won {
-  const { story, bonusIds } = useWallet(), { dolls } = useMyRoom();
-  return useMemo(() => ({ story: story.passed.filter((n) => n >= 10).length, trail: furthest(bonusIds), dolls: dolls.length }), [story.passed, bonusIds, dolls.length]);
+  const { story, bonusIds, purchases } = useWallet(), { dolls } = useMyRoom();
+  return useMemo(() => ({ story: story.passed.filter((n) => n >= 10).length, trail: furthest(bonusIds), dolls: dolls.length, songs: new Set(purchases.flatMap((p) => (p.itemId.startsWith('song:') ? [p.itemId.slice(5)] : []))) }), [story.passed, bonusIds, dolls.length, purchases]);
 }

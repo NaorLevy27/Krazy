@@ -1,4 +1,4 @@
-import { CAPSULES, isTight, NEED, needFor, ODDS, PULL_PRICE, pullPrice, RARITY_LABEL, refillAt, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, WONDERFUL_IN, type Boxed, type CapsuleRarity, type Target } from '@krazy/economy';
+import { GOOD_IN, CAPSULES, isTight, NEED, needFor, ODDS, PULL_PRICE, pullPrice, RARITY_LABEL, refillAt, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, WONDERFUL_IN, type Boxed, type CapsuleRarity, type Target } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -320,7 +320,7 @@ function Machine() {
                 ))}
               </div>
               <p>מופלא מובטח תוך {WONDERFUL_IN} קופסאות שנפתחו. החלקה לא נספרת, והמונה נשמר גם כשהמכונה מתמלאת. שש הראשונות אף פעם לא כפולות.</p>
-              <h3>קפסולה: משהו לדמות, לפי הצבע</h3>
+              <h3>קפסולה: משהו לדמות, לפי הצבע. אחת מ־{GOOD_IN} מחזיקה משהו לארקייד שלך</h3>
               <div className="odds__row">
                 {(Object.keys(CAPSULES) as CapsuleRarity[]).map((r) => (
                   <span key={r} className={`is-${r}`}>

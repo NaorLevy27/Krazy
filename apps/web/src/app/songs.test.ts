@@ -20,7 +20,8 @@ describe('the tunes', () => {
     expect(open(0, 0, 0)).toHaveLength(4);
     expect(open(1, 0, 0)).toContain('corridor');
     expect(open(0, 10, 5)).toEqual(expect.arrayContaining(['stars', 'medal']));
-    expect(open(6, 30, 99)).toHaveLength(SONGS.length);
+    expect(open(6, 30, 99)).toHaveLength(SONGS.filter((s) => s.from?.kind !== 'counter').length);
+    expect(isOpen(SONGS.find((s) => s.from?.kind === 'counter')!, { story: 0, trail: 0, dolls: 0, songs: new Set(SONGS.map((s) => s.id)) })).toBe(true);
     for (const kind of ['story', 'trail', 'dolls']) expect(SONGS.some((s) => s.from?.kind === kind)).toBe(true);
   });
   it('reads the furthest station of any month, and nothing else', () => {

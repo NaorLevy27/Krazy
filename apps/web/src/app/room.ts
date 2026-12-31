@@ -1,4 +1,4 @@
-import { allDolls, cleanAvatar, DECOR, dollsOf, leagueOf, NEONS, ROOM_FLOORS, ROOM_WALLS, roomItem, LEAGUES, SKILL_DOLLS, STORY, type Avatar, type Doll } from '@krazy/economy';
+import { allDolls, cleanAvatar, DECOR, dollsOf, leagueOf, NEONS, ROOM_FLOORS, ROOM_LIGHTS, ROOM_WALLS, roomItem, LEAGUES, SKILL_DOLLS, STORY, type Avatar, type Doll } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { usePlaces } from '../online/league';
@@ -20,6 +20,11 @@ export interface RoomLook {
   readonly floor: string;
   readonly wall: string;
   readonly neon: string;
+  readonly light: string;
+  /** What the sign says; empty: the player's name. */
+  readonly sign: string;
+  /** What is played there, for visitors too; empty: whatever plays anyway. */
+  readonly song: string;
   /** Furniture put away. */
   readonly stored: readonly string[];
   /** The dolls in the order the player gave them. */
@@ -43,8 +48,9 @@ export interface RoomCard {
   /** The quickest clean solve at each level, by "zip:3", for a friend to race. */
   readonly times: Readonly<Record<string, readonly [ms: number, track?: Track]>>;
 }
+export const SIGN_LONG = 14;
 const KEY = 'krazy.room', CARD = 'krazy.room.card';
-const PLAIN: RoomLook = { at: {}, floor: ROOM_FLOORS[0]!.id, wall: ROOM_WALLS[0]!.id, neon: NEONS[0]!, stored: [], order: [] };
+const PLAIN: RoomLook = { at: {}, floor: ROOM_FLOORS[0]!.id, wall: ROOM_WALLS[0]!.id, neon: NEONS[0]!, light: ROOM_LIGHTS[0]!.id, sign: '', song: '', stored: [], order: [] };
 /** A few points are enough for a friend: the card goes over the net. */
 const thin = (p: Track): Track => p.filter((_, i) => i % 2 === 1 || i === p.length - 1);
 const heard = new Set<() => void>();
@@ -86,7 +92,7 @@ export function useMissing(): readonly Doll[] {
 }
 /** The room as it is now. */
 export function useMyRoom(): RoomCard {
-  const { mastery, results, purchases, heat, story } = useWallet();
+  const { mastery, results, purchases, heat, story, bonuses } = useWallet();
   const avatar = useAvatar(), look = useLook(), { name } = useSettings();
   const records = useRecords();
   const machines = useMemo(() => {
@@ -102,7 +108,7 @@ export function useMyRoom(): RoomCard {
     return [`${game}:${r.d}`, g && g.ms === r.ms ? ([r.ms, thin(g.p)] as const) : ([r.ms] as const)] as const;
   }))), [records]);
   const places = usePlaces(), weeks = useMemo(() => leagueOf(heat.events, Date.now()).weeks, [heat.events]);
-  const input = useMemo(() => ({ results, duels: heat.events.filter((e) => e.id.startsWith('duel:') && e.base > 0).map((e) => ({ at: e.at, won: e.why === 'won' })), passed: story.passed, weeks, places }), [results, heat.events, story.passed, weeks, places]);
+  const input = useMemo(() => ({ results, duels: heat.events.filter((e) => e.id.startsWith('duel:') && e.base > 0).map((e) => ({ at: e.at, won: e.why === 'won' })), passed: story.passed, weeks, places, cups: bonuses.filter((b) => b.id.startsWith('season:')) }), [results, heat.events, story.passed, weeks, places, bonuses]);
   const dolls = useMemo(() => dollsOf(input).filter((d) => !d.game || registry.has(d.game)), [input]);
   const decor = useMemo(() => DECOR.filter((d) => purchases.some((p) => p.itemId === roomItem('item', d.id))).map((d) => d.id), [purchases]);
   return useMemo(() => ({ v: 1, name: name.trim(), avatar, look, decor, machines, dolls, times }), [name, avatar, look, decor, machines, dolls, times]);
@@ -118,7 +124,7 @@ export function readCard(raw: unknown): RoomCard | null {
       const p = Array.isArray(b?.p) ? (b.p as Track).slice(0, 20).map(([t, n]) => [num(t, 100), num(n, 100)] as const) : null;
       return { game: m.game, rank: Math.max(1, Math.round(num(m.rank, 4))), points: num(m.points, 1e7), best: ok ? { d: Math.round(b.d), ms: b.ms, ...(p?.length ? { p } : {}) } : null };
     });
-    const dolls = x.dolls.slice(0, 120).filter((d) => (d?.kind === 'game' ? registry.has(d.game ?? '') : d?.kind === 'story' ? STORY[d.chapter ?? -1] : d?.kind === 'skill' ? SKILL_DOLLS.some((s) => s.id === d.skill) : d?.kind === 'league' && d.week && LEAGUES[d.week.league])).map((d) => ({ ...d, id: String(d.id), tier: Math.max(1, Math.round(num(d.tier, 4))), at: num(d.at, 1e14), n: num(d.n, 1e7) }));
+    const dolls = x.dolls.slice(0, 120).filter((d) => (d?.kind === 'game' ? registry.has(d.game ?? '') : d?.kind === 'story' ? STORY[d.chapter ?? -1] : d?.kind === 'skill' ? SKILL_DOLLS.some((s) => s.id === d.skill) : d?.kind === 'season' ? /^\d{4}-\d\d-\d\d$/.test(d.week?.key ?? '') : d?.kind === 'league' && d.week && LEAGUES[d.week.league])).map((d) => ({ ...d, id: String(d.id), tier: Math.max(1, Math.round(num(d.tier, 4))), at: num(d.at, 1e14), n: num(d.n, 1e7) }));
     const times: Record<string, readonly [number, Track?]> = {};
     // Cards written before 7.9 have none.
     for (const [key, t] of Object.entries(x.times ?? {}).slice(0, 200)) {
@@ -134,7 +140,7 @@ export function readCard(raw: unknown): RoomCard | null {
       v: 1,
       name: String(x.name ?? '').slice(0, 24),
       avatar: cleanAvatar(x.avatar as never, { has: () => true } as never),
-      look: { at, floor: one(x.look?.floor, ROOM_FLOORS, (f) => f.id), wall: one(x.look?.wall, ROOM_WALLS, (w) => w.id), neon: one(x.look?.neon, NEONS, (n) => n), stored: (x.look?.stored ?? []).map(String), order: (x.look?.order ?? []).map(String) },
+      look: { at, floor: one(x.look?.floor, ROOM_FLOORS, (f) => f.id), wall: one(x.look?.wall, ROOM_WALLS, (w) => w.id), neon: one(x.look?.neon, NEONS, (n) => n), light: one(x.look?.light, ROOM_LIGHTS, (l) => l.id), sign: String(x.look?.sign ?? '').slice(0, SIGN_LONG), song: String(x.look?.song ?? '').slice(0, 20), stored: (x.look?.stored ?? []).map(String), order: (x.look?.order ?? []).map(String) },
       decor: DECOR.filter((d) => x.decor?.includes(d.id)).map((d) => d.id),
       machines,
       dolls,

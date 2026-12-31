@@ -15,21 +15,25 @@ export interface Size {
 }
 export function sizeOf(machines: number): Size {
   const [x0, wide] = machines <= 4 ? [5, 14] : machines <= 10 ? [3, 18] : [1, 22], row = Math.floor((wide - 1) / 3);
-  // As deep as its machines need, and a few tiles to walk and furnish.
-  return { x0, wide, rows: BACK + 8 + 4 * (Math.max(1, Math.ceil(machines / row)) - 1) };
+  // As deep as its machines need, and a few tiles to walk and furnish. Two places at the back stay
+  // empty: they would stand in the way in.
+  return { x0, wide, rows: BACK + 8 + 4 * (Math.max(1, Math.ceil((machines + (machines > 2 ? 2 : 0)) / row)) - 1) };
 }
 /** "m:zip" for a machine, "d:sofa" for a piece of furniture. The tile is its foot, at its left. */
 export const widthOf = (id: string) => (id.startsWith('m:') ? 2 : (DECOR.find((d) => `d:${d.id}` === id)?.w ?? 1));
 export const isFlat = (id: string) => DECOR.some((d) => `d:${d.id}` === id && d.flat);
 /** How many tiles its picture takes upwards from its foot. */
 export const tallOf = (id: string) => (id.startsWith('m:') ? 4 : Math.ceil((PIECE[id.slice(2) as PieceId]?.h ?? 16) / 16));
-export const doorOf = (s: Size): readonly [number, number] => [COLS / 2, s.rows - 2];
+/** The way in, through the back wall: two tiles, from the hall. */
+export const DOOR = [COLS / 2 - 1, COLS / 2] as const;
+export const doorOf = (_: Size): readonly [number, number] => [DOOR[1], BACK];
 /** Where one stands to use a machine. */
 export const frontOf = ([x, y]: readonly [number, number]): readonly [number, number] => [x, y + 1];
 
 function walls(s: Size): Uint8Array {
   const m = new Uint8Array(COLS * s.rows).fill(1);
   for (let y = BACK; y < s.rows - 1; y++) for (let x = s.x0; x < s.x0 + s.wide; x++) m[y * COLS + x] = 0;
+  for (let y = 0; y < BACK; y++) for (const x of DOOR) m[y * COLS + x] = 0;
   return m;
 }
 const put = (m: Uint8Array, id: string, [x, y]: readonly [number, number]) => {
@@ -54,7 +58,7 @@ export function reach(m: Uint8Array, from: readonly [number, number]): Uint8Arra
 /** Whether a thing may stand there: on free floor, off the way in, and with every machine still in reach. */
 export function fits(s: Size, at: Spots, id: string, spot: readonly [number, number]): boolean {
   const others = Object.fromEntries(Object.entries(at).filter(([k]) => k !== id)), m = roomSolid(s, others), [x, y] = spot, door = doorOf(s);
-  for (let i = 0; i < widthOf(id); i++) if (!free(m, x + i, y) || (!isFlat(id) && y >= door[1] && Math.abs(x + i - door[0] + 0.5) < 2)) return false;
+  for (let i = 0; i < widthOf(id); i++) if (!free(m, x + i, y) || (!isFlat(id) && y - tallOf(id) <= door[1] && Math.abs(x + i - door[0] + 0.5) < 2)) return false;
   if (isFlat(id)) return true;
   // Furniture never stands where a machine is played from.
   const next: Spots = { ...others, [id]: spot }, open = reach(roomSolid(s, next), door);

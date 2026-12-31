@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allDolls, dollsOf, SKILL_DOLLS, type DollInput } from './dolls';
+import { allDolls, dollsOf, drawGood, goodRarity, ROOM_GOODS, roomItem, SKILL_DOLLS, type DollInput } from './dolls';
 import { STATIONS, STORY } from './story';
 
 const DAY = 86_400_000, T0 = Date.UTC(2027, 0, 1, 12);
@@ -26,6 +26,9 @@ describe('dolls', () => {
     expect(of([], { passed: [STATIONS, STATIONS - 1, 0, 0, 0, 0] }).get('story:0')).toMatchObject({ kind: 'story' });
     expect(of([], { passed: [STATIONS, STATIONS - 1, 0, 0, 0, 0] }).has('story:1')).toBe(false);
   });
+  it('a cup for each season that ended high enough', () => {
+    expect(of([], { cups: [{ id: 'season:2027-01:3', at: 9 }, { id: 'heat:x', at: 1 }] }).get('season:2027-01')).toMatchObject({ kind: 'season', tier: 3, at: 9 });
+  });
   it('the best week of a month, with its place', () => {
     const w = (key: string, league: number, to: number) => ({ key, heat: 500, league, to });
     const got = of([], { weeks: [w('2027-01-04', 0, 1), w('2027-01-11', 1, 2), w('2027-01-18', 2, 2), w('2027-02-01', 0, 0)], places: { '2027-01-11': [2, 3], '2027-01-18': [1, 3] } });
@@ -42,5 +45,15 @@ describe('dolls', () => {
   });
   it('every step of every kind is further than the one before', () => {
     for (const s of SKILL_DOLLS) expect([...s.at].sort((a, b) => a - b)).toEqual([...s.at]);
+  });
+});
+
+describe('things for the room', () => {
+  it('a capsule gives one of its rarity that is not owned, and nothing when there is none', () => {
+    const all = new Set(ROOM_GOODS.map((g) => roomItem(g.kind, g.id)));
+    for (const r of ['common', 'rare', 'epic', 'legendary'] as const) {
+      expect(goodRarity(drawGood(r, new Set(), () => 0.99)!)).toBe(r);
+      expect(drawGood(r, all, () => 0)).toBeNull();
+    }
   });
 });

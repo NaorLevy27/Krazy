@@ -3,6 +3,7 @@ import { DECOR } from '@krazy/economy';
 import { describe, expect, it } from 'vitest';
 import { registry } from '../app/games';
 import { arrange, doorOf, fits, frontOf, roomSolid, sizeOf } from './roomMap';
+import { ROWS, solidMap } from './hallMap';
 import { free, path } from './walk';
 
 const all = registry.list().map((g) => `m:${g.meta.id}`), decor = DECOR.map((d) => `d:${d.id}`);
@@ -17,6 +18,11 @@ describe('a player\'s own arcade', () => {
         expect(path(solid, doorOf(s), front).length, id).toBeGreaterThan(0);
       }
     }
+  });
+  it('is reached from the hall above, all the way to each machine', () => {
+    const s = sizeOf(9), ids = all.slice(0, 9), at = arrange(s, ids, {}), hall = solidMap({ neon: false, gold: false }), own = roomSolid(s, at), whole = new Uint8Array(hall.length + own.length);
+    whole.set(hall), whole.set(own, hall.length);
+    for (const id of ids) expect(path(whole, [12, 10], [frontOf(at[id]!)[0], frontOf(at[id]!)[1] + ROWS]).length, id).toBeGreaterThan(20);
   });
   it('keeps what the player moved, and refuses a place that shuts a machine off', () => {
     const s = sizeOf(3), ids = [...all.slice(0, 3), 'd:sofa'], at = arrange(s, ids, { [all[0]!]: [15, 9] });

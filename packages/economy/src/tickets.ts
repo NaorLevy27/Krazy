@@ -63,6 +63,11 @@ export const PERKS: readonly Perk[] = [
 export const perkById = (id: string) => PERKS.find((p) => p.id === id);
 export const perkItem = (id: string) => `perk:${id}`;
 
+export const tixItem = (tickets: number, what: string) => `tix:${tickets}:${what}`;
+/** Songs that are only at the counter. */
+export const SONG_TICKETS = 150;
+export const songItem = (id: string) => `song:${id}`;
+
 /** Tickets now: from matches and machines, less what the counter took. */
 /** For a few hours the counter took coins (version 8.9): what was bought then is paid for, and takes no tickets. */
 export function ticketsOf(purchases: readonly { readonly itemId: string; readonly coins?: number }[], duels: readonly { readonly id: string; readonly why: string; readonly base: number }[]): number {
@@ -70,6 +75,8 @@ export function ticketsOf(purchases: readonly { readonly itemId: string; readonl
   for (const { itemId, coins } of purchases) {
     const [kind, a, b] = itemId.split(':');
     if (kind === 'won') n += Number(b) || 0;
+    // `tix:<tickets>:<what>`: something for the arcade or a song, taken at the counter.
+    else if (kind === 'tix') n -= Number(a) || 0;
     else if (coins) continue;
     else if (kind === 'perk') n -= perkById(a!)?.tickets ?? 0;
     else if (kind === 'prize') n -= prizeFor(Number(b));

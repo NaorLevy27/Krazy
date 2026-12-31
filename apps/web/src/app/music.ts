@@ -109,6 +109,16 @@ function settle(): void {
     // No audio here: silence is fine.
   }
 }
+let inRoom: string | null = null;
+const rooms = new Set<() => void>();
+/** The song of the arcade one is in, over the one that was picked. */
+export function setRoomSong(id: string | null): void {
+  if (id === inRoom) return;
+  inRoom = id;
+  rooms.forEach((f) => f());
+}
+export const onRoomSong = (f: () => void) => (rooms.add(f), () => void rooms.delete(f));
+export const roomSong = () => inRoom;
 /** What to play and how loud; null or 0 for silence. */
 export function setMusic(s: Song | null, loud: number, where: Mood): void {
   if (s !== song) (step = 0), (next = 0);

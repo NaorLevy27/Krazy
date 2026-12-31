@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEGEND } from './claw';
 import { EVERY_TICKETS, prizeItemId } from './krazyks';
-import { funItem, PERKS, perkItem, prizeFor, ticketsOf, wonItem } from './tickets';
+import { funItem, PERKS, perkItem, prizeFor, ticketsOf, tixItem, wonItem } from './tickets';
 
 const buy = (...ids: string[]) => ids.map((itemId) => ({ itemId }));
 describe('tickets', () => {
@@ -11,6 +11,7 @@ describe('tickets', () => {
     expect(ticketsOf(buy(wonItem('pins', 200), prizeItemId('s1', 2)), [])).toBe(200 - prizeFor(2));
     expect(ticketsOf(buy(wonItem('pins', 90), perkItem('flip')), [])).toBe(10);
   });
+  it('things for the arcade take what they cost', () => expect(ticketsOf(buy(wonItem('pins', 90), tixItem(40, 'room:item:rug')), [])).toBe(50));
   it('what was bought with coins takes no tickets', () => {
     const paid = { itemId: perkItem('flip'), coins: 2_000 };
     expect(ticketsOf([...buy(wonItem('pins', 90)), paid], [])).toBe(90);
