@@ -220,7 +220,7 @@ export function Card({ series, i, shelf, friend, onGiven, onBox, onTrick }: { se
           </div>
           {bond.rank >= SECOND_AT && (
             <button className="kcard__trick" aria-pressed={plain.has(key)} onClick={() => setPlain(key, !plain.has(key))}>
-              {plain.has(key) ? '✨ להראות את הצורה החדשה' : '↩ להראות את הצורה המקורית'}
+              {plain.has(key) ? '✨ להראות את הכוכבים' : 'להסתיר את הכוכבים'}
             </button>
           )}
           <Ribbons of={key} />

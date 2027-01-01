@@ -15,7 +15,7 @@ export interface KrazykLook {
 }
 export type KrazykFace = '' | 'left' | 'right' | 'blink' | 'happy' | 'sad' | 'wow';
 export type KrazykLight = '' | 'shadow' | 'shine';
-/** What it grew into with whoever it is close to: 0 as it was caught, 1 a scarf, 2 grown up with a cape, 3 a ring of light, 4 a legend of its garden. */
+/** How close it is to its owner, 0 to 4: so many stars beside it. */
 export type KrazykForm = 0 | 1 | 2 | 3 | 4;
 export const KRAZYK = 28;
 const INK = '#150d3a', MID = 14;
@@ -74,7 +74,19 @@ const BODIES: Readonly<Record<string, { readonly is: In; readonly plan: Plan }>>
   bell: { is: any(oval(MID, 13, 6.6, 7.4), (x, y) => y >= 13 && y < 23 && Math.abs(x + 0.5 - MID) <= 6.4 + Math.max(0, y - 17) * 0.75), plan: { fy: 12, gap: 3, top: 6, foot: 23, side: 7, arm: 17 } },
 };
 
-function paint(k: KrazykLook, face: KrazykFace, form: KrazykForm): Grid {
+const STARS = [[25, 3], [2, 3], [25, 10], [2, 10]] as const;
+/** It never changes with time: each step of closeness is one more small star in the air beside it. */
+function starry(g: Grid, form: KrazykForm): Grid {
+  for (const [x, y] of STARS.slice(0, form)) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]] as const) g[y + j]![x + i] ??= i || j ? '#ffd23f' : '#ffffff';
+  return g;
+}
+/** A gold rim round the whole figure, with its own colours left as they are. */
+function gild(g: Grid): Grid {
+  const at = (x: number, y: number) => g[y]?.[x] ?? null;
+  return g.map((r, y) => r.map((c, x) => c ?? (at(x + 1, y) || at(x, y + 1) ? '#fff3a6' : at(x - 1, y) || at(x, y - 1) ? '#ffd23f' : null)));
+}
+
+function paint(k: KrazykLook, face: KrazykFace): Grid {
   const g: Grid = Array.from({ length: KRAZYK }, () => Array<string | null>(KRAZYK).fill(null));
   const { is, plan } = BODIES[k.body] ?? BODIES.blob!;
   const { c, d } = k;
@@ -95,14 +107,7 @@ function paint(k: KrazykLook, face: KrazykFace, form: KrazykForm): Grid {
   const both = (x: number, y: number, w: number, h: number, col: string) => (box(MID + x, y, w, h, col), box(MID - x - w, y, w, h, col));
   const { fy, gap, top, foot, side, arm } = plan;
 
-  /** Its dress goes with it: the second colour, or gold where the two are too alike. */
-  const far = [1, 3, 5].reduce((n, i) => n + Math.abs(parseInt(c.slice(i, i + 2), 16) - parseInt(d.slice(i, i + 2), 16)), 0), cloth = far > 190 ? d : '#ffd23f', fold = mix(cloth, INK, 0.3);
-
   /* ---- behind the body ---- */
-  if (form >= 2) for (let y = arm - 5; y <= foot + 1; y++) {
-    const w = Math.min(13, side + 1 + Math.floor((y - arm + 5) * 0.45));
-    both(0, y, w, 1, y > foot - 1 ? fold : cloth), dot(MID + w - 1, y, fold), dot(MID - w, y, fold);
-  }
   if (k.limbs === 'wings') for (let i = 0; i < 5; i++) both(side - 1, arm - 5 + i, 6 - Math.abs(i - 1), 1, i % 2 ? d : mix(d, INK, 0.18));
   if (k.limbs === 'tail') [[side, foot - 2, 3], [side + 2, foot - 4, 3], [side + 3, foot - 6, 2], [side + 2, foot - 8, 3]].forEach(([x, y, w], i) => box(MID + x!, y!, w!, 2, i === 3 ? d : c));
   if (k.limbs === 'tentacles') [-6, -2, 2, 6].forEach((x, i) => (box(MID + x - 1, foot - 3, 3, 5, c), box(MID + x + (i % 2 ? 1 : -2), foot + 1, 2, 2, c), dot(MID + x, foot, d)));
@@ -229,40 +234,26 @@ function paint(k: KrazykLook, face: KrazykFace, form: KrazykForm): Grid {
     }
   if (k.mark === 'freckles') both(gap + 1, fy + 3, 1, 1, d), both(gap + 3, fy + 2, 1, 1, d), both(gap + 2, fy + 4, 1, 1, d);
 
-  if (form >= 1) {
-    // A scarf under the chin, and its end over one shoulder.
-    const at = Math.min(foot - 3, fy + 6);
-    for (let y = at; y < at + 2; y++) for (let x = 0; x < KRAZYK; x++) if (is(x, y)) dot(x, y, y === at ? cloth : fold);
-    box(MID + 3, at + 2, 3, 3, cloth), box(MID + 3, at + 4, 3, 1, fold);
-    if (form >= 2) box(MID - 2, at, 3, 3, '#ffd23f'), dot(MID - 1, at + 1, '#ffffff');
-  }
-
   // One dark line around it all; pale outside a very dark one, so it is seen at night.
   const out = g.map((r) => [...r]);
   for (let y = 0; y < KRAZYK; y++) for (let x = 0; x < KRAZYK; x++) if (!g[y]![x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => g[y + j!]?.[x + i!])) out[y]![x] = bright < 62 ? '#5b4aa8' : INK;
-  if (form >= 3)
-    for (let y = 0; y < KRAZYK; y++) for (let x = 0; x < KRAZYK; x++) {
-      if (out[y]![x]) continue;
-      const dx = x + 0.5 - MID, dy = y + 0.5 - MID, r = Math.hypot(dx, dy), a = (Math.atan2(dy, dx) / (Math.PI * 2)) * 16 + 16;
-      if (r > 12.6 && r < 13.9 && (form === 4 || a % 2 < 1.2)) out[y]![x] = Math.floor(a) % 2 ? '#fff3a6' : '#ffd23f';
-    }
-  if (form === 4) for (const [x, y] of [[2, 3], [25, 3], [2, 23], [25, 23]] as const) [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => (out[y + j!]![x + i!] = i || j ? '#ffd23f' : '#ffffff'));
   return out;
 }
 
 const drawn = new Map<string, HTMLCanvasElement>(), urls = new Map<string, string>();
 const keyOf = (k: KrazykLook, light: string, face: string, form: number) => [k.body, k.c, k.d, k.eyes, k.mouth, k.top, k.limbs, k.mark, light, face, form].join();
-/** `shadow`: only its shape, for one not met yet. `shine`: in gold light. `face`: how it feels right now. */
+/** `shadow`: only its shape, for one not met yet. `shine`: with a gold rim. `face`: how it feels right now. */
 export function krazyk(k: KrazykLook, light: KrazykLight = '', face: KrazykFace = '', form: KrazykForm = 0): HTMLCanvasElement {
   const key = keyOf(k, light, face, form), had = drawn.get(key);
   if (had) return had;
   const el = document.createElement('canvas');
   el.width = el.height = KRAZYK;
   const ctx = el.getContext('2d');
-  paint(k, face, form).forEach((row, y) =>
+  const grid = paint(k, face);
+  starry(light === 'shine' ? gild(grid) : grid, light === 'shadow' ? 0 : form).forEach((row, y) =>
     row.forEach((c, x) => {
       if (!c || !ctx) return;
-      ctx.fillStyle = light === 'shadow' ? '#5c48bd' : light === 'shine' && c !== INK ? mix(c, (x + y) % 9 < 2 ? '#ffffff' : '#ffd23f', (x + y) % 9 < 2 ? 0.75 : 0.38) : c;
+      ctx.fillStyle = light === 'shadow' ? '#5c48bd' : c;
       ctx.fillRect(x, y, 1, 1);
     }),
   );

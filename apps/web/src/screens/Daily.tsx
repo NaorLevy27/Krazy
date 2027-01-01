@@ -1,7 +1,6 @@
 import { COINS_PER_STAR } from '@krazy/economy';
 import { coinsText } from '../components/Coin';
 import { localDay, type AnyGameModule, type Difficulty } from '@krazy/game-sdk';
-import type { SavedGame } from '@krazy/storage';
 import { dateOf, useToday } from '../app/useToday';
 import { wasWon } from '../session/stages';
 import { recordAt, recordText, useRecords } from '../app/records';
@@ -12,7 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { allDaily, dailyGames } from '../app/daily';
 import { DIFFICULTY_LABEL, hebrewDate } from '../app/labels';
-import { bonusAt, DAILY_LEVELS, dailyPick, useDailyLevel, type DailyLevel } from '../app/dailyLevel';
+import { bonusAt, DAILY_LEVELS, dailyPick, useDailyLevel, type DailyLevel, type DailyPick } from '../app/dailyLevel';
 import { store } from '../app/store';
 import { TabBar } from '../components/TabBar';
 import { Tour } from '../components/Tour';
@@ -32,11 +31,11 @@ export function Daily() {
   const today = useToday();
   const [level, setLevel] = useDailyLevel();
   const games = useMemo(() => allDaily(), []);
-  const [saved, setSaved] = useState<Record<string, SavedGame | undefined>>({});
+  const [saved, setSaved] = useState<Record<string, DailyPick>>({});
 
   useEffect(() => {
     let alive = true;
-    void Promise.all(games.map(async (g) => [g.meta.id, (await dailyPick(g.meta.id, dateOf(today), level)).saved] as const)).then(
+    void Promise.all(games.map(async (g) => [g.meta.id, await dailyPick(g.meta.id, dateOf(today), level)] as const)).then(
       (entries) => alive && setSaved(Object.fromEntries(entries)),
     );
     return () => {
@@ -56,11 +55,11 @@ export function Daily() {
     };
   }, [today]);
   const main = useMemo(() => dailyGames(dateOf(today)), [today]);
-  const won = (g: AnyGameModule) => Boolean(saved[g.meta.id] && wasWon(saved[g.meta.id]!));
+  const won = (g: AnyGameModule) => Boolean(saved[g.meta.id]?.saved && wasWon(saved[g.meta.id]!.saved!));
   const extras = games.filter((g) => !main.some((m) => m.meta.id === g.meta.id));
   const done = main.filter(won).length, other = level === 3 ? 2 : 3, coins = (d: DailyLevel) => coinsText(bonusAt(d) * COINS_PER_STAR);
   const extraDone = extras.filter(won).length;
-  const lost = main.some((g) => saved[g.meta.id]?.solved && !won(g));
+  const lost = main.some((g) => saved[g.meta.id]?.lost && !won(g));
   const open = (g: AnyGameModule) => void dailyPick(g.meta.id, dateOf(today), level).then((p) => navigate(p.path));
 
   // The extras are folded until asked for, and stay as they were left.
@@ -70,11 +69,11 @@ export function Daily() {
     setMore(!more);
   };
 
-  const records = useRecords(), best = (g: AnyGameModule) => recordAt(records, g.meta.id, (saved[g.meta.id]?.difficulty as Difficulty | undefined) ?? level);
+  const records = useRecords(), best = (g: AnyGameModule) => recordAt(records, g.meta.id, level as Difficulty);
   const row = (g: AnyGameModule) => {
-    const s = saved[g.meta.id];
+    const pick = saved[g.meta.id], s = pick?.saved;
     return (
-      <button key={g.meta.id} className={`daily-row ${won(g) ? 'is-done' : s?.solved ? 'is-lost' : ''}`} onClick={() => open(g)}>
+      <button key={g.meta.id} className={`daily-row ${won(g) ? 'is-done' : ''}`} onClick={() => open(g)}>
         <span className="daily-row__art">
           <GameIcon id={g.meta.id} size={38} />
         </span>
@@ -83,16 +82,14 @@ export function Daily() {
           <span className="daily-row__tag">{best(g) ? <b className="daily-row__best">🏁 השיא: {recordText(best(g)!.result)}</b> : g.meta.tagline}</span>
         </span>
         <span className="daily-row__status">
-          {s?.solved && !won(g) ? (
-            'הפעם לא'
-          ) : s?.solved ? (
+          {s?.solved ? (
             <>
               <IconCheck size={15} /> {formatClock(s.elapsedMs)}
             </>
           ) : s ? (
             <>בתהליך · {formatClock(s.elapsedMs)}</>
           ) : (
-            'חדש'
+            pick?.lost ? 'לוח חדש' : 'חדש'
           )}
         </span>
       </button>
@@ -127,7 +124,7 @@ export function Daily() {
           {done === main.length
             ? `סיימת את שלושתם! קיבלת בונוס של ${coins(level)} 🪙`
             : lost
-              ? 'אחד מהשלושה לא הסתדר, אז אין בונוס על הרמה הזו היום. המטבעות על כל פתרון נשארים'
+              ? `לא הסתדר? מחכה לך לוח חדש. שלושה פתרונות היום ומקבלים ${coins(level)} 🪙`
               : `פותרים את שלושתם ומקבלים בונוס של ${coins(level)} 🪙`}
         </p>
         <div className="fr-tabs daily__levels" role="radiogroup" aria-label="רמת המשחקים של היום">

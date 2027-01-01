@@ -143,7 +143,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
         {earned && <LeagueLine />}
         <Brought />
         <PassGain seed={seed} solved={result.solved} />
-        <p className="done__eyebrow">{verdictTitle(verdict, result.solved, seed.startsWith('daily:'))}</p>
+        <p className="done__eyebrow">{verdictTitle(verdict, result.solved)}</p>
         {byAttempts ? (
           <p className="done__time">
             {result.solved ? (
@@ -303,10 +303,10 @@ function PassGain({ seed, solved }: { seed: Seed; solved: boolean }) {
   );
 }
 
-function verdictTitle(verdict: -1 | 0 | 1 | null, solved: boolean, daily: boolean): string {
+function verdictTitle(verdict: -1 | 0 | 1 | null, solved: boolean): string {
   if (verdict === -1) return 'ניצחת את האתגר';
   if (verdict === 1) return 'הפעם האתגר ניצח';
   if (verdict === 0) return 'תיקו';
   if (solved) return 'פתרת!';
-  return daily ? 'הפעם לא, מחר יש עוד אחד' : 'הפעם לא. עוד ניסיון?';
+  return 'הפעם לא. עוד ניסיון?';
 }

@@ -1,5 +1,5 @@
 import { createRng, type Rng } from './rng';
-import { stageOf, STAGES_PER_LEVEL, variantOf, type Seed } from './seed';
+import { dailyOf, stageOf, STAGES_PER_LEVEL, variantOf, type Seed } from './seed';
 import type { Difficulty } from './types';
 
 /*
@@ -27,7 +27,7 @@ export function dealIndex(difficulty: Difficulty, seed: Seed = current): number 
   // A retry (variant) jumps to the far side of the bank instead of taking the next stage's item.
   if (stage !== null) return stage - 1 - (difficulty - 1) * STAGES_PER_LEVEL + variantOf(seed) * 10_007;
   const day = /^daily:(\d{4})-(\d{2})-(\d{2}):/.exec(seed);
-  if (day) return Math.floor(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3])) / DAY);
+  if (day) return Math.floor(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3])) / DAY) + (dailyOf(seed)?.attempt ?? 0) * 10_007;
   return null;
 }
 

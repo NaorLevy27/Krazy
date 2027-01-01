@@ -49,10 +49,10 @@ export interface Bond {
 }
 export const BONDS: readonly Bond[] = [
   { name: 'מכרים', at: 1, icon: '💗', gives: 'מציאות בשבילך בגן, בכל יום' },
-  { name: 'חברים', at: 3, icon: '🎀', gives: 'צעיף משלו וטריק שני' },
-  { name: 'חברים טובים', at: 7, icon: '⭐', gives: 'צורה בוגרת עם גלימה, ומציאות גדולות' },
-  { name: 'החבר הכי טוב', at: 15, icon: '👑', gives: 'הילה, צליל עשיר, וגם כרטיסים' },
-  { name: 'אגדת הגן', at: 30, icon: '🌟', gives: 'צורת אגדה וטריק חתום כפול' },
+  { name: 'חברים', at: 3, icon: '🎀', gives: 'כוכב ראשון לידו וטריק שני' },
+  { name: 'חברים טובים', at: 7, icon: '⭐', gives: 'כוכב שני ומציאות גדולות' },
+  { name: 'החבר הכי טוב', at: 15, icon: '👑', gives: 'כוכב שלישי, צליל עשיר, וגם כרטיסים' },
+  { name: 'אגדת הגן', at: 30, icon: '🌟', gives: 'ארבעה כוכבים וטריק חתום כפול' },
 ];
 /** Straight to the next one for coins, whatever is still missing. */
 export const GROW_PRICE = 250;
