@@ -143,7 +143,7 @@ export function Daily() {
           </button>
         )}
         <GhostRow />
-        {main.map(row)}
+        <div className="daily__three">{main.map(row)}</div>
         <h2 className="section__title">
           <button className="daily__more" aria-expanded={more} aria-controls="daily-extras" onClick={toggleMore}>
             <span>

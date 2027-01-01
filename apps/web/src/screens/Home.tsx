@@ -98,7 +98,7 @@ export function Home() {
   );
 }
 
-/** The day's three and the days in a row: a tap plays the first that is not done yet. */
+/** The day's three and the days in a row: any of them is a tap away, in any order. */
 function Day() {
   const navigate = useNavigate(), today = useToday(), { row } = useWallet();
   const games = useMemo(() => dailyGames(dateOf(today)), [today]);
@@ -113,21 +113,20 @@ function Day() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [games, dayLevel]);
   const won = (id: string) => Boolean(picks[id]?.saved && wasWon(picks[id]!.saved!)), done = games.filter((g) => won(g.meta.id)).length;
-  // Straight to the first that is not done; with all three done, to the day's page.
-  const first = games.find((g) => picks[g.meta.id] && !won(g.meta.id));
   const streak = row.mend && !row.today ? 'הרצף נקטע, אפשר לתקן' : row.days > 1 ? `🔥 ${row.days} ימים ברצף` : row.days === 1 ? '🔥 יום ראשון ברצף' : 'מתחילים רצף היום';
   return (
-    <button className="hx__day" onClick={() => navigate(first ? picks[first.meta.id]!.path : '/daily')} aria-label={`האתגר היומי, ${done} מתוך ${games.length}. ${streak}`}>
-      <span>
+    <div className="hx__day">
+      <button className="hx__day-all" onClick={() => navigate('/daily')} aria-label={`האתגר היומי, ${done} מתוך ${games.length}. ${streak}`}>
         <b>{done === games.length ? 'היומי הושלם ✓' : `היומי · ${done}/${games.length}`}</b>
         <small>{streak}</small>
-      </span>
+      </button>
       {games.map((g) => (
-        <i key={g.meta.id} className={won(g.meta.id) ? 'is-done' : ''}>
-          <GameIcon id={g.meta.id} size={34} />
+        <button key={g.meta.id} className={`hx__pick ${won(g.meta.id) ? 'is-done' : ''}`} onClick={() => navigate(picks[g.meta.id]?.path ?? '/daily')} aria-label={`${g.meta.name}, ${won(g.meta.id) ? 'נפתר היום' : 'לשחק עכשיו'}`}>
+          <GameIcon id={g.meta.id} size={30} />
+          <span>{g.meta.name}</span>
           {won(g.meta.id) && <em>✓</em>}
-        </i>
+        </button>
       ))}
-    </button>
+    </div>
   );
 }

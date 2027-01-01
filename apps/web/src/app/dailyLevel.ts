@@ -37,11 +37,17 @@ export async function dailyPick(gameId: string, date: Date, level: DailyLevel): 
     if (!saved?.solved || wasWon(saved) || lost >= 200) return { seed, difficulty: level, saved, path: playPath(gameId, seed, level), lost };
   }
 }
-/** The first of a day's three still to be won at a level; null when all are. */
-export async function nextDaily(date: Date, level: DailyLevel): Promise<{ readonly name: string; readonly path: string } | null> {
+export interface DailyChoice {
+  readonly id: string;
+  readonly name: string;
+  readonly path: string;
+}
+/** Those of a day's three still to be won at a level, to choose from; none when all are. */
+export async function leftDaily(date: Date, level: DailyLevel): Promise<DailyChoice[]> {
+  const left: DailyChoice[] = [];
   for (const g of dailyGames(date)) {
     const p = await dailyPick(g.meta.id, date, level);
-    if (!p.saved || !wasWon(p.saved)) return { name: g.meta.name, path: p.path };
+    if (!p.saved || !wasWon(p.saved)) left.push({ id: g.meta.id, name: g.meta.name, path: p.path });
   }
-  return null;
+  return left;
 }

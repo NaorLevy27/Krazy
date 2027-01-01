@@ -16,6 +16,8 @@ import { StarMeter } from './StarMeter';
 import { challengeUrl } from '../session/challenge';
 import { DIFFICULTY_LABEL, toName } from '../app/labels';
 import { Sheet } from './Sheet';
+import { GameIcon } from './GameIcon';
+import type { DailyChoice } from '../app/dailyLevel';
 import { HeatGain } from './Heat';
 import { LeagueLine } from './League';
 import { useWallet } from '../app/wallet';
@@ -41,6 +43,9 @@ interface Props {
   onAgain(): void;
   /** Button text for onAgain, e.g. the next stage. */
   againLabel?: string;
+  /** Games to choose the next one from, instead of the one button. */
+  choices?: readonly DailyChoice[];
+  onChoose?(c: DailyChoice): void;
   /** A station of the journey: what it asked for, and whether it was done. */
   goal?: { readonly line: string; readonly met: boolean };
   /** Play a new board of a stage already solved. */
@@ -50,7 +55,7 @@ interface Props {
   onClose(): void;
 }
 
-export function CompletionSheet({ open, game, seed, difficulty, result, reward, paid, balance, puzzle, rival, race, before, onAgain, againLabel, goal, onReplay, onBack, backLabel, onClose }: Props) {
+export function CompletionSheet({ open, game, seed, difficulty, result, reward, paid, balance, puzzle, rival, race, before, onAgain, againLabel, choices, onChoose, goal, onReplay, onBack, backLabel, onClose }: Props) {
   const { heat, shelf, badges, badgesTold } = useWallet();
   useEffect(() => () => badgesTold(), [badgesTold]);
   const navigate = useNavigate(), pal = useBuddy();
@@ -191,7 +196,17 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
             </button>
           )}
           {/* One thing next. The first box ever is it, for whoever has not opened one. */}
-          {!(result.solved && shelf.pulls === 0) && (
+          {!(result.solved && shelf.pulls === 0) && choices && (
+            <div className="done__choose" role="group" aria-label="מה הבא להיום?">
+              <p>מה הבא להיום?</p>
+              {choices.map((c) => (
+                <button key={c.id} className="k-btn k-btn--accent" onClick={() => onChoose?.(c)}>
+                  <GameIcon id={c.id} size={34} /> {c.name}
+                </button>
+              ))}
+            </div>
+          )}
+          {!(result.solved && shelf.pulls === 0) && !choices && (
             <button className="k-btn k-btn--accent k-btn--block done__next" onClick={onAgain}>
               {againLabel ?? 'עוד אחד'}
             </button>
