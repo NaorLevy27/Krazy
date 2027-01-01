@@ -1,5 +1,5 @@
-import { trickOf, ROOM_LIGHTS, DECOR, MACHINE_AT, MASTERY, NEONS, noMastery, readKrazyk, krazykAt, ROOM_FLOORS, ROOM_SIGNS, ROOM_WALLS, roomItem, setById, type Finish } from '@krazy/economy';
-import { CABINET, cabinet, cabinRoom, formatClock, HALL_TILE as T, krazyk, PIECE, piece, walker, WALKER, type KrazykForm, type PieceId } from '@krazy/ui';
+import { goodRarity, RARITY_NAME, rankRarity, ROOM_LIGHTS, DECOR, MACHINE_AT, MASTERY, NEONS, noMastery, ROOM_FLOORS, ROOM_SIGNS, ROOM_WALLS, roomItem, setById, type Finish } from '@krazy/economy';
+import { CABINET, cabinet, cabinRoom, formatClock, HALL_TILE as T, PIECE, piece, walker, WALKER, type PieceId } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { startRace } from '../app/ghosts';
@@ -11,7 +11,6 @@ import { saveLook as saveMine, SIGN_LONG, useWhole, type RoomCard, type RoomLook
 import { setRoomSong } from '../app/music';
 import { isOpen, SONGS, useWon } from '../app/songs';
 import { sfx } from '../app/sound';
-import { useForms } from '../app/forms';
 import { useAvatar } from '../app/avatar';
 import { useWallet } from '../app/wallet';
 import { Coins } from '../components/Coin';
@@ -20,16 +19,12 @@ import { Purse } from '../components/Purse';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { lookOf } from '../world/AvatarArt';
-import { useBuddy } from './Buddy';
 import { DollPic } from './DollPic';
 import { GoodPic } from './GoodPic';
 import { DOLLS_NAME, DollShelf, inOrder } from './Dolls';
-import { playAct } from './act';
-import { before, behind, moveAt, trickTime } from './tricks';
 import type { SpotId } from './hallMap';
 import { arrange, BACK, DOOR, doorOf, fits, frontOf, isFlat, roomSolid, sizeOf, widthOf, type Spots } from './roomMap';
 import { disco, roomShade } from './roomLight';
-import { signatureOf } from './signatures';
 import { useArrows } from './useArrows';
 import { advance, aim, calm, COLS, feetAt, fit, follow, foot, nearest, path, S, shadow, standing, type Walker, keepSigns } from './walk';
 import '../styles/world.css';
@@ -55,12 +50,12 @@ export const takeStood = (): Tile | null => {
 };
 /** What walks and what is seen: the same for the hall and for the part under it. */
 export function useWorld(start: Tile) {
-  const me = useRef<Walker>(standing(...start)), pal = useRef<Walker>(standing(start[0] - 1, start[1]));
+  const me = useRef<Walker>(standing(...start));
   const view = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), world = useRef<HTMLDivElement>(null);
   const cam = useRef<{ x: number; y: number } | null>(null), leaving = useRef(false);
   const walk = useRef<(to: Tile, goal: Goal) => void>(() => undefined), speak = useRef<(line: string) => void>(() => undefined);
   const stay = () => void (stood = [Math.round(me.current.x), Math.round(me.current.y)]);
-  return { me, pal, view, stage, canvas, world, cam, leaving, walk, speak, stay };
+  return { me, view, stage, canvas, world, cam, leaving, walk, speak, stay };
 }
 export type World = ReturnType<typeof useWorld>;
 /** The hall over one's own part, for whoever's arcade it is. */
@@ -84,7 +79,7 @@ export interface HallPart {
  */
 export function RoomView({ room, mine, onMachine, hall, world: given, roof = false, save: saveLook = saveMine }: { room: RoomCard; mine: boolean; /** The penthouse, which keeps a look of its own. */ roof?: boolean; save?(change: Partial<RoomLook>): void; /** What a visitor may do at a machine. */ onMachine?: (game: string) => React.ReactNode; hall?: HallPart; world?: World }) {
   const navigate = useNavigate();
-  const wallet = useWallet(), buddy = useBuddy(), forms = useForms();
+  const wallet = useWallet();
   const { look } = room, whole = useWhole();
   const size = useMemo(() => sizeOf(room.machines.length), [room.machines.length]);
   const ids = useMemo(() => [...room.machines.map((m) => `m:${m.game}`), ...room.decor.filter((d) => !look.stored.includes(d)).map((d) => `d:${d}`)], [room.machines, room.decor, look.stored]);
@@ -114,10 +109,10 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
   useEffect(() => () => window.clearTimeout(noteTimer.current), []);
 
   const door = doorOf(size), alone = useWorld([door[0], door[1] + 1]), here = given ?? alone;
-  const { me, pal, view, stage, canvas, world, cam } = here, goal = useRef<Goal>({});
+  const { me, view, stage, canvas, world, cam } = here, goal = useRef<Goal>({});
   /** Which part one walks in now: the bar under the picture is for it. */
   const [inMine, setInMine] = useState(() => me.current.y >= down0), wasMine = useRef(inMine);
-  const [say, setSay] = useState(''), bubble = useRef<HTMLParagraphElement>(null), sayTimer = useRef(0), cheer = useRef(0), trick = useRef(0);
+  const [say, setSay] = useState(''), bubble = useRef<HTMLParagraphElement>(null), sayTimer = useRef(0), cheer = useRef(0);
   here.speak.current = (line) => {
     setSay(line);
     cheer.current = performance.now() + 900;
@@ -125,25 +120,11 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
     sayTimer.current = window.setTimeout(() => setSay(''), 3_200);
   };
   useEffect(() => () => window.clearTimeout(sayTimer.current), []);
-  /** A few of the closest Krazyks live here too. */
-  const family = useMemo(() => {
-    if (!mine) return [];
-    const out = [...wallet.points].filter(([key, n]) => n > 0 && wallet.shelf.count.has(key) && key !== `${buddy?.series}:${buddy?.i}`).sort((a, b) => b[1] - a[1]).slice(0, 4);
-    return out.map(([key]) => key);
-  }, [mine, wallet.points, wallet.shelf.count, buddy]);
-  const pets = useRef(new Map<string, Walker & { rest: number }>());
+  // Whatever was moved on top of someone sends them aside.
   useEffect(() => {
-    for (const key of pets.current.keys()) if (!family.includes(key)) pets.current.delete(key);
-    family.forEach((key, i) => {
-      const spot = nearest(solid, size.x0 + 3 + i * 3, down0 + size.rows - 4);
-      if (!pets.current.has(key) && spot) pets.current.set(key, { ...standing(...spot), rest: 1 + i });
-    });
-    // Whatever was moved on top of someone sends them aside.
-    for (const w of [me.current, pal.current, ...pets.current.values()]) {
-      const spot = nearest(solid, Math.round(w.x), Math.round(w.y));
-      if (spot && (spot[0] !== Math.round(w.x) || spot[1] !== Math.round(w.y))) ([w.x, w.y] = spot), (w.way = []);
-    }
-  }, [family, solid, size, down0, me, pal]);
+    const w = me.current, spot = nearest(solid, Math.round(w.x), Math.round(w.y));
+    if (spot && (spot[0] !== Math.round(w.x) || spot[1] !== Math.round(w.y))) ([w.x, w.y] = spot), (w.way = []);
+  }, [solid, me]);
 
   const arrive = () => {
     const g = goal.current;
@@ -171,14 +152,6 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
   };
   here.walk.current = walk;
   const toMine = () => walk([door[0], down0 + door[1] + 2], { run: true }), toHall = () => (roof ? navigate('/arcade') : walk([door[0], down0 - 4], { run: true }));
-  /** The companion's own trick, and everybody near sees it. */
-  const perform = (from: { x: number; y: number }) => {
-    const key = `${buddy!.series}:${buddy!.i}`;
-    trick.current = performance.now();
-    here.speak.current(signatureOf(key).tap);
-    sfx.voice(key, true, buddy!.form);
-    playAct(buddy!.series, buddy!.i, from, buddy!.form);
-  };
   /** A place in this part, as one of the whole floor. */
   const low = ([x, y]: Tile): Tile => [x, y + down0];
   useArrows(me, solid, (to) => walk(to, {}), ([x, Y]) => {
@@ -248,8 +221,6 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
     if (!t) return;
     if (!edit) {
       if (!hall && t[1] < BACK && Math.abs(t[0] + 0.5 - door[0]) < 1.6) return walk([door[0], 2], { out: true });
-      const box = view.current!.getBoundingClientRect(), c = cam.current!, [bx, by] = feetAt(pal.current);
-      if (buddy && Math.hypot(bx - (e.clientX - box.left) / S - c.x, by - 13 - (e.clientY - box.top) / S - c.y) < 16) return perform({ x: e.clientX, y: e.clientY });
       const to = nearest(solid, ...low(t));
       return to && walk(to, {});
     }
@@ -276,9 +247,8 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
   // At a friend's, the friend is there too.
   const host = useMemo(() => (mine ? null : lookOf(room.avatar)), [mine, room.avatar]);
   const floor = useMemo(() => cabinRoom(COLS, size.rows, size.x0, size.wide, BACK, look.floor, look.wall, look.neon), [size, look.floor, look.wall, look.neon]);
-  const kind = buddy ? trickOf(buddy.series, buddy.i) : null;
   const shade = useMemo(() => (look.light === 'day' ? null : roomShade(size, at, look.light)), [size, at, look.light]);
-  const now_ = { drag, gaze, floor, at, solid, size, held, edit, machines: room.machines, person: mineLook, host, buddy, arrive, forms, hall, down: down0, trick: kind, shade, light: look.light };
+  const now_ = { drag, gaze, floor, at, solid, size, held, edit, machines: room.machines, person: mineLook, host, arrive, hall, down: down0, shade, light: look.light };
   const scene = useRef(now_);
   scene.current = now_;
   useEffect(() => {
@@ -292,17 +262,9 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (!world.current) return;
-      const dt = Math.min(0.05, (now - was) / 1000), q = scene.current, w = me.current, p = pal.current;
+      const dt = Math.min(0.05, (now - was) / 1000), q = scene.current, w = me.current;
       was = now;
       if (advance(w, dt, goal.current.run ? RUN : SPEED)) q.arrive();
-      const trotting = still ? false : follow(p, w, q.solid, dt, SPEED);
-      for (const o of pets.current.values()) {
-        advance(o, dt, 1.7);
-        if (still || o.way.length || (o.rest -= dt) > 0) continue;
-        o.rest = 2 + Math.random() * 6;
-        const to = nearest(q.solid, Math.round(o.x + (Math.random() - 0.5) * 9), Math.round(o.y + (Math.random() - 0.5) * 7));
-        if (to && to[1] >= q.down + BACK) o.way = [...path(q.solid, [Math.round(o.x), Math.round(o.y)], to)];
-      }
       const [px, py] = feetAt(w), c = (cam.current = aim(cam.current, q.edit ? { ...w, x: q.gaze.current.x, y: q.gaze.current.y + q.down } : w, { W, H }, q.down + q.size.rows, dt)), cx = Math.round(c.x), cw = Math.round(c.y), cy = cw - q.down * T;
       if (world.current) keepSigns(world.current.querySelectorAll<HTMLElement>('.rm__machine small'), cx, W);
       g.fillStyle = '#0b0626';
@@ -346,17 +308,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
           list.push({ foot: y, draw: () => (shadow(g, x - cx, y - cy, 9), g.drawImage(walker(q.host!, { foot: 0 }, now % 4000 < 900), x - WALKER.cx - cx, y - WALKER.h - cy)) });
         }
       }
-      const little = (who: Walker, k: { series: string; i: number }, how: '' | 'shine', moving: boolean, form: KrazykForm) => {
-        const [x, y] = feetAt(who), hop = still ? 0 : Math.abs(Math.sin(who.gone * 3)) * (moving ? 4 : 0);
-        list.push({ foot: y - 0.5, draw: () => (shadow(g, x - cx, y - cw, 7), g.drawImage(krazyk(krazykAt(k.series, k.i), how, (now + x * 31) % 4100 < 130 ? 'blink' : '', form), x - 14 - cx, Math.round(y - 27 - hop) - cw)) });
-      };
-      const t = now - trick.current;
-      if (q.buddy && trick.current && t < trickTime(q.trick!)) {
-        const [x, y] = feetAt(p), [mx, my] = moveAt(q.trick!, t), b = q.buddy;
-        list.push({ foot: y - 0.5, draw: () => (shadow(g, x - cx, y - cw, 7), behind(g, q.trick!, t, x - cx, y - cw), g.drawImage(krazyk(krazykAt(b.series, b.i), b.how, 'happy', b.form), x - 14 - cx + mx, Math.round(y - 27) - cw + my), before(g, q.trick!, t, x - cx, y - cw)) });
-      } else if (q.buddy) little(p, q.buddy, q.buddy.how, trotting, q.buddy.form);
       if (q.hall && cw < q.down * T) q.hall.draw({ g, list, cx, cy: cw, W, H, now, dt, solid: q.solid });
-      for (const [key, o] of pets.current) little(o, readKrazyk(key)!, shiny.current.has(key) ? 'shine' : '', o.way.length > 0, q.forms(key));
       list.sort((a, b) => a.foot - b.foot).forEach((t) => t.draw());
       if (q.shade && !q.edit) g.drawImage(q.shade, -cx, -cy);
       if (q.light === 'disco' && !q.edit) disco(g, q.size, now, cx, cy, W, H, still);
@@ -376,9 +328,6 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
     // Everything that changes is read through `scene`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const shiny = useRef(wallet.shelf.shining);
-  shiny.current = wallet.shelf.shining;
-
   const chosen = open?.machine ? room.machines.find((m) => m.game === open.machine) : null;
   /** Nothing is bought by one tap: what it is, its price and what is left are said first. */
   const [ask, setAsk] = useState<{ kind: 'item' | FinishKind; id: string; name: string; price: number } | null>(null);
@@ -404,6 +353,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
         <button key={f.id} aria-pressed={on} onClick={() => (mineToo ? saveLook({ [KEY[kind]]: f.id }) : setAsk({ kind, ...f }))}>
           {kind === 'sign' ? <GoodPic g={{ kind, id: f.id }} size={54} /> : <i className={`swatch is-${f.id}`} style={f.set ? { background: `radial-gradient(${setById(f.set)!.color}, #0b0626 75%)` } : undefined} aria-hidden="true" />}
           <b>{f.name}</b>
+          <em className={`rar is-${goodRarity(f)}`}>{RARITY_NAME[goodRarity(f)]}</em>
           <small>{on ? '✓' : mineToo ? 'שלך' : <Coins n={f.price} size={12} />}</small>
         </button>
       );
@@ -454,7 +404,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
                 if (!spot) return null;
                 const [x, y] = spot, up = held === `m:${m.game}` ? 12 : 0;
                 return (
-                  <button key={m.game} data-game={m.game} className="rm__machine" style={{ left: x * T * S, top: ((y + 1) * T - 56) * S - up, pointerEvents: edit ? 'none' : undefined }} onClick={(e) => (e.stopPropagation(), walk(low(frontOf(spot)), { machine: m.game }))} aria-label={`${registry.get(m.game).meta.name}, גביע ${MASTERY[m.rank - 1]!.name}`}>
+                  <button key={m.game} data-game={m.game} className={`rm__machine is-${rankRarity(m.rank)}`} style={{ left: x * T * S, top: ((y + 1) * T - 56) * S - up, pointerEvents: edit ? 'none' : undefined }} onClick={(e) => (e.stopPropagation(), walk(low(frontOf(spot)), { machine: m.game }))} aria-label={`${registry.get(m.game).meta.name}, גביע ${MASTERY[m.rank - 1]!.name}, ${RARITY_NAME[rankRarity(m.rank)]}`}>
                     <GameIcon id={m.game} size={40} />
                     <small>{registry.get(m.game).meta.name}</small>
                   </button>
@@ -507,6 +457,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
                   <button key={d.id} aria-pressed={out} onClick={() => (out ? show(`d:${d.id}`) : own ? saveLook({ stored: look.stored.filter((x) => x !== d.id) }) : setAsk({ kind: 'item', ...d }))}>
                     <Thing id={d.id as PieceId} />
                     <b>{d.name}</b>
+                    <em className={`rar is-${goodRarity(d)}`}>{RARITY_NAME[goodRarity(d)]}</em>
                     <small>{out ? 'להזיז' : own ? 'להוציא' : <Coins n={d.price} size={12} />}</small>
                   </button>
                 );
@@ -570,7 +521,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
             </h2>
             <Looks game={chosen.game} rank={chosen.rank} gold={chosen.gold === true} />
             <p>
-              {chosen.gold ? '🏆 מכונת זהב: כל הרמות, והדרגה הכי גבוהה' : `${MASTERY[chosen.rank - 1]!.icon} גביע ${MASTERY[chosen.rank - 1]!.name}`}
+              {chosen.gold ? '🏆 מכונת זהב: כל הרמות, והדרגה הכי גבוהה' : `${MASTERY[chosen.rank - 1]!.icon} גביע ${MASTERY[chosen.rank - 1]!.name}`} <em className={`rar is-${rankRarity(chosen.rank)}`}>{RARITY_NAME[rankRarity(chosen.rank)]}</em>
               {mine && MASTERY[chosen.rank] && ` · עוד ${MASTERY[chosen.rank]!.at - chosen.points} ⭐ ל${MASTERY[chosen.rank]!.name}`}
             </p>
             {chosen.best && (

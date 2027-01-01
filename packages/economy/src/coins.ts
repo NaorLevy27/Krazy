@@ -22,6 +22,8 @@ export const COINS_PER_MATERIAL = 1;
 /** One bonus per account, by its id, however many phones it is worked out on. */
 export const STOCK_ID = 'arcade:stock';
 /** Got far enough in the city for the founder's jacket. */
+/** The jacket of whoever built a town. */
+export const FOUNDER_WEAR = 'founder';
 export const FOUNDER_STARS = 100;
 
 interface Bought {

@@ -18,6 +18,8 @@ export const MASTERY: readonly MasteryStep[] = [
   { id: 'gold', name: 'זהב', icon: '🥇', at: 360, coins: 1_000 },
   { id: 'crazy', name: 'Krazy', icon: '👑', at: 900, coins: 3_000 },
 ];
+/** The same four steps as everything else here has: bronze is common, and Krazy is legendary. */
+export const rankRarity = (rank: number): 'common' | 'rare' | 'epic' | 'legendary' => (rank >= 4 ? 'legendary' : rank === 3 ? 'epic' : rank === 2 ? 'rare' : 'common');
 export interface Mastered {
   readonly points: number;
   /** Steps reached, 0 to 4. */

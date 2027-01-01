@@ -62,12 +62,10 @@
 .den > img + img { inset-inline: auto 2px; }
 .den > .den__sign { position: absolute; top: 7px; z-index: 1; display: flex; gap: 4px; max-width: 124px; padding: 1px 6px; overflow: hidden; color: #fff; font-size: 13.5px; font-style: normal; font-weight: 700; line-height: 1.3; text-shadow: 0 0 6px var(--neon), 0 0 2px var(--neon); white-space: nowrap; }
 .den .den__sign > i { color: inherit; font-size: 13px; line-height: 1.4; }
-.den .pt__who .pal { position: absolute; bottom: 0; inset-inline-end: -34px; }
 .den .pt__who .figure { width: 62px; height: 108px; }
 .den .pt__who { z-index: 1; }
 .ring .den { width: 126px; }
 .den .den__doll { position: absolute; z-index: 2; bottom: 4px; inset-inline-start: 4px; line-height: 0; }
-.versus .den .pal { top: auto; bottom: 4px; inset-inline-end: 2px; z-index: 2; }
 .versus > button:has(.den) { flex: none; max-width: 136px; }
 .versus:has(.den) { gap: 8px; }
 

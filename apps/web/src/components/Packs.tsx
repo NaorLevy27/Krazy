@@ -31,12 +31,12 @@ export function Opening({ pack, found, avatar, onClose }: { pack: Pack; found: r
   };
   const show = (i: number) => {
     window.clearTimeout(timer.current);
-    const { w, dust } = found[i]!;
+    const { w, tickets } = found[i]!;
     setStage('shown');
     sfx.pop();
     sfx.reveal(w.rarity);
     buzz(w.rarity === 'legendary' ? [40, 40, 40, 40, 120] : w.rarity === 'epic' ? [30, 30, 60] : 16);
-    if (dust) after(700, () => sfx.melt());
+    if (tickets) after(700, () => sfx.melt());
   };
   useEffect(() => {
     sfx.coinIn();
@@ -55,7 +55,7 @@ export function Opening({ pack, found, avatar, onClose }: { pack: Pack; found: r
     if (stage === 'shape') return show(at);
     if (stage === 'shown') return at + 1 < found.length ? shape(at + 1) : end();
   };
-  const fresh = found.filter((x) => !x.dust), dust = found.reduce((n, x) => n + x.dust, 0);
+  const fresh = found.filter((x) => !x.tickets), tickets = found.reduce((n, x) => n + x.tickets, 0);
   const wearAll = () => {
     saveAvatar({ ...avatar, ...Object.fromEntries(fresh.map((x) => [x.w.slot, x.w.id])) });
     onClose();
@@ -73,14 +73,14 @@ export function Opening({ pack, found, avatar, onClose }: { pack: Pack; found: r
           <p className="reveal__top">{fresh.length ? 'בארון שלך!' : 'הכול כפול'}</p>
           <div className="trail__got">
             {found.map((x) => (
-              <span key={x.w.id} className={`is-${x.w.rarity} ${x.dust ? 'is-dust' : ''}`}>
+              <span key={x.w.id} className={`is-${x.w.rarity} ${x.tickets ? 'is-dust' : ''}`}>
                 <Shown f={x} avatar={avatar} />
                 <b>{x.w.name}</b>
-                <small>{x.dust ? `+${x.dust} ✨` : RARITY_NAME[x.w.rarity]}</small>
+                <small>{x.tickets ? `+${x.tickets} 🎟️` : RARITY_NAME[x.w.rarity]}</small>
               </span>
             ))}
           </div>
-          {dust > 0 && <p className="reveal__line">כפילות נמסה לאבקת צ׳ילי, ואיתה מבשלים פריט שחסר.</p>}
+          {tickets > 0 && <p className="reveal__line">כפילות הופכת לכרטיסים, ובדלפק הפרסים בוחרים איתם פריט שחסר.</p>}
           {fresh.length > 0 && (
             <button className="k-btn k-btn--primary" onClick={wearAll}>
               ללבוש הכול
@@ -102,7 +102,7 @@ export function Opening({ pack, found, avatar, onClose }: { pack: Pack; found: r
               )}
             </div>
           ) : (
-            <div key={at} className={`pko__piece ${stage === 'shape' ? 'is-shape' : ''} ${f.dust ? 'is-double' : ''}`}>
+            <div key={at} className={`pko__piece ${stage === 'shape' ? 'is-shape' : ''} ${f.tickets ? 'is-double' : ''}`}>
               <Shown f={f} avatar={avatar} />
             </div>
           )}
@@ -110,7 +110,7 @@ export function Opening({ pack, found, avatar, onClose }: { pack: Pack; found: r
             {RARITY_NAME[f.w.rarity]}
           </p>
           <h2 style={{ visibility: stage === 'shown' ? undefined : 'hidden' }}>{f.w.name}</h2>
-          <p className="reveal__line">{stage === 'shown' ? (f.dust ? `כבר יש לך. נמס ל־${f.dust} ✨` : at + 1 < found.length ? `נגיעה לבא · ${at + 1}/${found.length}` : 'נגיעה לסיום') : '\u00a0'}</p>
+          <p className="reveal__line">{stage === 'shown' ? (f.tickets ? `כבר יש לך. במקומו ${f.tickets} 🎟️` : at + 1 < found.length ? `נגיעה לבא · ${at + 1}/${found.length}` : 'נגיעה לסיום') : '\u00a0'}</p>
           <button className="reveal__more" onClick={(e) => (e.stopPropagation(), end())}>
             לדלג
           </button>

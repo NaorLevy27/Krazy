@@ -1,6 +1,5 @@
-import { COINS_PER_STAR, gaveItem, gotItem, krazykAt, readKrazyk } from '@krazy/economy';
-import { KrazykPic } from '../arcade/KrazykPic';
-import { recentGifts, type Gift } from './gifts';
+import { COINS_PER_STAR, FAREWELL_ID, lateWorth } from '@krazy/economy';
+import { recentGifts } from './gifts';
 import { Coins } from '../components/Coin';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -30,7 +29,7 @@ export function OnlineRuntime() {
   const { session, social, syncedAt } = useOnline();
   const signedIn = session !== null;
   // The server and older versions count in stars.
-  setTotals({ stars: Math.round(wallet.lifetime / COINS_PER_STAR), avatar: { ...avatar, shines: wallet.shelf.shining.has(avatar.buddy ?? ''), badge: bestBadge(wallet.mastery), den: denOf(myRoom, whole) } });
+  setTotals({ stars: Math.round(wallet.lifetime / COINS_PER_STAR), avatar: { ...avatar, badge: bestBadge(wallet.mastery), den: denOf(myRoom, whole) } });
 
   const refresh = useRef(wallet.refresh);
   refresh.current = wallet.refresh;
@@ -43,33 +42,24 @@ export function OnlineRuntime() {
     void claimCityStock().then((got) => (got ? refresh.current() : undefined)).catch(() => undefined);
   }, [signedIn, first]);
 
-  // Gifts between friends: each is written into this save once, and a new one is told about.
-  const { gift, purchases } = wallet;
-  const [present, setPresent] = useState<Gift | null>(null);
-  const known = useRef(purchases);
-  known.current = purchases;
+  // A friend with an older version may still send a character: it arrives as what it is worth, once.
+  const { present, purchases, bonusIds } = wallet;
+  const known = useRef({ purchases, bonusIds });
+  known.current = { purchases, bonusIds };
   useEffect(() => {
     if (!signedIn || !first) return;
-    let alive = true;
-    const look = () =>
-      document.visibilityState === 'visible' &&
-      void recentGifts()
-        .then(async (all) => {
-          for (const g of all) {
-            const item = g.mine ? gaveItem(g.krazyk, g.id) : gotItem(g.krazyk, g.id);
-            if (!alive || known.current.some((p) => p.itemId === item)) continue;
-            await gift(g.mine ? 'gave' : 'got', g.krazyk, g.id);
-            if (!g.mine) setPresent(g);
-          }
-        })
-        .catch(() => undefined);
-    look();
-    const t = window.setInterval(look, 60_000);
-    return () => {
-      alive = false;
-      window.clearInterval(t);
-    };
-  }, [signedIn, first, gift]);
+    void recentGifts()
+      .then(async (all) => {
+        for (const g of all) {
+          const { purchases: had, bonusIds: paid } = known.current;
+          // Those that came before are counted with all the rest.
+          if (g.mine || !paid.has(FAREWELL_ID) || paid.has(`${FAREWELL_ID}:${g.id}`) || had.some((p) => p.itemId === `got:${g.krazyk}:${g.id}`)) continue;
+          const [coins, tickets] = lateWorth(g.krazyk);
+          await present(`${FAREWELL_ID}:${g.id}`, coins, tickets, 'farewell');
+        }
+      })
+      .catch(() => undefined);
+  }, [signedIn, first, present, bonusIds.has(FAREWELL_ID)]);
 
   // The save goes up when a game ends, every couple of minutes, and when the app is put away.
   const count = wallet.results.length + wallet.purchases.length;
@@ -175,7 +165,7 @@ export function OnlineRuntime() {
   // A decided match pays each player once, wherever they are, and says who won if they weren't there to see.
   const paid = useRef(new Set<string>());
   const [news, setNews] = useState<readonly Duel[]>([]);
-  const { claim, bonusIds, ready, heat, heatDuels } = wallet;
+  const { claim, ready, heat, heatDuels } = wallet;
   // The room that is open: a match's board, or a table.
   const watching = `${decodeURIComponent(search)} ${pathname.startsWith('/table/') ? duelSeed(pathname.slice(7)) : ''}`;
   useEffect(() => {
@@ -206,30 +196,6 @@ export function OnlineRuntime() {
       }),
     ).then(() => syncNow());
   }, [ready, social, heat, heatDuels]);
-
-  if (present && !busy) {
-    const k = readKrazyk(present.krazyk)!;
-    return (
-      <div className="invite" role="alertdialog" aria-label="מתנה מחבר">
-        <p className="invite__gift">
-          <KrazykPic machine={k.series} i={k.i} size={64} face="happy" />
-          <span>
-            <b>{iso(present.name)} שלח לך מתנה!</b>
-            <br />
-            {krazykAt(k.series, k.i).name} מחכה אצל המלווים שלך, ונשמר ב״מתנות שלי״
-          </span>
-        </p>
-        <div className="invite__row">
-          <button className="k-btn k-btn--primary" onClick={() => (setPresent(null), navigate('/gifts'))}>
-            לראות
-          </button>
-          <button className="k-btn k-btn--ghost" onClick={() => setPresent(null)}>
-            תודה!
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   const told = news[0];
   if (told && social && !busy) {

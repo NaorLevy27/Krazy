@@ -1,4 +1,4 @@
-import { FRAMES, MASTERY, noMastery } from '@krazy/economy';
+import { FRAMES, MASTERY, noMastery, RARITY_NAME, rankRarity } from '@krazy/economy';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { registry } from '../app/games';
@@ -26,7 +26,7 @@ export function MasteryStrip({ game }: { game: string }) {
         ))}
       </ol>
       <span>
-        <b>{m.step ? `דרגת ${m.step.name}` : 'עוד אין דרגה'}</b>
+        <b>{m.step ? `דרגת ${m.step.name}` : 'עוד אין דרגה'} {m.step && <Rank rank={m.rank} />}</b>
         {m.next ? (
           <>
             <i>
@@ -49,10 +49,12 @@ export function MasteryStrip({ game }: { game: string }) {
     </section>
   );
 }
+/** How rare a game's machine is, by its rank: the same four words as for everything in the arcade. */
+export const Rank = ({ rank }: { rank: number }) => <em className={`rar is-${rankRarity(rank)}`}>{RARITY_NAME[rankRarity(rank)]}</em>;
 /** The badge alone, for a tile. */
 export function MasteryMark({ game }: { game: string }) {
   const m = useWallet().mastery.get(game);
-  return m?.step ? <i className="mst-mark" aria-label={`תג ${m.step.name}`}>{m.step.icon}</i> : null;
+  return m?.step ? <i className={`mst-mark is-${rankRarity(m.rank)}`} aria-label={`תג ${m.step.name}, ${RARITY_NAME[rankRarity(m.rank)]}`}>{m.step.icon}</i> : null;
 }
 /** How far the next rank is, under a tile. */
 export function MasteryBar({ game }: { game: string }) {
@@ -86,9 +88,9 @@ export function MasteryCard() {
             <h2>השליטה שלי</h2>
             <p>כל כוכב במשחק מקרב לדרגה הבאה, וברמה קשה מקבלים יותר:</p>
             <ol>
-              {MASTERY.map((s) => (
+              {MASTERY.map((s, i) => (
                 <li key={s.id}>
-                  {s.icon} {s.name}
+                  {s.icon} {s.name} <Rank rank={i + 1} />
                   <b>{s.at} ⭐</b>
                 </li>
               ))}
@@ -99,7 +101,7 @@ export function MasteryCard() {
                 <button key={g.meta.id} onClick={() => navigate(`/stages/${g.meta.id}`)}>
                   <GameIcon id={g.meta.id} size={34} />
                   <span>
-                    <b>{g.meta.name}</b>
+                    <b>{g.meta.name}</b> {m.step && <Rank rank={m.rank} />}
                     <small>
                       {m.next ? `${m.points}/${m.next.at} ⭐ ${toName(m.next.name)}` : `${m.points} ⭐, הפסגה`}
                       {r && ` · 🏁 ${recordText(r.result)}`}

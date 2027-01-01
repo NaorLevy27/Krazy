@@ -76,7 +76,7 @@ function Machine() {
   const wallet = useWallet();
   const { motion } = useSettings();
   // For the whole visit: the night ends the moment the box is caught, and its lights stay on until it opens.
-  const [night] = useState(() => wallet.shelf.night !== null);
+  const [night] = useState(() => wallet.claw.night !== null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pit = useRef<Pit | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,7 +98,7 @@ function Machine() {
   const caught = useRef<Catch | null>(null), last = useRef('');
   const live = useRef(wallet);
   live.current = wallet;
-  const misses = night ? (wallet.shelf.night?.misses ?? 0) : wallet.shelf.misses;
+  const misses = night ? (wallet.claw.night?.misses ?? 0) : wallet.claw.misses;
   const price = night || wallet.freePulls ? 0 : pullPrice(misses);
   const can = wallet.coins >= price;
   /** What to do better next time, from a slip until the claw moves again; and what the ring says meanwhile. */
@@ -147,12 +147,12 @@ function Machine() {
       ({ thing, grip, ...how }) => {
         last.current = advice(how);
         // The claw is closing. What comes of it is settled and written down now.
-        const w = live.current, tries = night ? (w.shelf.night?.misses ?? 0) : w.shelf.misses;
+        const w = live.current, tries = night ? (w.claw.night?.misses ?? 0) : w.claw.misses;
         const target: Target = !thing || thing.kind !== 'capsule' ? (night ? 'gold' : 'box') : (thing.rarity as CapsuleRarity);
         setSay(thing ? (isTight(tries) ? 'המנוף מהודק: זה שלך!' : GRIP.find(([k]) => grip >= k)![1]) : 'רק אוויר. זה לא עלה כלום');
         void w.pull(target, thing ? grip : 0, thing?.slot).then((c) => {
           if (c?.result === 'hold') caught.current = c;
-          p.decide(c?.result ?? 'air', w.shelf.pulls ? needFor(target, tries) : 0.01);
+          p.decide(c?.result ?? 'air', w.claw.pulls ? needFor(target, tries) : 0.01);
         });
       },
     );

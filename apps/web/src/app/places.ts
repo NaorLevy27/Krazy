@@ -9,7 +9,7 @@ const UNDER: readonly [TabId, readonly string[]][] = [
   ['friends', ['/friends', '/visit', '/together', '/table', '/local', '/party', '/find']],
   ['arcade', ['/arcade']],
   ['shop', ['/shop']],
-  ['me', ['/profile', '/shelf', '/me', '/gifts', '/achievements', '/settings', '/guide', '/trail', '/levels']],
+  ['me', ['/profile', '/me', '/gifts', '/achievements', '/settings', '/guide', '/trail', '/levels']],
 ];
 export const tabOf = (path: string): TabId => UNDER.find(([, all]) => all.some((p) => path === p || path.startsWith(`${p}/`)))?.[0] ?? 'home';
 

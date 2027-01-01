@@ -1,5 +1,5 @@
-import { cleanAvatar, DEFAULT_AVATAR, FUN, heatLevel, krazykAt, LEAGUES, PULL_PRICE, SETS, SPARKS_FOR_NIGHT, WAVES, wearById, WING_AT, GOLD_COINS } from '@krazy/economy';
-import { cabinet, HALL_COLORS, HALL_TILE as T, hallFloor, krazyBoxUrl, krazyk, lowWall, machine, MACHINE, piece, PIECE, rug, walker, WALKER, type HallLight, type MachineId } from '@krazy/ui';
+import { cleanAvatar, DEFAULT_AVATAR, FUN, heatLevel, LEAGUES, PULL_PRICE, SETS, SPARKS_FOR_NIGHT, wearById, WING_AT, WING_LEVEL, GOLD_COINS } from '@krazy/economy';
+import { cabinet, HALL_COLORS, HALL_TILE as T, hallFloor, krazyBoxUrl, lowWall, machine, MACHINE, piece, PIECE, rug, walker, WALKER, type HallLight, type MachineId } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { buzz } from '../app/haptics';
@@ -38,6 +38,8 @@ const DOCK: readonly { id: SpotId; icon: string; name: string }[] = [
   { id: 'neon', icon: '🧩', name: 'סטים' },
 ];
 
+/** The one behind the counter. */
+const CLERK = lookOf({ ...DEFAULT_AVATAR, hair: 'short', hairColor: '#3B2A26', top: 'hoodie' });
 /** The arcade, one place: the hall with its machines, and through the way below it one's own part, to build. */
 export function Hall() {
   const { ready } = useWallet(), room = useMyRoom(), { pathname } = useLocation();
@@ -51,19 +53,19 @@ export function Hall() {
 function useHall(at: World, back: boolean): HallPart {
   const navigate = useNavigate();
   const wallet = useWallet();
-  const { shelf, freePulls, tickets } = wallet;
+  const { claw, freePulls, tickets } = wallet;
   const { social } = useOnline();
   const level = heatLevel(wallet.heat.total).level;
   // Wings open with machines of one's own. Whoever had one open by level, before that, keeps it.
   const machines = useMemo(() => [...wallet.mastery.values()].filter((m) => m.rank > 0).length, [wallet.mastery]);
-  const wings = useMemo(() => ({ neon: machines >= WING_AT.neon || level >= WAVES[1]!.level, gold: machines >= WING_AT.gold || level >= WAVES[2]!.level }), [machines, level]), up = machines >= WING_AT.roof;
+  const wings = useMemo(() => ({ neon: machines >= WING_AT.neon || level >= WING_LEVEL.neon, gold: machines >= WING_AT.gold || level >= WING_LEVEL.gold }), [machines, level]), up = machines >= WING_AT.roof;
   const light: HallLight = wings.gold ? 'gold' : wings.neon ? 'neon' : 'small';
   const sets = useSets(), gold = useGold(), event = useEvent(), league = useLeague();
   const solid = useMemo(() => solidMap(wings), [wings]);
   const [night, setNight] = useState(false);
   const [met, setMet] = useState<Friend | null>(null);
   const tour = useTour('arcade', true);
-  const ready = shelf.sparks >= SPARKS_FOR_NIGHT, nightly = Boolean(shelf.night);
+  const ready = claw.sparks >= SPARKS_FOR_NIGHT, nightly = Boolean(claw.night);
   const [sheet, setSheet] = useState<'league' | 'stage' | 'gold' | 'friends' | null>(null);
   const away = useMemo(() => (social?.friends ?? []).filter((f) => !f.online).slice(0, 4), [social]);
   const here = useMemo(() => (social?.friends ?? []).filter((f) => f.online).slice(0, 5), [social]);
@@ -71,7 +73,7 @@ function useHall(at: World, back: boolean): HallPart {
   const tags = useRef(new Map<string, HTMLButtonElement>());
   const near = useRef<SpotId | undefined>(undefined);
 
-  /* ---------- the still part: floor, walls, rugs, the shelf ---------- */
+  /* ---------- the still part: floor, walls, rugs ---------- */
   const floor = useMemo(() => {
     const el = hallFloor(COLS, ROWS, light, BACK, inWing);
     const g = el.getContext('2d');
@@ -228,7 +230,7 @@ function useHall(at: World, back: boolean): HallPart {
       if (face) list.push({ foot: y, draw: () => (shadow(g, x - cx, y - cy, 9), g.drawImage(walker(face, { ...(f.look ? { look: f.look } : {}), foot: foot(f) }, false), x - WALKER.cx - cx, y - WALKER.h - cy - (foot(f) ? 1 : 0))) });
     }
     // The one behind the counter.
-    list.push({ foot: 11 * T, draw: () => g.drawImage(krazyk(krazykAt('s2', 3), '', blink ? 'happy' : ''), 18 * T - cx, 11 * T - 34 - cy + blink, 30, 30) });
+    list.push({ foot: 11 * T, draw: () => g.drawImage(walker(CLERK, { foot: 0 }, false), 19 * T - WALKER.cx - cx, 11 * T + 2 - WALKER.h - cy + blink) });
     if (first.current) (first.current = false), !calm() && zoom(1.9, 1, 320);
   };
 
@@ -244,7 +246,7 @@ function useHall(at: World, back: boolean): HallPart {
     stage: event.taken ? 'נלקח ✓' : event.ready ? 'הפרס מחכה!' : `${event.done.length}/${event.games.length} השבוע`,
     friends: here.length ? `${here.length} כאן עכשיו` : 'לבקר ולשחק',
     packs: 'חנות הדמות',
-    night: nightly ? 'פתוח עכשיו!' : ready ? 'אפשר לפתוח!' : `${shelf.sparks}/${SPARKS_FOR_NIGHT} ✨`,
+    night: nightly ? 'פתוח עכשיו!' : ready ? 'אפשר לפתוח!' : `${claw.sparks}/${SPARKS_FOR_NIGHT} ✨`,
     neon: wings.neon ? `${sets.filter((x) => x.whole).length}/${SETS.length} שלמים` : `🔒 ${machines}/${WING_AT.neon} מכונות`,
     gold: wings.gold ? `${gold.filter((x) => x.golden).length} מזהב` : `🔒 ${machines}/${WING_AT.gold} מכונות`,
   };
@@ -261,7 +263,7 @@ function useHall(at: World, back: boolean): HallPart {
       const one = SPOTS.map((s) => ({ s, d: Math.min(Math.hypot(s.stand[0] - x, s.stand[1] - y), Math.hypot(Math.max(s.box[0] - x, 0, x - s.box[0] - s.box[2]), Math.max(s.box[1] - y, 0, y - s.box[1] - s.box[3]))) })).sort((a, b) => a.d - b.d)[0]!;
       if (one.d < 2.3) toSpot(one.s.id);
     },
-    hello: () => at.speak.current(shelf.pulls ? HELLO[Math.floor(Math.random() * HELLO.length)]! : 'המשיכה הראשונה חינם, ובטוח תופסת!'),
+    hello: () => at.speak.current(claw.pulls ? HELLO[Math.floor(Math.random() * HELLO.length)]! : 'המשיכה הראשונה חינם, ובטוח תופסת!'),
     signs: (
       <>
         {SPOTS.map(({ id, box: [x, y, w, h] }) => (
@@ -313,7 +315,7 @@ function useHall(at: World, back: boolean): HallPart {
             <img className="kzk" src={krazyBoxUrl('#ffc21a')} width={104} height={104} alt="" />
             <b>{ready ? 'לכבות את האורות' : 'מה בפנים? רק בלילה ההוא'}</b>
           </button>
-          {!ready && <p className="nightly__left">עוד {SPARKS_FOR_NIGHT - shelf.sparks} ניצוצות</p>}
+          {!ready && <p className="nightly__left">עוד {SPARKS_FOR_NIGHT - claw.sparks} ניצוצות</p>}
         </div>
       </Sheet>
       <Sheet open={met !== null} onClose={() => setMet(null)} label="חבר באולם">

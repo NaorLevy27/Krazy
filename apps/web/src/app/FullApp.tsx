@@ -20,7 +20,6 @@ import { Visit } from '../screens/Visit';
 import { PlacesKeeper } from '../online/league';
 import { endRace } from './ghosts';
 import { RoomKeeper } from './room';
-import { ShelfScreen } from '../arcade/Shelf';
 import { Prizes } from '../arcade/Prizes';
 import { LightWheel } from '../arcade/Wheel';
 import { Shoot } from '../arcade/Shoot';
@@ -33,7 +32,6 @@ import { startNet } from './net';
 import { Roof } from '../arcade/Roof';
 import { SetsScreen } from '../arcade/Sets';
 import { ClawFrame } from '../arcade/ClawFrame';
-import { ActStage } from '../arcade/act';
 import { Profile } from '../screens/Profile';
 import { keepOrigin, startAtHome } from './places';
 import { useSettings } from './settings';
@@ -130,7 +128,6 @@ export function FullApp() {
       <PartyRing />
       <Music />
       <NetWord />
-      <ActStage />
       <SecretFound />
       <SerialKeeper />
       <Routes>
@@ -160,11 +157,10 @@ export function FullApp() {
         <Route path="/achievements" element={<Achievements />} />
         <Route path="/play/:gameId" element={<Play />} />
         <Route path="/arcade" element={<Hall />} />
-        <Route path="/shelf" element={<ShelfScreen />} />
-        <Route path="/camp/*" element={<Navigate to="/shelf" replace />} />
+        <Route path="/shelf/*" element={<Navigate to="/profile" replace />} />
+        <Route path="/camp/*" element={<Navigate to="/profile" replace />} />
         <Route path="/garden/:id" element={<Navigate to="/friends" replace />} />
-        <Route path="/shelf/all" element={<Moved to="/shelf" />} />
-        <Route path="/arcade/shelf" element={<Moved to="/shelf" />} />
+        <Route path="/arcade/shelf" element={<Navigate to="/profile" replace />} />
         <Route path="/local" element={<Local />} />
         <Route path="/arcade/mine" element={<Hall />} />
         <Route path="/arcade/prizes" element={<Prizes />} />

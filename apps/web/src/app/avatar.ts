@@ -38,9 +38,6 @@ const useSaved = () =>
     },
     () => raw,
   );
-/** Who was picked to come along; the wallet itself asks, so it can't ask the wallet. */
-export const useBuddyKey = (): string | null => useSaved()?.buddy ?? null;
-
 /** The avatar as it can be worn: only pieces she owns. */
 export function useAvatar(): Avatar {
   const wallet = useWallet();

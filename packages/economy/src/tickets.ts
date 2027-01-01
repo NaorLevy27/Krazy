@@ -1,5 +1,4 @@
-import { rarityOf } from './claw';
-import { EVERY, EVERY_TICKETS, PRIZE, TICKETS } from './krazyks';
+import { localDay } from '@krazy/game-sdk';
 
 /*
  * Coins play, tickets buy. Three small machines take coins and give tickets by how well they were
@@ -33,11 +32,26 @@ export const BALLS = 3, POCKETS: readonly number[] = [1, 3, 0, 7, 0, 3, 1];
 export const funItem = (id: FunId) => `fun:${id}`;
 export const wonItem = (id: FunId, tickets: number) => `won:${id}:${Math.max(0, Math.min(200, Math.round(tickets)))}`;
 
-export const prizeFor = (i: number) => PRIZE[rarityOf(i)];
+/** Tickets from matches. */
+export const TICKETS = { won: 12, draw: 6, lost: 4 } as const;
+/** And a few from every finished game, up to so many a day. They took the place of chili powder. */
+export const GAME_TICKETS = { solved: 2, finished: 1, aDay: 12 } as const;
+export const GAME_TICKETS_FROM = Date.UTC(2027, 0, 1, 17, 30);
+export function gameTickets(results: readonly { readonly finishedAt: number; readonly result: { readonly solved: boolean; readonly timeMs?: number } }[]): number {
+  const day = new Map<string, number>();
+  for (const r of results) {
+    if (r.finishedAt < GAME_TICKETS_FROM || (!r.result.solved && (r.result.timeMs ?? 0) < 20_000)) continue;
+    const d = localDay(new Date(r.finishedAt));
+    day.set(d, Math.min(GAME_TICKETS.aDay, (day.get(d) ?? 0) + (r.result.solved ? GAME_TICKETS.solved : GAME_TICKETS.finished)));
+  }
+  return [...day.values()].reduce((n, x) => n + x, 0);
+}
+/** What the counter once took for a character, by its place: those tickets were spent. */
+const OLD_PRIZE = [60, 60, 150, 150, 340, 750, 340];
 
 /* ---------- prizes that do something ---------- */
 
-export type PerkKind = 'finish' | 'sound' | 'trick';
+export type PerkKind = 'finish' | 'sound';
 export interface Perk {
   readonly id: string;
   readonly kind: PerkKind;
@@ -46,22 +60,22 @@ export interface Perk {
   readonly tickets: number;
   readonly line: string;
 }
-export const PERK_KIND: Readonly<Record<PerkKind, string>> = { finish: 'סיומי ניצחון', sound: 'חבילות צליל', trick: 'טריקים למלווה' };
+export const PERK_KIND: Readonly<Record<PerkKind, string>> = { finish: 'סיומי ניצחון', sound: 'חבילות צליל' };
 export const PERKS: readonly Perk[] = [
   { id: 'neon', kind: 'finish', name: 'הבזק ניאון', icon: '⚡', tickets: 90, line: 'קרני אור כשפותרים' },
   { id: 'gold', kind: 'finish', name: 'גשם מטבעות', icon: '🪙', tickets: 160, line: 'מטבעות נופלים מלמעלה כשפותרים' },
   { id: 'fireworks', kind: 'finish', name: 'זיקוקים', icon: '🎆', tickets: 240, line: 'זיקוקי פיקסלים כשפותרים' },
-  { id: 'parade', kind: 'finish', name: 'מצעד קרייזיקים', icon: '👾', tickets: 400, line: 'כל הקרייזיקים שלך עוברים בריצה' },
+  { id: 'parade', kind: 'finish', name: 'מצעד פסלים', icon: '🗿', tickets: 400, line: 'הפסלים שלך עוברים בריצה' },
   { id: 'drip', kind: 'sound', name: 'טיפות', icon: '💧', tickets: 3, line: 'כל צליל כמו טיפה במים' },
   { id: 'chip', kind: 'sound', name: '8־ביט', icon: '🕹️', tickets: 120, line: 'צלילי קונסולה ישנה' },
   { id: 'xylo', kind: 'sound', name: 'קסילופון', icon: '🎶', tickets: 120, line: 'צלילים עגולים ורכים' },
   { id: 'space', kind: 'sound', name: 'חלל', icon: '🛸', tickets: 200, line: 'הד רחוק מהחלל' },
-  { id: 'flip', kind: 'trick', name: 'סלטה', icon: '🤸', tickets: 80, line: 'המלווה מתהפך כשנוגעים בו' },
-  { id: 'bubbles', kind: 'trick', name: 'בועות', icon: '🫧', tickets: 130, line: 'המלווה מפריח בועות על כל פתרון' },
-  { id: 'dance', kind: 'trick', name: 'ריקוד', icon: '🕺', tickets: 180, line: 'המלווה רוקד בסיום' },
 ];
 export const perkById = (id: string) => PERKS.find((p) => p.id === id);
 export const perkItem = (id: string) => `perk:${id}`;
+
+/** Sold once, and given back with the rest: see farewell.ts. */
+const OLD_PERKS: Readonly<Record<string, number>> = { flip: 80, bubbles: 130, dance: 180 };
 
 export const tixItem = (tickets: number, what: string) => `tix:${tickets}:${what}`;
 /** Songs that are only at the counter. */
@@ -78,10 +92,10 @@ export function ticketsOf(purchases: readonly { readonly itemId: string; readonl
     // `tix:<tickets>:<what>`: something for the arcade or a song, taken at the counter.
     else if (kind === 'tix') n -= Number(a) || 0;
     else if (coins) continue;
-    else if (kind === 'perk') n -= perkById(a!)?.tickets ?? 0;
-    else if (kind === 'prize') n -= prizeFor(Number(b));
+    else if (kind === 'perk') n -= perkById(a!)?.tickets ?? OLD_PERKS[a!] ?? 0;
+    else if (kind === 'prize') n -= OLD_PRIZE[Number(b)] ?? 0;
   }
-  // The collection pays too: every ten different ones, once.
+  // The old collection paid too: every ten different ones, once.
   const met = new Set(purchases.flatMap(({ itemId }) => (/^(krazyk|brew|prize|got):/.test(itemId) ? [itemId.split(':').slice(1, 3).join(':')] : [])));
-  return Math.max(0, n + Math.floor(met.size / EVERY) * EVERY_TICKETS);
+  return Math.max(0, n + Math.floor(met.size / 10) * 60);
 }

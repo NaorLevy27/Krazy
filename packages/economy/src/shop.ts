@@ -4,8 +4,8 @@ import { packPool, PACKS, RARITIES, type Pack } from './packs';
 
 /*
  * The character's shop. Packs are luck; the shelf beside them is not: a few pieces change every
- * week, one a day is cheaper, and all of them say their price. A double melts into chili powder,
- * and powder makes the very piece one wants.
+ * week, one a day is cheaper, and all of them say their price. A double turns into tickets,
+ * and at the counter tickets buy the very piece one wants.
  */
 
 const DAY = 86_400_000;
@@ -33,7 +33,7 @@ export const THEMES: readonly PackTheme[] = [
   { id: 'royal', name: 'ארמון', icon: '👑', items: ['crown', 'royal', 'suit', 'suit-white', 'gold-pants', 'dress-night', 'necklace', 'bow', 'angel', 'kimono'] },
   { id: 'music', name: 'במה', icon: '🎸', items: ['guitar', 'leather', 'sun', 'pixel-shades', 'neon', 'fire', 'rollers', 'skirt-plaid', 'cowboy', 'light-up'] },
 ];
-/** The first ones are safe: nothing comes twice in them. After that a double may come, and melts. */
+/** The first ones are safe: nothing comes twice in them. After that a double may come, and turns into tickets. */
 export const SAFE_PACKS = 5;
 /** This many packs with nothing legendary, and the next one has it. */
 export const LEGENDARY_IN = 12;
@@ -47,13 +47,12 @@ export const packById = (id: string): Pack | undefined => (id === THEME_PACK.id 
 
 export interface Found {
   readonly w: WearItem;
-  /** Already owned: it melts into this much powder. */
-  readonly dust: number;
+  /** Already owned: it turns into so many tickets. */
+  readonly tickets: number;
 }
-export const DUST: Readonly<Record<Rarity4, number>> = { common: 8, rare: 18, epic: 45, legendary: 120 };
-export const COOK: Readonly<Record<Rarity4, number>> = { common: 60, rare: 140, epic: 360, legendary: 900 };
-export const dustItem = (n: number) => `dust:${n}`;
-export const cookItem = (w: WearItem) => `cook:${w.id}:${COOK[w.rarity]}`;
+/** For a double, in tickets. */
+export const DOUBLE: Readonly<Record<Rarity4, number>> = { common: 7, rare: 16, epic: 40, legendary: 105 };
+export const doubleItem = (n: number) => `won:double:${n}`;
 
 /** Everything that can be in a pack at all, owned or not. */
 const ALL = WEAR.filter((w) => !w.arcade && (w.pack || w.price > 0));
@@ -94,7 +93,7 @@ export function rollPack(pack: Pack, luck: PackLuck, rand: () => number): Found[
   };
   const take = (w: WearItem) => {
     here.add(w.id);
-    out.push({ w, dust: luck.owned.has(w.id) ? DUST[w.rarity] : 0 });
+    out.push({ w, tickets: luck.owned.has(w.id) ? DOUBLE[w.rarity] : 0 });
   };
   for (let i = 0; i < pack.count - 1; i++) place(0);
   place(luck.dry >= LEGENDARY_IN && !out.some((f) => f.w.rarity === 'legendary') ? RARITIES.length - 1 : RARITIES.indexOf(pack.sure));
@@ -136,4 +135,3 @@ export function dayDeal(now: number): { readonly w: WearItem; readonly price: nu
   const w = all[i]!, was = priceOf(w);
   return { w, was, price: Math.round((was * (1 - DEAL_OFF)) / 50) * 50 };
 }
-export const cookable = (owned: ReadonlySet<string>) => packPool(owned).sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity));

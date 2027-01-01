@@ -17,7 +17,7 @@ import { Purse } from '../components/Purse';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { callPush, rpc, sayError, useOnline } from '../online/account';
-import { Entrance, Pal, rulesOf } from '../online/DuelStage';
+import { Entrance, rulesOf } from '../online/DuelStage';
 import { Face } from '../online/faces';
 import { DenView } from '../online/DenView';
 import { readDen } from '../online/den';
@@ -85,7 +85,6 @@ const Stage = ({ children }: { children: ReactNode }) => (
 const Player = ({ avatar, bot = false }: { avatar: unknown; bot?: boolean }) => (
   <span className="pt__who">
     {bot ? <i className="figure pt__bot">🤖</i> : <Face avatar={avatar} full />}
-    {!bot && <Pal of={avatar} />}
   </span>
 );
 function NeedsAccount({ title, line }: { title: string; line: string }) {
@@ -435,7 +434,6 @@ function Result({ p }: { p: Party }) {
       <div className="duel-end__card pt__end">
         <span className={`pt__who ${won ? 'is-up' : ''}`}>
           <Face avatar={avatar} full cheer={won} />
-          <Pal of={avatar} happy={won} />
         </span>
         <h2>{me.gone ? 'יצאת באמצע' : won ? 'ניצחת! 🏆' : o === 'draw' ? 'תיקו!' : p.seats.length > 2 && !p.teams ? `מקום ${table(p).find((l) => l.mine)!.place}` : 'הפעם לא'}</h2>
         {quit && p.mode === 'ranked' && !me.gone && <p>{iso(quit.name)} יצא באמצע, והניצחון שלך.</p>}

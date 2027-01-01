@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { wardrobe, wearById, WEAR } from './avatar';
-import { shelfOf } from './krazyks';
+import { ticketsOf } from './tickets';
 import { PACKS, RARITIES } from './packs';
-import { COOK, cookItem, dayDeal, DUST, dustItem, LEGENDARY_IN, packItem, packsSoFar, priceOf, rollPack, THEME_PACK, themeAt, THEMES, weekShelf } from './shop';
+import { dayDeal, DOUBLE, doubleItem, LEGENDARY_IN, packItem, packsSoFar, priceOf, rollPack, THEME_PACK, themeAt, THEMES, weekShelf } from './shop';
 
 const rng = (s: number) => () => ((s = (s * 48271) % 2147483647) / 2147483647);
 const D = 86_400_000, T0 = new Date(2027, 0, 3, 12).getTime();
@@ -20,14 +20,14 @@ describe('a pack', () => {
         if (p.id === 'theme') for (const f of got) expect(themeAt(T0).items).toContain(f.w.id);
       }
   });
-  it('the first five never hold a double; later one melts into powder', () => {
+  it('the first five never hold a double; later one turns into tickets', () => {
     const half = new Set([...free, ...WEAR.filter((_, i) => i % 2).map((w) => w.id)]);
     let doubles = 0;
     for (let s = 1; s < 300; s++) {
-      expect(rollPack(PACKS[1]!, { owned: half, opened: 4, dry: 0 }, rng(s)).every((f) => f.dust === 0)).toBe(true);
+      expect(rollPack(PACKS[1]!, { owned: half, opened: 4, dry: 0 }, rng(s)).every((f) => f.tickets === 0)).toBe(true);
       for (const f of rollPack(PACKS[1]!, { owned: half, opened: 9, dry: 0 }, rng(s))) {
-        expect(f.dust).toBe(half.has(f.w.id) ? DUST[f.w.rarity] : 0);
-        doubles += Number(f.dust > 0);
+        expect(f.tickets).toBe(half.has(f.w.id) ? DOUBLE[f.w.rarity] : 0);
+        doubles += Number(f.tickets > 0);
       }
     }
     expect(doubles / 900).toBeGreaterThan(0.1);
@@ -71,7 +71,7 @@ describe('the shelf', () => {
       expect(t.items.some((id) => wearById(id)!.rarity === 'legendary')).toBe(true);
     }
   });
-  it('powder from doubles goes to the same jar, and cooking takes from it', () => {
-    expect(shelfOf([{ itemId: dustItem(120), at: 1 }, { itemId: dustItem(45), at: 2 }, { itemId: cookItem(wearById('cat')!), at: 3 }] as never).powder).toBe(165 - COOK[wearById('cat')!.rarity]);
+  it('tickets for doubles are counted with the rest', () => {
+    expect(ticketsOf([{ itemId: doubleItem(40) }, { itemId: doubleItem(7) }], [])).toBe(47);
   });
 });

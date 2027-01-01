@@ -38,7 +38,6 @@
   #root .hx__logo { flex-basis: 150px; width: 150px; }
   #root .hx__hero { padding-bottom: 12%; }
   #root .hx__hero > svg { height: min(86%, 560px); max-height: none; }
-  #root .hx__hero > .hx__pal { width: 140px; }
   #root .hx__stage::before { bottom: 9%; width: 84%; height: 56px; }
   #root .hx__play, #root .hx__row .hx__mode { height: 172px; }
   #root .hx__mode > i { font-size: 44px; }

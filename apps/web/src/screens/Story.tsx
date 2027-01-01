@@ -1,9 +1,9 @@
-import { chapterFriend, HEAT_ICON, heatAt, heatLevel, krazykAt, readKrazyk, SKIP_PRICE, skipItem, STATIONS, STORY, storyPrizes, stationLevel, TRIES } from '@krazy/economy';
+import { HEAT_ICON, heatAt, heatLevel, SKIP_PRICE, skipItem, STATIONS, STORY, storyPrizes, stationLevel, TRIES } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { KrazykPic } from '../arcade/KrazykPic';
+import { statueUrl } from '@krazy/ui';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
@@ -29,7 +29,6 @@ export function Story() {
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const c = turned ?? now, chapter = STORY[c]!, passed = story.passed[c]!, done = passed >= STATIONS, here = story.next?.chapter === c;
-  const who = readKrazyk(chapterFriend(c))!, name = krazykAt(who.series, who.i).name;
   const heatShort = Math.max(0, heatAt(chapter.heat) - wallet.heat.total), at = story.next?.station ?? 0;
   const line = done ? chapter.outro : here ? (passed ? chapter.intro[Math.min(2, Math.floor(passed / 3.4))]! : chapter.intro.join(' ')) : 'הפרק הזה עוד מחכה.';
   const go = async () => {
@@ -66,9 +65,8 @@ export function Story() {
       </div>
 
       <section className={`st__say ${done || here ? '' : 'is-shut'}`}>
-        <KrazykPic machine={who.series} i={who.i} size={64} mute />
+        <img className="kzk" src={statueUrl(`story:${c}`, done ? 3 : 1)} width={48} height={64} alt="" />
         <p>
-          <b>{done || here ? name : '???'}</b>
           {line}
         </p>
       </section>
@@ -170,7 +168,7 @@ export function Story() {
           </div>
         )}
       </Sheet>
-      {wallet.storyGift && createPortal(<Taken g={wallet.storyGift} title={wallet.storyGift.krazyks?.length ? 'סוף הפרק!' : 'עוד נורה נדלקה!'} next="ממשיכים" onClose={wallet.storyTold} />, document.body)}
+      {wallet.storyGift && createPortal(<Taken g={wallet.storyGift} title={'עוד נורה נדלקה!'} next="ממשיכים" onClose={wallet.storyTold} />, document.body)}
       <TabBar />
     </div>
   );

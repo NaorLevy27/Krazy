@@ -2,28 +2,16 @@ import { createRng } from '@krazy/game-sdk';
 
 /*
  * The claw machine. Whether it holds is skill alone, and after three tries with nothing it holds
- * whatever it touches. What comes up is a closed box, and who is in it is seen only when it opens: that
- * too has odds that are shown, and an end that is known.
+ * whatever it touches. What comes up is a closed box, and what is in it is seen only when it opens:
+ * the odds are written on the machine.
  *
- * The wonderful one is the daily chase. The legendary one is an event. It stands behind glass
- * until enough sparks are gathered, and sparks come from days, not
- * from coins: the night it opens is about as near for someone who plays a little as for someone
- * who plays all day.
+ * The golden box stands behind glass until enough sparks are gathered, and sparks come from days,
+ * not from coins: the night it opens is about as near for someone who plays a little as for
+ * someone who plays all day.
  */
-export type DollRarity = 'common' | 'rare' | 'epic' | 'wonderful' | 'legendary';
-export const RARITY_ORDER: readonly DollRarity[] = ['common', 'rare', 'epic', 'wonderful', 'legendary'];
-export const RARITY_LABEL: Readonly<Record<DollRarity, string>> = { common: 'רגיל', rare: 'נדיר', epic: 'אפי', wonderful: 'מופלא', legendary: 'אגדי' };
-
-/** What each place in a family of eight is; the seventh is one more epic, the eighth the legendary. */
-export const SET: readonly DollRarity[] = ['common', 'common', 'rare', 'rare', 'epic', 'wonderful'];
-export const EXTRA = 6, LEGEND = 7;
-/** Those that come only at the end of a month's journey stand from here on. */
-export const TOURER_FROM = 8;
-export const rarityOf = (i: number): DollRarity => (i >= LEGEND ? 'legendary' : i === EXTRA ? 'epic' : SET[i]!);
-
 /* ---------- the claw ---------- */
 
-/** What the claw may close on: a Krazyk's box, the golden box of the legendary night, or a capsule with something to wear. */
+/** What the claw may close on: a box, the golden box of the golden night, or a capsule with something to wear. */
 export type CapsuleRarity = 'common' | 'rare' | 'epic' | 'legendary';
 export type Target = 'box' | 'gold' | CapsuleRarity;
 /**
@@ -69,16 +57,6 @@ export function capsulesOf(round: number): readonly CapsuleRarity[] {
 export const SPARKS_A_DAY = 2;
 export const SPARKS_FOR_NIGHT = 45;
 
-/* ---------- doubles ---------- */
-
-/** Chilli powder from a double, and what a missing doll costs at the still. A legendary can't be brewed. */
-export const POWDER: Readonly<Record<DollRarity, number>> = { common: 5, rare: 12, epic: 30, wonderful: 70, legendary: 0 };
-export const BREW: Readonly<Record<DollRarity, number>> = { common: 40, rare: 110, epic: 300, wonderful: 800, legendary: Infinity };
-/** Coins to make a doll shine on the shelf, once. */
-export const SHINE: Readonly<Record<DollRarity, number>> = { common: 1_500, rare: 3_000, epic: 6_000, wonderful: 12_000, legendary: 25_000 };
-
-/* ---------- who is in the machine ---------- */
-
 /**
  * Coins for a try: what a short game or two bring, so a small purse is never emptied by one. After
  * a box that slipped the next try costs half, and a try that closed on nothing costs nothing at
@@ -86,26 +64,66 @@ export const SHINE: Readonly<Record<DollRarity, number>> = { common: 1_500, rare
  */
 export const PULL_PRICE = 700;
 export const pullPrice = (misses: number) => (misses > 0 ? PULL_PRICE / 2 : PULL_PRICE);
-/**
- * New Krazyks join the heap as heat grows. The families are only how they are kept here: a
- * player sees one heap and one collection.
- */
-export const WAVES: readonly { readonly level: number; readonly families: readonly string[] }[] = [
-  { level: 1, families: ['s1', 's2', 's3'] },
-  { level: 18, families: ['s4', 's5', 's6'] },
-  { level: 60, families: ['s7', 's8', 's9'] },
-];
-/** Guests of the season join for six weeks, for everyone, and come back half a year later. */
-export const SEASONS = ['winter', 'carnival', 'spring', 'summer'] as const;
-export type Season = (typeof SEASONS)[number];
-export const SEASON_DAYS = 42;
-const SEASON_ONE = Date.UTC(2026, 11, 29);
-const DAY = 86_400_000;
-export function seasonAt(now: number): { readonly id: Season; readonly daysLeft: number; readonly round: number } {
-  const day = Math.max(0, Math.floor((now - SEASON_ONE) / DAY)), round = Math.floor(day / SEASON_DAYS);
-  return { id: SEASONS[round % SEASONS.length]!, daysLeft: SEASON_DAYS - (day % SEASON_DAYS), round };
+/* ---------- what the list of purchases says ---------- */
+
+export interface Bought {
+  readonly itemId: string;
+  readonly at: number;
 }
-export const isSeason = (family: string): family is Season => (SEASONS as readonly string[]).includes(family);
-export const familiesAt = (level: number, now: number): readonly string[] => [...WAVES.filter((w) => w.level <= level).flatMap((w) => w.families), seasonAt(now).id];
-/** Everyone who may be in a box now. The legendary ones come only on their night. */
-export const poolOf = (families: readonly string[]): readonly string[] => families.flatMap((f) => Array.from({ length: LEGEND }, (_, i) => `${f}:${i}`));
+/** claw:all:<hold|slip|air>[:free|:night] */
+export const clawItem = (result: string, kind: '' | 'free' | 'night') => `claw:all:${result}${kind ? `:${kind}` : ''}`;
+/** capsule:all:<place in the pile>, next to the piece of clothing that was in it. */
+export const capsuleItem = (slot: number) => `capsule:all:${slot}`;
+export const NIGHT_ITEM = 'night:all';
+/** The golden box was opened, and with it the night is over. */
+export const NIGHT_OVER = 'night:over';
+export interface ClawLog {
+  /** Tries so far, and those in a row without a catch. */
+  readonly pulls: number;
+  readonly misses: number;
+  /** The free tries used today, and ever. */
+  readonly freeUsed: number;
+  readonly freeEver: number;
+  readonly sparks: number;
+  /** The golden night is open now; and the tries used in it. */
+  readonly night: { readonly misses: number } | null;
+}
+const dayOf = (at: number) => {
+  const d = new Date(at);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
+/** What ended a night while there were characters in the boxes: the legendary one was caught. */
+const OLD_END = /^(krazyk|brew|prize|got):[^:]+:7(:|$)/;
+export function clawLog(purchases: readonly Bought[], now = Date.now()): ClawLog {
+  const days = new Map<string, number>(), today = dayOf(now);
+  let misses = 0, pulls = 0, nights = 0, freeUsed = 0, freeEver = 0, night: { misses: number } | null = null;
+  const mine = purchases.map((p, i) => ({ p, i })).filter(({ p }) => /^(claw|night):/.test(p.itemId) || OLD_END.test(p.itemId)).sort((a, b) => a.p.at - b.p.at || a.i - b.i);
+  for (const { p } of mine) {
+    const [kind, , what, how] = p.itemId.split(':') as [string, string, string, string | undefined];
+    if (p.itemId === NIGHT_OVER || OLD_END.test(p.itemId)) night = null;
+    else if (kind === 'night') (night = { misses: 0 }), nights++;
+    else if (how === 'night') {
+      if (night && what !== 'hold') night.misses++;
+    } else {
+      pulls++;
+      const day = dayOf(p.at);
+      if (how === 'free') freeEver++, day === today && freeUsed++;
+      days.set(day, Math.max(days.get(day) ?? 0, what === 'hold' ? 2 : 1));
+      misses = what === 'hold' ? 0 : misses + 1;
+    }
+  }
+  const sparks = [...days.values()].reduce((n, x) => n + x, 0) - nights * SPARKS_FOR_NIGHT;
+  return { pulls, misses, freeUsed, freeEver, sparks: Math.max(0, sparks), night };
+}
+/** What is still in the machine in this filling. */
+export function stockOf(purchases: readonly Bought[], now = Date.now()): { readonly boxes: number; readonly capsules: readonly { readonly slot: number; readonly rarity: CapsuleRarity }[] } {
+  const round = stockRound(now), took = new Set<number>();
+  let caught = 0;
+  for (const p of purchases) {
+    if (stockRound(p.at) !== round) continue;
+    const [kind, , what, how] = p.itemId.split(':');
+    if (kind === 'claw' && what === 'hold' && how !== 'night') caught++;
+    if (kind === 'capsule') took.add(Number(what));
+  }
+  return { boxes: Math.max(0, STOCK_BOXES - (caught - took.size)), capsules: capsulesOf(round).flatMap((rarity, slot) => (took.has(slot) ? [] : [{ slot, rarity }])) };
+}

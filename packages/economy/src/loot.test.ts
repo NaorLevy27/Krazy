@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { WEAR } from './avatar';
 import { PULL_PRICE } from './claw';
 import { ROOM_GOODS, roomItem } from './dolls';
-import { krazykAt, readKrazyk } from './krazyks';
-import { BOX_COINS, BOX_KIND, BOX_ODDS, counterWear, openBall, openGold, openLoot, STARTERS } from './loot';
+import { BOX_COINS, BOX_KIND, BOX_ODDS, counterWear, openBall, openGold, openLoot } from './loot';
 
 describe('what a box holds', () => {
   const rng = createRng('loot'), rand = () => rng.next();
@@ -30,8 +29,5 @@ describe('what a box holds', () => {
   });
   it('the counter has nothing that is only earned', () => {
     expect(counterWear(new Set()).some((w) => w.arcade)).toBe(false);
-  });
-  it('every starter is somebody', () => {
-    for (const k of STARTERS) expect(krazykAt(readKrazyk(k)!.series, readKrazyk(k)!.i).name).toBeTruthy();
   });
 });

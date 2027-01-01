@@ -3,12 +3,10 @@ import { formatClock, formatDuration, Heart, IconShare, IconStar, krazyBoxUrl, S
 import type { Reward } from '../app/rewards';
 import { useEffect, useRef, useState } from 'react';
 import { registry } from '../app/games';
-import { useBuddy } from '../arcade/Buddy';
 import type { Race } from '../app/ghosts';
 import { recordText, type GameRecord } from '../app/records';
 import { BOX_COLOR } from '../arcade/colors';
-import { KrazykPic } from '../arcade/KrazykPic';
-import { COINS_PER_STAR, doesAsMuchAs, GAME_DUST, krazykAt, noMastery } from '@krazy/economy';
+import { COINS_PER_STAR, GAME_TICKETS, noMastery } from '@krazy/economy';
 import { howFar, usePass } from '../screens/Trail';
 import { useNavigate } from 'react-router-dom';
 import { Coins } from './Coin';
@@ -56,9 +54,9 @@ interface Props {
 }
 
 export function CompletionSheet({ open, game, seed, difficulty, result, reward, paid, balance, puzzle, rival, race, before, onAgain, againLabel, choices, onChoose, goal, onReplay, onBack, backLabel, onClose }: Props) {
-  const { heat, shelf, badges, badgesTold } = useWallet();
+  const { heat, claw, badges, badgesTold } = useWallet();
   useEffect(() => () => badgesTold(), [badgesTold]);
-  const navigate = useNavigate(), pal = useBuddy();
+  const navigate = useNavigate();
   const earned = heat.events.find((e) => e.id === seed);
   const [copied, setCopied] = useState(false);
   const [more, setMore] = useState(false);
@@ -92,11 +90,6 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
           <div className="done__meter">
             <span>המטבעות שלך</span>
             <StarMeter from={balance.from} to={balance.to} source={gainRef} start={open} />
-            {pal && doesAsMuchAs(pal.i, 'epic') && (
-              <span className="done__catch">
-                <KrazykPic machine={pal.series} i={pal.i} how={pal.how} size={46} face="happy" mute />
-              </span>
-            )}
           </div>
         )}
         {reward && reward.rating > 0 && (
@@ -146,7 +139,6 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
         {before !== undefined && paid !== null && paid !== undefined && <MasteryLine game={game.meta.id} got={result.solved ? paid : 0} />}
         {earned && <HeatGain event={earned} total={heat.total} open={open} />}
         {earned && <LeagueLine />}
-        <Brought />
         <PassGain seed={seed} solved={result.solved} />
         <p className="done__eyebrow">{verdictTitle(verdict, result.solved)}</p>
         {byAttempts ? (
@@ -186,7 +178,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
 
 
         <div className="done__actions">
-          {result.solved && shelf.pulls === 0 && (
+          {result.solved && claw.pulls === 0 && (
             <button className="done__claw" onClick={() => navigate('/arcade/claw')}>
               <img className="kzk" src={krazyBoxUrl(BOX_COLOR)} width={52} height={52} alt="" />
               <span>
@@ -196,7 +188,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
             </button>
           )}
           {/* One thing next. The first box ever is it, for whoever has not opened one. */}
-          {!(result.solved && shelf.pulls === 0) && choices && (
+          {!(result.solved && claw.pulls === 0) && choices && (
             <div className="done__choose" role="group" aria-label="מה הבא להיום?">
               <p>מה הבא להיום?</p>
               {choices.map((c) => (
@@ -206,7 +198,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
               ))}
             </div>
           )}
-          {!(result.solved && shelf.pulls === 0) && !choices && (
+          {!(result.solved && claw.pulls === 0) && !choices && (
             <button className="k-btn k-btn--accent k-btn--block done__next" onClick={onAgain}>
               {againLabel ?? 'עוד אחד'}
             </button>
@@ -252,7 +244,7 @@ export function CompletionSheet({ open, game, seed, difficulty, result, reward, 
                     לשחק שוב
                   </button>
                 )}
-                {result.solved && shelf.pulls === 0 && (
+                {result.solved && claw.pulls === 0 && (
                   <button className="k-btn k-btn--ghost" onClick={onAgain}>
                     {againLabel ?? 'עוד אחד'}
                   </button>
@@ -288,22 +280,7 @@ function RecordLine({ game, result, before, level }: { game: AnyGameModule; resu
   return <p className="done__record">🏁 השיא שלך ברמת {level}: {recordText(before.result)}</p>;
 }
 
-/** What an epic companion dragged in from the hall. */
-function Brought() {
-  const { brought, broughtTold } = useWallet(), k = useBuddy();
-  useEffect(() => () => broughtTold(), [broughtTold]);
-  if (!brought || !k) return null;
-  return (
-    <p className="done__pal">
-      <KrazykPic machine={k.series} i={k.i} how={k.how} size={44} face="happy" mute />
-      <span>
-        {krazykAt(k.series, k.i).name} מביא לך משהו מהאולם: {brought.coins > 0 ? <Coins n={brought.coins} sign="+" size={15} /> : <b>+{brought.tickets} 🎟️</b>}
-      </span>
-    </p>
-  );
-}
-
-/** The same game, everywhere it counts: the pass and the shelf, in one line. */
+/** The same game, everywhere it counts: the pass and the tickets, in one line. */
 function PassGain({ seed, solved }: { seed: Seed; solved: boolean }) {
   const { results } = useWallet();
   const pass = usePass();
@@ -312,7 +289,7 @@ function PassGain({ seed, solved }: { seed: Seed; solved: boolean }) {
     <p className="done__pass">
       <b>קרייזי פס:</b> {pass.waits ? 'פרס מחכה לך!' : `${howFar(pass)} לפרס הבא`}
       <small>
-        <bdi dir="ltr">+{solved ? GAME_DUST.solved : GAME_DUST.finished}</bdi> ✨ אבקת צ׳ילי לאוסף
+        <bdi dir="ltr">+{solved ? GAME_TICKETS.solved : GAME_TICKETS.finished}</bdi> 🎟️ לדלפק הפרסים, עד {GAME_TICKETS.aDay} ביום
       </small>
     </p>
   );

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HEAT_PLAYERS, simulateHeat } from './heatSim';
-import { krazykAt, readKrazyk } from './krazyks';
-import { STORY, chapterFriend, readStory, reached, skipItem, STATIONS, stationLevel, storyBonus, storyPrizes, storySeed, storyState } from './story';
+import { STORY, readStory, reached, skipItem, STATIONS, stationLevel, storyBonus, storyPrizes, storySeed, storyState } from './story';
 import { GROUPS, type TourResult } from './tour';
 
 const no = new Set<string>();
@@ -17,7 +16,6 @@ describe('the journey', () => {
       expect(new Set(c.stations.map((s) => s.game)).size, c.name).toBe(STATIONS);
       for (const s of c.stations) expect(ids.has(s.game), s.game).toBe(true);
       if (i) expect(c.heat).toBeGreaterThan(STORY[i - 1]!.heat);
-      expect(krazykAt(readKrazyk(chapterFriend(i))!.series, readKrazyk(chapterFriend(i))!.i).name).toBeTruthy();
       expect(storyPrizes(i, STATIONS - 1).some((p) => p.kind === 'capsule')).toBe(true);
     });
   });

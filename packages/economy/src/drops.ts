@@ -12,6 +12,7 @@ export const DROP_KEEPS = 3;
 export const DROP_ORDER = ['common', 'rare', 'epic', 'wonderful', 'legendary'] as const;
 export type DropRarity = (typeof DROP_ORDER)[number];
 /** Percent. Shown beside the drop. */
+export const RARITY_LABEL: Readonly<Record<DropRarity, string>> = { common: 'רגיל', rare: 'נדיר', epic: 'אפי', wonderful: 'מופלא', legendary: 'אגדי' };
 export const DROP_ODDS: Readonly<Record<DropRarity, number>> = { common: 50, rare: 28, epic: 14, wonderful: 6, legendary: 2 };
 export interface DropPrize {
   readonly coins: number;

@@ -1,5 +1,5 @@
 import { What } from '../components/What';
-import { COINS_PER_STAR, heatLevel, HEAT_ICON, krazykAt, SETS } from '@krazy/economy';
+import { COINS_PER_STAR, heatLevel, HEAT_ICON, SETS } from '@krazy/economy';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loadAchievements } from '../app/achievements';
@@ -13,7 +13,6 @@ import { TabBar } from '../components/TabBar';
 import { VersionChip } from '../components/VersionChip';
 import { Sheet } from '../components/Sheet';
 import { Coins } from '../components/Coin';
-import { useBuddy } from '../arcade/Buddy';
 import { useMyRoom, useWhole } from '../app/room';
 import { firstDolls } from '../arcade/Dolls';
 import { DollPic } from '../arcade/DollPic';
@@ -56,7 +55,6 @@ export function Profile() {
   const fromGames = wallet.results.reduce((s, r) => s + r.stars, 0) * COINS_PER_STAR;
   const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 12);
 
-  const buddy = useBuddy();
   const tiles: Tile[] = [
     { to: '/me', emoji: '👗', title: 'המלתחה' },
     { to: '/achievements', emoji: '🏆', title: 'הישגים', ...(ach ? { meta: `${ach.done}/${ach.all}` } : {}) },
@@ -66,7 +64,6 @@ export function Profile() {
     { to: '/settings?s=sound', emoji: settings.muted ? '🔇' : '🎵', title: 'סאונד' },
     { to: '/settings', emoji: '⚙️', title: 'הגדרות' },
     { to: '/arcade/mine?dolls', emoji: firstDolls(dolls, look.order).length ? firstDolls(dolls, look.order).map((d) => <DollPic key={d.id} d={d} size={26} />) : '🏅', title: 'מדף הפסלים', meta: String(dolls.length) },
-    { to: '/shelf', emoji: '👾', title: 'המלווה שלי', meta: buddy ? krazykAt(buddy.series, buddy.i).name : 'לבחור' },
   ];
 
   return (

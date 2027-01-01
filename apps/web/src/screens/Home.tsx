@@ -4,7 +4,7 @@ import { useMyRoom } from '../app/room';
 import { HEAT_ICON, heatLevel } from '@krazy/economy';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { HomePal } from '../arcade/HomePal';
+import { Farewell } from '../arcade/Farewell';
 import { Opening } from '../arcade/Opening';
 import { useAvatar } from '../app/avatar';
 import { dailyGames } from '../app/daily';
@@ -90,7 +90,6 @@ export function Home() {
           <svg viewBox="-40 -88 80 94" aria-hidden="true">
             <AvatarArt a={avatar} wave />
           </svg>
-          <HomePal />
         </div>
       </section>
 
@@ -100,6 +99,7 @@ export function Home() {
 
       {isBirthday(birthday) && <Confetti pieces={28} balloons={3} />}
       <Opening />
+      <Farewell />
       <TabBar />
     </div>
   );
