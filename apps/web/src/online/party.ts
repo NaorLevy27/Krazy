@@ -6,7 +6,7 @@ import { store } from '../app/store';
 import { noteTime, online, rpc, serverNow } from './account';
 import { dealBoards, drawFor } from './duel';
 import { startLocal, stepLocal, type LocalParty } from './localParty';
-import { firstOf, pointsOf, prize, roundOf, takes, wellNow, type Outcome, type Round } from './score';
+import { pointsOf, prize, roundOf, takes, type Outcome, type Round } from './score';
 
 /*
  * A game of two to four at one time, on the same boards: quick, ranked, or a room of friends. All
@@ -62,8 +62,6 @@ export interface Party {
   readonly drawAt?: string;
   readonly banUntil?: string;
   readonly draw?: readonly string[] | null;
-  /** While it waits: my place among those who look for a match, and how many they are. */
-  readonly queue?: readonly [at: number, all: number];
 }
 
 /* ---------- the season ---------- */
@@ -90,7 +88,7 @@ export interface Line {
 export const sideOf = (p: Party, s: PartySeat) => (p.teams ? s.team : s.seat);
 export function takenIn(p: Party, i: number): number | null {
   if (!p.seats.length || !p.seats.every((s) => s.rounds[i])) return null;
-  const rounds = p.seats.map((s) => s.rounds[i]!), at = p.bans ? (firstOf(p.games![i]!, rounds)?.i ?? null) : takes(rounds);
+  const at = takes(p.seats.map((s) => s.rounds[i]!));
   return at === null ? null : sideOf(p, p.seats[at]!);
 }
 /** The table: a line for each player, or for each team, by the rounds it took. */
@@ -214,7 +212,7 @@ const BEAT = 1_000;
 export function useParty(id: string): PartyView {
   const local = isLocal(id);
   const [party, setParty] = useState<Party | null>(null), [failed, setFailed] = useState<string | null>(null), [offline, setOffline] = useState(false), [laid, setLaid] = useState(0), [now, setNow] = useState(serverNow);
-  const soon = useRef(0), known = useRef(0), latest = useRef<Party | null>(null), mine = useRef<{ round: number; progress: number; /** What the open board is worth as it stands. */ open: number; well?: Pick<Round, 'acc' | 'score'>; done: Round | null; sent: boolean }>({ round: 0, open: 0, progress: 0, done: null, sent: false });
+  const known = useRef(0), latest = useRef<Party | null>(null), mine = useRef<{ round: number; progress: number; /** What the open board is worth as it stands. */ open: number; done: Round | null; sent: boolean }>({ round: 0, open: 0, progress: 0, done: null, sent: false });
   const take = useCallback((p: Party) => {
     if (!isLocal(p.id)) noteTime(p.now);
     // An answer that was overtaken on the way changes nothing.
@@ -238,7 +236,7 @@ export function useParty(id: string): PartyView {
     }
     const live = p?.status === 'playing' && Date.parse(p.startAt!) <= serverNow() && m.round === p.round;
     const r = live && !m.sent
-      ? await rpc<Party>('kz_party_report', { p_party: id, p_round: m.round, p_progress: m.progress, p_result: m.done ?? (p.bans ? { open: true, ...m.well } : null) })
+      ? await rpc<Party>('kz_party_report', { p_party: id, p_round: m.round, p_progress: m.progress, p_result: m.done })
       : await rpc<Party>('kz_party', { p_party: id, p_boards: !p || (p.status !== 'open' && known.current < (p.games?.length ?? 0)) });
     if (live && m.done && r.seats.find((s) => s.seat === r.me)!.rounds.length > m.round) mine.current = { ...mine.current, sent: true };
     if (r.round !== mine.current.round) mine.current = { round: r.round, open: 0, progress: 0, done: null, sent: false };
@@ -291,16 +289,12 @@ export function useParty(id: string): PartyView {
     set: async (patch) => take(await rpc<Party>('kz_party_set', { p_party: id, p_set: patch })),
     report: useCallback((r: GameResult, progress: number) => {
       const p = latest.current;
-      if (!p || mine.current.done || mine.current.round !== p.round) return;
-      const moved = mine.current.progress !== progress;
-      mine.current = { ...mine.current, progress, well: wellNow(p.games![p.round]!, r), open: roundOf(registry.get(p.games![p.round]!).meta, p.level, { ...r, solved: false }, progress).base };
-      // A step forward is seen on the other side at once, not at the next beat.
-      if (moved && p.bans && !soon.current) soon.current = window.setTimeout(() => ((soon.current = 0), void beat().catch(() => undefined)), 200);
-    }, [beat]),
+      if (p && !mine.current.done && mine.current.round === p.round) mine.current = { ...mine.current, progress, open: roundOf(registry.get(p.games![p.round]!).meta, p.level, { ...r, solved: false }, progress).base };
+    }, []),
     finish: useCallback((result: GameResult, progress: number) => {
       const p = latest.current;
       if (!p || p.status !== 'playing' || mine.current.done || mine.current.round !== p.round) return;
-      mine.current = { ...mine.current, progress, done: round(result, progress) };
+      mine.current = { ...mine.current, done: round(result, progress) };
       void beat().catch(() => undefined);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [beat]),
@@ -365,5 +359,5 @@ export async function shareParty(code: string): Promise<'shared' | 'copied' | 'f
   return navigator.clipboard.writeText(`${text}\n${url}`).then(() => 'copied' as const, () => 'failed' as const);
 }
 export const SAY: Readonly<Record<string, string>> = {
-  old_app: 'יש גרסה חדשה. מעדכנים מהכפתור בבית, ואז נכנסים.', no_room: 'אין חדר פתוח עם הקוד הזה. אולי הוא כבר נסגר?', room_full: 'החדר מלא, כבר יש בו ארבעה שחקנים.', room_started: 'שם כבר התחילו לשחק. אפשר להיכנס לסדרה הבאה.', not_agreed: 'יש משחק ארוך ברשימה, וצריך שכולם יסכימו לו.',
+  no_room: 'אין חדר פתוח עם הקוד הזה. אולי הוא כבר נסגר?', room_full: 'החדר מלא, כבר יש בו ארבעה שחקנים.', room_started: 'שם כבר התחילו לשחק. אפשר להיכנס לסדרה הבאה.', not_agreed: 'יש משחק ארוך ברשימה, וצריך שכולם יסכימו לו.',
 };

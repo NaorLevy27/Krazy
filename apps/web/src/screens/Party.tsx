@@ -27,7 +27,7 @@ import { findParty, trainParty, isLocal, noteParty, outcomeIn, partySeed, SAY, s
 import { countsAnswers, pointsOf, timeOf, wellOf } from '../online/score';
 import { formatClock } from '@krazy/ui';
 import { payParty } from '../online/payParty';
-import { Draw, Earned, phaseOf, Played, Queue, Rating, Summary } from './Ranked';
+import { Draw, phaseOf, Played, Summary } from './Ranked';
 import { PlaySession, type Match } from './Play';
 import { ByLength } from './Together';
 import '../styles/together.css';
@@ -182,14 +182,14 @@ export function PartyScreen() {
   if (code) return <Stage><h2>נכנסים לחדר…</h2></Stage>;
   return <Room key={id} id={id} />;
 }
-function Gone({ text, ranked = false }: { text: string; ranked?: boolean }) {
+function Gone({ text }: { text: string }) {
   const navigate = useNavigate();
   return (
     <Stage>
-      <h2>{ranked ? 'החיפוש נפסק' : 'לא נכנסנו'}</h2>
+      <h2>לא נכנסנו</h2>
       <p>{text}</p>
-      <button className="k-btn k-btn--primary" onClick={() => navigate(ranked ? '/find/ranked' : '/party', { replace: true })}>
-        {ranked ? 'לחפש שוב' : 'לחדר אחר'}
+      <button className="k-btn k-btn--primary" onClick={() => navigate('/party', { replace: true })}>
+        לחדר אחר
       </button>
       <button className="k-btn k-btn--secondary" onClick={() => navigate('/', { replace: true })}>
         לבית
@@ -202,7 +202,7 @@ function Gone({ text, ranked = false }: { text: string; ranked?: boolean }) {
 
 function Room({ id }: { id: string }) {
   const navigate = useNavigate(), wallet = useWallet(), view = useParty(id), p = view.party;
-  const [asking, setAsking] = useState(false), [closed, setClosed] = useState(false), there = useRef(false);
+  const [asking, setAsking] = useState(false);
   // Out of a room that has not begun, by any way out, frees the seat.
   const free = useRef<(() => void) | null>(null);
   free.current = p?.status === 'open' ? () => void view.leave() : null;
@@ -222,16 +222,13 @@ function Room({ id }: { id: string }) {
   const out = () => void view.leave().then(home);
   if (view.failed && !p) return <Gone text={SAY[view.failed] ?? 'אין חיבור לשרת. כדאי לבדוק את האינטרנט ולנסות שוב.'} />;
   if (!p) return <Stage><h2>רגע…</h2></Stage>;
-  if (p.status === 'closed') return <Gone text={mode === 'party' ? 'החדר נסגר.' : 'החיפוש נפסק, כי נפתח חיפוש חדש או שהחיבור התנתק.'} ranked={mode !== 'party'} />;
+  if (p.status === 'closed') return <Gone text="החדר נסגר." />;
   if (p.status === 'open') return mode === 'party' ? <Lobby view={view} p={p} onOut={out} /> : <Seeking view={view} p={p} onOut={out} />;
 
   const start = Date.parse(p.startAt!), before = view.now < start, me = p.seats.find((s) => s.seat === p.me)!;
-  // The last round has its summary too, for whoever was there.
-  if (p.status === 'playing') there.current = true;
-  if (p.status === 'done' && p.bans && !closed && there.current && view.laid > p.round && p.seats.every((s) => s.rounds.length > p.round && !s.gone)) return <Stage key="last"><Summary p={p} view={view} at={p.round} onDone={() => setClosed(true)} /></Stage>;
   const phase = p.bans && p.status === 'playing' ? phaseOf(p, view.now) : null;
   if (phase === 'meet') return <Count p={p} left={Math.max(0, Date.parse(p.drawAt!) - view.now)} late={false} />;
-  if (phase === 'sum') return <Stage key={`sum${p.round}`}><Summary p={p} view={view} at={p.round - 1} /></Stage>;
+  if (phase === 'sum') return <Stage key={`sum${p.round}`}><Summary p={p} view={view} /></Stage>;
   if (phase === 'ban' || phase === 'left' || (phase && !view.ready)) return <Stage key={`draw${p.round}`}><Draw p={p} view={view} /></Stage>;
   if (p.status === 'playing' && ((before && p.round === 0) || !view.ready)) return <Count p={p} left={Math.max(0, start - view.now)} late={!before} />;
   if (p.status === 'done' && (!view.ready || !p.games?.[p.round])) return <Stage><Result p={p} /></Stage>;
@@ -267,14 +264,13 @@ function Room({ id }: { id: string }) {
 }
 
 function Seeking({ view, p, onOut }: { view: PartyView; p: Party; onOut(): void }) {
-  const navigate = useNavigate(), avatar = useAvatar(), waited = view.now - Date.parse(p.createdAt), { flames } = usePartyNews(), { social } = useOnline();
+  const navigate = useNavigate(), avatar = useAvatar(), waited = view.now - Date.parse(p.createdAt), { flames } = usePartyNews();
   return (
     <Stage>
       <Player avatar={avatar} />
       <h2>מחפשים יריב…</h2>
-      <p>{waited < 12_000 ? (p.mode === 'ranked' && flames ? `שחקן אמיתי, קרוב לדירוג שלך: ${flames} 🔥` : 'שחקן אמיתי, לא בוט') : (p.queue?.[1] ?? 1) > 1 ? 'יש עוד שחקנים בתור, והטווח מתרחב עם הזמן.' : 'אף אחד לא מחפש כרגע. ממשיכים לחפש כל עוד המסך פתוח.'}</p>
+      <p>{waited < 12_000 ? (p.mode === 'ranked' && flames ? `שחקן אמיתי, קרוב לדירוג שלך: ${flames} 🔥` : 'שחקן אמיתי, לא בוט') : 'אף אחד לא מחפש כרגע. ממשיכים לחפש כל עוד המסך פתוח.'}</p>
       <i className="pt__dots" aria-hidden="true">{'●'.repeat(1 + (Math.max(0, Math.floor(waited / 500)) % 4))}</i>
-      <Queue p={p} now={view.now} name={social?.me.name ?? ''} />
       {waited >= 12_000 && (
         <>
           <button className="k-btn k-btn--primary" onClick={() => navigate('/together', { replace: true })}>
@@ -375,10 +371,6 @@ function Bar({ p, view, left }: { p: Party; view: PartyView; left: number | null
 }
 
 /** One line: how well on average, and how long in all. */
-const solvedLine = (s: PartySeat) => {
-  const own = s.rounds.filter((r) => r.solved);
-  return own.length ? `${own.length === 1 ? 'לוח אחד נפתר' : `${own.length} לוחות נפתרו`}, ${formatClock(timeOf(own) / own.length)} בממוצע` : 'בלי לוח פתור';
-};
 const lineOf = (s: PartySeat) => (s.rounds.length ? `דיוק ${Math.round(s.rounds.reduce((n, r) => n + wellOf(r), 0) / s.rounds.length)}% · ${formatClock(timeOf(s.rounds))}` : '');
 function Rows({ p }: { p: Party }) {
   return (
@@ -388,7 +380,7 @@ function Rows({ p }: { p: Party }) {
           <em>{l.place === 1 ? '🥇' : l.place === 2 ? '🥈' : l.place === 3 ? '🥉' : l.place}</em>
           <span>
             <b>{p.teams ? TEAM[l.seats[0]!.team] : nameOf(l.seats[0]!, p.me)}</b>
-            {p.teams ? <small>{l.seats.map((s) => nameOf(s, p.me)).join(', ')}</small> : <small>{p.bans ? solvedLine(l.seats[0]!) : lineOf(l.seats[0]!)}</small>}
+            {p.teams ? <small>{l.seats.map((s) => nameOf(s, p.me)).join(', ')}</small> : <small>{lineOf(l.seats[0]!)}</small>}
           </span>
           <strong aria-label={p.total > 1 ? `${l.wins} סבבים` : 'הציון'}>{p.total > 1 ? l.wins : pointsOf(l.seats[0]!.rounds)}</strong>
         </li>
@@ -441,35 +433,32 @@ function Result({ p }: { p: Party }) {
         {quit && p.mode === 'ranked' && !me.gone && <p>{iso(quit.name)} יצא באמצע, והניצחון שלך.</p>}
         <Rows p={p} />
         {p.total > 1 && p.seats.length === 2 && <Played p={p} />}
-        {p.bans && <Rating p={p} />}
-        {p.bans ? <Earned p={p} /> : (
-          <div className="pt__gain">
-            {change !== null && (
-              <span className="is-flames">
-                <b>
-                  🔥 <bdi dir="ltr">{change > 0 ? `+${change}` : change}</bdi>
-                </b>
-                <small>יש לך {me.flames}</small>
-              </span>
-            )}
-            {stars > 0 && (
-              <span>
-                <b>
-                  <Coins n={stars * COINS_PER_STAR} sign="+" />
-                </b>
-                <small>{won ? 'כפול, על הניצחון' : 'מטבעות'}</small>
-              </span>
-            )}
-            {spice && spice.points > 0 && (
-              <span>
-                <b>
-                  🌶️ <bdi dir="ltr">+{spice.points}</bdi>
-                </b>
-                <small>חריפות</small>
-              </span>
-            )}
-          </div>
-        )}
+        <div className="pt__gain">
+          {change !== null && (
+            <span className="is-flames">
+              <b>
+                🔥 <bdi dir="ltr">{change > 0 ? `+${change}` : change}</bdi>
+              </b>
+              <small>יש לך {me.flames}</small>
+            </span>
+          )}
+          {stars > 0 && (
+            <span>
+              <b>
+                <Coins n={stars * COINS_PER_STAR} sign="+" />
+              </b>
+              <small>{won ? 'כפול, על הניצחון' : 'מטבעות'}</small>
+            </span>
+          )}
+          {spice && spice.points > 0 && (
+            <span>
+              <b>
+                🌶️ <bdi dir="ltr">+{spice.points}</bdi>
+              </b>
+              <small>חריפות</small>
+            </span>
+          )}
+        </div>
         {error && <p className="fr-error">{error}</p>}
         {!me.gone && (
           <button className="k-btn k-btn--primary" disabled={busy} onClick={again}>

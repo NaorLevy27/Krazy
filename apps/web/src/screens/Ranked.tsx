@@ -1,19 +1,14 @@
-import { ACHIEVEMENTS, COINS_PER_STAR } from '@krazy/economy';
 import { formatClock } from '@krazy/ui';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { registry } from '../app/games';
-import { gx } from '../app/settings';
 import { sfx } from '../app/sound';
-import { useWallet } from '../app/wallet';
-import { Coins } from '../components/Coin';
 import { GameIcon } from '../components/GameIcon';
 import { rulesOf } from '../online/DuelStage';
 import { Face } from '../online/faces';
 import { iso } from '../online/names';
 import { minutesOf } from '../online/length';
-import { SEASON_PRIZES, takenIn, table, type Party, type PartySeat, type PartyView } from '../online/party';
-import { countsAnswers, firstOf, mostOf, type Round } from '../online/score';
-import { Answer } from './Answer';
+import { takenIn, table, type Party, type PartySeat, type PartyView } from '../online/party';
+import { countsAnswers } from '../online/score';
 import '../styles/ranked.css';
 
 /*
@@ -69,56 +64,38 @@ export function Played({ p }: { p: Party }) {
   );
 }
 
-const secs = (ms: number, fine = false) => (ms < 60_000 || fine ? `${(ms / 1000).toFixed(fine ? 2 : 1)} שנ׳` : formatClock(ms));
-/** What decided it, in one line. Whatever the round is compared by is said here. */
-function why(p: Party, at: number): string {
-  const id = p.games![at]!, rounds = p.seats.map((s) => s.rounds[at]!), first = firstOf(id, rounds);
-  if (rounds.some((r) => r.away)) return 'החיבור של הצד השני נפל, והסבב עובר למי שנשאר';
-  if (!first) return 'אף אחד לא התקדם, או שהכול יצא שווה';
-  if (countsAnswers(id)) return first.by === 3 ? 'אותו מספר נקודות, והזמן הקצר קבע' : 'יותר נקודות לוקח';
-  return first.by === 0 ? 'הפתרון הראשון לוקח את הסבב' : first.by === 1 ? 'אף אחד לא פתר, וההתקדמות על הלוח קבעה' : first.by === 2 ? 'אותה התקדמות, והדיוק קבע' : 'אותה התקדמות ואותו דיוק, והזמן קבע';
-}
-/** How the round that just ended went: who took it and by what, both sides in numbers, and the answer. */
-export function Summary({ p, view, at, onDone }: { p: Party; view: PartyView; at: number; /** After the last one: on to the result. */ onDone?: () => void }) {
-  const game = registry.get(p.games![at]!), id = game.meta.id, t = takenIn(p, at), sides = sidesOf(p), mine = t === p.me, [said, setSaid] = useState(false), left = inSeconds(p.drawAt, view.now);
+/** How the round that just ended went. */
+export function Summary({ p, view }: { p: Party; view: PartyView }) {
+  const at = p.round - 1, game = registry.get(p.games![at]!), t = takenIn(p, at), sides = sidesOf(p), mine = t === p.me, [said, setSaid] = useState(false), left = inSeconds(p.drawAt, view.now);
   useEffect(() => {
     if (mine) sfx.win();
     // Once, when it opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => {
-    if (!onDone) return;
-    const timer = window.setTimeout(onDone, 5_000);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const [a, b] = sides.map((s) => s.rounds[at]!) as [Round, Round], close = Math.abs(a.ms - b.ms) < 100;
-  const how = (r: Round): readonly [string, string] =>
-    r.away ? ['החיבור נפל', ''] : countsAnswers(id) ? [`${r.score ?? 0} מתוך ${mostOf(id)}`, secs(r.ms, close)] : [r.solved ? `נפתר ב־${secs(r.ms, close && a.solved && b.solved)}` : `${Math.floor((r.at ?? 0) * 100)}% מהלוח`, `דיוק ${Math.round((r.acc ?? 1) * 100)}%`];
+  const how = (s: PartySeat) => {
+    const r = s.rounds[at]!;
+    return countsAnswers(game.meta.id) ? `${r.base} נקודות` : r.solved ? `נפתר ב־${formatClock(r.ms)}` : `לא נפתר, ${Math.min(99, Math.round((r.base / 80) * 100))}%`;
+  };
   return (
     <div className="rk is-sum">
-      <small className="rk__at">
-        סיכום סבב {at + 1} · {game.meta.name}
-      </small>
+      <small className="rk__at">סיכום סבב {p.round}</small>
       <h2 className={mine ? 'is-me' : t === null ? '' : 'is-them'}>{t === null ? 'אף אחד לא לקח' : mine ? 'הסבב שלך! 🔥' : <>הסבב של {iso(sides[1].name)}</>}</h2>
-      <p className="rk__why">{why(p, at)}</p>
+      <p className="rk__game">
+        <GameIcon id={game.meta.id} size={34} /> {game.meta.name}
+      </p>
       <div className="rk__two">
-        {sides.map((s, i) => {
-          const [big, small] = how(s.rounds[at]!);
-          return (
-            <span key={s.seat} className={t === s.seat ? 'is-up' : ''}>
-              <Face avatar={s.avatar} full cheer={t === s.seat} />
-              <b>{i ? iso(s.name) : 'אני'}</b>
-              <strong>{big}</strong>
-              <small>{small}</small>
-            </span>
-          );
-        })}
+        {sides.map((s, i) => (
+          <span key={s.seat} className={t === s.seat ? 'is-up' : ''}>
+            <Face avatar={s.avatar} full cheer={t === s.seat} />
+            <b>{i ? iso(s.name) : 'אני'}</b>
+            <small>{how(s)}</small>
+          </span>
+        ))}
       </div>
-      <Answer game={game} board={p.boards?.[at]} />
       <Score p={p} />
-      <button className="k-btn k-btn--primary" disabled={said} onClick={() => (onDone ? onDone() : (setSaid(true), view.next()))}>
-        {onDone ? 'לתוצאה' : said ? 'מחכים ליריב' : `לסבב ${at + 2} · ${left}`}
+      <Played p={p} />
+      <button className="k-btn k-btn--primary" disabled={said} onClick={() => (setSaid(true), view.next())}>
+        {said ? 'מחכים ליריב' : `לסבב ${p.round + 1}`} · {left}
       </button>
     </div>
   );
@@ -143,12 +120,12 @@ export function Draw({ p, view }: { p: Party; view: PartyView }) {
       <h2>{game ? registry.get(game).meta.name : mine === null || mine === undefined ? 'איזה משחק מעיפים?' : 'מחכים ליריב…'}</h2>
       <div className="rk__cards" role="group" aria-label="שלושת המשחקים בהגרלה">
         {all.map((g, i) => {
-          const meta = registry.get(g).meta, byMe = mine === i, byThem = them.ban === i, out = byMe || byThem;
+          const meta = registry.get(g).meta, byMe = mine === i, byThem = set && them.ban === i, out = byMe || byThem;
           return (
-            <button key={i} className={`${out ? 'is-out' : ''} ${g === game ? 'is-left' : ''}`} style={{ '--n': i } as CSSProperties} disabled={set || byThem || (mine !== null && mine !== undefined)} onClick={() => (sfx.tap(), setPicked(i), view.ban(i))} aria-label={set ? `${meta.name}${g === game ? ', המשחק שנשאר' : ', בחוץ'}` : `להעיף את ${meta.name}`}>
+            <button key={i} className={`${out ? 'is-out' : ''} ${g === game ? 'is-left' : ''}`} style={{ '--n': i } as CSSProperties} disabled={set || (mine !== null && mine !== undefined)} onClick={() => (sfx.tap(), setPicked(i), view.ban(i))} aria-label={set ? `${meta.name}${g === game ? ', המשחק שנשאר' : ', בחוץ'}` : `להעיף את ${meta.name}`}>
               <GameIcon id={g} size={64} />
               <b>{meta.name}</b>
-              <small>{out ? (byMe && byThem ? 'העיפו שניכם' : byMe ? 'אני' : iso(them.name)) : g === game ? 'משחקים!' : set ? 'לא עלה' : `כ־${minutesOf(g, p.level)} דק׳`}</small>
+              <small>{out ? (byMe && byThem ? 'שניכם העפתם' : byMe ? 'אני' : iso(them.name)) : g === game ? 'משחקים!' : set ? 'לא עלה' : `כ־${minutesOf(g, p.level)} דק׳`}</small>
               {out && <i aria-hidden="true">✕</i>}
             </button>
           );
@@ -157,92 +134,8 @@ export function Draw({ p, view }: { p: Party; view: PartyView }) {
       <b className="rk__clock" role="timer">
         {left}
       </b>
-      <p>{game ? <>{rulesOf(registry.get(game), 1)[0]} {countsAnswers(game) ? 'מי שצובר יותר נקודות לוקח.' : 'הפתרון הראשון לוקח.'}</> : mine === null || mine === undefined ? 'כל אחד מעיף אחד. מה שנשאר, משחקים.' : them.banned ? 'גם היריב כבר העיף.' : <>מחכים לבחירה של {iso(them.name)}.</>}</p>
+      <p>{game ? rulesOf(registry.get(game), 1)[0] : mine === null || mine === undefined ? 'כל אחד מעיף אחד. מה שנשאר, משחקים.' : them.banned ? 'גם היריב כבר העיף.' : <>מחכים לבחירה של {iso(them.name)}.</>}</p>
       <Score p={p} />
     </div>
-  );
-}
-
-/* ---------- the way in, and the rating after ---------- */
-
-/** What is known of the wait, and nothing that is not: how long so far, and how many are looking. */
-export function Queue({ p, now, name }: { p: Party; now: number; name: string }) {
-  const [at, all] = p.queue ?? [1, 1];
-  return (
-    <dl className="rk__queue">
-      <div>
-        <dt>מחכים</dt>
-        <dd dir="ltr">{formatClock(Math.max(0, now - Date.parse(p.createdAt)))}</dd>
-      </div>
-      <div>
-        <dt>מחפשים עכשיו</dt>
-        <dd>{all === 1 ? 'רק אני' : all}</dd>
-      </div>
-      {all > 1 && (
-        <div>
-          <dt>מקום בתור</dt>
-          <dd>{at}</dd>
-        </div>
-      )}
-      <div>
-        <dt>מחובר בשם</dt>
-        <dd>{iso(name)}</dd>
-      </div>
-    </dl>
-  );
-}
-/** The rating before and after, for both, and how far the next cup is. */
-export function Rating({ p }: { p: Party }) {
-  const [moved, setMoved] = useState(false), [me] = sidesOf(p), next = SEASON_PRIZES.find((c) => c.at > (me.flames ?? 0)), from = [...SEASON_PRIZES].reverse().find((c) => c.at <= (me.flames ?? 0))?.at ?? 0;
-  useEffect(() => {
-    const t = window.setTimeout(() => setMoved(true), 500);
-    return () => window.clearTimeout(t);
-  }, []);
-  if (me.flames === null || me.flamesWas === null) return null;
-  return (
-    <div className="rk__rating">
-      {sidesOf(p).map((s, i) => {
-        const change = (s.flames ?? 0) - (s.flamesWas ?? 0);
-        return (
-          <p key={s.seat} className={i ? '' : 'is-me'}>
-            <span>דירוג {i ? iso(s.name) : 'שלי'}</span>
-            <b dir="ltr">
-              {s.flamesWas} → 🔥 {moved ? s.flames : s.flamesWas}
-            </b>
-            <em dir="ltr" className={change > 0 ? 'is-up' : change < 0 ? 'is-down' : ''}>
-              {change > 0 ? `+${change}` : change}
-            </em>
-          </p>
-        );
-      })}
-      {next && (
-        <>
-          <i aria-hidden="true">
-            <i style={{ width: `${(((moved ? me.flames : me.flamesWas) - from) / (next.at - from)) * 100}%` }} />
-          </i>
-          <small>
-            עוד {next.at - me.flames} לגביע {next.cup}
-          </small>
-        </>
-      )}
-    </div>
-  );
-}
-/** Everything that came in since the match began, line by line, and the balance that it makes. */
-export function Earned({ p }: { p: Party }) {
-  const { bonuses, coins } = useWallet(), since = Date.parse(p.createdAt), names = new Map(ACHIEVEMENTS.map((a) => [`ach:${a.id}`, a.name]));
-  const rows = bonuses.filter((b) => b.at >= since).map((b) => ({ id: b.id, n: b.coins ?? b.stars * COINS_PER_STAR, name: b.id === `party:${p.id}` ? 'על המשחק' : b.id.startsWith('ach:') ? `הישג: ${gx(names.get(b.id) ?? '')}` : b.id.startsWith('heat:level:') ? `עלייה לרמה ${b.id.slice(11)}` : 'פרסים שלקחת' })).filter((r) => r.n > 0);
-  if (!rows.length) return null;
-  return (
-    <ul className="rk__earned">
-      {rows.map((r) => (
-        <li key={r.id}>
-          {r.name} <Coins n={r.n} sign="+" size={15} />
-        </li>
-      ))}
-      <li>
-        היתרה עכשיו <Coins n={coins} size={15} />
-      </li>
-    </ul>
   );
 }
