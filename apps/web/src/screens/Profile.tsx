@@ -15,7 +15,7 @@ import { Sheet } from '../components/Sheet';
 import { Coins } from '../components/Coin';
 import { useBuddy } from '../arcade/Buddy';
 import { useMyRoom, useWhole } from '../app/room';
-import { inOrder } from '../arcade/Dolls';
+import { firstDolls } from '../arcade/Dolls';
 import { DollPic } from '../arcade/DollPic';
 import { Purse } from '../components/Purse';
 import { useOnline } from '../online/account';
@@ -65,7 +65,7 @@ export function Profile() {
     { to: '/trail', emoji: '🗓️', title: 'קרייזי פס', badge: pass.waits, meta: pass.waits ? '' : howFar(pass) },
     { to: '/settings?s=sound', emoji: settings.muted ? '🔇' : '🎵', title: 'סאונד' },
     { to: '/settings', emoji: '⚙️', title: 'הגדרות' },
-    { to: '/arcade/mine?dolls', emoji: dolls.length ? inOrder(dolls, look.order).slice(0, 3).map((d) => <DollPic key={d.id} d={d} size={26} />) : '🏅', title: 'מדף הבובות', meta: String(dolls.length) },
+    { to: '/arcade/mine?dolls', emoji: firstDolls(dolls, look.order, buddy).length ? firstDolls(dolls, look.order, buddy).map((d) => <DollPic key={d.id} d={d} size={26} />) : '🏅', title: 'מדף הבובות', meta: String(dolls.length) },
     { to: '/shelf', emoji: '👾', title: 'המלווה שלי', meta: buddy ? krazykAt(buddy.series, buddy.i).name : 'לבחור' },
   ];
 

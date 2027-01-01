@@ -1,4 +1,5 @@
-import { inOrder } from '../arcade/Dolls';
+import { useBuddy } from '../arcade/Buddy';
+import { firstDolls } from '../arcade/Dolls';
 import { DollPic } from '../arcade/DollPic';
 import { useMyRoom } from '../app/room';
 import { HEAT_ICON, heatLevel } from '@krazy/economy';
@@ -105,10 +106,11 @@ export function Home() {
 /** The dolls put first on the shelf. A tap opens all of them. */
 function HomeDolls() {
   const { dolls, look } = useMyRoom(), navigate = useNavigate();
-  if (!dolls.length) return null;
+  const shown = firstDolls(dolls, look.order, useBuddy());
+  if (!shown.length) return null;
   return (
     <button className="hx__dolls" onClick={() => navigate('/arcade/mine?dolls')} aria-label={`מדף הבובות: ${dolls.length}`}>
-      {inOrder(dolls, look.order).slice(0, 3).map((d) => (
+      {shown.map((d) => (
         <DollPic key={d.id} d={d} size={36} />
       ))}
     </button>
