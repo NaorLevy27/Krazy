@@ -13,8 +13,9 @@ import { Purse } from '../components/Purse';
 import { IconBack } from '@krazy/ui';
 import { TabBar } from '../components/TabBar';
 import { calledBack, refreshSocial, ringing, sayError, useOnline, type Duel, type Social } from '../online/account';
-import { answerDuel, challenge, duelPath, formatOf, FORMATS, gamesLine, outcomeOf, resultPair, SHARED, spread, type GamePick } from '../online/duel';
+import { answerDuel, duelPath, formatOf, FORMATS, gamesLine, outcomeOf, resultPair, SHARED, spread, type GamePick } from '../online/duel';
 import { Face } from '../online/faces';
+import { inviteDuo, SAY, usePartyNews, callLine } from '../online/party';
 import { drawMinutes, LENGTHS, lengthOf, minutesOf, minutesText, seriesMinutes } from '../online/length';
 import { iso } from '../online/names';
 import { usePush } from '../online/push';
@@ -23,8 +24,7 @@ import { inviteToTable, TABLES, tableOf, type TableKind } from '../online/table'
 import '../styles/together.css';
 
 const PICKS: readonly { id: GamePick; name: string; line: string }[] = [
-  { id: 'strike', name: 'מבטלים', line: 'כל אחד מבטל אחד, והשאר בהגרלה' },
-  { id: 'draw', name: 'הגרלה', line: 'המשחקים נבחרים במקרה' },
+  { id: 'strike', name: 'הגרלה והעפה', line: 'בכל סבב שלושה משחקים, וכל אחד מעיף אחד' },
   { id: 'choose', name: 'בוחרים', line: 'אתם קובעים אילו משחקים ובאיזה סדר' },
 ];
 /** The tables stand for their game: one entry each, so there is a single ארץ עיר and a single איש תלוי. */
@@ -37,7 +37,7 @@ const SINGLES: readonly { id: string; name: string; table?: TableKind }[] = [
 const LAST = 'krazy.together';
 interface Choice {
   readonly kind: 'series' | 'single';
-  readonly rounds: 5;
+  readonly rounds: 3 | 5;
   readonly pick: GamePick;
   /** Of a series, by hand. */
   readonly games: readonly string[];
@@ -49,8 +49,8 @@ const USUAL: Choice = { kind: 'series', rounds: 5, pick: 'strike', games: [], si
 function lastChoice(): Choice {
   try {
     const c = { ...USUAL, ...(JSON.parse(localStorage.getItem(LAST) ?? '{}') as Partial<Choice>) };
-    const ok = DIFFICULTIES.includes(c.level) && PICKS.some((p) => p.id === c.pick) && SINGLES.some((s) => s.id === c.single);
-    return ok ? { ...c, rounds: 5, kind: c.kind === 'single' ? 'single' : 'series', games: c.games.filter(SHARED) } : USUAL;
+    const ok = DIFFICULTIES.includes(c.level) && SINGLES.some((s) => s.id === c.single);
+    return ok ? { ...c, rounds: c.rounds === 3 ? 3 : 5, pick: c.pick === 'choose' ? 'choose' : 'strike', kind: c.kind === 'single' ? 'single' : 'series', games: c.games.filter(SHARED) } : USUAL;
   } catch {
     return USUAL;
   }
@@ -130,7 +130,7 @@ function Peek() {
       <ul>
         <li>
           <b>🏆 סדרה</b>
-          <span>שניכם מקבלים אותו לוח, ומשחקים אותו עד הסוף. הציון הגבוה לוקח את הסבב.</span>
+          <span>בכל סבב מוגרלים שלושה משחקים וכל אחד מעיף אחד. מי שפותר ראשון לוקח. הטוב מ־3 או מ־5.</span>
         </li>
         <li>
           <b>🃏 משחק יחיד</b>
@@ -173,14 +173,27 @@ function NoFriends() {
 export function Live({ social, onError }: { social: Social; onError(e: string): void }) {
   const navigate = useNavigate();
   const now = Date.parse(social.now);
-  const open = social.duels.filter((d) => stateOf(d, social.me.id, now).open);
+  const open = social.duels.filter((d) => stateOf(d, social.me.id, now).open), { calls } = usePartyNews();
   const answer = (d: Duel, yes: boolean) =>
     void answerDuel(d.id, yes)
       .then(() => (yes ? navigate(duelPath(d)) : refreshSocial()))
       .catch((e: unknown) => onError(sayError(e)));
-  if (!open.length) return null;
+  if (!open.length && !calls.length) return null;
   return (
     <section className="tg__live" aria-label="פתוח עכשיו">
+      {calls.map((c) => (
+        <div key={c.id} className="fr-row">
+          <span className="fr-row__main">
+            <b>{iso(c.name)}</b>
+            <small>
+              <em className="fr-tag">מחכה לך</em> {callLine(c)}
+            </small>
+          </span>
+          <button className="k-btn k-btn--primary" onClick={() => navigate(`/party/${c.code}`)}>
+            לשחק
+          </button>
+        </div>
+      ))}
       {open.map((d) => (
         <div key={d.id} className="fr-row">
           <span className="fr-row__main">
@@ -239,14 +252,11 @@ function NewGame({ social }: { social: Social }) {
     setError(null);
     try {
       localStorage.setItem(LAST, JSON.stringify({ ...choice, games }));
-      const d = series
-        ? await challenge(friend.id, choice.pick === 'choose' && !games.length ? 'draw' : choice.pick, games, choice.level, choice.rounds)
-        : table
-          ? await inviteToTable(friend.id, table.kind, choice.level)
-          : await challenge(friend.id, 'choose', [single.id], choice.level, 1);
-      navigate(duelPath(d));
+      if (!series && table) return navigate(duelPath(await inviteToTable(friend.id, table.kind, choice.level)));
+      const p = await inviteDuo(friend.id, choice.level, series ? choice.rounds : 1, series ? (choice.pick === 'choose' && games.length ? games : null) : [single.id]);
+      navigate(`/party/${p.id}`);
     } catch (e) {
-      setError(sayError(e));
+      setError(SAY[(e as { code?: string }).code ?? ''] ?? sayError(e));
       setBusy(false);
     }
   };
@@ -276,12 +286,14 @@ function NewGame({ social }: { social: Social }) {
         )}
       </p>
 
-      <div className="tg__kinds" role="radiogroup" aria-label="סדרה או משחק יחיד">
-        <button role="radio" aria-checked={series} className={series ? 'is-on' : ''} onClick={() => set({ kind: 'series' })}>
-          🏆 סדרה
-        </button>
+      <div className="tg__kinds is-three" role="radiogroup" aria-label="סדרה או משחק יחיד">
+        {([3, 5] as const).map((n) => (
+          <button key={n} role="radio" aria-checked={series && choice.rounds === n} className={series && choice.rounds === n ? 'is-on' : ''} onClick={() => set({ kind: 'series', rounds: n })}>
+            🏆 הטוב מ־{n}
+          </button>
+        ))}
         <button role="radio" aria-checked={!series} className={series ? '' : 'is-on'} onClick={() => set({ kind: 'single' })}>
-          🃏 משחק יחיד
+          🃏 יחיד
         </button>
       </div>
 
@@ -295,7 +307,7 @@ function NewGame({ social }: { social: Social }) {
         )}
         <span>
           <b>{series ? FORMATS.find((f) => f.rounds === choice.rounds)!.name : single.name}</b>
-          <small>{series ? (choice.pick === 'choose' && games.length ? [...new Set(games)].map((g) => registry.get(g).meta.name).join(', ') : pick.line) : table ? table.how : 'אותו לוח לשניכם, משחק שלם. דיוק והשלמה עד 80, מהירות עד 20.'}</small>
+          <small>{series ? (choice.pick === 'choose' && games.length ? [...new Set(games)].map((g) => registry.get(g).meta.name).join(', ') : pick.line) : table ? table.how : 'אותו לוח לשניכם. מי שפותר ראשון מנצח.'}</small>
         </span>
         <em>לשנות</em>
       </button>
@@ -318,7 +330,7 @@ function NewGame({ social }: { social: Social }) {
         </p>
       )}
       <button className="k-btn k-btn--primary fr-go" disabled={busy} onClick={() => void start()}>
-        {busy ? 'מכינים לוחות…' : `להזמין את ${iso(friend.name)}`}
+        {busy ? 'שולחים הזמנה…' : `להזמין את ${iso(friend.name)}`}
       </button>
       {push === 'off' && (
         <button className="welcome__skip" onClick={() => navigate('/settings?s=alerts')}>

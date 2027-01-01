@@ -24,7 +24,7 @@ import { readDen } from '../online/den';
 import { lengthOf, minutesOf, minutesText, roomMinutes } from '../online/length';
 import { iso } from '../online/names';
 import { findParty, trainParty, isLocal, noteParty, outcomeIn, partySeed, SAY, shareParty, sideOf, takenIn, starsFor, startParty, table, useParty, usePartyNews, type Party, type PartySeat, type PartyView } from '../online/party';
-import { countsAnswers, pointsOf, timeOf, wellOf } from '../online/score';
+import { countsAnswers, timeOf, wellOf } from '../online/score';
 import { formatClock } from '@krazy/ui';
 import { payParty } from '../online/payParty';
 import { Draw, Earned, phaseOf, Played, Queue, Rating, Summary } from './Ranked';
@@ -222,12 +222,12 @@ function Room({ id }: { id: string }) {
   if (view.failed && !p) return <Gone text={SAY[view.failed] ?? 'אין חיבור לשרת. כדאי לבדוק את האינטרנט ולנסות שוב.'} />;
   if (!p) return <Stage><h2>רגע…</h2></Stage>;
   if (p.status === 'closed') return <Gone text={mode === 'party' ? 'החדר נסגר.' : 'החיפוש נפסק, כי נפתח חיפוש חדש או שהחיבור התנתק.'} ranked={mode !== 'party'} />;
-  if (p.status === 'open') return mode === 'party' ? <Lobby view={view} p={p} onOut={out} /> : <Seeking view={view} p={p} onOut={out} />;
+  if (p.status === 'open') return p.duo ? <Meeting view={view} p={p} onOut={out} /> : mode === 'party' ? <Lobby view={view} p={p} onOut={out} /> : <Seeking view={view} p={p} onOut={out} />;
 
   const start = Date.parse(p.startAt!), before = view.now < start, me = p.seats.find((s) => s.seat === p.me)!;
   // The last round has its summary too, for whoever was there.
   if (p.status === 'playing') there.current = true;
-  if (p.status === 'done' && p.bans && !closed && there.current && view.laid > p.round && p.seats.every((s) => s.rounds.length > p.round && !s.gone)) return <Stage key="last"><Summary p={p} view={view} at={p.round} onDone={() => setClosed(true)} /></Stage>;
+  if (p.status === 'done' && p.bans && !closed && there.current && view.laid > p.round && p.seats.every((s) => s.rounds.length > p.round) && !p.seats.some((s) => s.gone && (p.duo || p.mode === 'ranked'))) return <Stage key="last"><Summary p={p} view={view} at={p.round} onDone={() => setClosed(true)} /></Stage>;
   const phase = p.bans && p.status === 'playing' ? phaseOf(p, view.now) : null;
   if (phase === 'meet') return <Count p={p} left={Math.max(0, Date.parse(p.drawAt!) - view.now)} late={false} />;
   if (phase === 'sum') return <Stage key={`sum${p.round}`}><Summary p={p} view={view} at={p.round - 1} /></Stage>;
@@ -237,7 +237,7 @@ function Room({ id }: { id: string }) {
   // Between rounds the board that ended stays under the table.
   const between = p.status === 'playing' && before, at = between ? p.round - 1 : p.round, done = me.rounds.length > at;
   const match: Match = {
-    label: `${isLocal(p.id) ? '🤖 אימון מול בוט' : p.mode === 'quick' ? '⚡ מול שחקן' : p.mode === 'ranked' ? '🔥 מדורג' : '👥 חדר'}${p.total > 1 ? ` · ${at + 1} מתוך ${p.total}` : ''}`,
+    label: `${isLocal(p.id) ? '🤖 אימון מול בוט' : p.mode === 'quick' ? '⚡ מול שחקן' : p.mode === 'ranked' ? '🔥 מדורג' : p.duo ? '⚔️ קרב' : '👥 חדר'}${p.total > 1 ? ` · ${at + 1} מתוך ${p.total}` : ''}`,
     stopped: done || between || p.status === 'done',
     won: p.status === 'done' ? outcomeIn(p) === 'won' : null,
     bar: done && p.status === 'playing' ? <Standing view={view} p={p} at={at} between={between} /> : <Bar p={p} view={view} left={!done && !between && p.status === 'playing' ? Date.parse(p.endAt!) - view.now : null} />,
@@ -252,7 +252,7 @@ function Room({ id }: { id: string }) {
       <Sheet open={asking && p.status !== 'done'} onClose={() => setAsking(false)} label="לצאת מהמשחק">
         <div className="pt__ask">
           <h2>לצאת באמצע?</h2>
-          <p>{p.mode === 'ranked' ? 'זה ייחשב הפסד.' : 'בוט ימשיך במקומך, ובלי מטבעות על המשחק.'}</p>
+          <p>{p.mode === 'ranked' || p.duo ? 'זה ייחשב הפסד.' : 'בוט ימשיך במקומך, ובלי מטבעות על המשחק.'}</p>
           <button className="k-btn k-btn--primary" onClick={() => setAsking(false)}>
             להישאר
           </button>
@@ -332,7 +332,7 @@ function Count({ p, left, late }: { p: Party; left: number; late: boolean }) {
           <b>{first.meta.name}:</b> {rulesOf(first, 1)[0]}
         </p>
       )}
-      {p.mode === 'ranked' ? <p>{p.bans ? 'בכל סבב מוגרלים שלושה משחקים, וכל אחד מעיף אחד. ' : ''}מי שפותר ראשון לוקח את הסבב.</p> : <p>{p.total > 1 ? 'כל סבב הוא משחק שלם' : 'משחק אחד שלם'}, עד 100: דיוק והשלמה 80, מהירות עד 20.</p>}
+      <p>{p.pick?.length || isLocal(p.id) ? '' : `בכל סבב מוגרלים שלושה משחקים, וכל אחד מעיף אחד. `}מי שפותר ראשון לוקח את הסבב, ואז רואים יחד את התשובה.</p>
     </Stage>
   );
 }
@@ -389,7 +389,7 @@ function Rows({ p }: { p: Party }) {
             <b>{p.teams ? TEAM[l.seats[0]!.team] : nameOf(l.seats[0]!, p.me)}</b>
             {p.teams ? <small>{l.seats.map((s) => nameOf(s, p.me)).join(', ')}</small> : <small>{p.bans ? solvedLine(l.seats[0]!) : lineOf(l.seats[0]!)}</small>}
           </span>
-          <strong aria-label={p.total > 1 ? `${l.wins} סבבים` : 'הציון'}>{p.total > 1 ? l.wins : pointsOf(l.seats[0]!.rounds)}</strong>
+          <strong aria-label={`${l.wins} סבבים`}>{p.total > 1 ? l.wins : l.wins ? '✓' : ''}</strong>
         </li>
       ))}
     </ol>
@@ -403,9 +403,9 @@ function Standing({ view, p, at, between }: { view: PartyView; p: Party; at: num
     <div className={`rbar ${!between ? '' : ours ? 'is-mine' : who ? 'is-theirs' : ''}`} role="status">
       <span>
         <b>{!between ? (r.solved && !countsAnswers(p.games![at]!) ? 'פתרת!' : 'סיימת את הסבב') : ours ? (p.teams ? 'הסבב שלנו! 🔥' : 'הסבב שלך! 🔥') : who ? <>הסבב של {p.teams ? TEAM[who.team] : nameOf(who, p.me)}</> : 'אף אחד לא לקח'}</b>
-        <small>{between ? table(p).map((l) => `${p.teams ? TEAM[l.seats[0]!.team] : nameOf(l.seats[0]!, p.me)} ${l.wins}`).join(' · ') : p.mode === 'ranked' ? `ליריב נשארו ${Math.max(0, Math.ceil((Date.parse(p.endAt!) - view.now) / 1000))} שניות` : left === 1 ? 'מחכים לאחרון' : `עוד ${left} בפנים`}</small>
+        <small>{between ? table(p).map((l) => `${p.teams ? TEAM[l.seats[0]!.team] : nameOf(l.seats[0]!, p.me)} ${l.wins}`).join(' · ') : p.seats.length === 2 ? `ליריב נשארו ${Math.max(0, Math.ceil((Date.parse(p.endAt!) - view.now) / 1000))} שניות` : left === 1 ? 'מחכים לאחרון' : `עוד ${left} בפנים`}</small>
       </span>
-      <strong aria-label="הציון שלי בסבב">{r.base}</strong>
+      {countsAnswers(p.games![at]!) && <strong aria-label="הנקודות שלי בסבב">{r.score ?? 0}</strong>}
       {next && (
         <button className="k-btn k-btn--primary" disabled={said === p.round} onClick={() => (setSaid(p.round), view.next())}>
           {said === p.round ? 'מחכים לכולם…' : `הבא: ${next.meta.name}`}
@@ -436,9 +436,9 @@ function Result({ p }: { p: Party }) {
           <Face avatar={avatar} full cheer={won} />
         </span>
         <h2>{me.gone ? 'יצאת באמצע' : won ? 'ניצחת! 🏆' : o === 'draw' ? 'תיקו!' : p.seats.length > 2 && !p.teams ? `מקום ${table(p).find((l) => l.mine)!.place}` : 'הפעם לא'}</h2>
-        {quit && p.mode === 'ranked' && !me.gone && <p>{iso(quit.name)} יצא באמצע, והניצחון שלך.</p>}
+        {quit && (p.mode === 'ranked' || p.duo) && !me.gone && <p>{iso(quit.name)} יצא באמצע, והניצחון שלך.</p>}
         <Rows p={p} />
-        {p.total > 1 && p.seats.length === 2 && <Played p={p} />}
+        {p.total > 1 && <Played p={p} />}
         {p.bans && <Rating p={p} />}
         {p.bans ? <Earned p={p} /> : (
           <div className="pt__gain">
@@ -471,7 +471,7 @@ function Result({ p }: { p: Party }) {
         {error && <p className="fr-error">{error}</p>}
         {!me.gone && (
           <button className="k-btn k-btn--primary" disabled={busy} onClick={again}>
-            {p.mode !== 'party' ? 'עוד משחק' : p.next ? 'לסדרה הבאה, כבר מחכים!' : others.length ? 'עוד סדרה, עם כולם' : 'עוד סדרה'}
+            {p.mode !== 'party' ? 'עוד משחק' : p.next ? 'לסבב חוזר, כבר מחכים!' : p.duo ? 'קרב חוזר' : others.length ? 'עוד משחק, עם כולם' : 'עוד משחק'}
           </button>
         )}
         <button className="k-btn k-btn--secondary" onClick={() => navigate('/', { replace: true })}>
@@ -479,6 +479,54 @@ function Result({ p }: { p: Party }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/* ---------- a match with a friend, before it begins ---------- */
+
+/** Both in: it begins by itself. Until then, who was called and to what. */
+function Meeting({ view, p, onOut }: { view: PartyView; p: Party; onOut(): void }) {
+  const { social } = useOnline(), host = p.host === p.me, other = p.seats.find((s) => s.seat !== p.me), both = other !== undefined && other.here, avatar = useAvatar();
+  const [error, setError] = useState<string | null>(null), begun = useRef(false), friend = social?.friends.find((f) => f.id === p.called);
+  useEffect(() => {
+    if (!host || !both || begun.current) return;
+    begun.current = true;
+    // The server starts the clock for the two of them together.
+    void startParty(p).then(view.take, (e: unknown) => ((begun.current = false), setError(say(e))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [host, both, error]);
+  const games = p.pick?.length ? [...new Set(p.pick)].map((g) => registry.get(g).meta.name).join(', ') : 'הגרלה והעפה בכל סבב', name = other?.name ?? friend?.name;
+  const again = () => {
+    setError(null);
+    if (p.called) void rpc('kz_party_call', { p_party: p.id, p_friend: p.called }).then(() => callPush('party', p.id)).catch((e: unknown) => setError(say(e)));
+  };
+  return (
+    <Stage>
+      <div className="pt__faces is-2">
+        <span>
+          <Player avatar={avatar} />
+          <b>אני</b>
+        </span>
+        <span className={both ? '' : 'is-away'}>
+          <Player avatar={other?.avatar ?? friend?.avatar ?? {}} />
+          <b>{name ? iso(name) : 'חבר'}</b>
+        </span>
+      </div>
+      <h2>{both ? 'מתחילים…' : p.no ? <>{name ? iso(name) : 'החבר'} לא יכול עכשיו</> : <>מחכים ל{name ? iso(name) : 'חבר'}</>}</h2>
+      <p>
+        {p.total > 1 ? `הטוב מ־${p.total}` : 'משחק אחד'} · {DIFFICULTY_LABEL[p.level]} · {games}
+      </p>
+      {!both && !p.no && <p>{friend?.online ? 'ההזמנה קופצת עכשיו על המסך אצל החבר.' : 'נשלחה התראה לטלפון, אם ההתראות שם דלוקות.'}</p>}
+      {error && <p className="fr-error">{error}</p>}
+      {!both && host && (view.now - Date.parse(p.createdAt) > 25_000 || p.no) && (
+        <button className="k-btn k-btn--primary" onClick={again}>
+          📣 להזמין שוב
+        </button>
+      )}
+      <button className="k-btn k-btn--secondary" onClick={onOut}>
+        לבטל
+      </button>
+    </Stage>
   );
 }
 

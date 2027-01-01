@@ -68,3 +68,20 @@
 .rk__earned li { display: flex; align-items: center; justify-content: space-between; font-size: 14.5px; }
 .rk__earned li:last-child { margin-top: 3px; padding-top: 5px; border-top: 2px solid #3a2a8c; font-weight: 700; }
 @media (max-height: 740px) { .ans__board { height: 84px; } .rk .ans { padding: 5px 10px; } }
+
+/* Rooms of three and four, and bots. */
+.rk__bot { display: grid; place-items: center; background: #2a1a78; font-size: 22px; font-style: normal; }
+.rk__bot.figure { font-size: 40px; background: none; }
+.rk__score > span > .rk__bot { grid-row: 1 / 3; width: 38px; height: 38px; }
+.rk__score.is-many { display: flex; justify-content: center; gap: 6px; }
+.rk__score.is-many > span { flex: 1; grid-template-columns: 1fr; justify-items: center; direction: rtl; text-align: center; }
+.rk__score.is-many > span > :is(svg, .face, .rk__bot) { grid-row: auto; }
+.rk__score.is-many b { max-width: 100%; font-size: 13.5px; }
+.rk__score.is-many strong { color: var(--gold); font: 700 19px/1 var(--font-digits); }
+.rk__two:is(.is-3, .is-4) { gap: 7px; }
+.rk__two:is(.is-3, .is-4) > span { padding: 6px 4px; }
+.rk__two:is(.is-3, .is-4) .figure { width: 40px; height: 68px; }
+.rk__two.is-3 > :first-child { grid-column: 1 / 3; }
+.rk__two:is(.is-3, .is-4) :is(strong, small) { font-size: 14px; }
+.rk__cards.is-1 { grid-template-columns: minmax(0, 190px); justify-content: center; }
+.pt__faces .is-away { opacity: 0.45; }

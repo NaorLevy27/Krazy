@@ -9,26 +9,30 @@ const party = (seats: PartySeat[], x: Partial<Party> = {}): Party => ({ ...start
 
 describe('a quick game with no net', () => {
   const start = () => startLocal(['zip', 'trivia'], [30_000, 40_000], ['a', 'b'], 2, me, T, () => 0.5);
-  it('waits for the start, takes my round, waits for the bot, and goes on to the next', () => {
+  it('waits for the start, and the first to solve takes the round for both', () => {
     let l = stepLocal(start(), T + 3_000, { progress: 1, round: right });
     expect(l.party.seats[0]!.rounds).toHaveLength(0);
     l = stepLocal(l, T + 20_000, { progress: 1, round: right });
     expect(l.party.seats[0]!.rounds).toEqual([right]);
-    expect(l.party.seats[1]!.progress).toBeGreaterThan(0);
-    l = stepLocal(l, T + 60_000);
-    expect(l.party).toMatchObject({ round: 1, status: 'playing' });
-    expect(l.party.seats[0]!.rounds).toHaveLength(1);
+    expect(l.party.seats[1]!.rounds[0]).toMatchObject({ solved: false, cut: true });
+    expect(l.party).toMatchObject({ round: 1, status: 'playing', draw: ['trivia'] });
+  });
+  it('the bot can be first too, and then my board stays as it was', () => {
+    let l = start();
+    for (let t = 7_000; t < 120_000 && !l.party.round; t += 500) l = stepLocal(l, T + t, { progress: 0.4 });
+    expect(l.party.seats[1]!.rounds[0]!.solved).toBe(true);
+    expect(l.party.seats[0]!.rounds[0]).toMatchObject({ solved: false, cut: true, at: 0.4 });
   });
   it('time runs out for whoever does nothing, and it always ends', () => {
     let l = start();
     for (let t = 0; t < 2_400_000 && l.party.status === 'playing'; t += 1_000) l = stepLocal(l, T + t, { progress: 0.5 });
     expect(l.party.status).toBe('done');
-    expect(l.party.seats[0]!.rounds.every((r) => r.cut && r.base === 40)).toBe(true);
+    expect(l.party.seats[0]!.rounds.every((r) => r.cut && r.at === 0.5)).toBe(true);
     expect(outcomeIn(l.party)).toBe('lost');
   });
 });
 describe('who won', () => {
-  const games = (...rounds: number[][]) => rounds[0]!.map((_, n) => seat(n, 0, { rounds: rounds.map((r) => ({ ...right, base: r[n]!, ms: 1_000 * (n + 1) })) }));
+  const games = (...rounds: number[][]) => rounds[0]!.map((_, n) => seat(n, 0, { rounds: rounds.map((r) => ({ ...right, base: r[n]!, solved: false, at: r[n]! / 100, ms: 1_000 * (n + 1) })) }));
   it('by rounds taken, with the same place for the same number', () => {
     const p = party(games([80, 100, 20], [100, 30, 0], [10, 50, 40]), { total: 3 });
     expect(table(p).map((l) => [l.key, l.wins, l.place])).toEqual([['1', 2, 1], ['0', 1, 2], ['2', 0, 3]]);
