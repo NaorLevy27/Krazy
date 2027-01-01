@@ -2,9 +2,11 @@ import type { Difficulty, GameResult } from '@krazy/game-sdk';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { registry } from '../app/games';
 import { setRooms } from '../app/modes';
+import { DIFFICULTY_LABEL } from '../app/labels';
 import { store } from '../app/store';
-import { noteTime, online, rpc, serverNow } from './account';
+import { callPush, noteTime, online, rpc, serverNow } from './account';
 import { dealBoards, drawFor } from './duel';
+import { lengthOf } from './length';
 import { startLocal, stepLocal, type LocalParty } from './localParty';
 import { firstOf, pointsOf, prize, roundOf, takes, wellNow, type Outcome, type Round } from './score';
 
@@ -48,6 +50,11 @@ export interface Party {
   readonly total: number;
   readonly pick: readonly string[] | null;
   readonly long: boolean;
+  /** Between two friends: begins by itself when both are in, and is over when one leaves. */
+  readonly duo?: boolean;
+  /** Who was asked, and whether the answer was no. */
+  readonly called?: string | null;
+  readonly no?: boolean;
   readonly games: readonly string[] | null;
   readonly round: number;
   readonly startAt: string | null;
@@ -103,7 +110,7 @@ export function table(p: Party): readonly Line[] {
 export function outcomeIn(p: Party): Outcome {
   const mine = p.seats.find((s) => s.seat === p.me), all = table(p), line = all.find((l) => l.mine);
   if (!mine || !line || mine.gone) return 'lost';
-  if (p.mode === 'ranked' && p.seats.some((s) => s.seat !== p.me && s.gone)) return 'won';
+  if ((p.mode === 'ranked' || p.duo) && p.seats.some((s) => s.seat !== p.me && s.gone)) return 'won';
   if (line.place > 1) return 'lost';
   return all.filter((l) => l.place === 1).length > 1 ? 'draw' : 'won';
 }
@@ -156,22 +163,32 @@ export async function trainParty(level: Difficulty, me: { name: string; avatar: 
   writeLocal(l);
   return l.party;
 }
-/** A ranked match, with whoever looks for one now: the best of five, and three games in the draw of each round. */
-export async function findParty(level: Difficulty): Promise<Party> {
+/** Three games for the draw of each round, and their boards. */
+async function dealDraws(rounds: number, level: Difficulty) {
   // All different, and in each three no two of a kind, as far as it goes.
-  const waiting = [...await drawFor(15)], games: string[] = [], kind = (id: string) => registry.get(id).meta.category;
+  const waiting = [...await drawFor(rounds * 3)], games: string[] = [], kind = (id: string) => registry.get(id).meta.category;
   while (waiting.length) {
     const three = games.slice(games.length - (games.length % 3)), at = Math.max(0, games.length % 3 ? waiting.findIndex((g) => !three.some((t) => kind(t) === kind(g))) : 0);
     games.push(...waiting.splice(at, 1));
   }
-  const { boards, goods } = await dealBoards(games, level);
+  return { games, ...(await dealBoards(games, level)) };
+}
+/** A match with a friend, who is called to it. */
+export async function inviteDuo(friend: string, level: Difficulty, total: 1 | 3 | 5, pick: readonly string[] | null): Promise<Party> {
+  const p = await rpc<Party>('kz_party_duo', { p_friend: friend, p_level: level, p_total: total, p_pick: pick, p_long: pick?.some((g) => lengthOf(g) === 'long') ?? false });
+  void callPush('party', p.id).catch(() => undefined);
+  return p;
+}
+/** A ranked match, with whoever looks for one now: the best of five, and three games in the draw of each round. */
+export async function findParty(level: Difficulty): Promise<Party> {
+  const { games, goods, boards } = await dealDraws(5, level);
   return rpc<Party>('kz_party_find', { p_mode: 'ranked', p_level: level, p_games: games, p_goods: goods, p_boards: boards });
 }
 /** The host deals for everyone, and the server starts the clock. */
 export async function startParty(p: Party): Promise<Party> {
-  const games = p.pick?.length ? Array.from({ length: p.total }, (_, i) => p.pick![i % p.pick!.length]!) : await drawFor(p.total);
-  const { boards, goods } = await dealBoards(games, p.level);
-  return rpc<Party>('kz_party_start', { p_party: p.id, p_games: games, p_goods: goods, p_boards: boards });
+  const picked = p.pick?.length ? Array.from({ length: p.total }, (_, i) => p.pick![i % p.pick!.length]!) : null;
+  const { games, goods, boards } = picked ? { games: picked, ...(await dealBoards(picked, p.level)) } : await dealDraws(p.total, p.level);
+  return rpc<Party>('kz_party_start', { p_party: p.id, p_games: games, p_goods: goods, p_boards: boards, p_rules: 2 });
 }
 
 /* ---------- being in one ---------- */
@@ -327,9 +344,12 @@ export interface PartyNews {
   readonly season?: { readonly id: string; readonly peak: number; readonly last: string | null; readonly lastPeak: number } | null;
   /** Won, lost, drawn. */
   readonly record: readonly [number, number, number] | null;
-  readonly calls: readonly { readonly id: string; readonly code: string; readonly name: string; readonly avatar: unknown; readonly players: number }[];
+  readonly calls: readonly { readonly id: string; readonly code: string; readonly name: string; readonly avatar: unknown; readonly players: number; readonly duo?: boolean; readonly total?: number; readonly level?: Difficulty; readonly pick?: readonly string[] | null; readonly long?: boolean }[];
   readonly open: { readonly id: string; readonly mode: PartyMode } | null;
 }
+/** What a friend calls to, in a line: the games, how hard, and for a long one how long. */
+export const callLine = (c: PartyNews['calls'][number]): string =>
+  !c.duo ? (c.players === 1 ? '👥 מחכים רק לך' : `👥 ${c.players} כבר בפנים`) : [(c.total ?? 1) > 1 ? `הטוב מ־${c.total}` : 'משחק אחד', c.pick?.length ? [...new Set(c.pick)].map((g) => registry.get(g).meta.name).join(', ') : 'הגרלה והעפה', DIFFICULTY_LABEL[c.level ?? 2], ...(c.long ? ['⏳ משחק ארוך'] : [])].join(' · ');
 const QUIET: PartyNews = { flames: 0, record: null, calls: [], open: null };
 let news: PartyNews = QUIET;
 const listeners = new Set<() => void>();
@@ -365,5 +385,6 @@ export async function shareParty(code: string): Promise<'shared' | 'copied' | 'f
   return navigator.clipboard.writeText(`${text}\n${url}`).then(() => 'copied' as const, () => 'failed' as const);
 }
 export const SAY: Readonly<Record<string, string>> = {
+  alone: 'החבר יצא לרגע. מתחילים כששניכם כאן.',
   old_app: 'יש גרסה חדשה. מעדכנים מהכפתור בבית, ואז נכנסים.', no_room: 'אין חדר פתוח עם הקוד הזה. אולי הוא כבר נסגר?', room_full: 'החדר מלא, כבר יש בו ארבעה שחקנים.', room_started: 'שם כבר התחילו לשחק. אפשר להיכנס לסדרה הבאה.', not_agreed: 'יש משחק ארוך ברשימה, וצריך שכולם יסכימו לו.',
 };
