@@ -27,6 +27,7 @@ import { findParty, trainParty, isLocal, noteParty, outcomeIn, partySeed, SAY, s
 import { countsAnswers, pointsOf, timeOf, wellOf } from '../online/score';
 import { formatClock } from '@krazy/ui';
 import { payParty } from '../online/payParty';
+import { Draw, phaseOf, Played, Summary } from './Ranked';
 import { PlaySession, type Match } from './Play';
 import { ByLength } from './Together';
 import '../styles/together.css';
@@ -225,8 +226,12 @@ function Room({ id }: { id: string }) {
   if (p.status === 'open') return mode === 'party' ? <Lobby view={view} p={p} onOut={out} /> : <Seeking view={view} p={p} onOut={out} />;
 
   const start = Date.parse(p.startAt!), before = view.now < start, me = p.seats.find((s) => s.seat === p.me)!;
+  const phase = p.bans && p.status === 'playing' ? phaseOf(p, view.now) : null;
+  if (phase === 'meet') return <Count p={p} left={Math.max(0, Date.parse(p.drawAt!) - view.now)} late={false} />;
+  if (phase === 'sum') return <Stage key={`sum${p.round}`}><Summary p={p} view={view} /></Stage>;
+  if (phase === 'ban' || phase === 'left' || (phase && !view.ready)) return <Stage key={`draw${p.round}`}><Draw p={p} view={view} /></Stage>;
   if (p.status === 'playing' && ((before && p.round === 0) || !view.ready)) return <Count p={p} left={Math.max(0, start - view.now)} late={!before} />;
-  if (p.status === 'done' && !view.ready) return <Stage><Result p={p} /></Stage>;
+  if (p.status === 'done' && (!view.ready || !p.games?.[p.round])) return <Stage><Result p={p} /></Stage>;
   // Between rounds the board that ended stays under the table.
   const between = p.status === 'playing' && before, at = between ? p.round - 1 : p.round, done = me.rounds.length > at;
   const match: Match = {
@@ -284,7 +289,7 @@ function Seeking({ view, p, onOut }: { view: PartyView; p: Party; onOut(): void 
 }
 
 function Count({ p, left, late }: { p: Party; left: number; late: boolean }) {
-  const first = registry.get(p.games![0]!), n = Math.ceil(left / 1000);
+  const first = p.games?.[0] ? registry.get(p.games[0]) : null, n = Math.ceil(left / 1000);
   useEffect(() => {
     if (n > 0 && n <= 3) sfx.tap();
   }, [n]);
@@ -319,10 +324,12 @@ function Count({ p, left, late }: { p: Party; left: number; late: boolean }) {
           </li>
         ))}
       </ol>
-      <p>
-        <b>{first.meta.name}:</b> {rulesOf(first, 1)[0]}
-      </p>
-      <p>{p.total > 1 ? 'כל סבב הוא משחק שלם' : 'משחק אחד שלם'}, עד 100: דיוק והשלמה 80, מהירות עד 20.</p>
+      {first && (
+        <p>
+          <b>{first.meta.name}:</b> {rulesOf(first, 1)[0]}
+        </p>
+      )}
+      {p.mode === 'ranked' ? <p>{p.bans ? 'בכל סבב מוגרלים שלושה משחקים, וכל אחד מעיף אחד. ' : ''}מי שפותר ראשון לוקח את הסבב.</p> : <p>{p.total > 1 ? 'כל סבב הוא משחק שלם' : 'משחק אחד שלם'}, עד 100: דיוק והשלמה 80, מהירות עד 20.</p>}
     </Stage>
   );
 }
@@ -389,7 +396,7 @@ function Standing({ view, p, at, between }: { view: PartyView; p: Party; at: num
     <div className={`rbar ${!between ? '' : ours ? 'is-mine' : who ? 'is-theirs' : ''}`} role="status">
       <span>
         <b>{!between ? (r.solved && !countsAnswers(p.games![at]!) ? 'פתרת!' : 'סיימת את הסבב') : ours ? (p.teams ? 'הסבב שלנו! 🔥' : 'הסבב שלך! 🔥') : who ? <>הסבב של {p.teams ? TEAM[who.team] : nameOf(who, p.me)}</> : 'אף אחד לא לקח'}</b>
-        <small>{between ? table(p).map((l) => `${p.teams ? TEAM[l.seats[0]!.team] : nameOf(l.seats[0]!, p.me)} ${l.wins}`).join(' · ') : left === 1 ? 'מחכים לאחרון' : `עוד ${left} בפנים`}</small>
+        <small>{between ? table(p).map((l) => `${p.teams ? TEAM[l.seats[0]!.team] : nameOf(l.seats[0]!, p.me)} ${l.wins}`).join(' · ') : p.mode === 'ranked' ? `ליריב נשארו ${Math.max(0, Math.ceil((Date.parse(p.endAt!) - view.now) / 1000))} שניות` : left === 1 ? 'מחכים לאחרון' : `עוד ${left} בפנים`}</small>
       </span>
       <strong aria-label="הציון שלי בסבב">{r.base}</strong>
       {next && (
@@ -425,6 +432,7 @@ function Result({ p }: { p: Party }) {
         <h2>{me.gone ? 'יצאת באמצע' : won ? 'ניצחת! 🏆' : o === 'draw' ? 'תיקו!' : p.seats.length > 2 && !p.teams ? `מקום ${table(p).find((l) => l.mine)!.place}` : 'הפעם לא'}</h2>
         {quit && p.mode === 'ranked' && !me.gone && <p>{iso(quit.name)} יצא באמצע, והניצחון שלך.</p>}
         <Rows p={p} />
+        {p.total > 1 && p.seats.length === 2 && <Played p={p} />}
         <div className="pt__gain">
           {change !== null && (
             <span className="is-flames">
