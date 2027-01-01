@@ -528,7 +528,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
           </div>
         </section>
       ) : inMine || !hall ? (
-        <nav className="gdn__bar is-icons" aria-label="בארקייד שלי">
+        <nav className="rm__bar is-icons" aria-label="בארקייד שלי">
           <button className="is-main" onClick={() => ((gaze.current = { x: me.current.x, y: Math.max(0, me.current.y - down0) }), setEdit(true), tell('גוררים כל דבר למקום חדש'))}>
             <span aria-hidden="true">🛠️</span>
             לעצב

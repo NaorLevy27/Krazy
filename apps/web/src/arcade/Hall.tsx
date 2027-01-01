@@ -20,7 +20,7 @@ import { RoomView, takeStood, useWorld, type HallPart, type World } from './Room
 import { advance, calm, feetAt, foot, nearest, S, shadow, standing, type Walker } from './walk';
 import '../styles/world.css';
 
-const ROUTE: Partial<Record<SpotId, string>> = { claw: '/arcade/claw', wheel: '/arcade/wheel', shoot: '/arcade/shoot', pins: '/arcade/pins', prizes: '/arcade/prizes', shelf: '/shelf/all', packs: '/shop' };
+const ROUTE: Partial<Record<SpotId, string>> = { claw: '/arcade/claw', wheel: '/arcade/wheel', shoot: '/arcade/shoot', pins: '/arcade/pins', prizes: '/arcade/prizes', shelf: '/shelf', packs: '/shop' };
 const HELLO = ['יאללה, למנוף!', 'היום זה היום של הקופסה הטובה', 'ראית את הקפסולה הזהובה?', 'עוד משיכה אחת ודי. אולי שתיים', 'מי שמייצב את המנוף, מנצח'];
 const DOCK: readonly { id: SpotId; icon: string; name: string }[] = [
   { id: 'claw', icon: '🕹️', name: 'מנוף' },
@@ -293,7 +293,7 @@ function useHall(at: World, back: boolean): HallPart {
             <button className="k-btn k-btn--secondary" onClick={() => navigate(`/visit/${met.id}`)}>
               🕹️ לבקר בארקייד
             </button>
-            <button className="k-btn k-btn--ghost" onClick={() => navigate(`/shelf/all?friend=${met.id}`)}>
+            <button className="k-btn k-btn--ghost" onClick={() => navigate(`/shelf?friend=${met.id}`)}>
               👾 הקרייזיקים: מי יש ומי חסר
             </button>
           </div>

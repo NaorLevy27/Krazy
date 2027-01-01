@@ -80,7 +80,7 @@ export function tourNode(tour: string, step: number): TourNode {
     case 21:
       return { choice: [{ kind: 'capsule', rarity: 'epic' }, { kind: 'coins', n: 3_000 }, { kind: 'dust', n: 200 }] };
     case 30:
-      return { choice: [wear(EXTRAS[m % 3]!), wear(HATS[(m + 3) % 6]!)], also: { kind: 'krazyk', id: tourerOf(tour) } };
+      return { choice: [wear(EXTRAS[m % 3]!), wear(HATS[(m + 3) % 6]!)], also: { kind: 'capsule', rarity: 'epic' } };
   }
   if (CAPSULE[step]) return { choice: [{ kind: 'capsule', rarity: CAPSULE[step] }] };
   // A little more the further one is.

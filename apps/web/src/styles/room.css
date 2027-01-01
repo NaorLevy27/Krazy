@@ -98,3 +98,12 @@
 .rm__looks .is-far { opacity: 0.45; }
 .rm__looks .is-now { color: var(--gold); font-weight: 700; }
 .rm__game h2 { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* What one can do in one's own part. */
+.rm__bar { display: flex; flex: none; align-items: center; gap: 8px; min-height: 52px; }
+.rm__bar button { flex: 1; min-height: 48px; padding: 0 10px; border: 0; background: var(--panel); box-shadow: inset 0 0 0 2px #5a42c8; color: #fff; font-family: inherit; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.rm__bar .is-main { background: #d1268b; box-shadow: inset 0 0 0 2px #ff7dbd; }
+.rm__bar.is-icons { gap: 6px; }
+.rm__bar.is-icons button { display: grid; align-content: center; justify-items: center; gap: 1px; min-width: 0; min-height: 54px; padding: 3px 2px; font-size: 13.5px; line-height: 1.15; }
+.rm__bar.is-icons button > span { font-size: 21px; line-height: 1.15; }
+.rm__bar button:disabled { opacity: 0.6; }

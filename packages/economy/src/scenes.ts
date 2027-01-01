@@ -4,8 +4,8 @@ import { trickOf, type KTrick } from './krazyks';
 
 /*
  * Two more things coins are for, and neither helps in a game: a view behind the board, and
- * being close to a Krazyk. Food brings it closer, and so does a day of playing together; closer
- * ones learn another trick and find small things in the garden.
+ * being close to a Krazyk. A day of playing together brings it closer, and closer ones learn another
+ * trick. Food and coins did it too while there was a garden; what they gave still counts.
  */
 export interface Scene {
   readonly id: string;
@@ -31,7 +31,6 @@ export const SNACKS: readonly { readonly id: SnackId; readonly name: string }[] 
   { id: 'pizza', name: 'פיצה' },
   { id: 'melon', name: 'אבטיח' },
 ];
-export const MEAL_PRICE = 150, MEALS = 3;
 /** Each likes one snack best; which one is found out by trying. */
 export const favourite = (key: string): SnackId => SNACKS[[...key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % SNACKS.length]!.id;
 /** The day and its place in it are in the id, so two phones agree. */
@@ -48,14 +47,12 @@ export interface Bond {
   readonly gives: string;
 }
 export const BONDS: readonly Bond[] = [
-  { name: 'מכרים', at: 1, icon: '💗', gives: 'מציאות בשבילך בגן, בכל יום' },
+  { name: 'מכרים', at: 1, icon: '💗', gives: 'היכרות: הלב שלו לידך' },
   { name: 'חברים', at: 3, icon: '🎀', gives: 'כוכב ראשון לידו וטריק שני' },
-  { name: 'חברים טובים', at: 7, icon: '⭐', gives: 'כוכב שני ומציאות גדולות' },
-  { name: 'החבר הכי טוב', at: 15, icon: '👑', gives: 'כוכב שלישי, צליל עשיר, וגם כרטיסים' },
-  { name: 'אגדת הגן', at: 30, icon: '🌟', gives: 'ארבעה כוכבים וטריק חתום כפול' },
+  { name: 'חברים טובים', at: 7, icon: '⭐', gives: 'כוכב שני לידו' },
+  { name: 'החבר הכי טוב', at: 15, icon: '👑', gives: 'כוכב שלישי וצליל עשיר' },
+  { name: 'אגדה משותפת', at: 30, icon: '🌟', gives: 'ארבעה כוכבים וטריק חתום כפול' },
 ];
-/** Straight to the next one for coins, whatever is still missing. */
-export const GROW_PRICE = 250;
 export const growItem = (key: string, rank: number, points: number) => `grow:${key}:${rank}:${points}`;
 export interface Bonded {
   readonly treats: number;
@@ -84,38 +81,6 @@ export function bondAt(treats: number): Bonded {
 /** How it looks when it is that close: identity and nothing more. See KrazykForm in the painter. */
 export const formAt = (rank: number): 0 | 1 | 2 | 3 | 4 => Math.max(0, Math.min(4, rank - 1)) as 0 | 1 | 2 | 3 | 4;
 export const bondOf = (purchases: readonly Item[], key: string): Bonded => bondAt(pointsOf(purchases).get(key) ?? 0);
-export const mealsOn = (purchases: readonly Item[], key: string, day: string) => purchases.filter((p) => p.itemId.startsWith(`meal:${key}:${day}:`)).length;
-/** Its favourite is known once it was tried. */
-export const knowsFavourite = (purchases: readonly Item[], key: string) => purchases.some((p) => p.itemId.startsWith(`meal:${key}:`) && p.itemId.endsWith(`:${favourite(key)}`));
-
-/* ---------- what they do in the garden ---------- */
-
-/** Something one of them found, and waits with. */
-export interface Find {
-  readonly id: string;
-  readonly key: string;
-  readonly coins: number;
-  readonly tickets: number;
-}
-/** The hours at which the day's finds turn up: two are there in the morning. */
-export const FIND_HOURS: readonly number[] = [0, 0, 10, 13, 16, 19];
-const FOUND: readonly number[] = [40, 60, 90, 110, 150];
-/** The day's finds up to now. `ranks`: how close each was when the day began, so the list never moves under one's feet. */
-export function findsOf(day: string, ranks: ReadonlyMap<string, number>, hour: number): readonly Find[] {
-  return [...ranks]
-    .filter(([, rank]) => rank > 0)
-    .map(([key, rank]) => {
-      const rng = createRng(`find:${day}:${key}`);
-      return { key, rank, luck: rng.next() ** (1 / rank), ticket: rng.next() < 0.35 };
-    })
-    .sort((a, b) => b.luck - a.luck || (a.key < b.key ? -1 : 1))
-    .slice(0, FIND_HOURS.length)
-    .map(({ key, rank, ticket }, n) => ({ id: `find:${day}:${n}`, key, ...(rank > 3 && ticket ? { coins: 0, tickets: rank > 4 ? 10 : 6 } : { coins: FOUND[rank - 1]!, tickets: 0 }) }))
-    .filter((_, n) => hour >= FIND_HOURS[n]!);
-}
-/** Three who feel like something today: seen in the garden with their favourite on their mind. */
-export const cravers = (day: string, keys: readonly string[]): readonly string[] => [...keys].map((key) => [createRng(`crave:${day}:${key}`).next(), key] as const).sort((a, b) => a[0] - b[0]).slice(0, 3).map(([, key]) => key);
-
 /** The trick a Krazyk learns once it is a friend: never the one it came with. */
 export const SECOND_AT = 2;
 export function secondTrick(series: string, i: number): KTrick {
