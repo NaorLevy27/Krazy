@@ -17,8 +17,10 @@ import { Purse } from '../components/Purse';
 import { Sheet } from '../components/Sheet';
 import { TabBar } from '../components/TabBar';
 import { callPush, rpc, sayError, useOnline } from '../online/account';
-import { Pal, rulesOf } from '../online/DuelStage';
+import { Entrance, Pal, rulesOf } from '../online/DuelStage';
 import { Face } from '../online/faces';
+import { DenView } from '../online/DenView';
+import { readDen } from '../online/den';
 import { lengthOf, minutesOf, minutesText, roomMinutes } from '../online/length';
 import { iso } from '../online/names';
 import { findParty, trainParty, isLocal, noteParty, outcomeIn, partySeed, SAY, shareParty, sideOf, takenIn, starsFor, startParty, table, useParty, usePartyNews, type Party, type PartySeat, type PartyView } from '../online/party';
@@ -286,6 +288,7 @@ function Count({ p, left, late }: { p: Party; left: number; late: boolean }) {
   useEffect(() => {
     if (n > 0 && n <= 3) sfx.tap();
   }, [n]);
+  const rival = p.seats.length === 2 ? p.seats.find((s) => s.human && s.seat !== p.me) : undefined;
   const sides = p.teams ? [0, 1].map((t) => p.seats.filter((s) => s.team === t)) : [p.seats];
   return (
     <Stage>
@@ -293,13 +296,20 @@ function Count({ p, left, late }: { p: Party; left: number; late: boolean }) {
         <div key={i} className={`pt__faces ${p.teams ? `is-team${i}` : ''} is-${seats.length}`}>
           {seats.map((s) => (
             <span key={s.seat}>
-              <Player avatar={s.avatar} bot={!s.human} />
+              {s.human && p.seats.length === 2 ? (
+                <DenView den={readDen(s.avatar)}>
+                  <Player avatar={s.avatar} />
+                </DenView>
+              ) : (
+                <Player avatar={s.avatar} bot={!s.human} />
+              )}
               <b>{nameOf(s, p.me)}</b>
               {s.flames !== null && <small>🔥 {s.flames}</small>}
             </span>
           ))}
         </div>
       ))}
+      {rival && <Entrance rival={rival} />}
       <h2 className="duel-lobby__count">{late ? '…' : n}</h2>
       <ol className="duel-lobby__games" aria-label="המשחקים לפי הסדר">
         {p.games!.map((g, i) => (

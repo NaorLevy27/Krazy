@@ -16,6 +16,7 @@ import { Sheet } from '../components/Sheet';
 import { AvatarArt } from '../world/AvatarArt';
 import { DollPic } from './DollPic';
 import { GoodPic } from './GoodPic';
+import { serialText, useSerials } from '../online/serials';
 import '../styles/sets.css';
 
 /** Where each set stands. */
@@ -41,7 +42,7 @@ const groupOf = (set: ArcadeSet) => GROUPS.find((g) => g.id === set.group)!;
 
 /** The sets, and the month's secret. */
 export function SetsScreen() {
-  const navigate = useNavigate(), all = useSets(), wallet = useWallet(), avatar = useAvatar();
+  const navigate = useNavigate(), all = useSets(), wallet = useWallet(), avatar = useAvatar(), serials = useSerials();
   const [open, setOpen] = useState<{ set: ArcadeSet; id: string; kind: SetPart['kind'] } | null>(null);
   const month = localDay().slice(0, 7), found = wallet.bonusIds.has(secretId(month)), secret = secretOf(month);
   const now = open && all.find((s) => s.set.id === open.set.id)!, part = now?.parts.find((p) => p.id === open!.id && p.kind === open!.kind), info = part && about(open!.set, part);
@@ -61,7 +62,7 @@ export function SetsScreen() {
             <h2>
               <span aria-hidden="true">{set.icon}</span> {set.name}
             </h2>
-            <b dir="ltr">{whole ? '✓' : `${got}/${parts.length}`}</b>
+            <b>{whole ? `✓ ${serials[`set:${set.id}`] ? serialText(serials[`set:${set.id}`]!) : ''}` : <bdi dir="ltr">{`${got}/${parts.length}`}</bdi>}</b>
           </header>
           <div>
             {parts.map((p) => (
@@ -77,7 +78,7 @@ export function SetsScreen() {
         <span aria-hidden="true">{found ? <Worn id={secret.wear} size={64} /> : '?'}</span>
         <div>
           <h2>{found ? wearById(secret.wear)!.name : 'הפריט הסודי של החודש'}</h2>
-          <p>{found ? 'מצאת אותו החודש. הוא לא נמכר בשום מקום' : `״${secret.riddle}״`}</p>
+          <p>{found ? `מצאת אותו החודש. הוא לא נמכר בשום מקום${serials[secretId(month)] ? `. ${serialText(serials[secretId(month)]!)}` : ''}` : `״${secret.riddle}״`}</p>
         </div>
       </section>
       <Sheet open={open !== null} onClose={() => setOpen(null)} label="חלק מהסט">

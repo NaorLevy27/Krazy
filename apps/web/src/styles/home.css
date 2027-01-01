@@ -50,3 +50,6 @@
 .done__choose { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .done__choose p { grid-column: 1 / -1; margin: 0; font-size: 16px; font-weight: 700; text-align: center; }
 .done__choose button { gap: 8px; padding-inline: 8px; font-size: 16px; }
+
+/* The shelf of dolls, on the wall behind the player. */
+.hx__dolls { position: absolute; z-index: 1; top: 8px; inset-inline-start: 0; display: flex; align-items: flex-end; min-height: 52px; padding: 0 5px 5px; border: 0; background: linear-gradient(#a86a3a, #7a4420) bottom / 100% 5px no-repeat; line-height: 0; }

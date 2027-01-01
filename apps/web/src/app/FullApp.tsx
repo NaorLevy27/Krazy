@@ -48,6 +48,7 @@ import { Story } from '../screens/Story';
 import { LevelsScreen, PassScreen, Taken } from '../screens/Trail';
 import { createPortal } from 'react-dom';
 import { useWallet } from './wallet';
+import { SerialKeeper } from '../online/serials';
 import { Friends } from '../screens/Friends';
 import { OnlineRuntime } from '../online/OnlineProvider';
 import { WalletProvider } from './wallet';
@@ -131,6 +132,7 @@ export function FullApp() {
       <NetWord />
       <ActStage />
       <SecretFound />
+      <SerialKeeper />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<PlayMenu />} />

@@ -2,7 +2,7 @@ import { Finish } from '../arcade/Finish';
 import { useBuddy } from '../arcade/Buddy';
 import { KrazykPic } from '../arcade/KrazykPic';
 import { sfx } from '../app/sound';
-import { doesAsMuchAs, krazykAt, readKrazyk, cleanAvatar, RARITIES, RARITY_NAME, rarityOf, wearById, WIN_FINISH, type WearItem } from '@krazy/economy';
+import { doesAsMuchAs, krazykAt, readKrazyk, cleanAvatar, RARITIES, RARITY_NAME, rarityOf, setById, wearById, WIN_FINISH, type WearItem } from '@krazy/economy';
 import { createPortal } from 'react-dom';
 import { Sheet } from '../components/Sheet';
 import { badgeLine, bestBadge } from './badge';
@@ -25,6 +25,9 @@ import { countsAnswers, FULL, roundsWon, roundWinner, wellOf, type Round } from 
 import { refreshSocial, sayError, serverNow, useOnline, type Duel, type DuelPlayer } from './account';
 import { answerDuel, challenge, duelPath, EMOTES, formatOf, gamesOf, outcomeOf, pickOf, resultPair, RING_MS, ringPhone, roundsToWin, useSilent, type DuelView, type Format } from './duel';
 import { Face } from './faces';
+import { DenView } from './DenView';
+import { denOf, readDen } from './den';
+import { useMyRoom, useWhole } from '../app/room';
 
 /** What the match is about, in the fewest words. The same in the lobby and wherever it is offered. */
 export function formatRule(f: Format): string {
@@ -240,8 +243,8 @@ const palOf = (avatar: unknown) => {
 };
 /** Mine, as others get it. */
 function useMe() {
-  const me = useAvatar(), { shining } = useWallet().shelf;
-  return { ...me, shines: shining.has(me.buddy ?? '') };
+  const me = useAvatar(), { shining } = useWallet().shelf, room = useMyRoom(), whole = useWhole();
+  return { ...me, shines: shining.has(me.buddy ?? ''), den: denOf(room, whole) };
 }
 export function Pal({ of, happy = false, size = 46 }: { of: unknown; happy?: boolean; size?: number }) {
   const k = palOf(of);
@@ -255,7 +258,9 @@ export function Pal({ of, happy = false, size = 46 }: { of: unknown; happy?: boo
 /** A legendary companion comes in before the match, mine first and then theirs. */
 export function Entrance({ rival }: { rival: { readonly name: string; readonly avatar?: unknown } }) {
   const me = useMe();
-  const all = [{ k: palOf(me), who: 'איתך' }, { k: palOf(rival.avatar), who: `עם ${iso(rival.name)}` }].filter((x) => x.k && doesAsMuchAs(x.k.i, 'legendary'));
+  const all = [{ k: palOf(me), a: me as unknown, who: 'איתך', name: 'אני' }, { k: palOf(rival.avatar), a: rival.avatar, who: `עם ${iso(rival.name)}`, name: iso(rival.name) }]
+    .map((x) => ({ ...x, set: setById(readDen(x.a)?.set ?? '') }))
+    .filter((x) => x.set || (x.k && doesAsMuchAs(x.k.i, 'legendary')));
   const [at, setAt] = useState(0), now = all[at];
   useEffect(() => {
     if (!now) return;
@@ -265,6 +270,21 @@ export function Entrance({ rival }: { rival: { readonly name: string; readonly a
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, !now]);
   if (!now) return null;
+  if (now.set)
+    return (
+      <div className={`entrance is-set is-${now.set.id}`} key={at} role="status" style={{ '--c': now.set.color } as React.CSSProperties}>
+        <span aria-hidden="true">
+          {Array.from({ length: 14 }, (_, i) => (
+            <i key={i} style={{ left: `${(i * 37) % 97}%`, animationDelay: `${(i % 7) * 0.13}s`, fontSize: 22 + ((i * 7) % 24) }}>
+              {now.set!.icon}
+            </i>
+          ))}
+        </span>
+        <Face avatar={now.a} full cheer />
+        <b>{now.name}</b>
+        <small>סט {now.set.name} שלם</small>
+      </div>
+    );
   return (
     <div className="entrance" key={at} role="status">
       <KrazykPic machine={now.k!.series} i={now.k!.i} how={now.k!.how} size={190} face="happy" mute />
@@ -281,15 +301,19 @@ export function Versus({ rival, cheer, away }: { rival: { readonly name: string;
   return (
     <div className="versus">
       <button className={cheer === 'me' ? 'is-up' : ''} onClick={() => setLook(me)} aria-label="מה אני לובש">
-        <Face avatar={me} full cheer={cheer === 'me'} />
-        <Pal of={me} happy={cheer === 'me'} />
+        <DenView den={readDen(me)}>
+          <Face avatar={me} full cheer={cheer === 'me'} />
+          <Pal of={me} happy={cheer === 'me'} />
+        </DenView>
         <b>אני</b>
         {best && <em>{best}</em>}
       </button>
       <i aria-hidden="true">VS</i>
       <button className={cheer === 'rival' ? 'is-up' : away ? 'is-away' : ''} onClick={() => setLook(rival.avatar ?? {})} aria-label={`מה לובשים אצל ${rival.name}`}>
-        <Face avatar={rival.avatar} full cheer={cheer === 'rival'} />
-        <Pal of={rival.avatar} happy={cheer === 'rival'} />
+        <DenView den={readDen(rival.avatar)}>
+          <Face avatar={rival.avatar} full cheer={cheer === 'rival'} />
+          <Pal of={rival.avatar} happy={cheer === 'rival'} />
+        </DenView>
         <b>{iso(rival.name)}</b>
         {theirs && <em>{theirs}</em>}
       </button>

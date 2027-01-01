@@ -7,6 +7,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { bestBadge } from './badge';
 import { useSettings } from '../app/settings';
 import { useAvatar } from '../app/avatar';
+import { useMyRoom, useWhole } from '../app/room';
+import { denOf } from './den';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { useWallet } from '../app/wallet';
 import { LevelUpCard } from '../components/Heat';
@@ -22,13 +24,13 @@ import { takeTap } from './tap';
 /** Keeps the save in the cloud and the friends list fresh, and shows a duel invitation on any screen. */
 export function OnlineRuntime() {
   const wallet = useWallet();
-  const avatar = useAvatar();
+  const avatar = useAvatar(), myRoom = useMyRoom(), whole = useWhole();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const { session, social, syncedAt } = useOnline();
   const signedIn = session !== null;
   // The server and older versions count in stars.
-  setTotals({ stars: Math.round(wallet.lifetime / COINS_PER_STAR), avatar: { ...avatar, shines: wallet.shelf.shining.has(avatar.buddy ?? ''), badge: bestBadge(wallet.mastery) } });
+  setTotals({ stars: Math.round(wallet.lifetime / COINS_PER_STAR), avatar: { ...avatar, shines: wallet.shelf.shining.has(avatar.buddy ?? ''), badge: bestBadge(wallet.mastery), den: denOf(myRoom, whole) } });
 
   const refresh = useRef(wallet.refresh);
   refresh.current = wallet.refresh;

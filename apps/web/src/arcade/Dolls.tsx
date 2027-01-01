@@ -8,6 +8,7 @@ import { saveLook, useMissing, type RoomCard } from '../app/room';
 import { sfx } from '../app/sound';
 import { Sheet } from '../components/Sheet';
 import { SEASON_PRIZES } from '../online/party';
+import { serialText, useSerials } from '../online/serials';
 import { DollPic, dollName, skillOf } from './DollPic';
 
 /** What the shelf is called, wherever it is spoken of. */
@@ -38,7 +39,7 @@ export function DollShelf({ room, mine }: { room: RoomCard; mine: boolean }) {
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>('all');
   const list = useMemo(() => inOrder(room.dolls, room.look.order).filter((d) => kind === 'all' || d.kind === kind), [room.dolls, room.look.order, kind]);
   const still = mine ? missing.filter((d) => kind === 'all' || d.kind === kind) : [];
-  const [open, setOpen] = useState<Doll | null>(null);
+  const [open, setOpen] = useState<Doll | null>(null), serials = useSerials();
   /** Putting them in order: the one picked up. */
   const [sorting, setSorting] = useState(false), [held, setHeld] = useState<string | null>(null);
   const tap = (d: Doll) => {
@@ -117,6 +118,12 @@ export function DollShelf({ room, mine }: { room: RoomCard; mine: boolean }) {
               </ol>
             )}
             <dl>
+              {mine && open.tier > 0 && serials[open.id] && (
+                <div>
+                  <dt>מספר סידורי</dt>
+                  <dd>{serialText(serials[open.id]!).replace('מס׳ ', '#')}</dd>
+                </div>
+              )}
               {open.tier > 0 && open.at > 0 && (
                 <div>
                   <dt>הושגה</dt>

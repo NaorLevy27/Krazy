@@ -7,6 +7,7 @@ import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { useLevels } from '../app/room';
 import { useWallet } from '../app/wallet';
+import { serialText, useSerials } from '../online/serials';
 
 const TOP = MASTERY.length;
 /** The games nearest to a golden machine, the nearest first. */
@@ -26,7 +27,7 @@ export function useGold() {
 }
 /** What the golden wing is for, and how far each game is. */
 export function GoldSheet() {
-  const navigate = useNavigate(), all = useGold(), need = MASTERY[TOP - 1]!;
+  const navigate = useNavigate(), all = useGold(), need = MASTERY[TOP - 1]!, serials = useSerials();
   const pics = useMemo(() => new Map(all.slice(0, 8).map((g) => [g.game, cabinet(frameHue(g.game), g.golden ? 5 : Math.max(1, g.rank)).toDataURL()])), [all]);
   return (
     <div className="gold">
@@ -45,7 +46,7 @@ export function GoldSheet() {
                   <i style={{ width: `${Math.min(100, (g.points / need.at) * 100)}%` }} />
                 </i>
                 <small>
-                  {g.golden ? 'מכונת זהב ✓' : `${Math.min(g.points, need.at)}/${need.at} ⭐`}
+                  {g.golden ? `מכונת זהב${serials[`gold:${g.game}`] ? ` · ${serialText(serials[`gold:${g.game}`]!)}` : ' ✓'}` : `${Math.min(g.points, need.at)}/${need.at} ⭐`}
                 </small>
               </span>
               <span className="gold__levels" role="img" aria-label={`נפתר ב־${g.at.size} מתוך 5 רמות`}>
