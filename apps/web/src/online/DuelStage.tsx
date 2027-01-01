@@ -1,8 +1,6 @@
 import { Finish } from '../arcade/Finish';
-import { useBuddy } from '../arcade/Buddy';
-import { KrazykPic } from '../arcade/KrazykPic';
 import { sfx } from '../app/sound';
-import { doesAsMuchAs, krazykAt, readKrazyk, cleanAvatar, RARITIES, RARITY_NAME, rarityOf, setById, wearById, WIN_FINISH, type WearItem } from '@krazy/economy';
+import { cleanAvatar, RARITIES, RARITY_NAME, setById, wearById, type WearItem } from '@krazy/economy';
 import { createPortal } from 'react-dom';
 import { Sheet } from '../components/Sheet';
 import { badgeLine, bestBadge } from './badge';
@@ -235,32 +233,18 @@ function useInviteAgain(d: Duel | null | undefined) {
   return { busy, error, invite };
 }
 
-/** The two of them face to face. */
-/** Whoever comes along with a player, seen by both as it is on its own shelf. */
-const palOf = (avatar: unknown) => {
-  const a = avatar as { buddy?: string | null; shines?: boolean } | null, k = readKrazyk(a?.buddy);
-  return k && { ...k, how: a?.shines ? ('shine' as const) : ('' as const) };
-};
 /** Mine, as others get it. */
 function useMe() {
-  const me = useAvatar(), { shining } = useWallet().shelf, room = useMyRoom(), whole = useWhole();
-  return { ...me, shines: shining.has(me.buddy ?? ''), den: denOf(room, whole) };
+  const me = useAvatar(), room = useMyRoom(), whole = useWhole();
+  return { ...me, den: denOf(room, whole) };
 }
-export function Pal({ of, happy = false, size = 46 }: { of: unknown; happy?: boolean; size?: number }) {
-  const k = palOf(of);
-  if (!k) return null;
-  return (
-    <span className={`pal ${doesAsMuchAs(k.i, 'legendary') ? 'is-legend' : ''}`}>
-      <KrazykPic machine={k.series} i={k.i} how={k.how} size={size} face={happy ? 'happy' : ''} mute />
-    </span>
-  );
-}
-/** A legendary companion comes in before the match, mine first and then theirs. */
+/** A whole set comes in before the match, mine first and then theirs. */
 export function Entrance({ rival }: { rival: { readonly name: string; readonly avatar?: unknown } }) {
   const me = useMe();
-  const all = [{ k: palOf(me), a: me as unknown, who: 'איתך', name: 'אני' }, { k: palOf(rival.avatar), a: rival.avatar, who: `עם ${iso(rival.name)}`, name: iso(rival.name) }]
-    .map((x) => ({ ...x, set: setById(readDen(x.a)?.set ?? '') }))
-    .filter((x) => x.set || (x.k && doesAsMuchAs(x.k.i, 'legendary')));
+  const all = [{ a: me as unknown, name: 'אני' }, { a: rival.avatar, name: iso(rival.name) }].flatMap((x) => {
+    const set = setById(readDen(x.a)?.set ?? '');
+    return set ? [{ ...x, set }] : [];
+  });
   const [at, setAt] = useState(0), now = all[at];
   useEffect(() => {
     if (!now) return;
@@ -270,30 +254,23 @@ export function Entrance({ rival }: { rival: { readonly name: string; readonly a
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, !now]);
   if (!now) return null;
-  if (now.set)
-    return (
-      <div className={`entrance is-set is-${now.set.id}`} key={at} role="status" style={{ '--c': now.set.color } as React.CSSProperties}>
-        <span aria-hidden="true">
-          {Array.from({ length: 14 }, (_, i) => (
-            <i key={i} style={{ left: `${(i * 37) % 97}%`, animationDelay: `${(i % 7) * 0.13}s`, fontSize: 22 + ((i * 7) % 24) }}>
-              {now.set!.icon}
-            </i>
-          ))}
-        </span>
-        <Face avatar={now.a} full cheer />
-        <b>{now.name}</b>
-        <small>סט {now.set.name} שלם</small>
-      </div>
-    );
   return (
-    <div className="entrance" key={at} role="status">
-      <KrazykPic machine={now.k!.series} i={now.k!.i} how={now.k!.how} size={190} face="happy" mute />
-      <b>{krazykAt(now.k!.series, now.k!.i).name}</b>
-      <small>{now.who} בקרב הזה</small>
+    <div className={`entrance is-set is-${now.set.id}`} key={at} role="status" style={{ '--c': now.set.color } as React.CSSProperties}>
+      <span aria-hidden="true">
+        {Array.from({ length: 14 }, (_, i) => (
+          <i key={i} style={{ left: `${(i * 37) % 97}%`, animationDelay: `${(i % 7) * 0.13}s`, fontSize: 22 + ((i * 7) % 24) }}>
+            {now.set.icon}
+          </i>
+        ))}
+      </span>
+      <Face avatar={now.a} full cheer />
+      <b>{now.name}</b>
+      <small>סט {now.set.name} שלם</small>
     </div>
   );
 }
 
+/** The two of them face to face. */
 export function Versus({ rival, cheer, away }: { rival: { readonly name: string; readonly avatar?: unknown }; cheer?: 'me' | 'rival' | null; away?: boolean }) {
   const me = useMe();
   const [look, setLook] = useState<unknown>(null);
@@ -303,7 +280,6 @@ export function Versus({ rival, cheer, away }: { rival: { readonly name: string;
       <button className={cheer === 'me' ? 'is-up' : ''} onClick={() => setLook(me)} aria-label="מה אני לובש">
         <DenView den={readDen(me)}>
           <Face avatar={me} full cheer={cheer === 'me'} />
-          <Pal of={me} happy={cheer === 'me'} />
         </DenView>
         <b>אני</b>
         {best && <em>{best}</em>}
@@ -312,7 +288,6 @@ export function Versus({ rival, cheer, away }: { rival: { readonly name: string;
       <button className={cheer === 'rival' ? 'is-up' : away ? 'is-away' : ''} onClick={() => setLook(rival.avatar ?? {})} aria-label={`מה לובשים אצל ${rival.name}`}>
         <DenView den={readDen(rival.avatar)}>
           <Face avatar={rival.avatar} full cheer={cheer === 'rival'} />
-          <Pal of={rival.avatar} happy={cheer === 'rival'} />
         </DenView>
         <b>{iso(rival.name)}</b>
         {theirs && <em>{theirs}</em>}
@@ -374,7 +349,6 @@ export function DuelBar({ view }: { view: DuelView }) {
   const incoming = useIncoming(d?.players[d.rival.id]);
   if (!d) return null;
   const best = d.format === 'best';
-  const legendary = palOf(d.rival.avatar), legend = legendary !== null && doesAsMuchAs(legendary.i, 'legendary');
   const rival = d.players[d.rival.id];
   const theirs = view.theirs;
   const [won, lost] = roundsWon(view.rounds, theirs);
@@ -414,7 +388,6 @@ export function DuelBar({ view }: { view: DuelView }) {
       )}
       {incoming && (
         <span className="duel-bar__pop" role="status" aria-label={`${iso(d.rival.name)}: ${incoming}`}>
-          {legend && <Pal of={d.rival.avatar} happy size={40} />}
           {incoming}
         </span>
       )}
@@ -593,11 +566,11 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
   useEffect(() => {
     if (decided) void refreshSocial().catch(() => undefined);
   }, [decided]);
-  const buddy = useBuddy(), wallet = useWallet(), { finish } = useSettings();
+  const wallet = useWallet(), { finish } = useSettings();
   if (!d) return null;
   const mine = d.players[view.me], theirs = d.players[d.rival.id];
-  // A match won ends with a show: the one from the counter, or the companion's own.
-  const show = finish && wallet.perks.has(finish) ? finish : buddy ? WIN_FINISH[rarityOf(buddy.i)] : '';
+  // A match won ends with a show: the one from the counter.
+  const show = finish && wallet.perks.has(finish) ? finish : '';
   const best = d.format === 'best';
   const f = formatOf(d), games = gamesOf(d);
   const o = outcomeOf(d, view.me);
@@ -626,7 +599,7 @@ export function DuelResult({ view, onClose }: { view: DuelView; onClose(): void 
   const shown = Array.from({ length: view.total }, (_, i) => i).filter((i) => view.rounds[i] || (decided && theirs?.rounds?.[i]));
   return (
     <div className={`duel-end ${o.mine === 'won' && decided ? 'is-won' : ''}`} role="dialog" aria-label="תוצאת התחרות">
-      {decided && o.mine === 'won' && show && <Finish kind={show} mine={[...wallet.shelf.count.keys()]} />}
+      {decided && o.mine === 'won' && show && <Finish kind={show} />}
       <div className="duel-end__card">
         <button className="duel-end__x" aria-label="לצאת מהחדר" onClick={() => navigate('/together', { replace: true })}>
           ✕

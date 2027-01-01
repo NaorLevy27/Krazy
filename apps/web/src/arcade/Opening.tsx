@@ -7,7 +7,7 @@ import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
 import { Coins } from '../components/Coin';
 import { Confetti } from '../components/Confetti';
-import { KrazykPic } from './KrazykPic';
+import { statueUrl } from '@krazy/ui';
 
 const SEEN = 'arcade:open';
 /** Once, for whoever played before: the city is closed, the arcade is open, and nothing was lost. */
@@ -42,8 +42,8 @@ export function Opening() {
       <Confetti pieces={26} balloons={0} />
       <div className="opening__card">
         <div className="opening__cast" aria-hidden="true">
-          {([['s3', 0], ['s1', 7], ['s2', 5]] as const).map(([m, i]) => (
-            <KrazykPic key={m} machine={m} i={i} size={84} mute />
+          {(['zip', 'crossword', 'sudoku'] as const).map((id, i) => (
+            <img key={id} className="kzk" src={statueUrl(id, i + 2)} width={72} height={96} alt="" />
           ))}
         </div>
         <h2>אולם הארקייד נפתח!</h2>

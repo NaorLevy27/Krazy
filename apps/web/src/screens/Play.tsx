@@ -1,5 +1,4 @@
-import { COINS_PER_STAR, doesAsMuchAs, trickOf } from '@krazy/economy';
-import { Buddy, useBuddy } from '../arcade/Buddy';
+import { COINS_PER_STAR } from '@krazy/economy';
 import { Finish } from '../arcade/Finish';
 import { Coins } from '../components/Coin';
 import { dailyOf, randomSeed, stageDifficulty, stageOf, STAGE_COUNT, type AnyGameModule, type Difficulty, type GameResult } from '@krazy/game-sdk';
@@ -164,12 +163,11 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
   // Turned on its side the phone shows only "turn me back", so the clock waits too.
   const sideways = useSideways();
   // A rare companion gives the first hint: only in games alone, and it is said where it counts.
-  const buddy = useBuddy(), spare = !duel && !match && buddy !== null && doesAsMuchAs(buddy.i, 'rare');
   // Racing a ghost: set off at a machine, and on for as long as the same game goes on.
   const [ghostOpen, setGhostOpen] = useState(false), over = useRef(false);
   const { race, on: ghostOn } = useGhost(game.meta.id, difficulty, !!duel || !!match, over.current);
   const paused = rulesOpen || ghostOpen || !ready || sideways || !!duel?.between || !!duel?.through || !!match?.stopped;
-  const session = useGameSession(game, seed, difficulty, { onRecorded, paused, spare });
+  const session = useGameSession(game, seed, difficulty, { onRecorded, paused });
   // The record as it was before this game, for the summary.
   const records = useRecords(), before = useRef<GameRecord | null>(null);
   over.current = session.phase === 'solved';
@@ -194,8 +192,7 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
   }, [daily, session.phase, session.paid]);
 
   const { finish: bought } = useSettings();
-  // The king brings his own ending, unless another was picked at the counter.
-  const finish = bought && wallet.perks.has(bought) ? bought : buddy && trickOf(buddy.series, buddy.i) === 'king' ? 'gold' : '';
+  const finish = bought && wallet.perks.has(bought) ? bought : '';
   const pageRef = useRef<HTMLDivElement>(null);
   const racing = duel !== undefined || match !== undefined;
   const loadedOnce = session.phase === 'playing' || session.phase === 'solved';
@@ -259,10 +256,6 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
   }, [ended]);
 
   // A game finished together brings the two closer.
-  const pal = buddy ? `${buddy.series}:${buddy.i}` : null, { playedWith } = wallet, finished = session.phase === 'solved' && session.fresh;
-  useEffect(() => {
-    if (finished && pal) playedWith(pal);
-  }, [finished, pal, playedWith]);
 
   // The balance the moment this game ends, before its stars land: the sheet counts up from it.
   const [balanceBefore, setBalanceBefore] = useState<number | null>(null);
@@ -306,14 +299,6 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
           <button className="icon-btn" onClick={() => void leaving()} aria-label="חזרה">
             <IconBack />
           </button>
-          {loaded && (
-            <Buddy
-              mistakes={session.puzzle && session.state ? game.competition.result(session.puzzle, session.state, 0).mistakes : 0}
-              progress={session.progress}
-              hinted={!!session.nudgeText}
-              won={match ? match.won : duel ? (decided && duel.duel?.status === 'done' ? duel.duel.winner === duel.me : null) : session.phase === 'solved' && session.fresh ? !!session.result?.solved : null}
-            />
-          )}
         </span>
         <div className="playbar__title">
           <span className="playbar__name">{game.meta.name}</span>
@@ -447,7 +432,7 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
         </div>
       )}
 
-      {finish && session.phase === 'solved' && session.fresh && session.result?.solved && !racing && <Finish kind={finish} mine={[...wallet.shelf.count.keys()]} />}
+      {finish && session.phase === 'solved' && session.fresh && session.result?.solved && !racing && <Finish kind={finish} />}
 
       {celebrate && <LevelUpCard />}
 

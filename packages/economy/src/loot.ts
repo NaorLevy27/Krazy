@@ -48,6 +48,3 @@ export function openBall(rarity: Rarity4, owned: ReadonlySet<string>, rand: () =
 export const WEAR_TICKETS: Readonly<Record<Rarity4, number>> = { common: 50, rare: 130, epic: 320, legendary: 800 };
 /** What the counter has to wear, the cheapest first. */
 export const counterWear = (owned: ReadonlySet<string>): readonly WearItem[] => WEAR.filter((w) => !w.arcade && !owned.has(w.id)).sort((a, b) => RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity));
-
-/** A newcomer's companion: one of these, once, for nothing. */
-export const STARTERS: readonly string[] = ['s1:0', 's2:1', 's3:0', 's4:1', 's5:0', 's6:1'];

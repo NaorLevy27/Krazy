@@ -23,8 +23,6 @@ export interface SessionOptions {
   onRecorded?(): void;
   /** Stops the clock without leaving play, e.g. while the rules are open. */
   readonly paused?: boolean;
-  /** The first hint takes no stars: a rare companion's gift. */
-  readonly spare?: boolean;
 }
 
 /** Best rating so far on a stage, over its first board and every retry. */
@@ -39,9 +37,7 @@ async function bestOnStage(gameId: string, seed: Seed, difficulty: Difficulty): 
  * Runs any GameModule: loads or generates the puzzle, keeps undo history, saves after every
  * move, and records the result once. Knows nothing about the specific game.
  */
-export function useGameSession<P, S, M>(game: AnyGameModule, seed: Seed, difficulty: Difficulty, { onRecorded, paused = false, spare = false }: SessionOptions = {}) {
-  const spareRef = useRef(spare);
-  spareRef.current = spare;
+export function useGameSession<P, S, M>(game: AnyGameModule, seed: Seed, difficulty: Difficulty, { onRecorded, paused = false }: SessionOptions = {}) {
   const [puzzle, setPuzzle] = useState<P | null>(null);
   const [history, setHistory] = useState<History<S>>({ stack: [], index: -1 });
   const [phase, setPhase] = useState<Phase>('loading');
@@ -165,7 +161,7 @@ export function useGameSession<P, S, M>(game: AnyGameModule, seed: Seed, difficu
         sfx.win();
       }
       const final: GameResult = { ...r, ...peak.current, hintsUsed: peak.current.hintsUsed + Math.floor(nudges.current / 2) };
-      const reward = rewardFor(game, difficulty, final, seed, spareRef.current);
+      const reward = rewardFor(game, difficulty, final, seed);
       setResult(final);
       setPhase('solved');
       setFresh(true);
@@ -279,7 +275,7 @@ export function useGameSession<P, S, M>(game: AnyGameModule, seed: Seed, difficu
     reveal();
   }, [game, puzzle, state, phase, reveal, showNudge]);
 
-  const reward: Reward | null = useMemo(() => (result ? rewardFor(game, difficulty, result, seed, spareRef.current) : null), [game, difficulty, result, seed]);
+  const reward: Reward | null = useMemo(() => (result ? rewardFor(game, difficulty, result, seed) : null), [game, difficulty, result, seed]);
 
   return useMemo(
     () => ({

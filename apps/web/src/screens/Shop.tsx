@@ -1,4 +1,4 @@
-import { COOK, cookable, dayDeal, FIRST_BUY, LEGENDARY_IN, PACKS, packPool, packsSoFar, priceOf, RARITIES, RARITY_NAME, SAFE_PACKS, THEME_PACK, themeAt, wardrobe, wearById, wearId, weekShelf, weekNo, WISH_CHANCE, type Found, type Pack, type WearItem } from '@krazy/economy';
+import { counterWear, dayDeal, FIRST_BUY, LEGENDARY_IN, PACKS, packPool, packsSoFar, priceOf, RARITIES, RARITY_NAME, SAFE_PACKS, THEME_PACK, themeAt, wardrobe, wearById, wearId, weekShelf, weekNo, WEAR_TICKETS, WISH_CHANCE, type Found, type Pack, type WearItem } from '@krazy/economy';
 import { TabBar } from '../components/TabBar';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -22,7 +22,7 @@ const readWish = () => {
   }
 };
 
-/** The character's shop on one screen: packs for luck, a shelf with prices, and a kitchen for what is missing. */
+/** The character's shop on one screen: packs for luck, a shelf with prices, and what is still missing, for tickets. */
 export function Shop() {
   const navigate = useNavigate();
   const wallet = useWallet(), avatar = useAvatar();
@@ -33,7 +33,7 @@ export function Shop() {
   const [opening, setOpening] = useState<{ pack: Pack; found: readonly Found[] } | null>(null);
   const [item, setItem] = useState<{ w: WearItem; price: number | null } | null>(null);
   const [views, setViews] = useState(false);
-  const [kitchen, setKitchen] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const wished = wish && !owned.has(wish) ? wearById(wish) : undefined;
   const { opened } = packsSoFar(wallet.purchases);
@@ -65,8 +65,8 @@ export function Shop() {
     saveAvatar({ ...avatar, [w.slot]: w.id });
     setItem(null);
   };
-  const cook = async (w: WearItem) => {
-    if (!(await wallet.cook(w.id))) return;
+  const take = async (w: WearItem) => {
+    if (!(await wallet.takeForTickets(wearId(w.id), WEAR_TICKETS[w.rarity]))) return;
     sfx.reveal(w.rarity);
     saveAvatar({ ...avatar, [w.slot]: w.id });
     setItem(null);
@@ -108,15 +108,15 @@ export function Shop() {
       </section>
 
       <section className="shopx__low">
-        <button onClick={() => setKitchen(true)}>
+        <button onClick={() => setMissing(true)}>
           <span aria-hidden="true">⭐</span>
           <b>{wished ? wished.name : 'משאלה'}</b>
           <small>{wished ? 'יוצא יותר בחבילות' : 'לבחור פריט'}</small>
         </button>
-        <button onClick={() => setKitchen(true)}>
-          <span aria-hidden="true">🍲</span>
-          <b>המטבח</b>
-          <small>{wallet.shelf.powder} ✨</small>
+        <button onClick={() => navigate('/arcade/prizes')}>
+          <span aria-hidden="true">🎟️</span>
+          <b>הדלפק</b>
+          <small>{wallet.tickets} כרטיסים</small>
         </button>
         <button onClick={() => setViews(true)}>
           <span aria-hidden="true">🌌</span>
@@ -152,7 +152,7 @@ export function Shop() {
               ))}
             </dl>
             <p>
-              {pack.count} פריטים{pack.sure !== 'common' && `, אחד מהם בטוח ${RARITY_NAME[pack.sure]} ומעלה`}. {opened < SAFE_PACKS ? 'בחמש החבילות הראשונות אין כפילויות.' : 'כפילות נמסה לאבקת צ׳ילי.'} אחרי {LEGENDARY_IN} חבילות בלי אגדי, הבאה מביאה אחד.
+              {pack.count} פריטים{pack.sure !== 'common' && `, אחד מהם בטוח ${RARITY_NAME[pack.sure]} ומעלה`}. {opened < SAFE_PACKS ? 'בחמש החבילות הראשונות אין כפילויות.' : 'כפילות הופכת לכרטיסים.'} אחרי {LEGENDARY_IN} חבילות בלי אגדי, הבאה מביאה אחד.
               {wished && ` כשיוצאת הנדירות של ${wished.name}, ב־${WISH_CHANCE * 100}% זה יהיה הוא.`}
             </p>
             <button className="k-btn k-btn--primary fr-go" disabled={busy || wallet.coins < pack.price} onClick={() => void open(pack)}>
@@ -165,15 +165,15 @@ export function Shop() {
         )}
       </Sheet>
 
-      <Sheet open={kitchen && !item} onClose={() => setKitchen(false)} label="מה חסר לי">
+      <Sheet open={missing && !item} onClose={() => setMissing(false)} label="מה חסר לי">
         <div className="fr-pick">
           <h2 className="levels__title">מה עוד חסר לך</h2>
-          <p className="levels__sub">נוגעים בפריט: אפשר לבקש אותו כמשאלה, או לבשל אותו מאבקת צ׳ילי. יש לך {wallet.shelf.powder} ✨</p>
+          <p className="levels__sub">נוגעים בפריט: אפשר לבקש אותו כמשאלה, או לקחת אותו בכרטיסים. יש לך {wallet.tickets} 🎟️</p>
           <div className="shopx__all">
-            {cookable(owned).map((w) => (
+            {[...counterWear(owned)].reverse().map((w) => (
               <button key={w.id} className={`is-${w.rarity} ${wished?.id === w.id ? 'is-on' : ''}`} onClick={() => setItem({ w, price: null })}>
                 <Pic w={w} />
-                <small>{wished?.id === w.id ? '⭐' : `${COOK[w.rarity]} ✨`}</small>
+                <small>{wished?.id === w.id ? '⭐' : `${WEAR_TICKETS[w.rarity]} 🎟️`}</small>
               </button>
             ))}
             {!left && <p className="fr-empty">כל הפריטים שלך! 👑</p>}
@@ -200,16 +200,16 @@ export function Shop() {
                     {wallet.coins < item.price ? <>חסרים <Coins n={item.price - wallet.coins} /></> : <>לקנות ב־<Coins n={item.price} /></>}
                   </button>
                 )}
-                <button className={`k-btn ${item.price === null ? 'k-btn--primary' : 'k-btn--secondary'} fr-go`} disabled={wallet.shelf.powder < COOK[item.w.rarity]} onClick={() => void cook(item.w)}>
-                  {wallet.shelf.powder < COOK[item.w.rarity] ? `לבישול חסרים ${COOK[item.w.rarity] - wallet.shelf.powder} ✨` : `לבשל ב־${COOK[item.w.rarity]} ✨`}
+                <button className={`k-btn ${item.price === null ? 'k-btn--primary' : 'k-btn--secondary'} fr-go`} disabled={wallet.tickets < WEAR_TICKETS[item.w.rarity]} onClick={() => void take(item.w)}>
+                  {wallet.tickets < WEAR_TICKETS[item.w.rarity] ? `חסרים ${WEAR_TICKETS[item.w.rarity] - wallet.tickets} 🎟️` : `לקחת ב־${WEAR_TICKETS[item.w.rarity]} 🎟️`}
                 </button>
-                <button className="reveal__more" onClick={() => (choose(wished?.id === item.w.id ? null : item.w.id), setItem(null), setKitchen(false))}>
+                <button className="reveal__more" onClick={() => (choose(wished?.id === item.w.id ? null : item.w.id), setItem(null), setMissing(false))}>
                   {wished?.id === item.w.id ? 'לבטל את המשאלה' : '⭐ לבחור כמשאלה שלי'}
                 </button>
               </>
             )}
             <small className="shopx__have">
-              יש לך <Coins n={wallet.coins} /> · {wallet.shelf.powder} ✨
+              יש לך <Coins n={wallet.coins} /> · {wallet.tickets} 🎟️
             </small>
           </div>
         )}

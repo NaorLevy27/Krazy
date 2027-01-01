@@ -1,4 +1,4 @@
-import { KrazykPic } from '../arcade/KrazykPic';
+import { statueUrl } from '@krazy/ui';
 import { exportAll, importAll, isBackup } from '@krazy/storage';
 import { PrimaryButton } from '@krazy/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -115,8 +115,8 @@ function Story({ onPlay, onPick }: { onPlay(): void; onPick(mode: 'in' | 'up'): 
       text: 'כל פתרון מביא מטבעות, ובהם בונים ארקייד משלך: מכונה על כל משחק ששולטים בו, תלבושות, שלטים ופסלי הישג.',
       art: (
         <div className="story__city">
-          {([['s1', 2], ['s8', 5], ['s4', 3], ['s2', 5], ['s6', 2], ['s1', 7]] as const).map(([m, i]) => (
-            <KrazykPic key={`${m}${i}`} machine={m} i={i} size={96} />
+          {([['zip', 1], ['crossword', 3], ['sudoku', 2], ['globle', 4], ['pairs', 3], ['flow', 2]] as const).map(([id, tier]) => (
+            <img key={id} className="kzk" src={statueUrl(id, tier)} width={72} height={96} alt="" />
           ))}
         </div>
       ),

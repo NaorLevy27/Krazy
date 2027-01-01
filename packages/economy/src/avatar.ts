@@ -4,7 +4,6 @@
  * (`art`): a shape the pixel painter knows, and its colours. A new piece is one line here.
  */
 
-import { readKrazyk } from './krazyks';
 
 export type WearSlot = 'top' | 'bottom' | 'shoes' | 'hat' | 'glasses' | 'extra' | 'pet' | 'aura';
 export type Rarity4 = 'common' | 'rare' | 'epic' | 'legendary';
@@ -26,8 +25,6 @@ export interface Avatar {
   readonly extra: string | null;
   readonly pet?: string | null;
   readonly aura?: string | null;
-  /** The Krazyk that comes along: "s1:3". */
-  readonly buddy?: string | null;
 }
 
 export interface Choice {
@@ -245,6 +242,5 @@ export function cleanAvatar(raw: Partial<Avatar> | null | undefined, owned: Read
     extra: ok(a.extra, 'extra'),
     pet: ok(a.pet, 'pet'),
     aura: ok(a.aura, 'aura'),
-    ...(readKrazyk(a.buddy) ? { buddy: a.buddy } : {}),
   };
 }

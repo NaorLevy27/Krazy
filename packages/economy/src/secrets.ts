@@ -44,6 +44,8 @@ export function foundSecret(month: string, results: readonly SecretRow[]): boole
 export const EVENT_COINS = 1_500, EVENT_TICKETS = 40, EVENT_LEVEL = 2;
 export const eventId = (week: string) => `event:${week}`;
 /** What opens with machines of one's own. */
+/** Or with so much heat, whatever machines there are. */
+export const WING_LEVEL = { neon: 18, gold: 60 } as const;
 export const WING_AT = { neon: 3, gold: 8, roof: 14 } as const;
 /** The machine turns to gold: the highest badge, and a solve at every level. */
 export const isGolden = (rank: number, levels: ReadonlySet<number>) => rank >= 4 && [1, 2, 3, 4, 5].every((d) => levels.has(d));

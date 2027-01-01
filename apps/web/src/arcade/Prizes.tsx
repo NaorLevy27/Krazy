@@ -1,5 +1,5 @@
 import { What } from '../components/What';
-import { counterWear, goodTickets, PERK_KIND, PERKS, RARITY_NAME, ROOM_GOODS, roomItem, SONG_TICKETS, songItem, WEAR_TICKETS, wardrobe, wearId, type Perk, type PerkKind, type WearItem } from '@krazy/economy';
+import { counterWear, goodRarity, goodTickets, PERK_KIND, PERKS, RARITY_NAME, ROOM_GOODS, roomItem, SONG_TICKETS, songItem, WEAR_TICKETS, wardrobe, wearId, type Perk, type PerkKind, type WearItem } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -12,9 +12,9 @@ import { Finish } from './Finish';
 import { AvatarArt } from '../world/AvatarArt';
 import { Sheet } from '../components/Sheet';
 import { GoodPic } from './GoodPic';
-import { SONGS } from '../app/songs';
+import { SONGS, songRarity } from '../app/songs';
 
-const FIELD: Readonly<Record<PerkKind, 'finish' | 'sounds' | 'trick'>> = { finish: 'finish', sound: 'sounds', trick: 'trick' };
+const FIELD: Readonly<Record<PerkKind, 'finish' | 'sounds'>> = { finish: 'finish', sound: 'sounds' };
 
 const cheapest = (k: PerkKind) => Math.min(...PERKS.filter((p) => p.kind === k).map((p) => p.tickets));
 /** The prize counter: tickets for exactly what was picked. No luck, and always how many are missing. */
@@ -87,8 +87,8 @@ export function Prizes() {
           ))}
         </div>
       )}
-      <p className="prz__how">כרטיסים מרוויחים במכונות של האולם ובקרבות מול חברים.</p>
-      {show && <Finish key={show.at} kind={show.id} mine={[...wallet.shelf.count.keys()]} onEnd={() => setShow(null)} />}
+      <p className="prz__how">כרטיסים מרוויחים בכל משחק, במכונות של האולם ובקרבות מול חברים.</p>
+      {show && <Finish key={show.at} kind={show.id} onEnd={() => setShow(null)} />}
     </div>
   );
 }
@@ -136,18 +136,20 @@ function ForMe() {
 function ForRoom() {
   const navigate = useNavigate(), { purchases, tickets, takeForTickets } = useWallet(), has = new Set(purchases.map((p) => p.itemId));
   const all = [
-    ...SONGS.filter((s) => s.from?.kind === 'counter').map((s) => ({ item: songItem(s.id), name: s.name, price: SONG_TICKETS, pic: <span className="prz__song">{s.icon}</span> })),
-    ...ROOM_GOODS.map((g) => ({ item: roomItem(g.kind, g.id), name: { item: '', floor: 'רצפת ', wall: 'קיר ', light: 'תאורת ', sign: 'שלט ' }[g.kind] + g.name, price: goodTickets(g), pic: <GoodPic g={g} size={54} /> })),
+    ...SONGS.filter((s) => s.from?.kind === 'counter').map((s) => ({ item: songItem(s.id), name: s.name, price: SONG_TICKETS, rarity: songRarity(s), pic: <span className="prz__song">{s.icon}</span> })),
+    ...ROOM_GOODS.map((g) => ({ item: roomItem(g.kind, g.id), name: { item: '', floor: 'רצפת ', wall: 'קיר ', light: 'תאורת ', sign: 'שלט ' }[g.kind] + g.name, price: goodTickets(g), rarity: goodRarity(g), pic: <GoodPic g={g} size={54} /> })),
   ].filter((x) => !has.has(x.item)).sort((a, b) => a.price - b.price);
   if (!all.length) return <p className="shf__empty">הכול כבר אצלך בארקייד.</p>;
   return (
     <>
       <div className="prz__grid">
         {all.map((x) => (
-          <button key={x.item} className={`shf__one ${tickets >= x.price ? 'is-mine' : ''}`} disabled={tickets < x.price} onClick={() => void takeForTickets(x.item, x.price).then((ok) => ok && sfx.reveal('rare'))}>
+          <button key={x.item} className={`shf__one is-${x.rarity} ${tickets >= x.price ? 'is-mine' : ''}`} disabled={tickets < x.price} onClick={() => void takeForTickets(x.item, x.price).then((ok) => ok && sfx.reveal('rare'))}>
             <span className="prz__pic">{x.pic}</span>
             <b>{x.name}</b>
-            <small>{x.price} 🎟️</small>
+            <small>
+              {RARITY_NAME[x.rarity]} · {x.price} 🎟️
+            </small>
             <i>{tickets < x.price ? `חסרים ${x.price - tickets}` : 'לקחת'}</i>
           </button>
         ))}

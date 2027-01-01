@@ -1,4 +1,4 @@
-import { DECOR, GROUPS, goodTickets, ROOM_SIGNS, SET_DOLL_AT, SET_DOLL_LEVEL, SETS, setState, SONG_COINS, SONG_TICKETS, wearById, WEAR_TICKETS, secretId, secretOf, type ArcadeSet, type SetPart } from '@krazy/economy';
+import { DECOR, GROUPS, goodRarity, goodTickets, RARITY_NAME, ROOM_SIGNS, SET_DOLL_AT, SET_DOLL_LEVEL, SETS, setState, SONG_COINS, SONG_TICKETS, wearById, WEAR_TICKETS, secretId, secretOf, type ArcadeSet, type SetPart } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
 import { IconBack } from '@krazy/ui';
 import { useMemo, useState } from 'react';
@@ -7,7 +7,7 @@ import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { DIFFICULTY_LABEL } from '../app/labels';
 import { useMyRoom } from '../app/room';
-import { songById } from '../app/songs';
+import { songById, songRarity } from '../app/songs';
 import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
 import { Coins } from '../components/Coin';
@@ -31,11 +31,11 @@ export function useSets() {
 function about(set: ArcadeSet, p: SetPart): { readonly name: string; readonly what: string; readonly coins: number | null; readonly tickets: number | null } {
   if (p.kind === 'wear') {
     const w = wearById(p.id)!;
-    return { name: w.name, what: 'לדמות', coins: w.price || null, tickets: WEAR_TICKETS[w.rarity] };
+    return { name: w.name, what: `לדמות · ${RARITY_NAME[w.rarity]}`, coins: w.price || null, tickets: WEAR_TICKETS[w.rarity] };
   }
-  if (p.kind === 'sign') return { name: `שלט ${set.name}`, what: 'לשלט השם', coins: ROOM_SIGNS.find((s) => s.id === p.id)!.price, tickets: goodTickets(ROOM_SIGNS.find((s) => s.id === p.id)!) };
-  if (p.kind === 'item') return { name: DECOR.find((d) => d.id === p.id)!.name, what: 'לארקייד', coins: DECOR.find((d) => d.id === p.id)!.price, tickets: goodTickets(DECOR.find((d) => d.id === p.id)!) };
-  if (p.kind === 'song') return { name: songById(p.id)!.name, what: 'שיר רקע', coins: SONG_COINS, tickets: SONG_TICKETS };
+  if (p.kind === 'sign') return { name: `שלט ${set.name}`, what: `לשלט השם · ${RARITY_NAME[goodRarity(ROOM_SIGNS.find((s) => s.id === p.id)!)]}`, coins: ROOM_SIGNS.find((s) => s.id === p.id)!.price, tickets: goodTickets(ROOM_SIGNS.find((s) => s.id === p.id)!) };
+  if (p.kind === 'item') return { name: DECOR.find((d) => d.id === p.id)!.name, what: `לארקייד · ${RARITY_NAME[goodRarity(DECOR.find((d) => d.id === p.id)!)]}`, coins: DECOR.find((d) => d.id === p.id)!.price, tickets: goodTickets(DECOR.find((d) => d.id === p.id)!) };
+  if (p.kind === 'song') return { name: songById(p.id)!.name, what: `שיר רקע · ${RARITY_NAME[songRarity(songById(p.id)!)]}`, coins: SONG_COINS, tickets: SONG_TICKETS };
   return { name: `פסל ${set.name}`, what: 'רק במשחק', coins: null, tickets: null };
 }
 const groupOf = (set: ArcadeSet) => GROUPS.find((g) => g.id === set.group)!;

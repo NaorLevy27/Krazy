@@ -1,5 +1,5 @@
-import { krazykAt, SHOOT_SECONDS, SHOTS, TARGETS } from '@krazy/economy';
-import { krazyk } from '@krazy/ui';
+import { SHOOT_SECONDS, SHOTS, TARGETS } from '@krazy/economy';
+import { bit, type BitId } from '@krazy/ui';
 import { useEffect, useRef, useState } from 'react';
 import { buzz } from '../app/haptics';
 import { sfx } from '../app/sound';
@@ -23,6 +23,7 @@ const ROWS: Readonly<Record<Kind, { y: number; v: number; r: number; c: string }
 };
 
 /** Three rails of boards with faces on them. The high ones are small, quick and worth more. */
+const ON_TARGET: readonly BitId[] = ['berry', 'cookie', 'pizza', 'melon', 'ball', 'coin'];
 export function Shoot() {
   const fun = useFun('shoot');
   const { stage, end } = fun;
@@ -71,7 +72,7 @@ export function Shoot() {
         (ctx.fillStyle = '#150d3a'), ctx.beginPath(), ctx.arc(0, -x.r, x.r + 3, 0, 7), ctx.fill();
         (ctx.fillStyle = ROWS[x.kind].c), ctx.beginPath(), ctx.arc(0, -x.r, x.r, 0, 7), ctx.fill();
         (ctx.fillStyle = '#ffffff'), ctx.beginPath(), ctx.arc(0, -x.r, x.r * 0.78, 0, 7), ctx.fill();
-        ctx.drawImage(krazyk(krazykAt('s1', x.who), '', x.hit > 0 ? 'sad' : ''), -x.r * 0.8, -x.r * 1.82, x.r * 1.6, x.r * 1.6);
+        ctx.drawImage(bit(ON_TARGET[x.who % ON_TARGET.length]!), -x.r * 0.58, -x.r * 1.58, x.r * 1.16, x.r * 1.16);
         ctx.restore();
       }
       g.marks = g.marks.filter((m) => now - m.t < 700);

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARCADE_PLAYERS, simulateArcade, type ArcadeRun } from './arcadeSim';
-import { NEED, needFor, pull, PULL_PRICE, pullPrice, refillAt, seasonAt, SEASONS, STOCK_BOXES, TIGHT_AFTER, type Target } from './claw';
+import { NEED, needFor, pull, PULL_PRICE, pullPrice, refillAt, capsuleItem, stockOf, STOCK_BOXES, TIGHT_AFTER, type Target } from './claw';
 import { ROOM_GOODS } from './dolls';
-import { capsuleItem, stockOf } from './krazyks';
 import { cityStars, coinsForPuzzle, coinsSpent, inCoins, stockCoins } from './coins';
 
 describe('coins', () => {
@@ -47,13 +46,6 @@ describe('the claw', () => {
     expect(stockOf(some, at).capsules.map((c) => c.slot)).toEqual([0, 2]);
     expect(stockOf(some, refillAt(at)).boxes).toBe(STOCK_BOXES);
     expect(refillAt(at) - at).toBeLessThanOrEqual(3 * 3_600_000);
-  });
-  it('the season’s machine changes every six weeks, and comes back half a year later', () => {
-    const at = (d: number) => seasonAt(Date.UTC(2026, 11, 29) + d * 86_400_000);
-    expect(at(0)).toMatchObject({ id: 'winter', daysLeft: 42 });
-    expect(at(41).id).toBe('winter');
-    expect(at(42).id).toBe('carnival');
-    expect(at(42 * SEASONS.length).id).toBe('winter');
   });
 });
 

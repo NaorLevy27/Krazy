@@ -16,3 +16,4 @@
 .gb__small time { color: #cfc6f7; font-size: 13px; text-align: end; }
 .gb__more { min-height: 44px; border: 0; background: none; color: var(--gold); font: inherit; font-weight: 700; }
 .gb > .fr-tabs { margin-inline: var(--gutter); }
+.gb .guide__top .page__title { font-size: 21px; }

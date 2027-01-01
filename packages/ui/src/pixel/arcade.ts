@@ -1,4 +1,4 @@
-import { krazyBox } from '../krazyk';
+import { krazyBox } from '../box';
 import { INK, sheet, type Draw } from './sheet';
 
 /*

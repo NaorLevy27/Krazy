@@ -108,3 +108,9 @@
 .rm__neon.is-framed { top: 24px; }
 .rm__neon .sign { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 8px; overflow: hidden; vertical-align: top; }
 .rm__neon .sign i { flex: none; font-size: 18px; font-style: normal; }
+
+/* How rare a thing is, said in its colour and in a word. */
+.rar { color: var(--r, #b9c4e8); font: 700 12px/1.1 var(--font-body, inherit); font-style: normal; }
+.rm__goods button { height: 122px; }
+.rm__machine small { box-shadow: inset 0 -2px 0 var(--r, transparent); }
+.mst-mark[class*='is-'] { padding: 2px; background: rgba(11, 6, 38, 0.82); box-shadow: 0 0 0 2px var(--r); }

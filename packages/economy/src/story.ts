@@ -1,6 +1,4 @@
 import type { Difficulty } from '@krazy/game-sdk';
-import { TOURER_FROM } from './claw';
-import { STORY_SERIES } from './krazyks';
 import type { TourPrize, TourResult } from './tour';
 
 /*
@@ -19,7 +17,7 @@ export interface StoryChapter {
   readonly name: string;
   /** The level of heat it opens at. */
   readonly heat: number;
-  /** Told by the one who comes along, and joins the shelf at the end. */
+  /** What is found on the way in, a line at a time. */
   readonly intro: readonly string[];
   readonly outro: string;
   readonly stations: readonly StoryStation[];
@@ -33,48 +31,47 @@ export const STORY: readonly StoryChapter[] = [
   {
     name: 'הכניסה',
     heat: 1,
-    intro: ['ערב אחד האולם לא נדלק. לא השלט, לא המנוף, אפילו לא המנורה הקטנה במקרר.', 'נורית, נורה עם המון ביטחון, טוענת שהיא יודעת מה קרה. היא לא.', 'אבל דבר אחד היא יודעת: כל חידה שנפתרת מדליקה נורה.'],
+    intro: ['ערב אחד האולם לא נדלק. לא השלט, לא המנוף, אפילו לא המנורה הקטנה במקרר.', 'על הדלת פתק, בכתב יד קטן: ״מי שפותר, מדליק״.', 'וזה עובד. כל חידה שנפתרת מדליקה נורה אחת.'],
     outro: 'הכניסה מוארת! על הרצפה מתגלים עקבות קטנים, דביקים מסוכר. הם נעלמים מאחורי המנוף.',
     stations: way('zip/1s wordle/1s pairs/1s sudoku/1s worldle/1s word-search/1s flow/12 trivia/1s connections/12 crossword/1s'),
   },
   {
     name: 'מאחורי המנוף',
     heat: 5,
-    intro: ['מאחורי המנוף יש ערמה של כבלים. אחד מהם זז.', 'זה כבלון. הוא מחובר להכול, חוץ מלחשמל.', 'הוא ראה מישהו עובר כאן בלילה עם שק על הגב, ומשהו בשק צלצל.'],
+    intro: ['מאחורי המנוף יש ערמה של כבלים. אף אחד מהם לא מחובר לחשמל.', 'באבק על הרצפה יש סימן של שק כבד שנגרר כאן בלילה.', 'ולידו מצלצלת, עדיין, נורה אחת שנפלה ממנו.'],
     outro: 'מהשק נשאר שובל: מטבע, מטבע, סוכרייה, מטבע. השובל יורד במדרגות.',
     stations: way('loops/1s hangman/2s nonogram/1s globle/2s glance/2s word-ladder/12 water-sort/2s magnitudle/2s wordle/22 travle/2s'),
   },
   {
     name: 'המרתף',
     heat: 10,
-    intro: ['במרתף חם, חשוך, ומישהו שורק.', 'פיוזי שומר על ארון החשמל. הוא נשרף פעמיים ביום ולא לוקח ללב.', 'כל הנורות בארון חסרות, ובמקומן פתק: ״לקחתי רק לרגע״.'],
-    outro: 'פיוזי מזהה את כתב היד. ככה כותבים רק באגף הניאון.',
+    intro: ['במרתף חם וחשוך, והצינורות שורקים.', 'ארון החשמל פתוח. הנתיכים בו נשרפו פעמיים היום.', 'כל הנורות בארון חסרות, ובמקומן פתק: ״לקחתי רק לרגע״.'],
+    outro: 'כתב היד על הפתק מוכר: ככה כותבים רק באגף הניאון.',
     stations: way('zip/22 sequence/2s sudoku/22 bordle/2s nachshir/2s magic-square/2s places/2s flow/2c connections/22 crossword/22'),
   },
   {
     name: 'אגף הניאון',
     heat: 16,
-    intro: ['באגף הניאון כבוי הכול, חוץ משלט אחד: ״פתוח. סגור. תלוי״.', 'חלודי, הרובוט שבנה את המכונות הראשונות, חורק שלום.', '״אף אחד לא גנב את הנורות״, הוא אומר. ״מישהו אוסף אותן. למעלה.״'],
-    outro: 'חלודי מושך ידית שאיש לא משך עשרים שנה. סולם יורד מהתקרה, והוא מוביל אל הגג.',
+    intro: ['באגף הניאון כבוי הכול, חוץ משלט אחד: ״פתוח. סגור. תלוי״.', 'על הקיר תלויה תוכנית של המכונות הראשונות, וחץ מצויר עליה בעיפרון.', 'בקצה החץ כתוב: ״הנורות לא נגנבו. הן למעלה״.'],
+    outro: 'ידית חלודה, שאיש לא משך עשרים שנה, זזה סוף סוף. סולם יורד מהתקרה, והוא מוביל אל הגג.',
     stations: way('loops/32 word-square/2s dartle/3s pairs/32 worldle/3s wordle/32 nonogram/2c trivia/3s water-sort/32 escape-room/2s'),
   },
   {
     name: 'הגג',
     heat: 26,
-    intro: ['על הגג יש רוח, אנטנה, וקול שחוזר על הכול באיחור קל.', 'זה הדהוד. הדהוד. הוא עונה רק כששואלים פעמיים.', 'רחוק, בקצה הגג, נוצצת ערמה של אור.'],
+    intro: ['על הגג יש רוח, אנטנה, והד שחוזר על הכול באיחור קל.', 'לאורך המעקה מונחות נורות, אחת אחרי השנייה, כמו שביל.', 'רחוק, בקצה הגג, נוצצת ערמה של אור.'],
     outro: 'מקרוב רואים שזו לא ערמה. זה כוכב ענק מנורות, וכמעט גמור.',
     stations: way('zip/32 globle/3s word-ladder/3s sudoku/32 glance/32 travle/3s magnitudle/3s hangman/3c connections/32 crossword/32'),
   },
   {
     name: 'חדר הבקרה',
     heat: 38,
-    intro: ['ליד הכוכב יושב מדליק האורות, הקרייזיק הכי ותיק באולם.', '״רציתי שיראו אותנו גם מרחוק״, הוא לוחש. ״ונגמרו לי הידיים.״', 'נשארו עשר נורות אחרונות. מחברים אותן יחד.'],
+    intro: ['ליד הכוכב מחכה פתק אחרון, בכתב יד שכבר מוכר.', '״רציתי שיראו את האולם גם מרחוק. לבד זה כבר לא הולך.״', 'נשארו עשר נורות אחרונות. מחברים אותן יחד.'],
     outro: 'הכוכב נדלק, ואיתו כל האולם. מרחוק זה נראה כמו הזמנה: בואו לשחק.',
     stations: way('flow/4s bordle/3s sequence/32 nachshir/3s magic-square/3s loops/42 word-square/3s nonogram/32 wordle/42 crossword/4s'),
   },
 ];
 export const STATIONS = 10;
-export const chapterFriend = (chapter: number) => `${STORY_SERIES}:${TOURER_FROM + chapter}`;
 /** A player well past a chapter's own level gets it a little harder. */
 export const LEVELS_AHEAD = 15;
 export const stationLevel = (chapter: number, station: number, heatLevel: number): Difficulty => Math.min(5, STORY[chapter]!.stations[station]!.level + (heatLevel >= STORY[chapter]!.heat + LEVELS_AHEAD ? 1 : 0)) as Difficulty;

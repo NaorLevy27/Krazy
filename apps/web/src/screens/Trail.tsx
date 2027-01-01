@@ -1,10 +1,9 @@
-import { BANK_COINS, BANK_POINTS, BOX_HEAT, BOX_PRIZE, boxId, COINS_PER_STAR, FINISHED, groupOf, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, krazykAt, levelStars, nodeId, readKrazyk, shortcuts, SOLVED, STORY, TOP_LEVEL, TOUR_POINTS, TOUR_STEP, TOUR_STEPS, tourAt, tourDaysLeft, tourNode, tourEnd, tourStart, wearById, weekOf, type Skill, type TourPrize, type WeeklyTask } from '@krazy/economy';
+import { BANK_COINS, BANK_POINTS, BOX_HEAT, BOX_PRIZE, boxId, COINS_PER_STAR, FINISHED, groupOf, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, levelStars, nodeId, shortcuts, SOLVED, STORY, TOP_LEVEL, TOUR_POINTS, TOUR_STEP, TOUR_STEPS, tourAt, tourDaysLeft, tourNode, tourEnd, tourStart, wearById, weekOf, type Skill, type TourPrize, type WeeklyTask } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { KrazykPic } from '../arcade/KrazykPic';
 import { useAvatar } from '../app/avatar';
 import { registry } from '../app/games';
 import { buzz } from '../app/haptics';
@@ -28,23 +27,18 @@ export function prizeName(p: TourPrize): string {
   switch (p.kind) {
     case 'wear':
       return wearById(p.id)!.name;
-    case 'krazyk':
-      return krazykAt(readKrazyk(p.id)!.series, readKrazyk(p.id)!.i).name;
     case 'capsule':
       return `קפסולה ${p.rarity === 'epic' ? 'אפית' : 'נדירה'}`;
     case 'coins':
       return `${coinsText(p.n)} מטבעות`;
     case 'tickets':
       return `${p.n} כרטיסים`;
-    case 'dust':
-      return `${p.n} אבקת צ׳ילי`;
   }
 }
 /** A prize as a small picture. */
 export function PrizePic({ p, size = 28 }: { p: TourPrize; size?: number }) {
   const avatar = useAvatar();
   if (p.kind === 'coins') return <IconCoin size={size * 0.9} />;
-  if (p.kind === 'krazyk') return <KrazykPic machine={readKrazyk(p.id)!.series} i={readKrazyk(p.id)!.i} size={size * 1.3} mute />;
   if (p.kind === 'wear')
     return (
       <svg className="pz__wear" viewBox="-42 -86 84 92" width={size * 1.4} height={size * 1.5} aria-hidden="true">
@@ -53,7 +47,7 @@ export function PrizePic({ p, size = 28 }: { p: TourPrize; size?: number }) {
     );
   return (
     <i className={`pz__icon ${p.kind === 'capsule' ? `is-${p.rarity}` : ''}`} style={{ fontSize: size * 0.85 }} aria-hidden="true">
-      {p.kind === 'tickets' ? '🎟️' : p.kind === 'dust' ? '✨' : '🔮'}
+      {p.kind === 'tickets' ? '🎟️' : '🔮'}
     </i>
   );
 }
@@ -164,7 +158,7 @@ function Pass() {
   const celebrate = (g: Gift | null) => {
     if (!g) return;
     setGift(g);
-    sfx.reveal(g.wear.length || g.krazyks?.length ? 'epic' : 'rare');
+    sfx.reveal(g.wear.length ? 'epic' : 'rare');
     buzz([20, 30, 60]);
   };
   const take = () => {
@@ -369,20 +363,9 @@ export function Taken({ g, onClose, title = 'קיבלת!', next = 'יופי!' }:
             ))}
           </div>
         )}
-        {g.krazyks?.map((k) => {
-          const { series, i } = readKrazyk(k)!;
-          return (
-            <span key={k} className="trail__who">
-              <KrazykPic machine={series} i={i} size={130} />
-              <b>{krazykAt(series, i).name}</b>
-              <small>{krazykAt(series, i).line}</small>
-            </span>
-          );
-        })}
         <p className="drop__got">
           {g.coins > 0 && <Coins n={g.coins} sign="+" size={26} />}
           {g.tickets ? <span>+{g.tickets} 🎟️</span> : null}
-          {g.dust ? <span>+{g.dust} ✨</span> : null}
         </p>
         <button className="k-btn k-btn--primary" onClick={onClose}>
           {next}

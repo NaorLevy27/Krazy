@@ -1,9 +1,7 @@
 import { createRng, localDay } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { wearById } from './avatar';
-import { poolOf, SEASONS, WAVES } from './claw';
 import { HEAT_PLAYERS, type HeatPlayer } from './heatSim';
-import { krazykAt, readKrazyk, SERIES, storytellers, tourers } from './krazyks';
 import * as T from './tour';
 
 const none: T.TourInput = { results: [], duels: [], swaps: new Set() };
@@ -13,13 +11,12 @@ const play = (gameId: string, when: number, x: Partial<T.TourResult> = {}): T.To
 const MONTHS = Array.from({ length: 24 }, (_, i) => `${2027 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`);
 
 describe('the month’s journey', () => {
-  it('has thirty nodes that all give something, five of them a choice, and one Krazyk at the end', () => {
+  it('has thirty nodes that all give something, five of them a choice', () => {
     for (const m of MONTHS) {
       const nodes = Array.from({ length: 30 }, (_, i) => T.tourNode(m, i + 1));
       expect(nodes.flatMap((n, i) => (n.choice.length > 1 ? [i + 1] : []))).toEqual([1, 7, 14, 21, 30]);
       for (const n of nodes) for (const p of [...n.choice, ...(n.also ? [n.also] : [])]) {
         if (p.kind === 'wear') expect(wearById(p.id)?.arcade, p.id).toBe(true);
-        else if (p.kind === 'krazyk') expect(krazykAt(readKrazyk(p.id)!.series, readKrazyk(p.id)!.i).name).toBeTruthy();
         else if ('n' in p) expect(p.n).toBeGreaterThan(0);
       }
       const wears = nodes.flatMap((n) => n.choice).flatMap((p) => (p.kind === 'wear' ? [p.id] : []));
@@ -27,13 +24,6 @@ describe('the month’s journey', () => {
     }
     // Everything that was in the trail and the season comes round within six months.
     expect(new Set(MONTHS.slice(0, 6).flatMap((m) => [14, 30].flatMap((n) => T.tourNode(m, n).choice.map((p) => 'id' in p && p.id)))).size).toBe(12);
-    expect(new Set(MONTHS.slice(0, 6).map(T.tourerOf)).size).toBe(tourers.length);
-  });
-  it('its Krazyks are like no other, and never in the machine', () => {
-    const all = [...SERIES.flatMap((s) => s.krazyks), ...tourers, ...storytellers];
-    for (const k of [...tourers, ...storytellers]) expect(all.some((o) => o !== k && (o.name === k.name || o.line === k.line || (o.body === k.body && o.eyes === k.eyes && o.mouth === k.mouth && o.top === k.top))), k.name).toBe(false);
-    expect(poolOf([...WAVES.flatMap((w) => w.families), ...SEASONS]).some((k) => k.startsWith('tour'))).toBe(false);
-    expect(readKrazyk('tour:3')).toBeNull();
   });
   it('goes by the month, and the first takes in the end of December', () => {
     expect(T.tourAt(at('2026-12-29'))).toBe('2027-01');
@@ -99,11 +89,11 @@ describe('the month’s journey', () => {
     expect(all.open[0]).toBe(2);
     expect(all.bank.length).toBe(Math.floor((all.points - 750) / 25));
   });
-  it('chili powder comes from every game, up to a day’s fill', () => {
-    const d = at('2027-01-05');
+  it('the old powder of a month stops the day tickets took its place', () => {
+    const d = Date.UTC(2026, 11, 30, 12);
     expect(T.gameDust([play('zip', d)])).toBe(2);
     expect(T.gameDust(Array.from({ length: 30 }, (_, i) => play('zip', d + i)))).toBe(12);
-    expect(T.gameDust([play('zip', at('2026-11-01'))])).toBe(0);
+    expect(T.gameDust([play('zip', at('2026-11-01')), play('zip', at('2027-01-05'))])).toBe(0);
   });
 });
 

@@ -1,15 +1,14 @@
-import { readKrazyk } from '@krazy/economy';
-import { krazyk } from '@krazy/ui';
-import { krazykAt } from '@krazy/economy';
+import { statueUrl } from '@krazy/ui';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useWallet } from '../app/wallet';
+import { useMyRoom } from '../app/room';
+import { shapeOf } from './DollPic';
 
 const COLORS = ['#ff5ca8', '#ffd23f', '#5ce1e6', '#8f7bff', '#5fd38d', '#ff8a3d'];
 /** How a win ends: a prize from the counter, over the whole screen for two and a half seconds. */
-export function Finish({ kind, mine, onEnd }: { kind: string; mine: readonly string[]; onEnd?: () => void }) {
+export function Finish({ kind, onEnd }: { kind: string; onEnd?: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const { shining } = useWallet().shelf;
+  const { dolls } = useMyRoom();
   const end = useRef(onEnd);
   end.current = onEnd;
   useEffect(() => {
@@ -20,7 +19,9 @@ export function Finish({ kind, mine, onEnd }: { kind: string; mine: readonly str
     ctx.scale(r, r);
     ctx.imageSmoothingEnabled = false;
     if (still) return void window.setTimeout(() => end.current?.(), 300);
-    const looks = (mine.length ? mine : ['s1:0', 's1:2', 's2:4', 's3:0', 's4:3', 's5:5']).slice(0, 14).flatMap((k) => (readKrazyk(k) ? [readKrazyk(k)!] : []));
+    // The player's own statues, and three to begin with for whoever has none yet.
+    const own = dolls.length ? dolls.slice(0, 14).map((d) => [shapeOf(d), d.tier] as const) : (['zip', 'sudoku', 'crossword'] as const).map((id) => [id, 1] as const);
+    const looks = kind === 'parade' ? own.map(([id, tier]) => Object.assign(new Image(), { src: statueUrl(id, tier) })) : [];
     const coins = Array.from({ length: 60 }, () => ({ x: Math.random() * w, y: -40 - Math.random() * h * 0.9, v: 380 + Math.random() * 320, p: Math.random() * 6 }));
     const booms = Array.from({ length: 7 }, (_, i) => ({ t: 0.1 + i * 0.28, x: w * (0.15 + Math.random() * 0.7), y: h * (0.15 + Math.random() * 0.4), c: COLORS[i % COLORS.length]! }));
     const from = performance.now(), LONG = kind === 'parade' ? 3400 : 2500;
@@ -57,7 +58,7 @@ export function Finish({ kind, mine, onEnd }: { kind: string; mine: readonly str
       } else if (kind === 'parade') {
         looks.forEach((k, i) => {
           const x = -90 + t * 300 - i * 62, hop = Math.abs(Math.sin(t * 9 + i)) * 26;
-          if (x > -90 && x < w + 90) ctx.drawImage(krazyk(krazykAt(k.series, k.i), shining.has(`${k.series}:${k.i}`) ? 'shine' : '', 'happy'), x, h * 0.62 - hop, 84, 84);
+          if (x > -90 && x < w + 90 && k.complete) ctx.drawImage(k, x, h * 0.62 - hop, 72, 96);
         });
       }
       if (t * 1000 < LONG) raf = requestAnimationFrame(frame);

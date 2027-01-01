@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useWallet } from '../app/wallet';
 import { rpc, useOnline } from './account';
-import { Pal } from './DuelStage';
 import { Face } from './faces';
 import { iso } from './names';
 import { roomsUp } from '../app/modes';
@@ -44,7 +43,6 @@ export function PartyRing() {
       <div className="ring__card">
         <span className="pt__who">
           <Face avatar={call.avatar} full />
-          <Pal of={call.avatar} />
         </span>
         <h2>{iso(call.name)} פתח חדר!</h2>
         <p>👥 {call.players === 1 ? 'מחכים רק לך' : `${call.players} כבר בפנים`}</p>

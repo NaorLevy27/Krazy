@@ -135,7 +135,7 @@ export function Settings() {
             <nav className="set" aria-label="המשחק">
               <Item to="sound" icon="🎵" value={settings.muted ? 'מושתק' : (songById(settings.song)?.name ?? 'בלי מוזיקה')} />
               <Item to="look" icon="🎨" value={PALETTES.find((x) => x.id === settings.palette)?.name ?? ''} />
-              <Item to="play" icon="🎮" value="מלווה, מקלדת" />
+              <Item to="play" icon="🎮" value="מקלדת" />
               <Item to="access" icon="👓" value={`טקסט ${TEXT_SIZE[settings.textSize ?? 'normal']}`} />
             </nav>
             <nav className="set" aria-label="האפליקציה">
@@ -225,19 +225,6 @@ export function Settings() {
         )}
         {section === 'play' && (
           <>
-            <section className="settings__card">
-              <h2>המלווה במשחקים</h2>
-              <Choice
-                label="המלווה במשחקים"
-                value={settings.pal}
-                onChange={(pal) => updateSettings({ pal })}
-                options={[
-                  { id: 'full', label: 'רגיל' },
-                  { id: 'small', label: 'קטן ושקט' },
-                  { id: 'off', label: 'בלי' },
-                ]}
-              />
-            </section>
             <section className="settings__card">
               <h2>מקלדת</h2>
               <p>במשחקי המילים.</p>

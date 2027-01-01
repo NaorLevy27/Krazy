@@ -15,7 +15,6 @@
 .pt__call small { color: #d8d0ff; font-size: 13.5px; }
 .pt__call em { color: var(--gold); font-style: normal; font-weight: 700; }
 .pt__who { position: relative; display: inline-flex; align-items: flex-end; justify-content: center; }
-.pt__who .pal { margin-inline-start: -14px; }
 .pt__bot { display: grid; align-content: end; justify-items: center; padding-bottom: 14px; font-size: 52px; font-style: normal; line-height: 1; }
 :is(.pt__seat, .pt__faces:is(.is-3, .is-4)) .pt__bot { font-size: 44px; }
 .pt__stage { overflow: hidden; }
@@ -26,7 +25,6 @@
 .pt__faces.is-2 > span { flex-basis: 42%; }
 .pt__faces b { overflow: hidden; max-width: 100%; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
 .pt__faces:is(.is-3, .is-4) .figure { width: 50px; height: 86px; }
-.pt__faces:is(.is-3, .is-4) .pal { margin-inline-start: -18px; transform: scale(0.75); transform-origin: 100% 100%; }
 .pt__faces:is([class*='is-team']) { padding: 6px; }
 .is-team0 { --team: #ff9a3d; }
 .is-team1 { --team: #4fb8ff; }
