@@ -14,12 +14,19 @@ const as = <T = any,>(u: string, sql: string, args: unknown[] = []) =>
     return (await tx.query<{ r: T }>(sql, args)).rows[0]!.r;
   });
 const deal = (n: number) => [Array(n).fill('zip'), Array(n).fill(30_000), JSON.stringify(Array(n).fill('board'))];
-const find = (u: string, mode: 'quick' | 'ranked') => as(u, 'select public.kz_party_find($1, 2, $2, $3, $4) r', [mode, ...deal(mode === 'ranked' ? 5 : 1)]);
+const find = (u: string, mode: 'quick' | 'ranked') => as(u, 'select public.kz_party_find($1, 2, $2, $3, $4) r', [mode, ...deal(mode === 'ranked' ? 15 : 1)]);
 const look = (u: string, id: string) => as(u, 'select public.kz_party($1) r', [id]);
 /** Time passes: everything of the party moves back. */
 const pass = (id: string, s: number) =>
-  db.exec(`update krazy.parties set created_at = created_at - interval '${s} seconds', start_at = start_at - interval '${s} seconds', end_at = end_at - interval '${s} seconds' where id = '${id}'`);
+  db.exec(`update krazy.parties set created_at = created_at - interval '${s} seconds', draw_at = draw_at - interval '${s} seconds', ban_until = ban_until - interval '${s} seconds', start_at = start_at - interval '${s} seconds', end_at = end_at - interval '${s} seconds' where id = '${id}'`);
 const report = (u: string, id: string, round: number, base = 100, speed = 30) => as(u, 'select public.kz_party_report($1, $2, 1, $3) r', [id, round, JSON.stringify({ base, speed, ms: 20_000, solved: base === 100 })]);
+/** Through the draw, with nobody choosing, until the board is open. */
+const open = async (u: string, id: string) => {
+  await pass(id, 14);
+  await look(u, id);
+  await pass(id, 6);
+};
+const end = (u: string, id: string, r: number, x: object, at = 1) => as(u, 'select public.kz_party_report($1, $2, $3, $4) r', [id, r, at, JSON.stringify({ base: 50, speed: 0, ms: 20_000, solved: false, ...x })]);
 const flames = async (u: string) => (await as(u, 'select public.kz_party_news() r')).flames as number;
 
 beforeAll(async () => {
@@ -62,12 +69,15 @@ describe('a ranked match', () => {
     const p = await find(win, 'ranked');
     expect((await find(lose, 'ranked')).id).toBe(p.id);
     for (let r = 0; r < 3; r++) {
-      await pass(p.id, 16);
+      await open(win, p.id);
       await report(win, p.id, r);
-      await report(lose, p.id, r, 20, 0);
     }
     return look(win, p.id);
   };
+  const leave = async (id: string, ...who: string[]) => {
+    for (const u of who) await as(u, 'select public.kz_party_leave($1) r', [id]);
+  };
+  const wins = async (id: string) => (await db.query('select * from krazy.party_wins($1) order by side', [id])).rows;
   it('gives flames to the winner, takes fewer from the other, and never goes below nothing', async () => {
     const end = await play(A, B);
     expect(end.status).toBe('done');
@@ -76,34 +86,81 @@ describe('a ranked match', () => {
     await play(B, A);
     expect([await flames(A), await flames(B)]).toEqual([8, 20]);
   });
-  it('is the best of five, and whoever solves first takes the round there and then', async () => {
+  it('whoever solves first takes the round there and then, and the other keeps what was done', async () => {
     const p = await find(A, 'ranked');
     await find(B, 'ranked');
-    const both = async (r: number, a: number, b: number, msA: number, msB: number) => {
-      await pass(p.id, 16);
-      for (const [u, base, ms] of [[A, a, msA], [B, b, msB]] as const) await as(u, 'select public.kz_party_report($1, $2, 1, $3) r', [p.id, r, JSON.stringify({ base, speed: 0, ms, solved: base === 100 })]);
-      return look(A, p.id);
-    };
-    // A solves: the next round is on without a word from B, and what comes late changes nothing.
-    const on = await both(0, 100, 100, 30_000, 20_000);
+    await open(A, p.id);
+    await end(B, p.id, 0, { open: true, acc: 0.8 }, 0.67);
+    const on = await end(A, p.id, 0, { solved: true, acc: 0.6, ms: 30_000 });
     expect(on).toMatchObject({ status: 'playing', round: 1 });
-    expect(on.seats[1].rounds).toMatchObject([{ solved: false, cut: true }]);
-    await both(1, 40, 100, 1_000, 90_000); // B, after A got stuck
-    await both(2, 100, 60, 90_000, 1_000); // A
-    expect((await db.query('select * from krazy.party_wins($1) order by side', [p.id])).rows).toEqual([{ side: 0, wins: 2 }, { side: 1, wins: 1 }]);
-    await both(3, 0, 10, 1_000, 1_000); // B, neither solved it
-    const end = await both(4, 0, 10, 1_000, 1_000);
-    expect(end).toMatchObject({ status: 'done', round: 4 });
-    expect(end.seats[1].flames).toBeGreaterThan(end.seats[1].flamesWas);
+    expect(on.seats[1].rounds).toMatchObject([{ solved: false, cut: true, at: 0.67, acc: 0.8 }]);
+    expect(on.seats[1].rounds[0]).not.toHaveProperty('score');
+    // What comes late changes nothing.
+    expect((await end(B, p.id, 0, { solved: true, ms: 1_000 })).seats[1].rounds).toHaveLength(1);
+    expect(await wins(p.id)).toEqual([{ side: 0, wins: 1 }]);
+    await leave(p.id, A, B);
+  });
+  it('when nobody solves it: further on the board, then cleaner, then quicker; and the other has 45 seconds at most', async () => {
+    const p = await find(C, 'ranked'), round = async (r: number, c: [number, object], d: [number, object]) => {
+      await open(C, p.id);
+      const wait = await end(C, p.id, r, c[1], c[0]);
+      expect(wait.round).toBe(r);
+      expect(Date.parse(wait.endAt) - Date.parse(wait.now)).toBeLessThanOrEqual(45_000);
+      await end(D, p.id, r, d[1], d[0]);
+    };
+    await find(D, 'ranked');
+    await round(0, [0.5, { acc: 1, base: 90 }], [0.6, { acc: 0.2, base: 1 }]);
+    expect(await wins(p.id)).toEqual([{ side: 1, wins: 1 }]);
+    await round(1, [0.5, { acc: 0.9, ms: 40_000 }], [0.5, { acc: 0.8, ms: 9_000 }]);
+    await round(2, [0.5, { acc: 0.9, ms: 8_000 }], [0.5, { acc: 0.9, ms: 9_000 }]);
+    expect(await wins(p.id)).toEqual([{ side: 0, wins: 2 }, { side: 1, wins: 1 }]);
+    await round(3, [0, {}], [0, {}]);
+    expect(await wins(p.id)).toEqual([{ side: 0, wins: 2 }, { side: 1, wins: 1 }]);
+    await leave(p.id, C, D);
+  });
+  it('in a game of right answers the score itself counts, and only an equal one goes by time', async () => {
+    const p = await find(C, 'ranked'), set = () => db.query("update krazy.parties set games = array_fill('magnitudle'::text, array[round + 1]) where id = $1", [p.id]);
+    await find(D, 'ranked');
+    await open(C, p.id);
+    await set();
+    expect((await end(C, p.id, 0, { solved: true, score: 497, base: 98, ms: 9_000 })).round).toBe(0);
+    expect((await end(D, p.id, 0, { solved: true, score: 500, base: 98, ms: 60_000 })).round).toBe(1);
+    expect(await wins(p.id)).toEqual([{ side: 1, wins: 1 }]);
+    await open(C, p.id);
+    await set();
+    await end(C, p.id, 1, { solved: true, score: 500, ms: 23_396 });
+    await end(D, p.id, 1, { solved: true, score: 500, ms: 23_552 });
+    expect(await wins(p.id)).toEqual([{ side: 0, wins: 1 }, { side: 1, wins: 1 }]);
+    await leave(p.id, C, D);
+  });
+  it('whoever drops off loses the round and not the match, and nobody plays instead', async () => {
+    const p = await find(C, 'ranked');
+    await find(D, 'ranked');
+    await open(C, p.id);
+    await db.query("update krazy.party_seats set seen_at = now() - interval '30 seconds' where party = $1 and user_id = $2", [p.id, D]);
+    expect((await look(C, p.id)).round).toBe(0); // The round has only just begun.
+    await pass(p.id, 10);
+    const on = await look(C, p.id);
+    expect(on).toMatchObject({ status: 'playing', round: 1 });
+    expect(on.seats.map((s: { bot: boolean }) => s.bot)).toEqual([false, false]);
+    expect(await wins(p.id)).toEqual([{ side: 0, wins: 1 }]);
+    await look(D, p.id); // Back, and in the next one.
+    await open(C, p.id);
+    await end(D, p.id, 1, { solved: true });
+    expect(await wins(p.id)).toEqual([{ side: 0, wins: 1 }, { side: 1, wins: 1 }]);
+    await leave(p.id, C, D);
+  });
+  it('tells whoever waits how many are in the queue, and an app from before has to be updated', async () => {
+    const a = await find(C, 'ranked');
+    expect(a.queue).toEqual([1, 1]);
+    await expect(as(D, 'select public.kz_party_find($1, 2, $2, $3, $4) r', ['ranked', ...deal(5)])).rejects.toThrow('old_app');
+    await leave(a.id, C);
   });
   it('draws three before every round, each throws one out, and what is left is played', async () => {
     const names = Array.from({ length: 15 }, (_, i) => `game-${'abcdefghijklmno'[i]}`), ask = (u: string) => as(u, 'select public.kz_party_find($1, 2, $2, $3, $4) r', ['ranked', names, Array(15).fill(30_000), JSON.stringify(names.map((n) => `board ${n}`))]);
     const ban = (u: string, id: string, r: number, k: number) => as(u, 'select public.kz_party_ban($1, $2, $3) r', [id, r, k]);
     const ahead = (id: string, s: number) => db.exec(`update krazy.parties set draw_at = draw_at - interval '${s} seconds', ban_until = ban_until - interval '${s} seconds', start_at = start_at - interval '${s} seconds', end_at = end_at - interval '${s} seconds' where id = '${id}'`);
-    // Someone with the app from before is not put in with one who draws.
-    const old = await find(E, 'ranked'), c = await ask(C);
-    expect(c.id).not.toBe(old.id);
-    await as(E, 'select public.kz_party_leave($1) r', [old.id]);
+    const c = await ask(C);
     const p = await ask(D);
     expect(p).toMatchObject({ id: c.id, status: 'playing', total: 5, games: [], bans: true, draw: null });
     await ban(C, p.id, 0, 1); // Too early: nothing has been drawn.
@@ -114,7 +171,7 @@ describe('a ranked match', () => {
     await ban(C, p.id, 0, 0);
     await ban(C, p.id, 0, 2); // Once.
     const seen = await look(D, p.id);
-    expect(seen.seats[0]).toMatchObject({ banned: true, ban: null });
+    expect(seen.seats[0]).toMatchObject({ banned: true, ban: 0 });
     expect(seen.games).toEqual([]);
     const set = await ban(D, p.id, 0, 2);
     expect(set.games).toEqual([names[1]]);
@@ -140,51 +197,10 @@ describe('a ranked match', () => {
     expect(await look(C, p.id)).toMatchObject({ status: 'done', round: 2 });
     await expect(ban(E, p.id, 0, 0)).rejects.toThrow('no_room');
   });
-  it('solving it beats a higher score without solving, and an end without one gives the other 45 seconds', async () => {
-    const p = await find(C, 'ranked');
-    await find(D, 'ranked');
-    await pass(p.id, 16);
-    const wait = await as(C, 'select public.kz_party_report($1, 0, 1, $2) r', [p.id, JSON.stringify({ base: 70, speed: 0, ms: 9_000, solved: false })]);
-    expect(wait.round).toBe(0);
-    expect(Date.parse(wait.endAt) - Date.parse(wait.now)).toBeLessThanOrEqual(45_000);
-    await as(D, 'select public.kz_party_report($1, 0, 1, $2) r', [p.id, JSON.stringify({ base: 50, speed: 0, ms: 20_000, solved: true })]);
-    expect((await db.query('select * from krazy.party_wins($1)', [p.id])).rows).toEqual([{ side: 1, wins: 1 }]);
-    await pass(p.id, 16);
-    await as(C, 'select public.kz_party_report($1, 1, 1, $2) r', [p.id, JSON.stringify({ base: 30, speed: 0, ms: 9_000, solved: false })]);
-    await pass(p.id, 50);
-    await look(D, p.id);
-    expect((await look(C, p.id)).round).toBe(2);
-    await as(C, 'select public.kz_party_leave($1) r', [p.id]);
-    await as(D, 'select public.kz_party_leave($1) r', [p.id]);
-  });
-  it('in trivia right answers count, so the first to end does not take it', async () => {
-    const p = await find(C, 'ranked');
-    await find(D, 'ranked');
-    await db.query("update krazy.parties set games = array_fill('trivia'::text, array[5]) where id = $1", [p.id]);
-    await pass(p.id, 16);
-    expect((await report(C, p.id, 0)).round).toBe(0);
-    expect((await report(D, p.id, 0, 90)).round).toBe(1);
-    await as(C, 'select public.kz_party_leave($1) r', [p.id]);
-    await as(D, 'select public.kz_party_leave($1) r', [p.id]);
-  });
-  it('the next round begins once both said so, and never before the last one is over', async () => {
-    const p = await find(C, 'ranked');
-    await find(D, 'ranked');
-    await pass(p.id, 16);
-    await report(C, p.id, 0);
-    const on = await report(D, p.id, 0, 20);
-    expect(on.round).toBe(1);
-    const left = (x: { startAt: string; now: string }) => Date.parse(x.startAt) - Date.parse(x.now);
-    expect(left(await as(C, 'select public.kz_party_next($1, 1) r', [p.id]))).toBeGreaterThan(6_000);
-    expect(left(await as(D, 'select public.kz_party_next($1, 1) r', [p.id]))).toBeLessThan(2_100);
-    await expect(as(E, 'select public.kz_party_next($1, 1) r', [p.id])).rejects.toThrow('no_room');
-    await as(C, 'select public.kz_party_leave($1) r', [p.id]);
-    await as(D, 'select public.kz_party_leave($1) r', [p.id]);
-  });
   it('whoever walks out loses, a bot plays on, and the other can finish', async () => {
     const before = await flames(C), p = await find(C, 'ranked');
     await find(D, 'ranked');
-    await pass(p.id, 16);
+    await open(C, p.id);
     await as(D, 'select public.kz_party_leave($1) r', [p.id]);
     for (let r = 0; r < 3; r++) {
       await report(C, p.id, r, 0, 0);

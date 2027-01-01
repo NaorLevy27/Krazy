@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameMeta } from '@krazy/game-sdk';
-import { accuracy, prize, roundOf, roundsWon, roundWinner, takes, wellOf } from './score';
+import { firstOf, accuracy, prize, roundOf, roundsWon, roundWinner, takes, wellOf } from './score';
 
 const zip = { id: 'zip', minutes: 2, parMs: { 1: 20_000, 2: 40_000, 3: 60_000, 4: 90_000, 5: 120_000 } } as unknown as GameMeta;
 const trivia = { id: 'trivia', minutes: 3 } as unknown as GameMeta;
@@ -64,4 +64,21 @@ describe('a round of several', () => {
     expect(takes([r(0, 1), r(0, 2)])).toBeNull();
     expect(takes([r(100, 5), r(100, 5), r(0, 1)])).toBeNull();
   });
+});
+
+describe('who takes a round that was drawn', () => {
+  const r = (x: object) => ({ base: 50, speed: 0, ms: 20_000, solved: false, at: 0.5, acc: 1, ...x });
+  it('a race: solving, then how far, then how clean, then the time', () => {
+    expect(firstOf('zip', [r({ base: 99, at: 0.9 }), r({ solved: true, base: 1, ms: 90_000 })])).toEqual({ i: 1, by: 0 });
+    expect(firstOf('zip', [r({ at: 0.6, acc: 0.2 }), r({})])).toEqual({ i: 0, by: 1 });
+    expect(firstOf('zip', [r({ acc: 0.8, ms: 1 }), r({ acc: 0.9 })])).toEqual({ i: 1, by: 2 });
+    expect(firstOf('zip', [r({ ms: 1 }), r({})])).toEqual({ i: 0, by: 3 });
+    expect(firstOf('zip', [r({}), r({})])).toBeNull();
+    expect(firstOf('zip', [r({ at: 0 }), r({ at: 0, ms: 1 })])).toBeNull();
+  });
+  it('points: 500 never loses to 493, and an equal number goes by the time', () => {
+    expect(firstOf('magnitudle', [r({ solved: true, score: 493, base: 99, ms: 1 }), r({ solved: true, score: 500, base: 90 })])).toEqual({ i: 1, by: 0 });
+    expect(firstOf('magnitudle', [r({ score: 500, ms: 23_396 }), r({ score: 500, ms: 23_552 })])).toEqual({ i: 0, by: 3 });
+  });
+  it('whoever dropped off loses it', () => expect(firstOf('zip', [r({ away: true, at: 0.9 }), r({ walk: true, at: 0 })])).toEqual({ i: 1, by: 0 }));
 });
