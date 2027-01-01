@@ -450,3 +450,12 @@ describe('what the 10x10 shelf promises', () => {
     expect(clues / stages).toBeLessThan(0.12);
   });
 });
+
+describe('clues that define', () => {
+  it('no board is given an example, a riddle or a star by first name in place of a definition', async () => {
+    const { defines } = await import('./editorial/dropped');
+    const bad: string[] = [];
+    for (const g of LIBRARY.mixed['10x10']!.grids) for (const [w] of g) for (const c of cluesByAnswer().get(w)!) if (!defines(c.written, c.clue)) bad.push(`${w}: ${c.clue}`);
+    expect([...new Set(bad)]).toEqual([]);
+  });
+});

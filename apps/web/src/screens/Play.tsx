@@ -2,7 +2,7 @@ import { COINS_PER_STAR, doesAsMuchAs, trickOf } from '@krazy/economy';
 import { Buddy, useBuddy } from '../arcade/Buddy';
 import { Finish } from '../arcade/Finish';
 import { Coins } from '../components/Coin';
-import { randomSeed, stageDifficulty, stageOf, STAGE_COUNT, type AnyGameModule, type Difficulty, type GameResult } from '@krazy/game-sdk';
+import { dailyOf, randomSeed, stageDifficulty, stageOf, STAGE_COUNT, type AnyGameModule, type Difficulty, type GameResult } from '@krazy/game-sdk';
 import { formatClock, IconBack } from '@krazy/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { attachPinchZoom } from '../games/shared/pinchZoom';
@@ -27,6 +27,8 @@ import { ghostAt, keepGhost } from '../app/ghosts';
 import { recordAt, useRecords, type GameRecord } from '../app/records';
 import { GhostClock, GhostSheet, useGhost } from '../components/Ghost';
 import { originOr } from '../app/places';
+import { dailyPick, nextDaily, type DailyLevel } from '../app/dailyLevel';
+import { dateOf } from '../app/useToday';
 import { backFrom, stagePath } from '../session/stages';
 import { storyOf } from '../session/story';
 import { freshSeed } from '../worker/client';
@@ -175,10 +177,21 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
   const back = originOr(backFrom(game.meta.id, seed));
   const rival = useMemo(() => decodeResult(vs), [vs]);
   const stage = stageOf(seed);
+  const daily = useMemo(() => dailyOf(seed), [seed]);
+  const [following, setFollowing] = useState<{ readonly name: string } | null>(null);
   const tale = useMemo(() => storyOf(seed, game.meta.id), [seed, game.meta.id]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [shown, setShown] = useState(false);
   const View = views[game.meta.id]!;
+  // What comes after a daily that was won: read again once this one is saved.
+  useEffect(() => {
+    if (!daily || session.phase !== 'solved') return;
+    let live = true;
+    void nextDaily(dateOf(daily.day), daily.difficulty as DailyLevel).then((n) => live && setFollowing(n));
+    return () => {
+      live = false;
+    };
+  }, [daily, session.phase, session.paid]);
 
   const { finish: bought } = useSettings();
   // The king brings his own ending, unless another was picked at the counter.
@@ -461,11 +474,17 @@ export function PlaySession({ game, seed, difficulty, vs, duel, match }: Session
           backLabel={tale ? 'למסע' : stage !== null ? 'לכל השלבים' : seed.startsWith('daily:') ? 'לאתגר היומי' : 'למשחקים'}
           onReplay={stage !== null && session.result.solved ? () => void stagePath(game.meta.id, stage, true).then((to) => navigate(to, { replace: true })) : undefined}
           goal={tale && session.reward ? { line: tale.line, met: tale.met({ rating: session.reward.rating, result: session.result }) } : undefined}
-          againLabel={tale ? 'להמשיך במסע' : stage === null ? 'עוד אחד' : session.result.solved ? (stage < STAGE_COUNT ? `לשלב ${stage + 1}` : 'לכל השלבים') : 'לנסות שוב'}
+          againLabel={tale ? 'להמשיך במסע' : daily ? (session.result.solved ? (following ? `הבא להיום: ${following.name}` : 'לאתגר היומי') : 'לנסות שוב, לוח חדש') : stage === null ? 'עוד אחד' : session.result.solved ? (stage < STAGE_COUNT ? `לשלב ${stage + 1}` : 'לכל השלבים') : 'לנסות שוב'}
           onAgain={() => {
             offerLook();
             // On the journey it leads to the map: the next station, or the same one again.
             if (tale) return navigate('/story', { replace: true });
+            // A daily leads to the next of the day's three; after a loss, to a new board of the same one.
+            if (daily) {
+              const date = dateOf(daily.day), level = daily.difficulty as DailyLevel;
+              const to = session.result?.solved ? nextDaily(date, level) : dailyPick(game.meta.id, date, level);
+              return void to.then((p) => navigate(p?.path ?? '/daily', { replace: true }));
+            }
             // From a stage, "again" is the next stage once this one is solved.
             if (stage !== null) {
               // After a loss it's the same stage with a new board.

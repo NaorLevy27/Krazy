@@ -43,8 +43,9 @@ export function HomePal() {
       <span className="hx__body">
         <Performer machine={k.series} i={k.i} how={k.how} form={k.form} face={face} size={112} turn={turn} />
       </span>
-      {bond.now && <em className="bond-mark">{bond.now.icon}</em>}
-      <small>{who.name}</small>
+      <small>
+        {bond.now && <em aria-hidden="true">{bond.now.icon}</em>} {who.name}
+      </small>
       {line && (
         <span className="hx__say" role="status" key={`${line}${turn}`}>
           {line}

@@ -11,8 +11,14 @@ export function localDay(date: Date = new Date()): string {
 }
 
 /** The daily puzzle: identical for both players, which is what makes every daily a duel. */
-export function dailySeed(gameId: GameId, difficulty: Difficulty, date: Date = new Date()): Seed {
-  return `daily:${localDay(date)}:${gameId}:${difficulty}`;
+export function dailySeed(gameId: GameId, difficulty: Difficulty, date: Date = new Date(), attempt = 0): Seed {
+  return `daily:${localDay(date)}:${gameId}:${difficulty}${attempt > 0 ? `:${attempt}` : ''}`;
+}
+const DAILY_SEED = /^daily:(\d{4}-\d{2}-\d{2}):([^:]+):(\d)(?::(\d+))?$/;
+/** What a daily seed says: its day, game and level, and which board it is, 0 for the day's own and up for those dealt after a loss. */
+export function dailyOf(seed: Seed): { readonly day: string; readonly gameId: GameId; readonly difficulty: Difficulty; readonly attempt: number } | null {
+  const m = DAILY_SEED.exec(seed);
+  return m ? { day: m[1]!, gameId: m[2] as GameId, difficulty: Number(m[3]) as Difficulty, attempt: Number(m[4] ?? 0) } : null;
 }
 
 /** A fresh seed for free play or a challenge link. */
