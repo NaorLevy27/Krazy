@@ -319,6 +319,13 @@ describe('a room', () => {
     expect((await look(B, again.id)).status).toBe('done');
     expect(await between()).toEqual([was[0] + 1, was[1] + 1]);
   });
+  it('the best of three between friends is over at two', async () => {
+    const p = await as(A, 'select public.kz_party_duo($1, 2, 3) r', [B]);
+    await as(B, 'select public.kz_party_join($1) r', [p.code]);
+    await start(A, p.id, 9);
+    for (let r = 0; r < 2; r++) await open(B, p.id), await report(B, p.id, r);
+    expect(await look(A, p.id)).toMatchObject({ status: 'done', total: 3, round: 1 });
+  });
   it('someone who drops off loses the round and nobody plays instead', async () => {
     const p = await as(A, 'select public.kz_party_new(2, 3, false) r');
     for (const u of [B, C]) await as(u, 'select public.kz_party_join($1) r', [p.code]);

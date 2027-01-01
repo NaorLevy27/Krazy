@@ -53,3 +53,5 @@
 .tg__len button small { color: #cfc6f7; font-size: 12px; font-weight: 700; }
 .ring__time { color: var(--gold) !important; font-weight: 700; }
 .duel-lobby__games em { padding: 1px 6px; background: #d1268b; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; }
+.tg__kinds.is-three { grid-template-columns: repeat(3, 1fr); }
+.tg__kinds.is-three button { padding: 0 4px; font-size: 15.5px; white-space: nowrap; }

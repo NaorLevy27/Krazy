@@ -37,7 +37,7 @@ const SINGLES: readonly { id: string; name: string; table?: TableKind }[] = [
 const LAST = 'krazy.together';
 interface Choice {
   readonly kind: 'series' | 'single';
-  readonly rounds: 5;
+  readonly rounds: 3 | 5;
   readonly pick: GamePick;
   /** Of a series, by hand. */
   readonly games: readonly string[];
@@ -50,7 +50,7 @@ function lastChoice(): Choice {
   try {
     const c = { ...USUAL, ...(JSON.parse(localStorage.getItem(LAST) ?? '{}') as Partial<Choice>) };
     const ok = DIFFICULTIES.includes(c.level) && SINGLES.some((s) => s.id === c.single);
-    return ok ? { ...c, rounds: 5, pick: c.pick === 'choose' ? 'choose' : 'strike', kind: c.kind === 'single' ? 'single' : 'series', games: c.games.filter(SHARED) } : USUAL;
+    return ok ? { ...c, rounds: c.rounds === 3 ? 3 : 5, pick: c.pick === 'choose' ? 'choose' : 'strike', kind: c.kind === 'single' ? 'single' : 'series', games: c.games.filter(SHARED) } : USUAL;
   } catch {
     return USUAL;
   }
@@ -130,7 +130,7 @@ function Peek() {
       <ul>
         <li>
           <b>🏆 סדרה</b>
-          <span>בכל סבב מוגרלים שלושה משחקים וכל אחד מעיף אחד. מי שפותר ראשון לוקח, עד שלושה.</span>
+          <span>בכל סבב מוגרלים שלושה משחקים וכל אחד מעיף אחד. מי שפותר ראשון לוקח. הטוב מ־3 או מ־5.</span>
         </li>
         <li>
           <b>🃏 משחק יחיד</b>
@@ -286,12 +286,14 @@ function NewGame({ social }: { social: Social }) {
         )}
       </p>
 
-      <div className="tg__kinds" role="radiogroup" aria-label="סדרה או משחק יחיד">
-        <button role="radio" aria-checked={series} className={series ? 'is-on' : ''} onClick={() => set({ kind: 'series' })}>
-          🏆 סדרה
-        </button>
+      <div className="tg__kinds is-three" role="radiogroup" aria-label="סדרה או משחק יחיד">
+        {([3, 5] as const).map((n) => (
+          <button key={n} role="radio" aria-checked={series && choice.rounds === n} className={series && choice.rounds === n ? 'is-on' : ''} onClick={() => set({ kind: 'series', rounds: n })}>
+            🏆 הטוב מ־{n}
+          </button>
+        ))}
         <button role="radio" aria-checked={!series} className={series ? '' : 'is-on'} onClick={() => set({ kind: 'single' })}>
-          🃏 משחק יחיד
+          🃏 יחיד
         </button>
       </div>
 

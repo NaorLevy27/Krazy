@@ -403,9 +403,9 @@ function Standing({ view, p, at, between }: { view: PartyView; p: Party; at: num
     <div className={`rbar ${!between ? '' : ours ? 'is-mine' : who ? 'is-theirs' : ''}`} role="status">
       <span>
         <b>{!between ? (r.solved && !countsAnswers(p.games![at]!) ? 'פתרת!' : 'סיימת את הסבב') : ours ? (p.teams ? 'הסבב שלנו! 🔥' : 'הסבב שלך! 🔥') : who ? <>הסבב של {p.teams ? TEAM[who.team] : nameOf(who, p.me)}</> : 'אף אחד לא לקח'}</b>
-        <small>{between ? table(p).map((l) => `${p.teams ? TEAM[l.seats[0]!.team] : nameOf(l.seats[0]!, p.me)} ${l.wins}`).join(' · ') : p.mode === 'ranked' ? `ליריב נשארו ${Math.max(0, Math.ceil((Date.parse(p.endAt!) - view.now) / 1000))} שניות` : left === 1 ? 'מחכים לאחרון' : `עוד ${left} בפנים`}</small>
+        <small>{between ? table(p).map((l) => `${p.teams ? TEAM[l.seats[0]!.team] : nameOf(l.seats[0]!, p.me)} ${l.wins}`).join(' · ') : p.seats.length === 2 ? `ליריב נשארו ${Math.max(0, Math.ceil((Date.parse(p.endAt!) - view.now) / 1000))} שניות` : left === 1 ? 'מחכים לאחרון' : `עוד ${left} בפנים`}</small>
       </span>
-      <strong aria-label="הציון שלי בסבב">{r.base}</strong>
+      {countsAnswers(p.games![at]!) && <strong aria-label="הנקודות שלי בסבב">{r.score ?? 0}</strong>}
       {next && (
         <button className="k-btn k-btn--primary" disabled={said === p.round} onClick={() => (setSaid(p.round), view.next())}>
           {said === p.round ? 'מחכים לכולם…' : `הבא: ${next.meta.name}`}
