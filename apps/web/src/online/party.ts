@@ -32,6 +32,9 @@ export interface PartySeat {
   readonly progress: number;
   readonly flames: number | null;
   readonly flamesWas: number | null;
+  /** Has thrown one of the three out; which one is known of the other side only once both have. */
+  readonly banned?: boolean;
+  readonly ban?: number | null;
 }
 export interface Party {
   readonly id: string;
@@ -54,6 +57,11 @@ export interface Party {
   readonly now: string;
   readonly seats: readonly PartySeat[];
   readonly boards?: readonly string[] | null;
+  /** A match with a draw of three before every round: its games come one by one. */
+  readonly bans?: boolean;
+  readonly drawAt?: string;
+  readonly banUntil?: string;
+  readonly draw?: readonly string[] | null;
 }
 
 /* ---------- the season ---------- */
@@ -146,9 +154,15 @@ export async function trainParty(level: Difficulty, me: { name: string; avatar: 
   writeLocal(l);
   return l.party;
 }
-/** A ranked match, with whoever looks for one now: the best of five. */
+/** A ranked match, with whoever looks for one now: the best of five, and three games in the draw of each round. */
 export async function findParty(level: Difficulty): Promise<Party> {
-  const games = await drawFor(5), { boards, goods } = await dealBoards(games, level);
+  // All different, and in each three no two of a kind, as far as it goes.
+  const waiting = [...await drawFor(15)], games: string[] = [], kind = (id: string) => registry.get(id).meta.category;
+  while (waiting.length) {
+    const three = games.slice(games.length - (games.length % 3)), at = Math.max(0, games.length % 3 ? waiting.findIndex((g) => !three.some((t) => kind(t) === kind(g))) : 0);
+    games.push(...waiting.splice(at, 1));
+  }
+  const { boards, goods } = await dealBoards(games, level);
   return rpc<Party>('kz_party_find', { p_mode: 'ranked', p_level: level, p_games: games, p_goods: goods, p_boards: boards });
 }
 /** The host deals for everyone, and the server starts the clock. */
@@ -176,8 +190,10 @@ export interface PartyView {
   readonly failed: string | null;
   /** The net is down now; what is shown is from before. */
   readonly offline: boolean;
-  /** The boards are on this phone. */
+  /** The board of the round that is on, or that just ended, is on this phone. */
   readonly ready: boolean;
+  /** How many boards are. */
+  readonly laid: number;
   /** By the server's clock, in ms. */
   readonly now: number;
   take(p: Party): void;
@@ -188,18 +204,21 @@ export interface PartyView {
   skip(): void;
   /** Says I am ready for the round that comes. */
   next(): void;
+  /** Throws out one of the three that were drawn. */
+  ban(pick: number): void;
   leave(): Promise<void>;
 }
 const BEAT = 1_000;
 export function useParty(id: string): PartyView {
   const local = isLocal(id);
-  const [party, setParty] = useState<Party | null>(null), [failed, setFailed] = useState<string | null>(null), [offline, setOffline] = useState(false), [ready, setReady] = useState(false), [now, setNow] = useState(serverNow);
-  const latest = useRef<Party | null>(null), mine = useRef<{ round: number; progress: number; /** What the open board is worth as it stands. */ open: number; done: Round | null; sent: boolean }>({ round: 0, open: 0, progress: 0, done: null, sent: false });
+  const [party, setParty] = useState<Party | null>(null), [failed, setFailed] = useState<string | null>(null), [offline, setOffline] = useState(false), [laid, setLaid] = useState(0), [now, setNow] = useState(serverNow);
+  const known = useRef(0), latest = useRef<Party | null>(null), mine = useRef<{ round: number; progress: number; /** What the open board is worth as it stands. */ open: number; done: Round | null; sent: boolean }>({ round: 0, open: 0, progress: 0, done: null, sent: false });
   const take = useCallback((p: Party) => {
     if (!isLocal(p.id)) noteTime(p.now);
     // An answer that was overtaken on the way changes nothing.
     if (latest.current && Date.parse(p.now) < Date.parse(latest.current.now)) return;
     latest.current = p;
+    known.current = Math.max(known.current, p.boards?.length ?? 0);
     setParty((was) => ({ ...p, boards: p.boards ?? was?.boards }));
     setNow(local ? Date.now() : serverNow());
   }, [local]);
@@ -218,7 +237,7 @@ export function useParty(id: string): PartyView {
     const live = p?.status === 'playing' && Date.parse(p.startAt!) <= serverNow() && m.round === p.round;
     const r = live && !m.sent
       ? await rpc<Party>('kz_party_report', { p_party: id, p_round: m.round, p_progress: m.progress, p_result: m.done })
-      : await rpc<Party>('kz_party', { p_party: id, p_boards: !p?.boards && !latest.current?.boards && p?.status !== 'open' });
+      : await rpc<Party>('kz_party', { p_party: id, p_boards: !p || (p.status !== 'open' && known.current < (p.games?.length ?? 0)) });
     if (live && m.done && r.seats.find((s) => s.seat === r.me)!.rounds.length > m.round) mine.current = { ...mine.current, sent: true };
     if (r.round !== mine.current.round) mine.current = { round: r.round, open: 0, progress: 0, done: null, sent: false };
     take(r);
@@ -227,6 +246,7 @@ export function useParty(id: string): PartyView {
   useEffect(() => {
     let alive = true, timer = 0;
     latest.current = null;
+    known.current = 0;
     mine.current = { round: 0, open: 0, progress: 0, done: null, sent: false };
     const go = async () => {
       try {
@@ -253,7 +273,7 @@ export function useParty(id: string): PartyView {
   useEffect(() => {
     if (!on || !boards || !latest.current) return;
     let alive = true;
-    void layBoards({ ...latest.current, boards }).then(() => alive && setReady(true), () => alive && setFailed('boards'));
+    void layBoards({ ...latest.current, boards }).then(() => alive && setLaid(boards.length), () => alive && setFailed('boards'));
     return () => {
       alive = false;
     };
@@ -265,7 +285,7 @@ export function useParty(id: string): PartyView {
     return roundOf(registry.get(p.games![p.round]!).meta, p.level, { ...result, timeMs: Math.max(result.timeMs, t - start) }, progress);
   };
   return {
-    party, failed, offline, ready, now, take,
+    party, failed, offline, ready: laid > 0 && laid >= Math.min(party?.games?.length ?? 1, (party?.round ?? 0) + 1), laid, now, take,
     set: async (patch) => take(await rpc<Party>('kz_party_set', { p_party: id, p_set: patch })),
     report: useCallback((r: GameResult, progress: number) => {
       const p = latest.current;
@@ -284,6 +304,7 @@ export function useParty(id: string): PartyView {
       mine.current = { ...mine.current, done: { base: mine.current.open, speed: 0, ms: Math.max(0, (local ? Date.now() : serverNow()) - Date.parse(p.startAt!)), solved: false, cut: true } };
       void beat().catch(() => undefined);
     },
+    ban: (pick) => void (latest.current && rpc<Party>('kz_party_ban', { p_party: id, p_round: latest.current.round, p_pick: pick }).then(take, () => undefined)),
     next: () => void (latest.current && !local && rpc<Party>('kz_party_next', { p_party: id, p_round: latest.current.round }).then(take, () => undefined)),
     leave: async () => {
       noteParty(id, false);

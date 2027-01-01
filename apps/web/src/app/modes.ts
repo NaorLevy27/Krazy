@@ -17,7 +17,7 @@ export const MODES: readonly (Mode & { readonly side: Side })[] = [
   { id: 'story', side: 'solo', icon: '🗺️', name: 'המסע', line: 'סיפור, תחנה אחרי תחנה', time: 'כ־3 דק׳', gain: '🎁 פרסים', to: '/story' },
   { id: 'free', side: 'solo', icon: '🎮', name: 'פריסטייל', line: 'כל המשחקים, גם הארוכים', time: '1–10 דק׳', gain: '⭐ + שיא', to: '/games/free' },
   { id: 'train', side: 'solo', icon: '🤖', name: 'אימון מול בוט', line: 'יריב ממוחשב, גם בלי רשת', time: 'כ־2 דק׳', gain: '🪙', to: '/find/bot' },
-  { id: 'ranked', side: 'online', icon: '🔥', name: 'מדורג', line: 'הטוב מחמישה, יריב בדירוג שלך', time: 'כ־8 דק׳', gain: '🔥 דירוג', to: '/find/ranked' },
+  { id: 'ranked', side: 'online', icon: '🔥', name: 'מדורג', line: 'הגרלה, כל אחד מעיף משחק, הטוב מחמישה', time: 'כ־8 דק׳', gain: '🔥 דירוג', to: '/find/ranked' },
   { id: 'together', side: 'online', icon: '🤝', name: 'יחד', line: 'חבר, חדר עד ארבעה, או טלפון אחד', time: 'כ־6 דק׳', gain: '🪙 + מאזן', to: '/together' },
 ];
 const KEY = 'krazy.mode', listeners = new Set<() => void>();
