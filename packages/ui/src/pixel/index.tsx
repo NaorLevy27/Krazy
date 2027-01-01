@@ -221,3 +221,4 @@ export function walker(look: Look, stride: Stride = {}, cheer = false): HTMLCanv
   walkers.set(key, el);
   return el;
 }
+export * from './bits';

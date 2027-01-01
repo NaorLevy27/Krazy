@@ -25,7 +25,7 @@ import { DollPic } from './DollPic';
 import { GoodPic } from './GoodPic';
 import { DOLLS_NAME, DollShelf, inOrder } from './Dolls';
 import { playAct } from './act';
-import { before, behind, moveAt, trickTime } from './gardenTricks';
+import { before, behind, moveAt, trickTime } from './tricks';
 import type { SpotId } from './hallMap';
 import { arrange, BACK, DOOR, doorOf, fits, frontOf, isFlat, roomSolid, sizeOf, widthOf, type Spots } from './roomMap';
 import { disco, roomShade } from './roomLight';
