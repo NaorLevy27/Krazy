@@ -222,3 +222,4 @@ export function walker(look: Look, stride: Stride = {}, cheer = false): HTMLCanv
   return el;
 }
 export * from './bits';
+export * from './statues';

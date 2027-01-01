@@ -48,10 +48,7 @@
 .rm__soon small { font-size: 12.5px; }
 
 .doll { position: relative; display: inline-block; flex: none; width: calc(var(--s) * 0.75); height: var(--s); }
-.doll > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.doll > .kzk { position: absolute; left: 50%; bottom: 16%; transform: translateX(-50%); }
-.doll__sign { position: absolute; left: 50%; top: -9%; display: grid; place-items: center; font-style: normal; transform: translateX(-50%); }
-.doll__sign b { line-height: 1.2; }
+.doll > img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .doll:is(.is-t3, .is-t4)::before { content: ''; position: absolute; inset: 4% -14% 10%; background: radial-gradient(closest-side, rgba(255, 210, 63, 0.5), transparent); }
 .doll.is-t4::before { background: radial-gradient(closest-side, rgba(255, 92, 168, 0.65), transparent); }
 .dolls { display: grid; gap: 10px; padding: 0 var(--gutter) 10px; }

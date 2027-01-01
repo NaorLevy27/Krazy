@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** The ways to play. Every place that offers them reads this one list. A bot is always named before one goes in. */
-export type ModeId = 'ranked' | 'free' | 'story' | 'train' | 'together';
+export type ModeId = 'quick' | 'ranked' | 'free' | 'story' | 'train' | 'together';
 export interface Mode {
   readonly id: ModeId;
   readonly icon: string;
@@ -14,6 +14,7 @@ export interface Mode {
 /** Two halves: with nobody else, or with others. */
 export type Side = 'solo' | 'online';
 export const MODES: readonly (Mode & { readonly side: Side })[] = [
+  { id: 'quick', side: 'solo', icon: '⚡', name: 'משחק מהיר', line: 'לוח קצר אחד, מתחיל מיד', time: 'כ־2 דק׳', gain: '⭐ + שיא', to: '/quick' },
   { id: 'story', side: 'solo', icon: '🗺️', name: 'המסע', line: 'סיפור, תחנה אחרי תחנה', time: 'כ־3 דק׳', gain: '🎁 פרסים', to: '/story' },
   { id: 'free', side: 'solo', icon: '🎮', name: 'פריסטייל', line: 'כל המשחקים, גם הארוכים', time: '1–10 דק׳', gain: '⭐ + שיא', to: '/games/free' },
   { id: 'train', side: 'solo', icon: '🤖', name: 'אימון מול בוט', line: 'יריב ממוחשב, גם בלי רשת', time: 'כ־2 דק׳', gain: '🪙', to: '/find/bot' },
@@ -24,9 +25,9 @@ const KEY = 'krazy.mode', listeners = new Set<() => void>();
 const read = (): ModeId => {
   try {
     const id = localStorage.getItem(KEY);
-    return MODES.some((m) => m.id === id) ? (id as ModeId) : 'story';
+    return MODES.some((m) => m.id === id) ? (id as ModeId) : 'quick';
   } catch {
-    return 'story';
+    return 'quick';
   }
 };
 const UP = 'kz-rooms';
@@ -51,7 +52,7 @@ export function setRooms(up: boolean): void {
 export const roomsUp = () => rooms;
 export const useRooms = (): boolean => useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => rooms);
 export const offered = (m: Mode, up: boolean) => up || m.id !== 'ranked';
-/** What was played last is marked in the menu. */
+/** The mode that the big button at home starts. */
 export function setMode(id: ModeId): void {
   try {
     localStorage.setItem(KEY, id);

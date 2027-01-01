@@ -50,7 +50,7 @@ export function InvitePreview({ from, onReady }: { /** Whose link brought them h
             {HEAT_ICON} רמה {level.level} · {level.title}
           </small>
           <small>
-            🕹️ {room.machines.length === 1 ? 'מכונה אחת' : `${room.machines.length} מכונות`} · 🏅 {room.dolls.length === 1 ? 'בובה אחת' : `${room.dolls.length} בובות`}
+            🕹️ {room.machines.length === 1 ? 'מכונה אחת' : `${room.machines.length} מכונות`} · 🏅 {room.dolls.length === 1 ? 'פסל אחד' : `${room.dolls.length} פסלים`}
           </small>
         </span>
         {room.dolls.length > 0 && (

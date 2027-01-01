@@ -321,7 +321,7 @@ export function Settings() {
             {!account && (
             <section className="settings__card">
               <h2>לאפס את ההתקדמות</h2>
-              <p>מאפס את המטבעות, הבובות, הבגדים, המשחקים וההישגים. השם וההגדרות נשארים. לפני האיפוס נשמר קובץ גיבוי, ליתר ביטחון.</p>
+              <p>מאפס את המטבעות, הפסלים, הבגדים, המשחקים וההישגים. השם וההגדרות נשארים. לפני האיפוס נשמר קובץ גיבוי, ליתר ביטחון.</p>
               {resetAsk ? (
                 <div className="settings__row">
                   <button className="settings__save is-danger" onClick={() => void startOver()}>

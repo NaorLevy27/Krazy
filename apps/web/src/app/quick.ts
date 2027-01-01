@@ -28,7 +28,7 @@ export function pickQuick(records: Records, d: Difficulty, random: () => number 
   next = { game, d, ms: recordAt(records, game, d)?.ms ?? null };
   return next;
 }
-export const quickLine = (q: Quick): string => `${registry.get(q.game).meta.name} · ${q.ms ? `לנצח את השיא שלי, ${formatClock(q.ms)}` : 'לבד, לקבוע שיא'}`;
+export const quickLine = (q: Quick): string => `${registry.get(q.game).meta.name} · ${q.ms ? `שיא לשבור: ${formatClock(q.ms)}` : 'לבד, לקבוע שיא'}`;
 /** Deals the board, sets the ghost off, and says where to go. */
 export async function startQuick(q: Quick): Promise<string> {
   before = [q.game, ...before].slice(0, 3);
