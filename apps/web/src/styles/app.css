@@ -1647,6 +1647,8 @@ body::before {
   color: var(--rose-ink);
 }
 
+.daily__three { display: flex; flex-direction: column; gap: 8px; }
+
 .daily__list {
   flex: 1;
   min-height: 0;

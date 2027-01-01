@@ -29,13 +29,14 @@
 .hx__pal > small { position: absolute; top: calc(100% + 1px); left: 50%; padding: 3px 8px; background: #160d45; font-size: 13px; font-weight: 700; white-space: nowrap; transform: translateX(-50%); }
 .hx__say { position: absolute; z-index: 3; bottom: calc(100% + 8px); left: 0; width: max-content; max-width: 168px; padding: 8px 11px; background: #fff; color: #1a1046; font-size: 14.5px; font-weight: 700; line-height: 1.25; text-align: center; animation: say 3.2s both; }
 .hx__say::after { content: ''; position: absolute; top: 100%; left: 42px; border: 7px solid transparent; border-top-color: #fff; }
-.hx__day { display: flex; flex: none; align-items: center; gap: 7px; min-height: 58px; padding: 6px 12px; background: #160d45; box-shadow: inset 0 0 0 2px #5a42c8; text-align: start; }
-.hx__day > span { flex: 1; min-width: 0; }
-.hx__day b { display: block; font-size: 17px; line-height: 1.2; }
-.hx__day small { color: #ffcf8a; font-size: 14px; font-weight: 700; }
-.hx__day > i { position: relative; display: grid; font-style: normal; }
-.hx__day > .is-done { opacity: 0.6; }
-.hx__day em { position: absolute; inset-inline-end: -5px; bottom: -5px; display: grid; place-items: center; width: 18px; height: 18px; background: #1f7a50; font: 700 12px/1 var(--font-digits); }
+.hx__day { display: flex; flex: none; align-items: center; gap: 6px; min-height: 68px; padding: 6px 12px 6px 6px; background: #160d45; box-shadow: inset 0 0 0 2px #5a42c8; text-align: start; }
+.hx__day-all { flex: 1; min-width: 0; align-self: stretch; padding: 0; background: none; text-align: start; }
+.hx__day b { display: block; font-size: 16px; line-height: 1.2; }
+.hx__day small { color: #ffcf8a; font-size: 13px; font-weight: 700; }
+.hx__pick { position: relative; display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 70px; height: 56px; padding: 2px; background: #3a2a9c; box-shadow: inset 0 0 0 2px #6f57e0; }
+.hx__pick > span { overflow: hidden; max-width: 100%; font-size: 12px; font-weight: 700; line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; }
+.hx__pick.is-done { background: #17493a; box-shadow: inset 0 0 0 2px #2f8f68; }
+.hx__pick em { position: absolute; inset-inline-end: 0; top: 0; display: grid; place-items: center; width: 18px; height: 18px; background: #1f7a50; font: 700 12px/1 var(--font-digits); }
 @media (max-height: 740px) { .hx { gap: 6px; padding-bottom: calc(env(safe-area-inset-bottom) + 84px); } .hx__play { min-height: 84px; } .hx__play b { font-size: 44px; } .hx__day { min-height: 52px; } }
 .hx__row { display: grid; flex: none; grid-template-columns: 1.55fr 1fr; gap: 9px; }
 .hx__row .hx__go { margin-bottom: 6px; }
@@ -44,3 +45,8 @@
 .hx__quick b { font-size: 16px; line-height: 1.15; }
 .hx__quick small { font-size: 13px; font-weight: 600; line-height: 1.2; }
 @media (max-height: 740px) { .hx__quick svg { width: 26px; height: 26px; } }
+
+/* After one of the day's three: which of the others is next. */
+.done__choose { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.done__choose p { grid-column: 1 / -1; margin: 0; font-size: 16px; font-weight: 700; text-align: center; }
+.done__choose button { gap: 8px; padding-inline: 8px; font-size: 16px; }

@@ -21,7 +21,7 @@ export function CrosswordView({ puzzle, state, onMove, disabled, solved, control
   const device = useDeviceKeyboard();
   const { rows, cols, entries } = puzzle;
   // The grid takes exactly the room left between the clue bar and the keyboard.
-  const fit = useFit<HTMLDivElement>(cols, rows, 64, 1);
+  const fit = useFit<HTMLDivElement>(cols, rows, 96, 1);
   // Start (or come back) on the unfinished word with the most letters in it.
   /** Squares too small for words (a small phone, or the keyboard is up): numbers in the grid, the definitions in the bar above. */
   const tiny = fit.u > 0 && fit.u < 30;
