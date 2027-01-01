@@ -10,6 +10,7 @@ import { useTour } from '../app/useTour';
 import { useWallet } from '../app/wallet';
 import { frameHue } from '../app/frames';
 import { Coins } from '../components/Coin';
+import { GameIcon } from '../components/GameIcon';
 import { LeagueCard, useLeague } from '../components/League';
 import { Sheet } from '../components/Sheet';
 import { Tour } from '../components/Tour';
@@ -275,6 +276,11 @@ function useHall(at: World, back: boolean): HallPart {
               <small>{under[id]}</small>
             </span>
           </button>
+        ))}
+        {[...event.games.map((g, i) => ({ g, x: 3 * T + i * 48, foot: 35 * T + 8 })), ...(wings.gold ? PEDESTALS.gold.flatMap(([x, y], i) => (gold[i] ? [{ g: gold[i]!.game, x: x * T, foot: (y + 1) * T }] : [])) : [])].map(({ g, x, foot: f }) => (
+          <i key={`${g}${f}`} className="hw__screen" style={{ left: x * S, top: (f - 56) * S }} aria-hidden="true">
+            <GameIcon id={g} size={40} />
+          </i>
         ))}
         {here.map((f) => (
           <button key={f.id} ref={(el) => void (el ? tags.current.set(f.id, el) : tags.current.delete(f.id))} className="hw__friend" onClick={(e) => (e.stopPropagation(), setMet(f))} aria-label={`${f.name}, באפליקציה עכשיו`}>

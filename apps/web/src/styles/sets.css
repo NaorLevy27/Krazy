@@ -81,3 +81,7 @@
 .entrance.is-lanterns > span i { top: auto; bottom: -50px; animation: setrise 2.4s linear infinite; }
 @keyframes setrise { to { transform: translateY(-112vh); } }
 @media (prefers-reduced-motion: reduce) { .entrance.is-set .figure, .entrance.is-set > span i { animation: none; } .entrance.is-set > span i { opacity: 0; } }
+
+/* What game a machine in the hall is for. */
+.hw__screen { position: absolute; width: 64px; height: 112px; pointer-events: none; }
+.hw__screen svg { position: absolute; left: 12px; top: 26px; }
