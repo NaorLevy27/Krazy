@@ -1,4 +1,4 @@
-import { DOLL_TIER, LEAGUES, MASTERY, SKILL_DOLLS, storyDoll, STORY, type Doll } from '@krazy/economy';
+import { DOLL_TIER, GROUPS, LEAGUES, MASTERY, SET_DOLL_AT, setById, SKILL_DOLLS, storyDoll, STORY, type Doll } from '@krazy/economy';
 import { formatClock } from '@krazy/ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -14,22 +14,23 @@ import { DollPic, dollName, skillOf } from './DollPic';
 export const DOLLS_NAME = 'מדף הבובות';
 const day = (at: number) => (at ? new Date(at).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 const monthOf = (d: Doll) => new Date(`${d.week!.key}T12:00`).toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
+const ofSet = (d: Doll, n: number) => `${n} פתרונות ברמת מאתגר ומעלה, במשחקי ${GROUPS.find((g) => g.id === setById(d.set!)!.group)!.name}`;
 /** What it was earned for. */
 const what = (d: Doll): string =>
-  d.kind === 'season' ? `גביע ${SEASON_PRIZES[d.tier - 1]!.cup} בעונת הדירוג של ${monthOf(d)}` : d.kind === 'game' ? `שליטה ב${registry.get(d.game!).meta.name}` : d.kind === 'story' ? `סיום פרק ${d.chapter! + 1} במסע, ״${STORY[d.chapter!]!.name}״` : d.kind === 'league' ? `ליגת ${LEAGUES[d.week!.league]!.name}, בשבוע של ${day(new Date(`${d.week!.key}T12:00`).getTime())}${d.week!.place && d.week!.of > 1 ? `. מקום ${d.week!.place} מתוך ${d.week!.of}` : ''}` : (skillOf(d)?.line(d.n) ?? '');
+  d.kind === 'set' ? ofSet(d, d.n) : d.kind === 'season' ? `גביע ${SEASON_PRIZES[d.tier - 1]!.cup} בעונת הדירוג של ${monthOf(d)}` : d.kind === 'game' ? `שליטה ב${registry.get(d.game!).meta.name}` : d.kind === 'story' ? `סיום פרק ${d.chapter! + 1} במסע, ״${STORY[d.chapter!]!.name}״` : d.kind === 'league' ? `ליגת ${LEAGUES[d.week!.league]!.name}, בשבוע של ${day(new Date(`${d.week!.key}T12:00`).getTime())}${d.week!.place && d.week!.of > 1 ? `. מקום ${d.week!.place} מתוך ${d.week!.of}` : ''}` : (skillOf(d)?.line(d.n) ?? '');
 /** What it asks for, while it is still to earn. */
 const ask = (d: Doll): string =>
-  d.kind === 'game' ? `לאסוף ${MASTERY[0]!.at} ⭐ ב${registry.get(d.game!).meta.name}` : d.kind === 'story' ? `לסיים את כל התחנות בפרק ${d.chapter! + 1} במסע, ״${STORY[d.chapter!]!.name}״` : d.kind === 'league' ? `להגיע החודש לליגת ${LEAGUES[1]!.name}, או לסיים שבוע במקום הראשון מבין שלושה חברים ומעלה` : (skillOf(d)?.line(d.next ?? 1) ?? '');
+  d.kind === 'set' ? ofSet(d, d.next ?? 1) : d.kind === 'game' ? `לאסוף ${MASTERY[0]!.at} ⭐ ב${registry.get(d.game!).meta.name}` : d.kind === 'story' ? `לסיים את כל התחנות בפרק ${d.chapter! + 1} במסע, ״${STORY[d.chapter!]!.name}״` : d.kind === 'league' ? `להגיע החודש לליגת ${LEAGUES[1]!.name}, או לסיים שבוע במקום הראשון מבין שלושה חברים ומעלה` : (skillOf(d)?.line(d.next ?? 1) ?? '');
 /** The four looks of a doll and what each takes, for those that have them. */
-const steps = (d: Doll): readonly number[] => (d.kind === 'game' ? MASTERY.map((m) => m.at) : (skillOf(d)?.at ?? []));
+const steps = (d: Doll): readonly number[] => (d.kind === 'game' ? MASTERY.map((m) => m.at) : d.kind === 'set' ? SET_DOLL_AT : (skillOf(d)?.at ?? []));
 const door = (d: Doll): readonly [string, string] =>
-  d.kind === 'game' ? [`לשחק ${registry.get(d.game!).meta.name}`, `/stages/${d.game}`] : d.kind === 'story' ? ['למסע', '/story'] : d.kind === 'season' ? ['למדורג', '/find/ranked'] : d.kind === 'league' ? ['לליגה', '/friends'] : d.skill === 'daily' ? ['לאתגר היומי', '/daily'] : d.skill === 'duel' ? ['לשחק עם חבר', '/together'] : ['לכל המשחקים', '/games/free'];
+  d.kind === 'set' ? ['לסט', '/arcade/sets'] : d.kind === 'game' ? [`לשחק ${registry.get(d.game!).meta.name}`, `/stages/${d.game}`] : d.kind === 'story' ? ['למסע', '/story'] : d.kind === 'season' ? ['למדורג', '/find/ranked'] : d.kind === 'league' ? ['לליגה', '/friends'] : d.skill === 'daily' ? ['לאתגר היומי', '/daily'] : d.skill === 'duel' ? ['לשחק עם חבר', '/together'] : ['לכל המשחקים', '/games/free'];
 /** In the order the player gave; new ones first. */
 export function inOrder(dolls: readonly Doll[], order: readonly string[]): readonly Doll[] {
   const at = new Map(order.map((id, i) => [id, i]));
   return [...dolls].sort((a, b) => (at.get(a.id) ?? -1) - (at.get(b.id) ?? -1) || b.at - a.at);
 }
-const KINDS = [['all', 'הכול'], ['game', 'משחקים'], ['story', 'מסע'], ['league', 'ליגה'], ['season', 'עונות'], ['skill', 'אתגרים']] as const;
+const KINDS = [['all', 'הכול'], ['game', 'משחקים'], ['story', 'מסע'], ['set', 'סטים'], ['league', 'ליגה'], ['season', 'עונות'], ['skill', 'אתגרים']] as const;
 
 /** The shelf of dolls: every one there is, what it stands for, and when it was earned or what it still takes. */
 export function DollShelf({ room, mine }: { room: RoomCard; mine: boolean }) {

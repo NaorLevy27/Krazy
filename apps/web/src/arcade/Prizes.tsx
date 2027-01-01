@@ -104,7 +104,7 @@ function ForMe() {
       <div className="prz__grid">
         {all.map((w) => (
           <button key={w.id} className={`shf__one is-${w.rarity} ${tickets >= WEAR_TICKETS[w.rarity] ? 'is-mine' : ''}`} onClick={() => setOpen(w)}>
-            <svg viewBox="-42 -86 84 92" width={58} height={62} aria-hidden="true">
+            <svg className="prz__wear" viewBox="-28 -76 56 80" aria-hidden="true">
               <AvatarArt a={on(w)} />
             </svg>
             <b>{w.name}</b>
@@ -137,7 +137,7 @@ function ForRoom() {
   const navigate = useNavigate(), { purchases, tickets, takeForTickets } = useWallet(), has = new Set(purchases.map((p) => p.itemId));
   const all = [
     ...SONGS.filter((s) => s.from?.kind === 'counter').map((s) => ({ item: songItem(s.id), name: s.name, price: SONG_TICKETS, pic: <span className="prz__song">{s.icon}</span> })),
-    ...ROOM_GOODS.map((g) => ({ item: roomItem(g.kind, g.id), name: { item: '', floor: 'רצפת ', wall: 'קיר ', light: 'תאורת ' }[g.kind] + g.name, price: goodTickets(g), pic: <GoodPic g={g} size={54} /> })),
+    ...ROOM_GOODS.map((g) => ({ item: roomItem(g.kind, g.id), name: { item: '', floor: 'רצפת ', wall: 'קיר ', light: 'תאורת ', sign: 'שלט ' }[g.kind] + g.name, price: goodTickets(g), pic: <GoodPic g={g} size={54} /> })),
   ].filter((x) => !has.has(x.item)).sort((a, b) => a.price - b.price);
   if (!all.length) return <p className="shf__empty">הכול כבר אצלך בארקייד.</p>;
   return (

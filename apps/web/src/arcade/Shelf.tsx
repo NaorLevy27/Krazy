@@ -91,8 +91,7 @@ export function ShelfScreen() {
               <button key={key} className={`shf__one is-${k.r} ${here ? 'is-mine' : ''} ${give ? 'is-give' : ''}`} onClick={() => setOpen(key)} aria-label={name}>
                 <KrazykPic machine={k.series} i={k.i} how={here && shelf.shining.has(key) ? 'shine' : ''} form={friend ? 0 : forms(key)} size={76} mute />
                 <b>{name}</b>
-                {!friend && avatar.buddy === key && <i>המלווה שלך</i>}
-                <small>{RARITY_LABEL[k.r]}</small>
+                <small>{!friend && avatar.buddy === key ? '✓ איתך' : RARITY_LABEL[k.r]}</small>
                 {extra > 0 && <em dir="ltr">+{extra}</em>}
                 {give && <em>🎁</em>}
               </button>

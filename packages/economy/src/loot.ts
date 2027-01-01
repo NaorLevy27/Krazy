@@ -8,7 +8,7 @@ import { drawGood, type RoomGood } from './dolls';
  * left, coins come instead.
  */
 export const BOX_ODDS: Readonly<Record<Rarity4, number>> = { common: 52, rare: 30, epic: 14, legendary: 4 };
-export const BOX_KIND = { wear: 50, piece: 30, coins: 20 } as const;
+export const BOX_KIND: Readonly<Record<'wear' | 'piece' | 'coins', number>> = { wear: 50, piece: 30, coins: 20 };
 export const BOX_COINS: Readonly<Record<Rarity4, number>> = { common: 250, rare: 500, epic: 1_000, legendary: 3_000 };
 /** The golden box: something legendary, or this when all of it is owned. */
 export const GOLD_COINS = 8_000;

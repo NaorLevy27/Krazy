@@ -1,4 +1,4 @@
-import { allDolls, cleanAvatar, DECOR, dollsOf, leagueOf, NEONS, ROOM_FLOORS, ROOM_LIGHTS, ROOM_WALLS, roomItem, LEAGUES, SKILL_DOLLS, STORY, type Avatar, type Doll } from '@krazy/economy';
+import { allDolls, cleanAvatar, DECOR, dollsOf, leagueOf, NEONS, ROOM_FLOORS, ROOM_LIGHTS, ROOM_SIGNS, ROOM_WALLS, roomItem, isGolden, LEAGUES, setById, setState, SETS, SKILL_DOLLS, STORY, type Avatar, type Doll } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { usePlaces } from '../online/league';
@@ -23,6 +23,10 @@ export interface RoomLook {
   readonly light: string;
   /** What the sign says; empty: the player's name. */
   readonly sign: string;
+  /** The frame round it. */
+  readonly frame: string;
+  /** The penthouse: the same things, arranged for itself. */
+  readonly roof?: Partial<Omit<RoomLook, 'roof'>>;
   /** What is played there, for visitors too; empty: whatever plays anyway. */
   readonly song: string;
   /** Furniture put away. */
@@ -34,6 +38,8 @@ export interface RoomMachine {
   readonly game: string;
   readonly rank: number;
   readonly points: number;
+  /** Gold all over: the highest badge, and a solve at every level. */
+  readonly gold?: boolean;
   /** The best at the hardest level solved. */
   readonly best: { readonly d: number; readonly ms: number; readonly p?: Track } | null;
 }
@@ -50,7 +56,7 @@ export interface RoomCard {
 }
 export const SIGN_LONG = 14;
 const KEY = 'krazy.room', CARD = 'krazy.room.card';
-const PLAIN: RoomLook = { at: {}, floor: ROOM_FLOORS[0]!.id, wall: ROOM_WALLS[0]!.id, neon: NEONS[0]!, light: ROOM_LIGHTS[0]!.id, sign: '', song: '', stored: [], order: [] };
+export const PLAIN: RoomLook = { at: {}, floor: ROOM_FLOORS[0]!.id, wall: ROOM_WALLS[0]!.id, neon: NEONS[0]!, light: ROOM_LIGHTS[0]!.id, sign: '', frame: ROOM_SIGNS[0]!.id, song: '', stored: [], order: [] };
 /** A few points are enough for a friend: the card goes over the net. */
 const thin = (p: Track): Track => p.filter((_, i) => i % 2 === 1 || i === p.length - 1);
 const heard = new Set<() => void>();
@@ -90,19 +96,28 @@ export function useMissing(): readonly Doll[] {
     return allDolls({ results, duels, passed: story.passed, weeks }, registry.list().map((g) => g.meta.id), localDay().slice(0, 7)).filter((d) => d.tier === 0 && (!d.game || registry.has(d.game))).sort((a, b) => near(b) - near(a));
   }, [results, heat.events, story.passed]);
 }
+/** The levels each game was solved at. */
+export function useLevels(): ReadonlyMap<string, ReadonlySet<number>> {
+  const { results } = useWallet();
+  return useMemo(() => {
+    const all = new Map<string, Set<number>>();
+    for (const r of results) if (r.result.solved) all.set(r.gameId, (all.get(r.gameId) ?? new Set()).add(r.difficulty));
+    return all;
+  }, [results]);
+}
 /** The room as it is now. */
 export function useMyRoom(): RoomCard {
   const { mastery, results, purchases, heat, story, bonuses } = useWallet();
   const avatar = useAvatar(), look = useLook(), { name } = useSettings();
-  const records = useRecords();
+  const records = useRecords(), levels = useLevels();
   const machines = useMemo(() => {
     return registry.list().flatMap((g): RoomMachine[] => {
       const m = mastery.get(g.meta.id);
       const top = topRecord(records, g.meta.id), b = top && { d: top.d, ms: top.ms }, ghost = b && ghostOf(g.meta.id, b.d);
       // The way it went, when this phone saw it.
-      return m && m.rank > 0 ? [{ game: g.meta.id, rank: m.rank, points: m.points, best: b ? { ...b, ...(ghost && ghost.ms === b.ms ? { p: ghost.p } : {}) } : null }] : [];
+      return m && m.rank > 0 ? [{ game: g.meta.id, rank: m.rank, points: m.points, ...(isGolden(m.rank, levels.get(g.meta.id) ?? new Set()) ? { gold: true } : {}), best: b ? { ...b, ...(ghost && ghost.ms === b.ms ? { p: ghost.p } : {}) } : null }] : [];
     });
-  }, [mastery, records]);
+  }, [mastery, records, levels]);
   const times = useMemo(() => Object.fromEntries([...records].flatMap(([game, all]) => all.map((r) => {
     const g = ghostOf(game, r.d);
     return [`${game}:${r.d}`, g && g.ms === r.ms ? ([r.ms, thin(g.p)] as const) : ([r.ms] as const)] as const;
@@ -122,9 +137,9 @@ export function readCard(raw: unknown): RoomCard | null {
     const machines = x.machines.filter((m) => registry.has(m?.game)).map((m): RoomMachine => {
       const b = m.best, ok = b && num(b.d, 5) >= 1 && num(b.ms, 86_400_000) > 0;
       const p = Array.isArray(b?.p) ? (b.p as Track).slice(0, 20).map(([t, n]) => [num(t, 100), num(n, 100)] as const) : null;
-      return { game: m.game, rank: Math.max(1, Math.round(num(m.rank, 4))), points: num(m.points, 1e7), best: ok ? { d: Math.round(b.d), ms: b.ms, ...(p?.length ? { p } : {}) } : null };
+      return { game: m.game, rank: Math.max(1, Math.round(num(m.rank, 4))), points: num(m.points, 1e7), ...(m.gold === true ? { gold: true } : {}), best: ok ? { d: Math.round(b.d), ms: b.ms, ...(p?.length ? { p } : {}) } : null };
     });
-    const dolls = x.dolls.slice(0, 120).filter((d) => (d?.kind === 'game' ? registry.has(d.game ?? '') : d?.kind === 'story' ? STORY[d.chapter ?? -1] : d?.kind === 'skill' ? SKILL_DOLLS.some((s) => s.id === d.skill) : d?.kind === 'season' ? /^\d{4}-\d\d-\d\d$/.test(d.week?.key ?? '') : d?.kind === 'league' && d.week && LEAGUES[d.week.league])).map((d) => ({ ...d, id: String(d.id), tier: Math.max(1, Math.round(num(d.tier, 4))), at: num(d.at, 1e14), n: num(d.n, 1e7) }));
+    const dolls = x.dolls.slice(0, 120).filter((d) => (d?.kind === 'game' ? registry.has(d.game ?? '') : d?.kind === 'story' ? STORY[d.chapter ?? -1] : d?.kind === 'skill' ? SKILL_DOLLS.some((s) => s.id === d.skill) : d?.kind === 'set' ? setById(d.set ?? '') : d?.kind === 'season' ? /^\d{4}-\d\d-\d\d$/.test(d.week?.key ?? '') : d?.kind === 'league' && d.week && LEAGUES[d.week.league])).map((d) => ({ ...d, id: String(d.id), tier: Math.max(1, Math.round(num(d.tier, 4))), at: num(d.at, 1e14), n: num(d.n, 1e7) }));
     const times: Record<string, readonly [number, Track?]> = {};
     // Cards written before 7.9 have none.
     for (const [key, t] of Object.entries(x.times ?? {}).slice(0, 200)) {
@@ -140,7 +155,7 @@ export function readCard(raw: unknown): RoomCard | null {
       v: 1,
       name: String(x.name ?? '').slice(0, 24),
       avatar: cleanAvatar(x.avatar as never, { has: () => true } as never),
-      look: { at, floor: one(x.look?.floor, ROOM_FLOORS, (f) => f.id), wall: one(x.look?.wall, ROOM_WALLS, (w) => w.id), neon: one(x.look?.neon, NEONS, (n) => n), light: one(x.look?.light, ROOM_LIGHTS, (l) => l.id), sign: String(x.look?.sign ?? '').slice(0, SIGN_LONG), song: String(x.look?.song ?? '').slice(0, 20), stored: (x.look?.stored ?? []).map(String), order: (x.look?.order ?? []).map(String) },
+      look: { at, floor: one(x.look?.floor, ROOM_FLOORS, (f) => f.id), wall: one(x.look?.wall, ROOM_WALLS, (w) => w.id), neon: one(x.look?.neon, NEONS, (n) => n), light: one(x.look?.light, ROOM_LIGHTS, (l) => l.id), sign: String(x.look?.sign ?? '').slice(0, SIGN_LONG), frame: one(x.look?.frame, ROOM_SIGNS, (f) => f.id), song: String(x.look?.song ?? '').slice(0, 20), stored: (x.look?.stored ?? []).map(String), order: (x.look?.order ?? []).map(String) },
       decor: DECOR.filter((d) => x.decor?.includes(d.id)).map((d) => d.id),
       machines,
       dolls,
@@ -166,4 +181,12 @@ export function RoomKeeper() {
     return () => window.clearTimeout(t);
   }, [room, ready]);
   return null;
+}
+/** The sets that are whole. */
+export function useWhole(): readonly string[] {
+  const { purchases } = useWallet(), { dolls } = useMyRoom();
+  return useMemo(() => {
+    const owned = new Set(purchases.map((p) => p.itemId)), earned = new Set(dolls.map((d) => d.id));
+    return SETS.filter((s) => setState(s, owned, earned).whole).map((s) => s.id);
+  }, [purchases, dolls]);
 }

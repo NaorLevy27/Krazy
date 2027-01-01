@@ -158,6 +158,13 @@ export const WEAR: readonly WearItem[] = [
   { id: 'league-gold', slot: 'aura', name: 'זוהר זהב', price: 0, rarity: 'epic', art: { s: 'aurora', c: '#FFD23F', d: '#FF8A1F' }, arcade: true },
   { id: 'league-diamond', slot: 'aura', name: 'טבעת יהלום', price: 0, rarity: 'epic', art: { s: 'planets', c: '#5CE1E6', d: '#BFF3FF' }, arcade: true },
   { id: 'league-krazy', slot: 'aura', name: 'להבת Krazy', price: 0, rarity: 'legendary', art: { s: 'fire', c: '#FF5CA8', d: '#FFD23F' }, arcade: true },
+  // One secret a month: see secrets.ts.
+  { id: 'secret-moon', slot: 'hat', name: 'כתר ירח', price: 0, rarity: 'legendary', art: { s: 'crown', c: '#C9D6FF', d: '#8A7BFF', m: 'tall' }, arcade: true },
+  { id: 'secret-shadow', slot: 'extra', name: 'גלימת צל', price: 0, rarity: 'legendary', art: { s: 'cape', c: '#1B1B26' }, arcade: true },
+  { id: 'secret-phoenix', slot: 'extra', name: 'כנפי עוף החול', price: 0, rarity: 'legendary', art: { s: 'wings', c: '#FF7A1F', d: '#FFD23F' }, arcade: true },
+  { id: 'secret-code', slot: 'glasses', name: 'משקפי קוד', price: 0, rarity: 'legendary', art: { s: 'visor', c: '#35E08A' }, arcade: true },
+  { id: 'secret-comet', slot: 'shoes', name: 'נעלי שביט', price: 0, rarity: 'legendary', art: { s: 'winged', c: '#5CE1E6', d: '#FFFFFF' }, arcade: true },
+  { id: 'secret-storm', slot: 'aura', name: 'סופת ברקים', price: 0, rarity: 'legendary', art: { s: 'aurora', c: '#5CE1E6', d: '#B06BFF' }, arcade: true },
   { id: 'headphones', slot: 'hat', name: 'אוזניות', price: 0, rarity: 'rare', art: { s: 'headphones', c: '#E8319F' }, arcade: true },
 
   sold('glasses', 'round', 'משקפיים עגולים', 6, { s: 'round', c: '#4A3530' }),

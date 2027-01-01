@@ -1,4 +1,4 @@
-import { LEAGUES, SKILL_DOLLS, storyDoll, type Doll } from '@krazy/economy';
+import { LEAGUES, setById, SKILL_DOLLS, storyDoll, type Doll } from '@krazy/economy';
 import { frameHue } from '../app/frames';
 import { registry } from '../app/games';
 import { GameIcon } from '../components/GameIcon';
@@ -7,7 +7,7 @@ import { KrazykPic } from './KrazykPic';
 const isMonth = (d: Doll) => d.kind === 'league' || d.kind === 'season';
 const BASE = ['#5c48bd', '#c9834f', '#dfe6ff', '#ffd23f', '#ff5ca8'], DARK = ['#3a2a80', '#8a5328', '#97a3c8', '#b87900', '#a01a6a'];
 export const skillOf = (d: Doll) => SKILL_DOLLS.find((s) => s.id === d.skill);
-export const dollName = (d: Doll): string => (d.kind === 'game' ? registry.get(d.game!).meta.name : d.kind === 'story' ? (d.tier ? storyDoll(d.chapter!).name : `פרק ${d.chapter! + 1}`) : isMonth(d) ? new Date(`${d.week!.key}T12:00`).toLocaleDateString('he-IL', { month: 'long' }) : (skillOf(d)?.name ?? ''));
+export const dollName = (d: Doll): string => (d.kind === 'game' ? registry.get(d.game!).meta.name : d.kind === 'story' ? (d.tier ? storyDoll(d.chapter!).name : `פרק ${d.chapter! + 1}`) : isMonth(d) ? new Date(`${d.week!.key}T12:00`).toLocaleDateString('he-IL', { month: 'long' }) : d.kind === 'set' ? `סט ${setById(d.set!)!.name}` : (skillOf(d)?.name ?? ''));
 
 /** A little figure on a base, holding up what it was earned for. The base and what it wears say how far. */
 export function DollPic({ d, size = 72 }: { d: Doll; size?: number }) {
@@ -35,7 +35,7 @@ export function DollPic({ d, size = 72 }: { d: Doll; size?: number }) {
         <path d="M4 27h16v4H4z" fill={story ? '#ffd23f' : b} />
         <path d="M4 29h16v2H4z" fill={story ? '#b87900' : bk} />
       </svg>
-      {story ? <KrazykPic machine={story.series} i={story.i} size={Math.round(size * 0.86)} mute /> : <i className="doll__sign">{d.kind === 'game' ? <GameIcon id={d.game!} size={Math.round(size * 0.34)} /> : <b style={{ fontSize: size * 0.24 }}>{d.kind === 'story' ? '📖' : d.kind === 'season' ? '🏆' : d.kind === 'league' ? LEAGUES[d.week!.league]!.icon : skillOf(d)?.icon}</b>}</i>}
+      {story ? <KrazykPic machine={story.series} i={story.i} size={Math.round(size * 0.86)} mute /> : <i className="doll__sign">{d.kind === 'game' ? <GameIcon id={d.game!} size={Math.round(size * 0.34)} /> : <b style={{ fontSize: size * 0.24 }}>{d.kind === 'story' ? '📖' : d.kind === 'season' ? '🏆' : d.kind === 'league' ? LEAGUES[d.week!.league]!.icon : d.kind === 'set' ? setById(d.set!)!.icon : skillOf(d)?.icon}</b>}</i>}
     </span>
   );
 }

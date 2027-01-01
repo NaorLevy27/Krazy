@@ -1,5 +1,5 @@
 import { COOK, cookable, dayDeal, FIRST_BUY, LEGENDARY_IN, PACKS, packPool, packsSoFar, priceOf, RARITIES, RARITY_NAME, SAFE_PACKS, THEME_PACK, themeAt, wardrobe, wearById, wearId, weekShelf, weekNo, WISH_CHANCE, type Found, type Pack, type WearItem } from '@krazy/economy';
-import { IconBack } from '@krazy/ui';
+import { TabBar } from '../components/TabBar';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { saveAvatar, useAvatar } from '../app/avatar';
@@ -75,12 +75,9 @@ export function Shop() {
   const packs: readonly { p: Pack; name: string }[] = [...PACKS.map((p) => ({ p, name: p.name })), { p: THEME_PACK, name: `${theme.icon} שבוע ${theme.name}` }];
 
   return (
-    <div className="page shopx">
+    <div className="page page--tabs shopx">
       <header className="mach__top">
-        <button className="icon-btn" onClick={() => navigate(-1)} aria-label="חזרה">
-          <IconBack />
-        </button>
-        <h1>חנות הדמות</h1>
+        <h1>חנות</h1>
         <WalletCoins />
       </header>
 
@@ -132,6 +129,13 @@ export function Shop() {
           <small>להתלבש</small>
         </button>
       </section>
+
+      <button className="shopx__sets" onClick={() => navigate('/arcade/sets')}>
+        <span aria-hidden="true">🧩</span>
+        <b>סטים: תלבושת, שלט, חפץ, שיר ובובה</b>
+        <i aria-hidden="true">‹</i>
+      </button>
+      <TabBar />
 
       <ScenesSheet open={views} onClose={() => setViews(false)} />
       <Sheet open={pack !== null} onClose={() => setPack(null)} label="חבילה">

@@ -35,3 +35,5 @@ export * from './dolls';
 export * from './league';
 export * from './camp';
 export * from './loot';
+export * from './sets';
+export * from './secrets';

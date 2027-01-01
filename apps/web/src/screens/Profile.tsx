@@ -1,5 +1,5 @@
 import { What } from '../components/What';
-import { COINS_PER_STAR, heatLevel, HEAT_ICON } from '@krazy/economy';
+import { COINS_PER_STAR, heatLevel, HEAT_ICON, krazykAt, SETS } from '@krazy/economy';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loadAchievements } from '../app/achievements';
@@ -13,7 +13,8 @@ import { TabBar } from '../components/TabBar';
 import { VersionChip } from '../components/VersionChip';
 import { Sheet } from '../components/Sheet';
 import { Coins } from '../components/Coin';
-import { KrazykPic } from '../arcade/KrazykPic';
+import { useBuddy } from '../arcade/Buddy';
+import { useWhole } from '../app/room';
 import { Purse } from '../components/Purse';
 import { useOnline } from '../online/account';
 import { usePartyNews } from '../online/party';
@@ -34,6 +35,7 @@ export function Profile() {
   const avatar = useAvatar();
   const wallet = useWallet();
   const { session, social, sync } = useOnline(), { flames } = usePartyNews(), pass = usePass(), kept = useKept();
+  const whole = useWhole().length;
   const [hot, setHot] = useState(false);
   const level = heatLevel(wallet.heat.total);
   const [history, setHistory] = useState(false);
@@ -52,13 +54,16 @@ export function Profile() {
   const fromGames = wallet.results.reduce((s, r) => s + r.stars, 0) * COINS_PER_STAR;
   const recent = [...wallet.results].sort((a, b) => b.finishedAt - a.finishedAt).slice(0, 12);
 
+  const buddy = useBuddy();
   const tiles: Tile[] = [
     { to: '/me', emoji: '👗', title: 'המלתחה' },
     { to: '/achievements', emoji: '🏆', title: 'הישגים', ...(ach ? { meta: `${ach.done}/${ach.all}` } : {}) },
     { to: '/gifts', emoji: '🎁', title: 'המתנות שלי' },
+    { to: '/arcade/sets', emoji: '🧩', title: 'סטים', meta: `${whole}/${SETS.length}` },
     { to: '/trail', emoji: '🗓️', title: 'קרייזי פס', badge: pass.waits, meta: pass.waits ? '' : howFar(pass) },
     { to: '/settings?s=sound', emoji: settings.muted ? '🔇' : '🎵', title: 'סאונד' },
     { to: '/settings', emoji: '⚙️', title: 'הגדרות' },
+    { to: '/shelf', emoji: '👾', title: 'המלווה שלי', meta: buddy ? krazykAt(buddy.series, buddy.i).name : 'לבחור' },
   ];
 
   return (

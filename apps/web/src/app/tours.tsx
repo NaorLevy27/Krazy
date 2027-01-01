@@ -7,14 +7,14 @@ import type { TourStep } from '../components/Tour';
 const NAV: TourStep = {
   target: '.tabs',
   title: 'הניווט',
-  text: 'משחקים, ארקייד, בית, יחד ואני. כל מקום תמיד באותה כתובת.',
+  text: 'חברים, ארקייד, בית, חנות ואני. כל מקום תמיד באותה כתובת.',
   optional: true,
 };
 
 export const ARCADE_TOUR: readonly TourStep[] = [
   { target: '.hw', title: 'אולם הארקייד', text: 'נוגעים ברצפה והולכים. נגיעה במכונה לוקחת אליה, ונגיעה נוספת מקצרת את הדרך.' },
   { target: '.hw__dock', title: 'קיצורי דרך', text: 'נגיעה אחת, והדמות רצה ישר למכונה. ״שלי״ לוקח לחלק שלך בארקייד, ושם בונים.' },
-  { target: '.hw__spot.is-night', title: 'ליל האגדי', text: 'בכל יום שמשחקים במנוף מקבלים ניצוץ ✨, ועם תפיסה שניים. 45 פותחים את הדלת.', optional: true },
+  { target: '.hw__spot.is-night', title: 'ליל הזהב', text: 'בכל יום שמשחקים במנוף מקבלים ניצוץ ✨, ועם תפיסה שניים. 45 פותחים את הדלת.', optional: true },
 ];
 
 export const DAILY_TOUR: readonly TourStep[] = [

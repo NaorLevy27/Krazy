@@ -63,35 +63,7 @@ export function capsulesOf(round: number): readonly CapsuleRarity[] {
   });
 }
 
-/* ---------- what is in a box ---------- */
-
-export type Boxed = Exclude<DollRarity, 'legendary'>;
-/** Out of a hundred boxes. Shown on the machine. */
-export const ODDS: Readonly<Record<Boxed, number>> = { common: 52, rare: 32, epic: 12, wonderful: 4 };
-/** A box this many after the last wonderful one is a wonderful one for certain. */
-export const WONDERFUL_IN = 10;
-/** The first boxes are never doubles. */
-export const NO_DOUBLES = 6;
-/** How often a box holds someone new, when there is someone new of that rarity to be had. */
-export const NEW_FIRST = 0.2;
-/**
- * Opens a box. `pool`: everyone who may be inside; `mine`: who is on the shelf already; `dry`:
- * boxes since the last wonderful one.
- */
-export function openBox(pool: readonly string[], mine: ReadonlySet<string>, dry: number, rand: () => number): string {
-  const early = mine.size < NO_DOUBLES;
-  for (;;) {
-    let roll = rand() * 100;
-    const r = dry + 1 >= WONDERFUL_IN ? 'wonderful' : ((['common', 'rare', 'epic', 'wonderful'] as const).find((x) => (roll -= ODDS[x]) < 0) ?? 'common');
-    const list = pool.filter((k) => rarityOf(Number(k.split(':')[1])) === r), fresh = list.filter((k) => !mine.has(k));
-    if (early && !fresh.length && r !== 'wonderful') continue;
-    const from = fresh.length && (early || rand() < NEW_FIRST) ? fresh : list;
-    return from[Math.floor(rand() * from.length)]!;
-  }
-}
-export const untilWonderful = (dry: number) => Math.max(1, WONDERFUL_IN - dry);
-
-/* ---------- the legendary night ---------- */
+/* ---------- the golden night ---------- */
 
 /** One for the first try of a day, one for its first catch. */
 export const SPARKS_A_DAY = 2;

@@ -46,6 +46,9 @@ import {
   NIGHT_OVER,
   STARTERS,
   type Loot,
+  foundSecret,
+  secretId,
+  secretOf,
   capsuleItem,
   WELCOME,
   openPack as drawPack,
@@ -158,7 +161,7 @@ export interface Wallet {
   /** How close each Krazyk is. */
   points: ReadonlyMap<string, number>;
   /** Something small, once by its id. */
-  present(id: string, coins: number, tickets?: number): Promise<Gift | null>;
+  present(id: string, coins: number, tickets?: number, reason?: string): Promise<Gift | null>;
   /** They played together today. */
   playedWith(key: string): void;
   /** Writes down a gift, given or got; the gift's id makes it count once. */
@@ -188,6 +191,9 @@ export interface Wallet {
   mend(): Promise<boolean>;
   /** The companion mends it, once a month, for nothing. */
   palMend: (() => Promise<void>) | null;
+  /** The month's secret, just found; until told. */
+  secret: Gift | null;
+  secretTold(): void;
   /** What the companion brought today; until told. */
   brought: Gift | null;
   broughtTold(): void;
@@ -680,11 +686,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     void give(id, 'pal', { ...g, wear: [] }).then(setBrought);
   }, [ready, epicPal, playedToday, palKey, taken, give]);
 
+  // The month's secret comes the moment it is done.
+  const [secret, setSecret] = useState<Gift | null>(null);
+  const secretTold = useCallback(() => setSecret(null), []);
+  useEffect(() => {
+    const month = localDay().slice(0, 7), id = secretId(month);
+    if (!ready || taken.has(id) || giving.current.has(id) || !foundSecret(month, results)) return;
+    giving.current.add(id);
+    const w = wearById(secretOf(month).wear)!;
+    void give(id, 'secret', wardrobe(list.current).has(w.id) ? { coins: ALL_OWNED, wear: [] } : { coins: 0, wear: [w] }).then(setSecret);
+  }, [ready, results, taken, give]);
+
   const present = useCallback(
-    async (id: string, coins: number, tickets = 0) => {
+    async (id: string, coins: number, tickets = 0, reason = 'pal') => {
       if (taken.has(id) || giving.current.has(id)) return null;
       giving.current.add(id);
-      return give(id, 'pal', { coins, ...(tickets ? { tickets } : {}), wear: [] });
+      return give(id, reason, { coins, ...(tickets ? { tickets } : {}), wear: [] });
     },
     [taken, give],
   );
@@ -741,8 +758,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [ready, city.founder, purchases, add]);
 
   const value = useMemo(
-    () => ({ ready, coins, results, purchases, refresh, shelf, freePulls, tickets, pull, openNight, starter, melt, points, present, playedWith, gift, play, won, perks, buyPerk, takeForTickets, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, palMend, brought, broughtTold, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, bonuses, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
-    [ready, coins, results, purchases, refresh, shelf, freePulls, tickets, pull, openNight, starter, melt, points, present, playedWith, gift, play, won, perks, buyPerk, takeForTickets, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, palMend, brought, broughtTold, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, bonuses, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
+    () => ({ ready, coins, results, purchases, refresh, shelf, freePulls, tickets, pull, openNight, starter, melt, points, present, playedWith, gift, play, won, perks, buyPerk, takeForTickets, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, palMend, secret, secretTold, brought, broughtTold, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, bonuses, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city }),
+    [ready, coins, results, purchases, refresh, shelf, freePulls, tickets, pull, openNight, starter, melt, points, present, playedWith, gift, play, won, perks, buyPerk, takeForTickets, shine, palettes, buyPalette, buyOnce, openPack, cook, row, mend, palMend, secret, secretTold, brought, broughtTold, tour, takeTour, swapTask, story, storyGift, storyTold, skipStation, takeBox, late, lateTold, mastery, badges, badgesTold, drops, openDrop, bonusIds, bonuses, claim, heat, heatDuels, levelUp, celebrated, lifetime, spent, city],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

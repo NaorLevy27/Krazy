@@ -1,0 +1,53 @@
+/* Sets, the month's secret, the week's stage and the golden machines. */
+.sets { display: flex; flex-direction: column; gap: 7px; padding-inline: var(--gutter); }
+.sets__how { margin: 0; color: #cfc6f7; font-size: 14.5px; text-align: center; }
+.sets__one { padding: 4px 8px 7px; background: #1b1152; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 45%, #1b1152); }
+.sets__one.is-whole { background: color-mix(in srgb, var(--c) 24%, #1b1152); box-shadow: inset 0 0 0 2px var(--c), 0 0 18px -4px var(--c); }
+.sets__one header { display: flex; align-items: center; justify-content: space-between; }
+.sets__one h2 { margin: 0; font-size: 17px; }
+.sets__one header b { color: var(--c); font-size: 16px; }
+.sets__one > div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 3px; }
+.sets__one > div button { position: relative; display: grid; place-items: center; min-width: 0; height: 55px; padding: 1px; border: 0; background: #120a38; }
+.sets__one > div button > :first-child { opacity: 0.62; filter: saturate(0.45); }
+.sets__one > div .is-mine { background: color-mix(in srgb, var(--c) 26%, #120a38); }
+.sets__one > div .is-mine > :first-child { opacity: 1; filter: none; }
+.sets__one em { position: absolute; top: 2px; inset-inline-end: 3px; color: #8df0b8; font-size: 13px; font-style: normal; font-weight: 800; }
+.sets__song { font-style: normal; line-height: 1; }
+.sets__sign { display: grid; place-items: center; width: 2.9em; height: 2em; font-style: normal; }
+.sets__secret { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #0d0730; box-shadow: inset 0 0 0 2px #4a3a9a; }
+.sets__secret > span { display: grid; flex: none; place-items: center; width: 64px; height: 68px; background: #1b1152; color: #8f7bf0; font: 400 44px/1 var(--font-arcade); }
+.sets__secret h2 { margin: 0 0 3px; font-size: 16px; }
+.sets__secret p { margin: 0; color: #d8d0ff; font-size: 15px; line-height: 1.35; }
+.sets__secret.is-found { box-shadow: inset 0 0 0 2px var(--gold); }
+.sets__games { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.sets__games button { min-height: 44px; padding: 0 12px; border: 0; background: #3a2a9c; color: #fff; font: 700 14.5px/1 inherit; font-family: inherit; }
+
+/* A sign's frame: round the name in the arcade, and wherever it is shown. */
+.sign { --f: #6f57e0; border: 3px solid var(--f); background: #0d0730; color: #fff; }
+.is-sign-cosmos { --f: #5ce1e6; border-style: dashed; background: radial-gradient(#fff 1px, transparent 1.5px) 0 0 / 13px 9px, #0d0a33; }
+.is-sign-pirates { --f: #b8743a; border-style: ridge; background: repeating-linear-gradient(#5b3517 0 7px, #4a2a11 7px 8px); }
+.is-sign-wizards { --f: #b06bff; border-style: double; background: linear-gradient(#2d1463, #1a0b45); }
+.is-sign-glow { --f: #35e08a; background: #06180f; box-shadow: 0 0 9px #35e08a, inset 0 0 9px #35e08a66; }
+.is-sign-lanterns { --f: #c8342f; background: repeating-linear-gradient(90deg, #5c1216 0 8px, #6e181c 8px 16px); }
+.is-sign-royals { --f: #ffd23f; border-style: double; background: linear-gradient(#8f1a66, #5c0f44); }
+
+.evt, .gold { display: grid; gap: 10px; padding: 4px var(--gutter) 10px; text-align: center; }
+.evt :is(h2, p), .gold :is(h2, p) { margin: 0; }
+.evt p, .gold p { color: #d8d0ff; font-size: 15px; line-height: 1.4; }
+.evt > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.evt > div button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 124px; padding: 8px 4px; border: 0; background: #2b1a6b; box-shadow: inset 0 0 0 2px #6f57e0; color: #fff; font-family: inherit; }
+.evt > div b { font-size: 15px; } .evt > div small { color: #9af0ff; font-size: 13.5px; }
+.evt > div .is-done { background: #17493a; box-shadow: inset 0 0 0 2px #2f8f68; }
+.gold ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.gold li button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 78px; padding: 3px 12px; border: 0; background: #2b1a6b; color: #fff; font-family: inherit; text-align: start; }
+.gold .is-golden button { background: #5c3f08; box-shadow: inset 0 0 0 2px var(--gold); }
+.gold li button > span:first-of-type { flex: 1; min-width: 0; }
+.gold li b { font-size: 16px; } .gold li small { color: #d8d0ff; font-size: 13.5px; }
+.gold li i { display: block; height: 7px; margin: 4px 0; background: #120a38; } .gold li i i { height: 100%; margin: 0; background: var(--gold); }
+.gold__levels { display: flex; flex: none; gap: 4px; } .gold__levels em { width: 11px; height: 11px; background: #120a38; box-shadow: inset 0 0 0 1px #6f57e0; } .gold__levels .is-on { background: #5fd38d; box-shadow: none; }
+
+.evt__friends { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; text-align: start; }
+.evt__friends li { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 4px 8px; background: #2b1a6b; }
+.evt__friends span { flex: 1; min-width: 0; overflow: hidden; font-size: 16px; font-weight: 700; text-overflow: ellipsis; } .evt__friends small { display: block; color: #cfc6f7; font-size: 13px; font-weight: 400; }
+.evt__friends button { min-height: 44px; padding: 0 12px; border: 0; background: #5a42c8; color: #fff; font: 700 15px/1 inherit; font-family: inherit; }
+.prz__wear { width: 74px; height: 100px; }

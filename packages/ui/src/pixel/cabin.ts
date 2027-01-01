@@ -6,15 +6,15 @@ import { INK, sheet, type Draw } from './sheet';
  * the furniture. One art pixel to a canvas pixel, like the hall.
  */
 export const CABINET = { w: 32, h: 72 } as const;
-const CUP = ['', '#c9834f', '#dfe6ff', '#ffd23f', '#ff5ca8'] as const, CUP_DARK = ['', '#8a5328', '#97a3c8', '#b87900', '#a01a6a'] as const;
+const CUP = ['', '#c9834f', '#dfe6ff', '#ffd23f', '#ff5ca8', '#fff3a6'] as const, CUP_DARK = ['', '#8a5328', '#97a3c8', '#b87900', '#a01a6a', '#d9a41e'] as const;
 /**
- * `rank`: 1 to 4. The cup on it says which, and the machine itself is richer with each: plain,
+ * `rank`: 1 to 4, and 5 for a machine of gold all over. The cup on it says which, and the machine itself is richer with each: plain,
  * silver rails and lamps, a gold front, and for Krazy a pink one that glows and never stops blinking.
  * The screen is left dark: the game's own picture goes there.
  */
 export const cabinet = (hue: number, rank: number, frame: 0 | 1 = 0): HTMLCanvasElement =>
   sheet(`cabinet:${hue}:${rank}:${frame}`, CABINET.w, CABINET.h, (r) => {
-    const c = `hsl(${hue} 72% 52%)`, d = `hsl(${hue} 72% 34%)`, l = `hsl(${hue} 85% 72%)`, top = CABINET.h - 56;
+    const gold = rank > 4, c = gold ? '#ffc928' : `hsl(${hue} 72% 52%)`, d = gold ? '#b87900' : `hsl(${hue} 72% 34%)`, l = gold ? '#fff3a6' : `hsl(${hue} 85% 72%)`, top = CABINET.h - 56;
     r(1, top + 2, 30, 54, INK), r(2, top + 3, 28, 52, c), r(25, top + 3, 5, 52, d), r(2, top + 3, 2, 52, l);
     r(3, top + 4, 26, 6, '#1a1046');
     for (let i = 0; i < 5; i++) r(6 + i * 5, top + 6, 2, 2, (i + frame) % 2 ? '#ffd23f' : '#6b4a1a');
@@ -35,7 +35,7 @@ export const cabinet = (hue: number, rank: number, frame: 0 | 1 = 0): HTMLCanvas
       r(4, top + 11, 24, 1, CUP[rank]!), r(4, top + 34, 24, 1, CUP[rank]!), r(4, top + 11, 1, 24, CUP[rank]!), r(27, top + 11, 1, 24, CUP_DARK[rank]!);
       r(9, top + 47, 14, 6, INK), r(15, top + 47, 2, 6, '#ffd23f'), r(13, top + 49, 6, 2, '#ffd23f'), r(14, top + 48, 4, 4, '#ffd23f');
     }
-    if (rank === 4) {
+    if (rank >= 4) {
       // Rainbow round the joystick, and sparks that change places.
       ['#ff5a5a', '#ffb52e', '#ffe14a', '#5fd38d', '#5ce1e6', '#b06bff'].forEach((x, i, all) => r(4 + i * 4, top + 43, 4, 2, all[(i + frame * 3) % 6]!));
       for (const [x, y] of (frame ? [[3, 8], [27, 3], [2, 0]] : [[27, 9], [3, 2], [28, 0]]) as [number, number][]) r(x, y, 1, 3, '#fff'), r(x - 1, y + 1, 3, 1, '#fff');
@@ -45,9 +45,11 @@ export const cabinet = (hue: number, rank: number, frame: 0 | 1 = 0): HTMLCanvas
     r(9, 0, 14, 11, INK), r(10, 1, 12, 7, g), r(18, 1, 4, 7, k), r(11, 2, 2, 4, '#fff'), r(6, 2, 4, 6, INK), r(7, 3, 2, 3, g), r(22, 2, 4, 6, INK), r(23, 3, 2, 3, k), r(12, 8, 8, 2, g);
     r(14, 10, 4, 4, INK), r(15, 10, 2, 4, k), r(10, 13, 12, 5, INK), r(11, 14, 10, 3, '#5c48bd');
     if (rank === 4) r(14, 3, 4, 3, '#ffd23f');
+    // A gleam that crosses it.
+    if (gold) for (let i = 0; i < 12; i++) r((frame ? 20 : 6) + (i >> 2), top + 46 - i, 2, 1, '#fff');
   });
 
-export type PieceId = 'rug' | 'stool' | 'fern' | 'lava' | 'popcorn' | 'soda' | 'sofa' | 'jukebox' | 'tank' | 'statue';
+export type PieceId = 'rug' | 'stool' | 'fern' | 'lava' | 'popcorn' | 'soda' | 'sofa' | 'jukebox' | 'tank' | 'statue' | 'lantern' | 'chest' | 'cauldron' | 'rocket' | 'mirror' | 'throne';
 export const PIECE: Readonly<Record<PieceId, { readonly w: number; readonly h: number }>> = {
   rug: { w: 64, h: 40 },
   stool: { w: 16, h: 18 },
@@ -59,6 +61,12 @@ export const PIECE: Readonly<Record<PieceId, { readonly w: number; readonly h: n
   jukebox: { w: 32, h: 48 },
   tank: { w: 48, h: 38 },
   statue: { w: 16, h: 40 },
+  lantern: { w: 16, h: 38 },
+  chest: { w: 32, h: 28 },
+  cauldron: { w: 32, h: 36 },
+  rocket: { w: 32, h: 62 },
+  mirror: { w: 32, h: 54 },
+  throne: { w: 32, h: 52 },
 };
 const DRAW: Readonly<Record<PieceId, (r: Draw, f: number) => void>> = {
   rug(r) {
@@ -112,6 +120,52 @@ const DRAW: Readonly<Record<PieceId, (r: Draw, f: number) => void>> = {
     for (const [y, x, w] of [[2, 7, 2], [5, 6, 4], [8, 1, 14], [11, 3, 10], [14, 4, 8], [17, 3, 10], [20, 2, 4], [20, 10, 4]] as const) r(x - 1, y - 1, w + 2, 5, INK);
     for (const [y, x, w] of [[2, 7, 2], [5, 6, 4], [8, 1, 14], [11, 3, 10], [14, 4, 8], [17, 3, 10], [20, 2, 4], [20, 10, 4]] as const) r(x, y, w, 3, '#ffd23f'), r(x, y, 1, 3, '#fff3a6');
     r(6, 24, 4, 5, INK), r(7, 24, 2, 4, '#b87900');
+  },
+  lantern(r, f) {
+    r(7, 0, 2, 3, INK), r(3, 2, 10, 3, INK), r(0, 5, 16, 5, INK), r(1, 6, 14, 3, '#9aa3b8'), r(1, 6, 14, 1, '#c9d2e6'), r(2, 9, 12, 12, INK), r(3, 10, 10, 10, f ? '#ffd76a' : '#ffb52e'), r(7, 10, 2, 10, '#8a92a6'), r(3, 14, 10, 1, '#8a92a6');
+    r(1, 20, 14, 4, INK), r(2, 21, 12, 2, '#9aa3b8'), r(5, 23, 6, 10, INK), r(6, 23, 4, 10, '#7d869c'), r(6, 23, 1, 10, '#b4bdd1'), r(1, 32, 14, 6, INK), r(2, 33, 12, 4, '#9aa3b8'), r(2, 33, 12, 1, '#c9d2e6');
+  },
+  chest(r, f) {
+    // The lid is up, and what is in it shines.
+    r(2, 0, 28, 11, INK), r(3, 1, 26, 9, '#a5632c'), r(3, 1, 26, 2, '#c98a4a'), r(3, 7, 26, 3, '#6e3c17'), r(6, 1, 3, 9, '#ffd23f'), r(23, 1, 3, 9, '#ffd23f');
+    r(1, 9, 30, 19, INK), r(3, 10, 26, 6, '#4a2510');
+    for (let i = 0; i < 8; i++) r(4 + i * 3, 11 + (i % 3), 3, 4, i % 2 ? '#ffd23f' : '#ffe98a');
+    r(f ? 9 : 19, 10, 2, 2, '#fff'), r(14, 9, 4, 4, '#ff5ca8'), r(15, 10, 1, 1, '#fff');
+    r(2, 15, 28, 12, '#a5632c'), r(2, 15, 28, 2, '#c98a4a'), r(2, 24, 28, 3, '#6e3c17'), r(6, 15, 3, 12, '#ffd23f'), r(23, 15, 3, 12, '#ffd23f'), r(13, 15, 6, 7, INK), r(14, 16, 4, 5, '#ffd23f'), r(15, 18, 2, 2, INK);
+  },
+  cauldron(r, f) {
+    r(5, f ? 4 : 1, 5, 5, '#8df07a'), r(6, f ? 5 : 2, 2, 2, '#e6ffd9'), r(20, f ? 0 : 4, 4, 4, '#5fd36a'), r(14, f ? 7 : 5, 3, 3, '#8df07a');
+    r(2, 9, 28, 6, INK), r(3, 10, 26, 4, '#5a5570'), r(5, 11, 22, 3, '#35c04a'), r(f ? 9 : 17, 11, 5, 2, '#a7ff9a');
+    r(3, 14, 26, 16, INK), r(1, 17, 30, 10, INK), r(4, 15, 24, 14, '#3a3650'), r(2, 18, 28, 8, '#3a3650'), r(5, 16, 4, 10, '#6a6588'), r(23, 16, 4, 12, '#262338');
+    r(5, 29, 4, 5, INK), r(23, 29, 4, 5, INK), r(8, 32, 16, 4, INK), r(10, f ? 30 : 31, 3, 4, '#ff8a1f'), r(15, f ? 31 : 29, 3, 5, '#ffd23f'), r(20, f ? 30 : 31, 2, 4, '#ff8a1f');
+  },
+  rocket(r, f) {
+    for (const [y, x, w] of [[0, 14, 4], [3, 12, 8], [7, 10, 12], [12, 9, 14]] as const) r(x, y, w, 46 - y, INK);
+    r(15, 2, 2, 3, '#ff5a5a'), r(13, 5, 6, 4, '#ff5a5a'), r(11, 9, 10, 5, '#ff5a5a'), r(10, 14, 12, 30, '#eef2ff'), r(19, 14, 3, 30, '#aab4d8'), r(10, 14, 2, 30, '#fff');
+    r(12, 18, 8, 8, INK), r(13, 19, 6, 6, '#5ce1e6'), r(14, 20, 2, 2, '#fff'), r(10, 32, 12, 2, '#ff5a5a'), r(10, 41, 12, 3, '#8f7bf0');
+    r(3, 30, 7, 18, INK), r(4, 32, 6, 14, '#ff5a5a'), r(4, 32, 2, 14, '#ff9a9a'), r(22, 30, 7, 18, INK), r(22, 32, 6, 14, '#c73a3a');
+    r(11, 46, 10, 4, INK), r(13, 48, 6, f ? 11 : 8, '#ffb52e'), r(14, 48, 4, f ? 7 : 5, '#fff3a6'), r(6, 57, 20, 5, INK), r(7, 58, 18, 3, '#5c48bd');
+    r(13, 50, 6, f ? 8 : 6, '#ffb52e'), r(14, 50, 4, f ? 5 : 3, '#fff3a6');
+  },
+  mirror(r, f) {
+    // A ball of mirrors on a stand of its own.
+    for (let y = 0; y < 26; y++) {
+      const half = Math.round(13 * Math.sqrt(1 - ((y - 12.5) / 13) ** 2)) + 1;
+      r(16 - half, y + 1, half * 2, 1, INK);
+      for (let x = -half + 1; x < half - 1; x++) {
+        const k = ((Math.floor((x + 14) / 3) * 5 + Math.floor(y / 3) * 3 + f * 2) % 7);
+        r(16 + x, y + 1, 1, 1, y % 3 === 0 || (x + 14) % 3 === 0 ? '#5b5f8f' : ['#eef2ff', '#aab4e8', '#ff9ccd', '#cfd6ff', '#9af0ff', '#8f97cf', '#ffe98a'][k]!);
+      }
+    }
+    r(14, 27, 4, 18, INK), r(15, 27, 2, 18, '#dfe6ff'), r(6, 44, 20, 10, INK), r(7, 45, 18, 8, '#35e08a'), r(7, 45, 18, 2, '#b3ffd6'), r(7, 50, 18, 3, '#159a58');
+    for (const [x, y] of (f ? [[2, 6], [28, 17]] : [[28, 4], [1, 18]]) as [number, number][]) r(x, y, 1, 5, '#fff'), r(x - 2, y + 2, 5, 1, '#fff');
+  },
+  throne(r, f) {
+    r(5, 2, 22, 34, INK), r(6, 3, 20, 32, '#ffd23f'), r(6, 3, 20, 2, '#fff3a6'), r(8, 6, 16, 28, '#c2268a'), r(8, 6, 16, 2, '#ff7dbd'), r(21, 6, 3, 28, '#8f1a66');
+    for (const [x, y] of [[12, 11], [18, 11], [15, 16], [12, 21], [18, 21]] as const) r(x, y, 2, 2, '#ffd23f');
+    r(4, 0, 5, 5, INK), r(5, 1, 3, 3, f ? '#9af0ff' : '#5ce1e6'), r(23, 0, 5, 5, INK), r(24, 1, 3, 3, f ? '#9af0ff' : '#5ce1e6'), r(13, 0, 6, 5, INK), r(14, 1, 4, 3, '#ff5a5a');
+    r(1, 22, 7, 24, INK), r(2, 23, 5, 22, '#ffd23f'), r(2, 23, 5, 2, '#fff3a6'), r(24, 22, 7, 24, INK), r(25, 23, 5, 22, '#d9a41e'), r(7, 32, 18, 12, INK), r(8, 33, 16, 5, '#ff5ca8'), r(8, 38, 16, 5, '#a01a6a');
+    r(3, 45, 26, 7, INK), r(4, 46, 24, 5, '#b87900'), r(4, 46, 24, 1, '#ffd23f');
   },
 };
 export const piece = (id: PieceId, frame: 0 | 1 = 0): HTMLCanvasElement => sheet(`piece:${id}:${frame}`, PIECE[id].w, PIECE[id].h, (r) => DRAW[id](r, frame));

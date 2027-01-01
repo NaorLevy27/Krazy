@@ -20,7 +20,7 @@
 .rm__area { position: absolute; left: 0; }
 .hw__dock .is-mine { background: #d1268b; }
 .hw__me { position: absolute; inset-inline-start: 10px; bottom: 10px; width: 46px; height: 46px; background: rgba(11, 6, 38, 0.8); box-shadow: inset 0 0 0 2px #3d2c91; font-size: 22px; }
-.hw__dock { display: grid; flex: none; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.hw__dock { display: grid; flex: none; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .hw__dock button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; padding: 3px 0; border: 0; background: var(--panel); color: #fff; font: 700 11.5px/1.1 inherit; font-family: inherit; font-size: 11.5px; }
 .hw__dock span { font-size: 20px; line-height: 1; }
 .hw__dock .is-free { box-shadow: inset 0 0 0 2px var(--gold); }
