@@ -1,4 +1,4 @@
-import { BANK_COINS, BANK_POINTS, BOX_HEAT, BOX_PRIZE, boxId, COINS_PER_STAR, FINISHED, groupOf, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, krazykAt, levelStars, nodeId, RARITY_LABEL, readKrazyk, shortcuts, SOLVED, STORY, TOP_LEVEL, TOUR_POINTS, TOUR_STEP, TOUR_STEPS, tourAt, tourDaysLeft, tourNode, tourEnd, tourStart, WAVES, wearById, weekOf, type Skill, type TourPrize, type WeeklyTask } from '@krazy/economy';
+import { BANK_COINS, BANK_POINTS, BOX_HEAT, BOX_PRIZE, boxId, COINS_PER_STAR, FINISHED, groupOf, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, krazykAt, levelStars, nodeId, readKrazyk, shortcuts, SOLVED, STORY, TOP_LEVEL, TOUR_POINTS, TOUR_STEP, TOUR_STEPS, tourAt, tourDaysLeft, tourNode, tourEnd, tourStart, wearById, weekOf, type Skill, type TourPrize, type WeeklyTask } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -96,8 +96,6 @@ function Way({ title, children }: { title: string; children: React.ReactNode }) 
 /** What a level opens, beside its coins. */
 export const STOPS: Readonly<Record<number, string>> = {
   ...Object.fromEntries(STORY.map((c, i) => [c.heat, `🗺️ פרק ${i + 1} במסע: ${c.name}`])),
-  [WAVES[1]!.level]: '🕹️ אגף הניאון, ו־21 קרייזיקים מצטרפים למנוף',
-  [WAVES[2]!.level]: '🕹️ אגף הזהב, ו־21 קרייזיקים מצטרפים למנוף',
 };
 /** The way up, level by level: the next few one by one, and further on only what is worth waiting for. */
 function Road() {
@@ -323,7 +321,7 @@ function Pass() {
               <p className="cp__also">
                 <PrizePic p={node.also} size={54} />
                 <span>
-                  ובנוסף, בכל מקרה: <b>{prizeName(node.also)}</b>, קרייזיק {RARITY_LABEL.legendary} שיש רק כאן
+                  ובנוסף, בכל מקרה: <b>{prizeName(node.also)}</b>
                 </span>
               </p>
             )}

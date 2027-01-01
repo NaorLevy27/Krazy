@@ -74,7 +74,7 @@ export function Gifts() {
       {things.length > 0 && (
         <ul className="gb__grid">
           {things.flatMap((p) => [
-            ...p.krazyks.map((k) => <Tile key={p.id + k} pic={<Krazyk of={k} />} name={krazykAt(readKrazyk(k)!.series, readKrazyk(k)!.i).name} from={from(p)} at={p.at} friend={p.from === 'friend'} onOpen={() => navigate('/shelf/all')} />),
+            ...p.krazyks.map((k) => <Tile key={p.id + k} pic={<Krazyk of={k} />} name={krazykAt(readKrazyk(k)!.series, readKrazyk(k)!.i).name} from={from(p)} at={p.at} friend={p.from === 'friend'} onOpen={() => navigate('/shelf')} />),
             ...p.wear.map((w) => <Tile key={p.id + w} pic={<Wear id={w} />} name={wearById(w)!.name} from={from(p)} at={p.at} onOpen={() => navigate('/me')} />),
           ])}
         </ul>

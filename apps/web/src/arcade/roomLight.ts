@@ -1,3 +1,4 @@
+import { SETS } from '@krazy/economy';
 import { HALL_TILE as T } from '@krazy/ui';
 import { BACK, DOOR, type Size, type Spots } from './roomMap';
 import { COLS } from './walk';
@@ -6,9 +7,9 @@ import { COLS } from './walk';
  * The light in one's own part of the arcade. In the dark ones every screen, lamp and sign makes its
  * own round of light; at the disco spots of colour run over the floor.
  */
-const DARK: Readonly<Record<string, string>> = { dusk: 'rgba(7, 3, 38, 0.56)', warm: 'rgba(74, 26, 4, 0.44)', disco: 'rgba(12, 2, 44, 0.42)' };
+const DARK: Readonly<Record<string, string>> = { dusk: 'rgba(7, 3, 38, 0.56)', warm: 'rgba(74, 26, 4, 0.44)', disco: 'rgba(12, 2, 44, 0.42)', ...Object.fromEntries(SETS.map((s) => [s.id, `color-mix(in srgb, ${s.color} 22%, rgba(8, 2, 34, 0.62))`])) };
 /** How far each piece of furniture shines, in art pixels. */
-const GLOW: Readonly<Record<string, number>> = { lava: 46, jukebox: 48, soda: 42, tank: 44, popcorn: 34 };
+const GLOW: Readonly<Record<string, number>> = { lava: 46, jukebox: 48, soda: 42, tank: 44, popcorn: 34, lantern: 50, cauldron: 44, mirror: 54, rocket: 40, chest: 32 };
 
 /** The dark, with holes in it where something shines. It changes only when things are moved. */
 export function roomShade(s: Size, at: Spots, light: string): HTMLCanvasElement {

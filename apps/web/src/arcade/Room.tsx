@@ -1,4 +1,4 @@
-import { trickOf, ROOM_LIGHTS, DECOR, MACHINE_AT, MASTERY, NEONS, noMastery, readKrazyk, krazykAt, ROOM_FLOORS, ROOM_WALLS, roomItem, type Finish } from '@krazy/economy';
+import { trickOf, ROOM_LIGHTS, DECOR, MACHINE_AT, MASTERY, NEONS, noMastery, readKrazyk, krazykAt, ROOM_FLOORS, ROOM_SIGNS, ROOM_WALLS, roomItem, setById, type Finish } from '@krazy/economy';
 import { CABINET, cabinet, cabinRoom, formatClock, HALL_TILE as T, krazyk, PIECE, piece, walker, WALKER, type KrazykForm, type PieceId } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -7,7 +7,7 @@ import { frameHue } from '../app/frames';
 import { registry } from '../app/games';
 import { buzz } from '../app/haptics';
 import { DIFFICULTY_LABEL } from '../app/labels';
-import { saveLook, SIGN_LONG, type RoomCard } from '../app/room';
+import { saveLook as saveMine, SIGN_LONG, useWhole, type RoomCard, type RoomLook } from '../app/room';
 import { setRoomSong } from '../app/music';
 import { isOpen, SONGS, useWon } from '../app/songs';
 import { sfx } from '../app/sound';
@@ -22,9 +22,10 @@ import { TabBar } from '../components/TabBar';
 import { lookOf } from '../world/AvatarArt';
 import { useBuddy } from './Buddy';
 import { DollPic } from './DollPic';
+import { GoodPic } from './GoodPic';
 import { DOLLS_NAME, DollShelf, inOrder } from './Dolls';
 import { playAct } from './act';
-import { before, behind, moveAt, trickTime } from './gardenTricks';
+import { before, behind, moveAt, trickTime } from './tricks';
 import type { SpotId } from './hallMap';
 import { arrange, BACK, DOOR, doorOf, fits, frontOf, isFlat, roomSolid, sizeOf, widthOf, type Spots } from './roomMap';
 import { disco, roomShade } from './roomLight';
@@ -34,9 +35,11 @@ import { advance, aim, calm, COLS, feetAt, fit, follow, foot, nearest, path, S, 
 import '../styles/world.css';
 import '../styles/room.css';
 
-const FINISHES = { floor: ROOM_FLOORS, wall: ROOM_WALLS, light: ROOM_LIGHTS } as const;
+const FINISHES = { floor: ROOM_FLOORS, wall: ROOM_WALLS, light: ROOM_LIGHTS, sign: ROOM_SIGNS } as const;
 type FinishKind = keyof typeof FINISHES;
-type Tab = 'things' | 'sign' | 'song' | FinishKind;
+/** Where in the look each of them is kept. */
+const KEY: Readonly<Record<FinishKind, 'floor' | 'wall' | 'light' | 'frame'>> = { floor: 'floor', wall: 'wall', light: 'light', sign: 'frame' };
+type Tab = 'things' | 'song' | FinishKind;
 const TABS: readonly (readonly [Tab, string])[] = [['things', 'רהיטים'], ['floor', 'רצפה'], ['wall', 'קיר'], ['light', 'תאורה'], ['sign', 'שלט'], ['song', 'שיר']];
 const SPEED = 7.5, RUN = 13;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
@@ -79,10 +82,10 @@ export interface HallPart {
  * An arcade: a machine with a cup for every game one is good at, the dolls, and what was put in it.
  * One's own has the hall above it, on the same floor. A friend's is this part alone.
  */
-export function RoomView({ room, mine, onMachine, hall, world: given }: { room: RoomCard; mine: boolean; /** What a visitor may do at a machine. */ onMachine?: (game: string) => React.ReactNode; hall?: HallPart; world?: World }) {
+export function RoomView({ room, mine, onMachine, hall, world: given, roof = false, save: saveLook = saveMine }: { room: RoomCard; mine: boolean; /** The penthouse, which keeps a look of its own. */ roof?: boolean; save?(change: Partial<RoomLook>): void; /** What a visitor may do at a machine. */ onMachine?: (game: string) => React.ReactNode; hall?: HallPart; world?: World }) {
   const navigate = useNavigate();
   const wallet = useWallet(), buddy = useBuddy(), forms = useForms();
-  const { look } = room;
+  const { look } = room, whole = useWhole();
   const size = useMemo(() => sizeOf(room.machines.length), [room.machines.length]);
   const ids = useMemo(() => [...room.machines.map((m) => `m:${m.game}`), ...room.decor.filter((d) => !look.stored.includes(d)).map((d) => `d:${d}`)], [room.machines, room.decor, look.stored]);
   const at = useMemo(() => arrange(size, ids, look.at), [size, ids, look.at]);
@@ -148,7 +151,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
     if (g.spot) return hall?.arrive(g.spot);
     if (!g.machine && !g.dolls && !g.out) return;
     me.current.look = g.out ? undefined : 'back';
-    if (g.out) return navigate('/friends');
+    if (g.out) return navigate(roof ? '/arcade' : '/friends');
     sfx.tap();
     buzz(8);
     setOpen(g);
@@ -167,7 +170,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
     w.way = [...(w.way[0] ? [w.way[0]] : []), ...way];
   };
   here.walk.current = walk;
-  const toMine = () => walk([door[0], down0 + door[1] + 2], { run: true }), toHall = () => walk([door[0], down0 - 4], { run: true });
+  const toMine = () => walk([door[0], down0 + door[1] + 2], { run: true }), toHall = () => (roof ? navigate('/arcade') : walk([door[0], down0 - 4], { run: true }));
   /** The companion's own trick, and everybody near sees it. */
   const perform = (from: { x: number; y: number }) => {
     const key = `${buddy!.series}:${buddy!.i}`;
@@ -324,7 +327,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
         const lifted = carried?.id === id ? carried : null, [x, y] = lifted ? lifted.to : home;
         const flat = isFlat(id), key = id.slice(2), up = q.held === id ? 5 + Math.round(Math.sin(now / 160) * 2) : 0;
         const m = id.startsWith('m:') ? q.machines.find((n) => n.game === key) : null;
-        const pic = m ? cabinet(frameHue(key), m.rank, blink) : piece(key as PieceId, blink), h = m ? CABINET.h : PIECE[key as PieceId].h, wide = m ? CABINET.w : PIECE[key as PieceId].w;
+        const pic = m ? cabinet(frameHue(key), m.gold ? 5 : m.rank, blink) : piece(key as PieceId, blink), h = m ? CABINET.h : PIECE[key as PieceId].h, wide = m ? CABINET.w : PIECE[key as PieceId].w;
         const X = x * T + Math.round((widthOf(id) * T - wide) / 2) - cx, Y = (y + 1) * T - h + (flat ? 12 : 0) - cy;
         if (X > W || X + wide < 0 || Y > H || Y + h < 0) continue;
         list.push({
@@ -382,7 +385,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
   const buy = async () => {
     if (!ask || !(await wallet.buyOnce(roomItem(ask.kind, ask.id), ask.price)).ok) return setAsk(null);
     sfx.reveal('rare');
-    if (ask.kind !== 'item') saveLook({ [ask.kind]: ask.id });
+    if (ask.kind !== 'item') saveLook({ [KEY[ask.kind]]: ask.id });
     else {
       // Its place is settled now, so what is bought next does not move it, and the view goes to it.
       const id = `d:${ask.id}`, all = arrange(size, [...ids.filter((x) => x !== id), id], { ...look.at, ...at });
@@ -395,11 +398,11 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
   };
   const owns = (kind: FinishKind, f: Finish) => f.price === 0 || wallet.purchases.some((p) => p.itemId === roomItem(kind, f.id));
   const finishes = (kind: FinishKind, all: readonly Finish[]) =>
-    all.map((f) => {
-      const mineToo = owns(kind, f), on = look[kind] === f.id;
+    all.filter((f) => !f.set || whole.includes(f.set)).map((f) => {
+      const mineToo = owns(kind, f), on = look[KEY[kind]] === f.id;
       return (
-        <button key={f.id} aria-pressed={on} onClick={() => (mineToo ? saveLook({ [kind]: f.id }) : setAsk({ kind, ...f }))}>
-          <i className={`swatch is-${f.id}`} aria-hidden="true" />
+        <button key={f.id} aria-pressed={on} onClick={() => (mineToo ? saveLook({ [KEY[kind]]: f.id }) : setAsk({ kind, ...f }))}>
+          {kind === 'sign' ? <GoodPic g={{ kind, id: f.id }} size={54} /> : <i className={`swatch is-${f.id}`} style={f.set ? { background: `radial-gradient(${setById(f.set)!.color}, #0b0626 75%)` } : undefined} aria-hidden="true" />}
           <b>{f.name}</b>
           <small>{on ? '✓' : mineToo ? 'שלך' : <Coins n={f.price} size={12} />}</small>
         </button>
@@ -415,7 +418,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
     <div className={`page page--tabs rm ${hall ? `hall is-${hall.light}` : ''}`}>
       <header className="hall__top">
         <h1>
-          <span>{mine ? 'ארקייד' : `הארקייד של ${room.name || 'חבר'}`}</span>
+          <span>{roof ? 'הפנטהאוז' : mine ? 'ארקייד' : `הארקייד של ${room.name || 'חבר'}`}</span>
         </h1>
         <span className="head-end">
           <Purse />
@@ -428,7 +431,8 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
           <div ref={world} className="hw__world" style={{ width: COLS * T * S, height: (down0 + size.rows) * T * S }}>
             {!edit && hall?.signs}
             <div className="rm__area" style={{ top: down0 * T * S }}>
-              <b className={`rm__neon ${(look.sign || room.name).length > 8 ? 'is-long' : ''}`} dir="auto" style={{ left: (size.x0 + 0.4) * T * S, width: (signTo - size.x0 - 0.4) * T * S, '--neon': look.neon } as React.CSSProperties}>
+              <b className={`rm__neon ${(look.sign || room.name).length > 8 ? 'is-long' : ''} ${look.frame !== 'plain' ? `sign is-sign-${look.frame}` : ''}`} dir="auto" style={{ left: (size.x0 + 0.4) * T * S, width: (signTo - size.x0 - 0.4) * T * S, '--neon': look.neon } as React.CSSProperties}>
+                {look.frame !== 'plain' && <i aria-hidden="true">{setById(look.frame)?.icon}</i>}
                 {look.sign || room.name || 'KRAZY'}
               </b>
               <button className="rm__dolls" style={{ left: dollsFrom * T * S, width: (size.x0 + size.wide - 0.4 - dollsFrom) * T * S }} onClick={(e) => (e.stopPropagation(), !edit && setOpen({ dolls: true }))} aria-label={`${DOLLS_NAME}, ${dolls.length} בובות`}>
@@ -463,8 +467,8 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
         )}
         {!room.machines.length && !edit && inMine && (
           <div className="rm__first">
-            <b>{mine ? 'המכונה הראשונה שלך קרובה' : 'עוד אין כאן מכונות'}</b>
-            <small>{mine ? `כל משחק שאוספים בו ${MACHINE_AT} ⭐ מקבל כאן מכונה עם גביע` : ''}</small>
+            <b>{roof ? 'כאן עומדות המכונות הכי טובות' : mine ? 'המכונה הראשונה שלך קרובה' : 'עוד אין כאן מכונות'}</b>
+            <small>{roof ? 'מי שמגיעה לדרגת זהב ומעלה עולה לפנטהאוז' : mine ? `כל משחק שאוספים בו ${MACHINE_AT} ⭐ מקבל כאן מכונה עם גביע` : ''}</small>
           </div>
         )}
         {note && <p className="rm__note" role="status">{note}</p>}
@@ -507,6 +511,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
                   <small>מה כתוב על השלט</small>
                   <input value={look.sign} maxLength={SIGN_LONG} placeholder={room.name || 'KRAZY'} dir="auto" onChange={(e) => saveLook({ sign: e.target.value })} />
                 </label>
+                {finishes('sign', ROOM_SIGNS)}
                 {NEONS.map((c) => (
                   <button key={c} className="is-small" aria-pressed={look.neon === c} onClick={() => saveLook({ neon: c })} aria-label="צבע ניאון">
                     <i className="swatch" style={{ background: c }} aria-hidden="true" />
@@ -528,7 +533,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
           </div>
         </section>
       ) : inMine || !hall ? (
-        <nav className="gdn__bar is-icons" aria-label="בארקייד שלי">
+        <nav className="rm__bar is-icons" aria-label="בארקייד שלי">
           <button className="is-main" onClick={() => ((gaze.current = { x: me.current.x, y: Math.max(0, me.current.y - down0) }), setEdit(true), tell('גוררים כל דבר למקום חדש'))}>
             <span aria-hidden="true">🛠️</span>
             לעצב
@@ -542,7 +547,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
             <bdi dir="ltr">{room.machines.length}/{registry.list().length}</bdi>
           </button>
           <button onClick={toHall}>
-            <span aria-hidden="true">⬆️</span>
+            <span aria-hidden="true">{roof ? '🛗' : '⬆️'}</span>
             לאולם
           </button>
         </nav>
@@ -557,9 +562,9 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
             <h2>
               <GameIcon id={chosen.game} size={34} /> {registry.get(chosen.game).meta.name}
             </h2>
-            <Looks game={chosen.game} rank={chosen.rank} />
+            <Looks game={chosen.game} rank={chosen.rank} gold={chosen.gold === true} />
             <p>
-              {MASTERY[chosen.rank - 1]!.icon} גביע {MASTERY[chosen.rank - 1]!.name}
+              {chosen.gold ? '🏆 מכונת זהב: כל הרמות, והדרגה הכי גבוהה' : `${MASTERY[chosen.rank - 1]!.icon} גביע ${MASTERY[chosen.rank - 1]!.name}`}
               {mine && MASTERY[chosen.rank] && ` · עוד ${MASTERY[chosen.rank]!.at - chosen.points} ⭐ ל${MASTERY[chosen.rank]!.name}`}
             </p>
             {chosen.best && (
@@ -593,7 +598,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
       <Sheet open={ask !== null} onClose={() => setAsk(null)} label="קנייה לארקייד">
         {ask && (
           <div className="rm__buy">
-            {ask.kind === 'item' ? <Thing id={ask.id as PieceId} big /> : <i className={`swatch is-${ask.id}`} aria-hidden="true" />}
+            {ask.kind === 'item' ? <Thing id={ask.id as PieceId} big /> : ask.kind === 'sign' ? <GoodPic g={{ kind: 'sign', id: ask.id }} size={120} /> : <i className={`swatch is-${ask.id}`} aria-hidden="true" />}
             <h2>{ask.name}</h2>
             <p>
               <Coins n={ask.price} size={18} />
@@ -618,8 +623,8 @@ export function RoomView({ room, mine, onMachine, hall, world: given }: { room: 
 }
 
 /** The machine as it looks now, and at the ranks still ahead. */
-function Looks({ game, rank }: { game: string; rank: number }) {
-  const all = useMemo(() => MASTERY.map((_, i) => cabinet(frameHue(game), i + 1).toDataURL()), [game]);
+function Looks({ game, rank, gold }: { game: string; rank: number; gold: boolean }) {
+  const all = useMemo(() => MASTERY.map((_, i) => cabinet(frameHue(game), gold && i + 1 === rank ? 5 : i + 1).toDataURL()), [game, gold, rank]);
   return (
     <div className="rm__looks" role="img" aria-label="איך המכונה נראית בכל דרגה">
       {MASTERY.map((m, i) => (

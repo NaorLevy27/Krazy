@@ -1,16 +1,17 @@
 import { What } from '../components/What';
-import { goodTickets, ROOM_GOODS, roomItem, SONG_TICKETS, songItem, hasKrazyk, krazykAt, PERK_KIND, PERKS, prizeFor, RARITY_LABEL, rarityOf, RARITY_ORDER, readKrazyk, type Perk, type PerkKind } from '@krazy/economy';
+import { counterWear, goodTickets, PERK_KIND, PERKS, RARITY_NAME, ROOM_GOODS, roomItem, SONG_TICKETS, songItem, WEAR_TICKETS, wardrobe, wearId, type Perk, type PerkKind, type WearItem } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { updateSettings, useSettings } from '../app/settings';
 import { originOr } from '../app/places';
 import { sfx } from '../app/sound';
-import { useWallet, type Catch } from '../app/wallet';
+import { saveAvatar, useAvatar } from '../app/avatar';
+import { useWallet } from '../app/wallet';
 import { Finish } from './Finish';
-import { KrazykPic } from './KrazykPic';
+import { AvatarArt } from '../world/AvatarArt';
+import { Sheet } from '../components/Sheet';
 import { GoodPic } from './GoodPic';
-import { Reveal } from './Reveal';
 import { SONGS } from '../app/songs';
 
 const FIELD: Readonly<Record<PerkKind, 'finish' | 'sounds' | 'trick'>> = { finish: 'finish', sound: 'sounds', trick: 'trick' };
@@ -21,17 +22,8 @@ export function Prizes() {
   const navigate = useNavigate();
   const wallet = useWallet();
   const settings = useSettings();
-  const [tab, setTab] = useState<'krazyks' | 'perks' | 'room'>(() => (wallet.perks.size || wallet.tickets >= 60 ? 'krazyks' : 'perks'));
+  const [tab, setTab] = useState<'wear' | 'room' | 'perks'>('wear');
   const [show, setShow] = useState<{ id: string; at: number } | null>(null);
-  const [box, setBox] = useState<Catch | null>(null);
-  const list = useMemo(
-    () =>
-      wallet.pool
-        .map((k) => readKrazyk(k)!)
-        .flatMap(({ series: m, i }) => (hasKrazyk(wallet.shelf, m, i) ? [] : [{ m, i, price: prizeFor(i) }]))
-        .sort((a, b) => a.price - b.price || RARITY_ORDER.indexOf(rarityOf(a.i)) - RARITY_ORDER.indexOf(rarityOf(b.i))),
-    [wallet.pool, wallet.shelf],
-  );
   const use = (p: Perk) => {
     const on = settings[FIELD[p.kind]] === p.id;
     updateSettings({ [FIELD[p.kind]]: on ? '' : p.id });
@@ -48,8 +40,8 @@ export function Prizes() {
         <What id="tickets" className="shf__sum">{wallet.tickets} 🎟️</What>
       </header>
       <div className="prz__tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'krazyks'} onClick={() => setTab('krazyks')}>
-          קרייזיקים
+        <button role="tab" aria-selected={tab === 'wear'} onClick={() => setTab('wear')}>
+          תלבושות
         </button>
         <button role="tab" aria-selected={tab === 'perks'} onClick={() => setTab('perks')}>
           פרסים חיים
@@ -60,26 +52,8 @@ export function Prizes() {
       </div>
       {tab === 'room' ? (
         <ForRoom />
-      ) : tab === 'krazyks' ? (
-        list.length ? (
-          <div className="prz__grid">
-            {list.map(({ m, i, price }) => {
-              const lack = price - wallet.tickets, r = rarityOf(i);
-              return (
-                <button key={`${m}${i}`} className={`shf__one is-${r} ${lack <= 0 ? 'is-mine' : ''}`} disabled={lack > 0} onClick={() => void wallet.prize(m, i).then((ok) => ok && setBox({ result: 'hold', machine: m, doll: i, fresh: true }))}>
-                  <KrazykPic machine={m} i={i} size={60} mute />
-                  <b>{krazykAt(m, i).name}</b>
-                  <small>
-                    {RARITY_LABEL[r]} · {price} 🎟️
-                  </small>
-                  <i>{lack > 0 ? `חסרים ${lack}` : 'לקחת'}</i>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="shf__empty">כל מי שבדלפק כבר אצלך. עם רמת החריפות מצטרפים עוד.</p>
-        )
+      ) : tab === 'wear' ? (
+        <ForMe />
       ) : (
         <div className="prz__perks">
           {(Object.keys(PERK_KIND) as PerkKind[]).sort((a, b) => cheapest(a) - cheapest(b)).map((kind) => (
@@ -114,9 +88,47 @@ export function Prizes() {
         </div>
       )}
       <p className="prz__how">כרטיסים מרוויחים במכונות של האולם ובקרבות מול חברים.</p>
-      {box && <Reveal c={box} onClose={() => setBox(null)} />}
       {show && <Finish key={show.at} kind={show.id} mine={[...wallet.shelf.count.keys()]} onEnd={() => setShow(null)} />}
     </div>
+  );
+}
+
+/** Everything to wear that can be found, each at its price: tried on first, and then taken. */
+function ForMe() {
+  const { purchases, tickets, takeForTickets } = useWallet(), avatar = useAvatar(), [open, setOpen] = useState<WearItem | null>(null);
+  const all = counterWear(wardrobe(purchases)), on = (w: WearItem) => ({ ...avatar, [w.slot]: w.id });
+  if (!all.length) return <p className="shf__empty">כל מה שיש כאן כבר בארון שלך 👑</p>;
+  const price = open ? WEAR_TICKETS[open.rarity] : 0;
+  return (
+    <>
+      <div className="prz__grid">
+        {all.map((w) => (
+          <button key={w.id} className={`shf__one is-${w.rarity} ${tickets >= WEAR_TICKETS[w.rarity] ? 'is-mine' : ''}`} onClick={() => setOpen(w)}>
+            <svg className="prz__wear" viewBox="-28 -76 56 80" aria-hidden="true">
+              <AvatarArt a={on(w)} />
+            </svg>
+            <b>{w.name}</b>
+            <small>
+              {RARITY_NAME[w.rarity]} · {WEAR_TICKETS[w.rarity]} 🎟️
+            </small>
+          </button>
+        ))}
+      </div>
+      <Sheet open={open !== null} onClose={() => setOpen(null)} label="פריט מהדלפק">
+        {open && (
+          <div className="packs__open">
+            <svg viewBox="-42 -86 84 92" width={180} height={190} aria-hidden="true">
+              <AvatarArt a={on(open)} wave />
+            </svg>
+            <h2>{open.name}</h2>
+            <p>{RARITY_NAME[open.rarity]}</p>
+            <button className="k-btn k-btn--primary fr-go" disabled={tickets < price} onClick={() => void takeForTickets(wearId(open.id), price).then((ok) => ok && (sfx.reveal(open.rarity), saveAvatar(on(open)), setOpen(null)))}>
+              {tickets < price ? `חסרים ${price - tickets} 🎟️` : `לקחת ב־${price} 🎟️`}
+            </button>
+          </div>
+        )}
+      </Sheet>
+    </>
   );
 }
 
@@ -125,7 +137,7 @@ function ForRoom() {
   const navigate = useNavigate(), { purchases, tickets, takeForTickets } = useWallet(), has = new Set(purchases.map((p) => p.itemId));
   const all = [
     ...SONGS.filter((s) => s.from?.kind === 'counter').map((s) => ({ item: songItem(s.id), name: s.name, price: SONG_TICKETS, pic: <span className="prz__song">{s.icon}</span> })),
-    ...ROOM_GOODS.map((g) => ({ item: roomItem(g.kind, g.id), name: { item: '', floor: 'רצפת ', wall: 'קיר ', light: 'תאורת ' }[g.kind] + g.name, price: goodTickets(g), pic: <GoodPic g={g} size={54} /> })),
+    ...ROOM_GOODS.map((g) => ({ item: roomItem(g.kind, g.id), name: { item: '', floor: 'רצפת ', wall: 'קיר ', light: 'תאורת ', sign: 'שלט ' }[g.kind] + g.name, price: goodTickets(g), pic: <GoodPic g={g} size={54} /> })),
   ].filter((x) => !has.has(x.item)).sort((a, b) => a.price - b.price);
   if (!all.length) return <p className="shf__empty">הכול כבר אצלך בארקייד.</p>;
   return (

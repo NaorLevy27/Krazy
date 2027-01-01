@@ -1,7 +1,7 @@
-import { createRng } from '@krazy/game-sdk';
 import { describe, expect, it } from 'vitest';
 import { ARCADE_PLAYERS, simulateArcade, type ArcadeRun } from './arcadeSim';
-import { familiesAt, NEED, needFor, NO_DOUBLES, openBox, poolOf, pull, PULL_PRICE, pullPrice, rarityOf, refillAt, seasonAt, SEASONS, STOCK_BOXES, TIGHT_AFTER, WONDERFUL_IN, type Target } from './claw';
+import { NEED, needFor, pull, PULL_PRICE, pullPrice, refillAt, seasonAt, SEASONS, STOCK_BOXES, TIGHT_AFTER, type Target } from './claw';
+import { ROOM_GOODS } from './dolls';
 import { capsuleItem, stockOf } from './krazyks';
 import { cityStars, coinsForPuzzle, coinsSpent, inCoins, stockCoins } from './coins';
 
@@ -48,27 +48,6 @@ describe('the claw', () => {
     expect(stockOf(some, refillAt(at)).boxes).toBe(STOCK_BOXES);
     expect(refillAt(at) - at).toBeLessThanOrEqual(3 * 3_600_000);
   });
-  it('a box never holds a legendary one, the first are never doubles, and a wonderful one comes in time', () => {
-    const rng = createRng('box'), pool = poolOf(familiesAt(1, Date.UTC(2027, 0, 1)));
-    expect(new Set(pool).size).toBe(28);
-    for (let run = 0; run < 200; run++) {
-      const mine = new Set<string>();
-      let dry = 0;
-      for (let n = 0; n < 40; n++) {
-        const k = openBox(pool, mine, dry, () => rng.next()), r = rarityOf(Number(k.split(':')[1]));
-        expect(pool).toContain(k);
-        expect(r).not.toBe('legendary');
-        if (mine.size < NO_DOUBLES) expect(mine.has(k)).toBe(false);
-        mine.add(k);
-        dry = r === 'wonderful' ? 0 : dry + 1;
-        expect(dry).toBeLessThan(WONDERFUL_IN);
-      }
-    }
-  });
-  it('more join as heat grows, and nobody who was in it leaves but the guests of the season', () => {
-    const at = Date.UTC(2027, 0, 1);
-    for (const l of [18, 60]) expect(familiesAt(l, at)).toEqual(expect.arrayContaining([...familiesAt(l - 1, at)])), expect(familiesAt(l, at).length).toBeGreaterThan(familiesAt(l - 1, at).length);
-  });
   it('the season’s machine changes every six weeks, and comes back half a year later', () => {
     const at = (d: number) => seasonAt(Date.UTC(2026, 11, 29) + d * 86_400_000);
     expect(at(0)).toMatchObject({ id: 'winter', daysLeft: 42 });
@@ -83,9 +62,9 @@ describe('a month in the arcade', () => {
   const runs = (i: number, days = 30, start = 0) => Array.from({ length: RUNS }, (_, n) => simulateArcade(ARCADE_PLAYERS[i]!, `t${n}`, days, start));
   const mean = (all: readonly ArcadeRun[], f: (r: ArcadeRun) => number) => all.reduce((n, r) => n + f(r), 0) / all.length;
   const median = (all: readonly ArcadeRun[], f: (r: ArcadeRun) => number | null) => all.map((r) => f(r) ?? 999).sort((a, b) => a - b)[Math.floor(all.length / 2)]!;
-  const shelf = poolOf(familiesAt(250, Date.UTC(2026, 11, 29))).length;
+  const all = ROOM_GOODS.length;
 
-  it('the legendary is a goal of a season: days 20 to 30 for whoever plays daily, and within eight weeks for whoever plays ten a week', () => {
+  it('the golden night is a goal of a season: days 20 to 30 for whoever plays daily, and within eight weeks for whoever plays ten a week', () => {
     for (const i of [1, 2]) {
       const day = median(runs(i), (r) => r.legendary);
       expect(day).toBeGreaterThanOrEqual(20);
@@ -94,14 +73,11 @@ describe('a month in the arcade', () => {
     expect(median(runs(0, 56), (r) => r.legendary)).toBeGreaterThan(30);
     expect(median(runs(0, 56), (r) => r.legendary)).toBeLessThanOrEqual(56);
   });
-  it('the shelf outlasts the month, and coins have more than one place to go', () => {
-    const active = runs(2);
-    expect(mean(active, (r) => r.dolls)).toBeLessThan(shelf * 0.95);
-    expect(mean(active, (r) => r.left / r.earned)).toBeLessThan(0.15);
-    for (const i of [0, 1, 2]) expect(mean(runs(i), (r) => (r.spent.packs + r.spent.shop + r.spent.shine) / r.earned)).toBeGreaterThan(0.25);
-  });
-  it('the founder’s fifty thousand don’t finish the game for a regular player', () => {
-    expect(mean(runs(1, 30, 53_000), (r) => r.dolls)).toBeLessThan(shelf * 0.9);
+  it('the arcade is not filled in a month, and the coins have where to go', () => {
+    expect(mean(runs(1), (r) => r.things)).toBeLessThan(all * 0.9);
+    expect(mean(runs(2), (r) => r.left / r.earned)).toBeLessThan(0.2);
+    // Boxes never pay for themselves.
+    for (const i of [0, 1, 2]) expect(mean(runs(i), (r) => r.boxed)).toBeLessThan(mean(runs(i), (r) => r.spent.claw) * 0.6);
   });
 });
 

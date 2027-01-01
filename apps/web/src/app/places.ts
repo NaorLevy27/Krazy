@@ -3,13 +3,13 @@
  * player is under the last of them, friends and settings too. And one window at most opens by
  * itself in a visit.
  */
-export type TabId = 'friends' | 'arcade' | 'home' | 'shelf' | 'me';
-export const ROOT: Readonly<Record<TabId, string>> = { friends: '/friends', arcade: '/arcade', home: '/', shelf: '/shelf', me: '/profile' };
+export type TabId = 'friends' | 'arcade' | 'home' | 'shop' | 'me';
+export const ROOT: Readonly<Record<TabId, string>> = { friends: '/friends', arcade: '/arcade', home: '/', shop: '/shop', me: '/profile' };
 const UNDER: readonly [TabId, readonly string[]][] = [
   ['friends', ['/friends', '/visit', '/together', '/table', '/local', '/party', '/find']],
   ['arcade', ['/arcade']],
-  ['shelf', ['/shelf']],
-  ['me', ['/profile', '/me', '/gifts', '/achievements', '/settings', '/guide', '/trail', '/levels']],
+  ['shop', ['/shop']],
+  ['me', ['/profile', '/shelf', '/me', '/gifts', '/achievements', '/settings', '/guide', '/trail', '/levels']],
 ];
 export const tabOf = (path: string): TabId => UNDER.find(([, all]) => all.some((p) => path === p || path.startsWith(`${p}/`)))?.[0] ?? 'home';
 
@@ -20,7 +20,7 @@ export const keepScroll = (path: string, y: number) => scrolled.set(path, y);
 /** The last screen that is a place, and not a game or a machine: where "back" from one of those goes. */
 let from: string | null = null;
 export const keepOrigin = (path: string) => {
-  if (!/^\/quick$|^\/(play|table|find|party)\/|^\/arcade\/(?!mine)/.test(path)) from = path;
+  if (!/^\/quick$|^\/(play|table|find|party)\/|^\/arcade\/(?!mine|sets|roof)/.test(path)) from = path;
 };
 export const originOr = (other: string) => from ?? other;
 

@@ -18,7 +18,7 @@ describe('the journey', () => {
       for (const s of c.stations) expect(ids.has(s.game), s.game).toBe(true);
       if (i) expect(c.heat).toBeGreaterThan(STORY[i - 1]!.heat);
       expect(krazykAt(readKrazyk(chapterFriend(i))!.series, readKrazyk(chapterFriend(i))!.i).name).toBeTruthy();
-      expect(storyPrizes(i, STATIONS - 1).some((p) => p.kind === 'krazyk')).toBe(true);
+      expect(storyPrizes(i, STATIONS - 1).some((p) => p.kind === 'capsule')).toBe(true);
     });
   });
   it('stations open one after another, and a chapter with heat', () => {

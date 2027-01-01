@@ -1,3 +1,4 @@
+import { SETS } from './sets';
 import { describe, expect, it } from 'vitest';
 import { allDolls, dollsOf, drawGood, goodRarity, ROOM_GOODS, roomItem, SKILL_DOLLS, type DollInput } from './dolls';
 import { STATIONS, STORY } from './story';
@@ -37,7 +38,7 @@ describe('dolls', () => {
   });
   it('those still to earn say how far along they are, and never count as earned', () => {
     const x: DollInput = { results: [r(0)], duels: [], passed: STORY.map((_, i) => (i ? 0 : 7)) }, all = allDolls(x, ['zip', 'flow'], '2027-01');
-    expect(all).toHaveLength(2 + STORY.length + SKILL_DOLLS.length + 1);
+    expect(all).toHaveLength(2 + STORY.length + SKILL_DOLLS.length + 1 + SETS.length);
     expect(all.find((d) => d.id === 'game:zip')).toMatchObject({ tier: 0, n: 9, next: 30 });
     expect(all.find((d) => d.id === 'story:0')).toMatchObject({ tier: 0, n: 7, next: STATIONS });
     expect(all.every((d) => d.tier === 0)).toBe(true);

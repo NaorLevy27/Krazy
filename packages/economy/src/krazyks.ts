@@ -235,6 +235,8 @@ export const prizeItemId = (series: string, i: number) => `prize:${series}:${i}`
 export const meltItem = (series: string, i: number) => `melt:${series}:${i}`;
 export const shineItem = (series: string, i: number) => `shine:${series}:${i}`;
 export const NIGHT_ITEM = 'night:all';
+/** The golden box was opened, and with it the night is over. */
+export const NIGHT_OVER = 'night:over';
 /** Given to a friend, or got from one. The gift's own id makes it count once on every phone. */
 export const gaveItem = (key: string, gift: string) => `gave:${key}:${gift}`;
 export const gotItem = (key: string, gift: string) => `got:${key}:${gift}`;
@@ -291,7 +293,8 @@ export function shelfOf(purchases: readonly Bought[], now = Date.now(), dust = 0
       if (how === 'free') freeEver++, day === today && freeUsed++;
       days.set(day, Math.max(days.get(day) ?? 0, what === 'hold' ? 2 : 1));
       misses = what === 'hold' ? 0 : misses + 1;
-    } else if (kind === 'night') (night = { misses: 0 }), nights++;
+    } else if (p.itemId === NIGHT_OVER) night = null;
+    else if (kind === 'night') (night = { misses: 0 }), nights++;
     else if (kind === 'shine') shining.add(key);
     // The same powder: a double from a pack, and a piece made to order.
     else if (kind === 'dust') powder += Number(series) || 0;

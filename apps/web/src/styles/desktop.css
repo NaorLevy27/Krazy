@@ -27,7 +27,7 @@
   /* ---------- the pages ---------- */
   #root .page.prof, #root .page.shopx, #root .page.ach, #root .page.gb, #root .page.lib, #root .page.stages, #root .page.prz, #root .page.shf { max-width: 940px; }
   /* The worlds are twenty-four tiles across; wider than that there is nothing to see. */
-  #root .page.hall, #root .page.rm, #root .page.gdn { max-width: 792px; }
+  #root .page.hall, #root .page.rm { max-width: 792px; }
   #root .hx { --page-max: 1080px; display: grid; grid-template: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr) / minmax(0, 1.05fr) minmax(0, 1fr); column-gap: 34px; row-gap: 14px; padding: 18px 26px; }
   #root .hx > * { grid-column: 2; }
   #root .hx > .hx__top { grid-area: 1 / 1 / 2 / 3; }
@@ -116,11 +116,11 @@
 @media (min-width: 2200px) and (min-height: 1150px) { :root { --z: 1.6; } }
 @media (min-width: 1360px) and (min-height: 780px) {
   :root { --rail: calc(204px * var(--z)); }
-  #root .page:not(.page--play, .hall, .rm, .gdn, .mach), #root .hx { zoom: var(--z); min-height: calc(100dvh / var(--z)); }
+  #root .page:not(.page--play, .hall, .rm, .mach), #root .hx { zoom: var(--z); min-height: calc(100dvh / var(--z)); }
   #root .hx { height: calc(100dvh / var(--z)); }
   #root .page.doors { height: calc((100dvh - 40px) / var(--z)); }
   #root .tabs { width: 204px; }
-  #root .page:is(.hall, .rm, .gdn, .mach) .tabs { zoom: var(--z); }
+  #root .page:is(.hall, .rm, .mach) .tabs { zoom: var(--z); }
   /* A game: a wider table, and its keys, tools and head in the same proportion to the board. */
   :root { --side: calc(372px * var(--z)); }
   #root .page--play:has(.pz > .pz__stage, .sdk) { max-width: calc(780px * var(--z)); }
@@ -128,8 +128,8 @@
   #root .page--play > header, #root .page--play :is(.gt, .sdk-tools, .sdk-pad, .cw__keys, .wdl-keys, .nono__rules, .nono__modes, .nono__strikes, .cw__clue, .hg__kind, .hg__word, .hg__keys, .tv) { zoom: var(--z); }
   #root .page--play .sdk { --board: min(calc(100dvh - 90px - 50px * var(--z)), 980px); }
   #root .page--play .cw__grid { --u: min(calc((100cqw - 2px * var(--cols)) / var(--cols)), calc((100cqh - 2px * var(--rows)) / var(--rows)), 96px); }
-  #root .page:not(.page--play, .hall, .rm, .gdn, .mach) .sheet__panel, #root .hx .sheet__panel { max-height: calc((100dvh - 48px) / var(--z)); }
-  #root .page:is(.page--play, .hall, .rm, .gdn, .mach) .sheet__panel { zoom: var(--z); max-height: calc((100dvh - 48px) / var(--z)); }
+  #root .page:not(.page--play, .hall, .rm, .mach) .sheet__panel, #root .hx .sheet__panel { max-height: calc((100dvh - 48px) / var(--z)); }
+  #root .page:is(.page--play, .hall, .rm, .mach) .sheet__panel { zoom: var(--z); max-height: calc((100dvh - 48px) / var(--z)); }
 }
 
 /* A mouse shows where it is. */

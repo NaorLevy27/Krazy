@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PERKS } from './tickets';
 import { SERIES, trickOf } from './krazyks';
-import { bondAt, cravers, favourite, findsOf, FIND_HOURS, growItem, GROW_PRICE, MEAL_PRICE, mealItem, pointsOf, SNACKS, doesAsMuchAs, palGift, bondOf, BONDS, secondTrick, treatItem, WIN_FINISH, withItem } from './scenes';
+import { favourite, growItem, mealItem, pointsOf, SNACKS, doesAsMuchAs, palGift, bondOf, BONDS, secondTrick, treatItem, WIN_FINISH, withItem } from './scenes';
 
 describe('treats', () => {
   it('bring a Krazyk closer, one a day, and only the one that got them', () => {
@@ -27,8 +27,7 @@ describe('treats', () => {
   });
 });
 
-describe('the garden', () => {
-  const ranks = (n: number, rank: number) => new Map(Array.from({ length: n }, (_, i) => [`s${1 + (i >> 3)}:${i % 8}`, rank]));
+describe('what the garden left', () => {
   it('food counts, its favourite twice, and coins make up what is missing', () => {
     const key = 's1:2', like = favourite(key), other = SNACKS.find((s) => s.id !== like)!.id, day = '2027-01-01';
     expect(bondOf([{ itemId: mealItem(key, day, 0, other) }, { itemId: mealItem(key, day, 1, like) }], key).treats).toBe(3);
@@ -36,20 +35,5 @@ describe('the garden', () => {
     expect(bondOf([{ itemId: growItem(key, 1, 3) }, { itemId: growItem(key, 1, 2) }], key).treats).toBe(3);
     expect(pointsOf([{ itemId: withItem(key, day), at: 5 }, { itemId: withItem(key, 'b'), at: 50 }], 20).get(key)).toBe(1);
     expect(new Set(SERIES.flatMap((s) => s.krazyks.map((_, i) => favourite(`${s.id}:${i}`)))).size).toBe(4);
-  });
-  it('only those who are close find things, the same all day, a few at a time', () => {
-    expect(findsOf('2027-01-01', ranks(20, 0), 23)).toEqual([]);
-    expect(findsOf('2027-01-01', ranks(20, 1), 8)).toHaveLength(2);
-    expect(findsOf('2027-01-01', ranks(20, 1), 23)).toHaveLength(FIND_HOURS.length);
-    expect(findsOf('2027-01-01', ranks(20, 1), 23).slice(0, 2)).toEqual(findsOf('2027-01-01', ranks(20, 1), 8));
-    expect(new Set(findsOf('2027-01-01', ranks(20, 3), 23).map((f) => f.key)).size).toBe(6);
-  });
-  it('is no money machine: a year of finds never pays back what a full garden cost', () => {
-    const all = ranks(60, 5);
-    const year = Array.from({ length: 365 }, (_, d) => findsOf(`d${d}`, all, 23).reduce((n, f) => n + f.coins, 0)).reduce((a, b) => a + b, 0);
-    expect(year).toBeLessThan(60 * 30 * Math.min(GROW_PRICE, MEAL_PRICE / 2) * 3);
-    expect(year / 365).toBeLessThan(900);
-    expect(bondAt(1).rank).toBe(1);
-    expect(cravers('d1', [...all.keys()])).toHaveLength(3);
   });
 });

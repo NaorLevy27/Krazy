@@ -1,9 +1,6 @@
-import { krazykAt, LEAGUES, readKrazyk, TOUR_STEP, type Find } from '@krazy/economy';
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { LEAGUES, TOUR_STEP } from '@krazy/economy';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { signatureOf } from '../arcade/signatures';
-import { KrazykPic } from '../arcade/KrazykPic';
 import { toName } from '../app/labels';
 import { useInstallOffer, useLine } from '../app/net';
 import { isBirthday, useSettings } from '../app/settings';
@@ -17,49 +14,8 @@ import { Coins } from './Coin';
 import { DropChip } from './Drop';
 import { useLeague } from './League';
 import { InstallSheet } from './Net';
-import { Sheet } from './Sheet';
 import { UpdateChip, useUpdateNews } from './UpdatePrompt';
 import '../styles/tray.css';
-
-/* ---------- what one of them found ---------- */
-
-let wanted = false;
-const heard = new Set<() => void>();
-const say = (on: boolean) => ((wanted = on), heard.forEach((f) => f()));
-/** Opens what a Krazyk found, from wherever one is. */
-export const openFind = () => say(true);
-export function FindGift() {
-  const open = useSyncExternalStore((f) => (heard.add(f), () => void heard.delete(f)), () => wanted);
-  const { finds, takeFind } = useWallet(), [got, setGot] = useState<Find | null>(null);
-  const next = () => {
-    const f = finds.find((x) => x.id !== got?.id);
-    if (!f) return close();
-    setGot(f);
-    sfx.reveal('rare');
-    void takeFind(f.id);
-  };
-  const close = () => (say(false), setGot(null));
-  useEffect(() => {
-    if (open && !got) next();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-  if (!open || !got) return null;
-  const k = readKrazyk(got.key)!, more = finds.filter((x) => x.id !== got.id).length;
-  return createPortal(
-    <Sheet open onClose={close} label="מצאו לך משהו">
-      <div className="fnd" key={got.id}>
-        <KrazykPic machine={k.series} i={k.i} size={120} className="is-bob" face="happy" mute />
-        <h2>{krazykAt(k.series, k.i).name} מצא לך</h2>
-        <strong>{got.coins ? <Coins n={got.coins} sign="+" size={26} /> : `+${got.tickets} 🎟️`}</strong>
-        <p>״{signatureOf(got.key).tap}״</p>
-        <button className="k-btn k-btn--primary" onClick={more ? next : close}>
-          {more ? `לפתוח עוד ${more === 1 ? 'אחת' : more}` : 'תודה!'}
-        </button>
-      </div>
-    </Sheet>,
-    document.body,
-  );
-}
 
 /* ---------- the tray ---------- */
 
@@ -87,10 +43,6 @@ export function Tray({ onPlay }: { /** Starts a quick game at once. */ onPlay():
   if (cup && !wallet.bonusIds.has(cupId)) cards.push({ id: 'season', icon: '🏆', title: `גביע ${cup.cup} מהעונה`, line: <>לקחת <Coins n={cup.coins} size={13} /></>, go: () => (sfx.reveal('epic'), void wallet.present(cupId, cup.coins)) });
   if (pass.waits) cards.push({ id: 'pass', icon: '🎁', title: pass.waits === 1 ? 'פרס מחכה' : `${pass.waits} פרסים מחכים`, line: 'לקחת', go: () => navigate('/trail?take=1') });
   if (wallet.freePulls) cards.push({ id: 'claw', icon: '🕹️', title: wallet.freePulls === 1 ? 'מנוף חינם' : `${wallet.freePulls} מנופים חינם`, line: isBirthday(birthday) ? 'יום הולדת שמח!' : 'למשוך', go: () => navigate('/arcade/claw') });
-  if (wallet.finds.length) {
-    const k = readKrazyk(wallet.finds[0]!.key)!;
-    cards.push({ id: 'find', icon: '🐾', title: wallet.finds.length === 1 ? `${krazykAt(k.series, k.i).name} מצא לך משהו` : `${wallet.finds.length} מצאו לך משהו`, line: 'לפתוח', go: openFind });
-  }
   if (up && gap > 0 && gap <= NEAR && l.heat > 0) cards.push({ id: 'league', icon: up.icon, title: `עוד ${gap} 🌶️ ${toName(up.name)}`, line: 'לשחק', go: onPlay });
   const chips: ReactNode[] = [];
   if (wallet.drops.length) chips.push(<DropChip key="drop" className="tray__chip" />);

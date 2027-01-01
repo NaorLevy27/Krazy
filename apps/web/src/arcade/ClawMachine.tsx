@@ -1,4 +1,4 @@
-import { GOOD_IN, CAPSULES, isTight, NEED, needFor, ODDS, PULL_PRICE, pullPrice, RARITY_LABEL, refillAt, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, WONDERFUL_IN, type Boxed, type CapsuleRarity, type Target } from '@krazy/economy';
+import { BOX_COINS, BOX_KIND, BOX_ODDS, CAPSULES, isTight, NEED, needFor, PULL_PRICE, pullPrice, RARITIES, RARITY_NAME, refillAt, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, type CapsuleRarity, type Target } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -17,7 +17,7 @@ import { PitView } from './pitView';
 import { Reveal } from './Reveal';
 import { Stick } from './Stick';
 
-/** The one machine, and one heap: who is in the boxes is anybody's guess. */
+/** The one machine, and one heap: what is in the boxes is anybody's guess. */
 export function ClawMachine() {
   return useWallet().ready ? <Machine /> : <ClawFrame />;
 }
@@ -232,7 +232,7 @@ function Machine() {
   const from = useRef<{ x: number; y: number } | null>(null);
   const after = () => {
     setWon(null);
-    if (night) navigate('/shelf/all', { replace: true });
+    if (night) navigate('/arcade', { replace: true });
   };
   return (
     <div className={`page mach ${night ? 'is-night' : ''}`} style={{ '--claw': night ? '#ffc21a' : COLOR } as React.CSSProperties}>
@@ -240,7 +240,7 @@ function Machine() {
         <button className="icon-btn" onClick={() => navigate(originOr('/arcade'))} aria-label="חזרה">
           <IconBack />
         </button>
-        <h1>{night ? '🌙 ליל האגדי' : 'מכונת המנוף'}</h1>
+        <h1>{night ? '🌙 ליל הזהב' : 'מכונת המנוף'}</h1>
         <WalletCoins />
       </header>
       <div className="mach__glass is-deep">
@@ -282,7 +282,7 @@ function Machine() {
           MARK[mark]
         ) : (
           <>
-            {night ? 'האגדי בקופסה המוזהבת' : <>נשארו {left} · מילוי בעוד <bdi dir="ltr">{clock(refillAt(now) - now)}</bdi></>}{' '}
+            {night ? 'משהו אגדי בקופסה המוזהבת' : <>נשארו {left} · מילוי בעוד <bdi dir="ltr">{clock(refillAt(now) - now)}</bdi></>}{' '}
             ·{' '}
             <button className="mach__odds" onClick={() => setOdds(true)}>
               סיכויים
@@ -296,7 +296,7 @@ function Machine() {
           <b>להוריד</b>
           <small dir="rtl">
             {isTight(misses) && left ? 'המנוף מהודק! ' : ''}
-            {night ? 'ליל האגדי' : price ? can ? <>{misses > 0 && 'חצי מחיר: '}<Coins n={price} /></> : <>חסרים <Coins n={price - wallet.coins} /></> : wallet.freePulls > 1 ? `${wallet.freePulls} משיכות חינם` : 'משיכה חינם'}
+            {night ? 'ליל הזהב' : price ? can ? <>{misses > 0 && 'חצי מחיר: '}<Coins n={price} /></> : <>חסרים <Coins n={price - wallet.coins} /></> : wallet.freePulls > 1 ? `${wallet.freePulls} משיכות חינם` : 'משיכה חינם'}
           </small>
         </button>
       </div>
@@ -310,28 +310,31 @@ function Machine() {
           <h2 className="store-sheet__title">הסיכויים, בלי סודות</h2>
           {!night && (
             <>
-              <h3>קופסה: מי בפנים</h3>
+              <h3>קופסה: כמה נדיר מה שבפנים</h3>
               <div className="odds__row">
-                {(Object.keys(ODDS) as Boxed[]).map((r) => (
+                {RARITIES.map((r) => (
                   <span key={r} className={`is-${r}`}>
-                    <b>{ODDS[r]}%</b>
-                    <small>{RARITY_LABEL[r]}</small>
+                    <b>{BOX_ODDS[r]}%</b>
+                    <small>{RARITY_NAME[r]}</small>
                   </span>
                 ))}
               </div>
-              <p>מופלא מובטח תוך {WONDERFUL_IN} קופסאות שנפתחו. החלקה לא נספרת, והמונה נשמר גם כשהמכונה מתמלאת. שש הראשונות אף פעם לא כפולות.</p>
-              <h3>קפסולה: משהו לדמות, לפי הצבע. אחת מ־{GOOD_IN} מחזיקה משהו לארקייד שלך</h3>
+              <p>
+                ב־{BOX_KIND.wear}% יש בגד או אביזר לדמות, ב־{BOX_KIND.piece}% משהו לארקייד, וב־{BOX_KIND.coins}% מטבעות: {RARITIES.map((r, i) => <span key={r}>{i > 0 && ', '}<Coins n={BOX_COINS[r]} size={12} /></span>)}, לפי הנדירות.
+              </p>
+              <p>מה שכבר אצלך לא יוצא שוב. אם באותה נדירות הכול כבר שלך, מקבלים מטבעות במקומו.</p>
+              <h3>קפסולה: משהו לדמות, לפי הצבע</h3>
               <div className="odds__row">
                 {(Object.keys(CAPSULES) as CapsuleRarity[]).map((r) => (
                   <span key={r} className={`is-${r}`}>
                     <b>{CAPSULES[r]}%</b>
-                    <small>{RARITY_LABEL[r]}</small>
+                    <small>{RARITY_NAME[r]}</small>
                   </span>
                 ))}
               </div>
             </>
           )}
-          {!night && <p>כל הקופסאות באותו צבע, והצבע לא אומר כלום על מי שבפנים. רק קפסולות צבועות לפי הנדירות.</p>}
+          {!night && <p>כל הקופסאות באותו צבע, והצבע לא אומר כלום על מה שבפנים. רק קפסולות צבועות לפי הנדירות.</p>}
           <h3>האחיזה: רק מיומנות</h3>
           <p>
             אין הגרלה. האחיזה נקבעת לפי כמה קרוב למרכז ירדת, כמה ישר מונח מה שתפסת, וכמה המנוף היה יציב. לקופסה מספיקה אחיזה של {Math.round(NEED.box * 100)}%, ולקפסולה אגדית {Math.round(NEED.legendary * 100)}%, כי היא כבדה.

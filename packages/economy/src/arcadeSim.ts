@@ -1,37 +1,37 @@
 import { createRng, type Difficulty } from '@krazy/game-sdk';
 import { WEAR } from './avatar';
-import { BREW, familiesAt, openBox, poolOf, pull, pullPrice, POWDER, rarityOf, SHINE, SPARKS_FOR_NIGHT, STOCK_BOXES, WELCOME } from './claw';
-import { EVERY, EVERY_TICKETS } from './krazyks';
+import { pull, pullPrice, SPARKS_FOR_NIGHT, STOCK_BOXES, WELCOME } from './claw';
+import { goodTickets, ROOM_GOODS, roomItem } from './dolls';
+import { openLoot } from './loot';
 import { coinsForPuzzle } from './coins';
-import { heatLevel } from './heat';
 import { DROP_ODDS, DROP_ORDER, DROP_PRIZE } from './drops';
-import { FUN, PERKS, prizeFor } from './tickets';
-import { HEAT_PLAYERS, simulateHeat, type HeatPlayer } from './heatSim';
+import { FUN, PERKS } from './tickets';
+import { HEAT_PLAYERS, type HeatPlayer } from './heatSim';
 
 /*
  * A month (or more) in the arcade, by the real rules: what comes in, what goes out and where,
- * and how full the shelf gets. `npx tsx packages/economy/scripts/arcade.ts` prints the table.
+ * and how full the arcade gets. `npx tsx packages/economy/scripts/arcade.ts` prints the table.
  */
 /** Coins outside the puzzles. The month's journey gives about this much for every eight games, its bank included. */
 export const FULL_DAY = 500, STATION = 600, DUEL_WON = 600, DUEL_LOST = 200;
-const SEASON_START = Date.UTC(2026, 11, 29);
 const PACK = { price: 4_500, count: 3 };
 
 export interface ArcadeRun {
   readonly earned: number;
   readonly games: number;
-  readonly spent: { readonly claw: number; readonly fun: number; readonly packs: number; readonly shop: number; readonly shine: number };
+  readonly spent: { readonly claw: number; readonly fun: number; readonly packs: number; readonly shop: number; readonly room: number };
   readonly left: number;
-  /** Tickets won, and Krazyks chosen with them at the counter. */
+  /** Tickets won, and things chosen with them at the counter. */
   readonly tickets: number;
   readonly chosen: number;
   readonly pulls: number;
   readonly caught: number;
-  readonly dolls: number;
+  /** Things for the arcade, and the coins that came out of boxes. */
+  readonly things: number;
+  readonly boxed: number;
   readonly wear: number;
   /** The day of the tenth different one. */
   readonly firstTen: number | null;
-  readonly wonderful: number | null;
   readonly legendary: number | null;
 }
 /** How well each aims, on average. */
@@ -49,18 +49,17 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
     const i = odds.findIndex((o) => (x -= o) < 0);
     return i < 0 ? odds.length - 1 : i;
   };
-  const heat = simulateHeat(p, seed, days).perDay;
-  const spent = { claw: 0, fun: 0, packs: 0, shop: 0, shine: 0 };
-  const have = new Set<string>(), shining = new Set<string>();
-  let misses = 0, dry = 0;
+  const spent = { claw: 0, fun: 0, packs: 0, shop: 0, room: 0 };
+  const owned = new Set<string>(), things = new Set<string>();
+  let misses = 0, boxed = 0;
   const packAll = WEAR.filter((w) => w.pack).length;
   let packLeft = packAll, packsOpened = 0;
   const sold = WEAR.filter((w) => !w.pack && !w.arcade && w.price > 0).map((w) => w.price).sort((a, b) => a - b);
   const perks = PERKS.map((x) => x.tickets).sort((a, b) => a - b);
-  // Coins go into four pockets: 48% the claw, 12% the ticket machines, 25% packs, 15% clothes and shine.
+  // Coins go into four pockets: 48% the claw, 12% the ticket machines, 25% packs, 15% clothes, and then the arcade.
   let claw = start, fun = 0, ticketsNow = 0, tickets = 0, chosen = 0, packs = 0, rest = 0;
-  let earned = 0, games = 0, powder = 0, pulls = 0, caught = 0, heatSum = 0, done = 0, sparks = 0, wear = 0;
-  let firstTen: number | null = null, wonderful: number | null = null, legendary: number | null = null;
+  let earned = 0, games = 0, pulls = 0, caught = 0, done = 0, sparks = 0, wear = 0;
+  let firstTen: number | null = null, legendary: number | null = null;
   for (let day = 0; day < days; day++) {
     const n = p.games(day);
     let income = 0;
@@ -95,13 +94,10 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
     if (packLeft <= 0) (rest += packs), (packs = 0);
     while (sold.length && rest >= sold[0]!) (rest -= sold[0]!), (spent.shop += sold.shift()!), wear++;
 
-    heatSum += heat[day] ?? 0;
-    const level = heatLevel(heatSum).level;
-    const pool = poolOf(familiesAt(level, SEASON_START + day * 86_400_000));
     let stock = STOCK_BOXES * (VISITS[p.name] ?? 2);
     let free = n > 0 ? (pulls ? 1 : WELCOME) : 0, today = 0, hit = false;
     for (;;) {
-      const more = stock > 0 && pool.some((k) => !have.has(k));
+      const more = stock > 0;
       if (!free && (!more || claw < pullPrice(misses))) break;
       if (free) free--;
       else (claw -= pullPrice(misses)), (spent.claw += pullPrice(misses));
@@ -121,16 +117,13 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
         continue;
       }
       stock--;
-      const target = openBox(pool, have, dry, rand), r = rarityOf(Number(target.split(':')[1]));
-      dry = r === 'wonderful' ? 0 : dry + 1;
-      if (have.has(target)) powder += POWDER[r];
-      else have.add(target), have.size % EVERY === 0 && (ticketsNow += EVERY_TICKETS);
-      if (r === 'wonderful') wonderful ??= day + 1;
-      const lack = pool.filter((k) => !have.has(k)).map((k) => ({ k, cost: BREW[rarityOf(Number(k.split(':')[1]))] })).sort((x, y) => y.cost - x.cost).find((x) => x.cost <= powder);
-      if (lack) (powder -= lack.cost), have.add(lack.k);
-      if (have.size >= 10) firstTen ??= day + 1;
+      const loot = openLoot(owned, things, rand);
+      if (loot.wear) owned.add(loot.wear.id), wear++, packLeft--;
+      else if (loot.piece) things.add(roomItem(loot.piece.kind, loot.piece.id));
+      else (claw += loot.coins), (boxed += loot.coins);
+      if (things.size >= 10) firstTen ??= day + 1;
     }
-    // Tickets, by about how well each plays; then whoever is missing, the rarest that can be had.
+    // Tickets, by about how well each plays; then something for the arcade, the dearest that can be had.
     for (let i = 0; ; i++) {
       const f = FUN[i % FUN.length]!;
       if (fun < f.price) break;
@@ -139,20 +132,18 @@ export function simulateArcade(p: HeatPlayer, seed: string, days = 30, start = 0
     }
     for (let bought = true; bought; ) {
       bought = false;
-      const wish = pool.flatMap((k) => (have.has(k) || rarityOf(Number(k.split(':')[1])) === 'common' ? [] : [{ k, price: prizeFor(Number(k.split(':')[1])) }])).sort((a, b) => b.price - a.price).find((x) => x.price <= ticketsNow);
-      if (wish) (ticketsNow -= wish.price), have.add(wish.k), chosen++, (bought = true);
+      const wish = ROOM_GOODS.flatMap((g) => (things.has(roomItem(g.kind, g.id)) ? [] : [{ k: roomItem(g.kind, g.id), price: goodTickets(g) }])).sort((a, b) => b.price - a.price).find((x) => x.price <= ticketsNow);
+      if (wish) (ticketsNow -= wish.price), things.add(wish.k), chosen++, (bought = true);
       else if (perks.length && ticketsNow >= perks[0]! * 1.5) (ticketsNow -= perks.shift()!), (bought = true);
     }
     if (sparks >= SPARKS_FOR_NIGHT) (sparks -= SPARKS_FOR_NIGHT), (legendary ??= day + 1);
-    // With everyone here, or clothes all bought, what is left makes them shine.
-    for (const key of have) {
-      const price = SHINE[rarityOf(Number(key.split(':')[1]))], full = pool.every((k) => have.has(k));
-      const purse = (sold.length ? 0 : rest) + (full ? claw : 0);
-      if (shining.has(key) || purse < price) continue;
-      const fromRest = Math.min(sold.length ? 0 : rest, price);
-      (rest -= fromRest), (claw -= price - fromRest), (spent.shine += price), shining.add(key);
+    // With clothes all bought, what is left goes into the arcade itself.
+    for (const g of ROOM_GOODS) {
+      const k = roomItem(g.kind, g.id);
+      if (sold.length || things.has(k) || rest + packs * Number(packLeft <= 0) < g.price) continue;
+      (rest -= g.price), (spent.room += g.price), things.add(k);
     }
   }
-  return { earned, games, spent, left: claw + fun + packs + rest, tickets, chosen, pulls, caught, dolls: have.size, wear, firstTen, wonderful, legendary };
+  return { earned, games, spent, left: claw + fun + packs + rest, tickets, chosen, pulls, caught, things: things.size, boxed, wear, firstTen, legendary };
 }
 export const ARCADE_PLAYERS = HEAT_PLAYERS;

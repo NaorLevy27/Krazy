@@ -194,8 +194,8 @@ function Circle({ social, onAdd }: { social: Social; onAdd(): void }) {
             <button className="k-btn k-btn--secondary" onClick={() => navigate(`/visit/${open.id}`)}>
               🕹️ לבקר בארקייד
             </button>
-            <button className="k-btn k-btn--ghost" onClick={() => navigate(`/shelf/all?friend=${open.id}`)}>
-              👾 הקרייזיקים: מי יש ומי חסר
+            <button className="k-btn k-btn--ghost" onClick={() => navigate(`/shelf?friend=${open.id}`)}>
+              👾 המלווים, ומתנות
             </button>
             <button
               className="fr-remove"

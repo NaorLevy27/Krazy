@@ -14,9 +14,9 @@ export interface Present {
   readonly dust: number;
   readonly coins: number;
 }
-const WHY: Readonly<Record<string, string>> = { tour: 'קרייזי פס', story: 'המסע', drop: 'טיפת חריפות', pal: 'מהמלווה', fun: 'מכונה באולם', heat: 'רמה חדשה', mastery: 'דרגה במשחק', achievement: 'הישג' };
+const WHY: Readonly<Record<string, string>> = { tour: 'קרייזי פס', story: 'המסע', drop: 'טיפת חריפות', pal: 'מהמלווה', event: 'הבמה של השבוע', secret: 'הפריט הסודי', fun: 'מכונה באולם', heat: 'רמה חדשה', mastery: 'דרגה במשחק', achievement: 'הישג' };
 /** Won in a match or handed back: not a gift. */
-const NOT = new Set(['duel', 'refund']);
+const NOT = new Set(['duel', 'refund', 'claw']);
 
 interface Thing { readonly id?: string; readonly itemId: string; readonly at: number }
 interface Given { readonly id: string; readonly stars: number; readonly coins?: number; readonly at: number; readonly reason: string }

@@ -20,7 +20,6 @@ import { Visit } from '../screens/Visit';
 import { PlacesKeeper } from '../online/league';
 import { endRace } from './ghosts';
 import { RoomKeeper } from './room';
-import { Garden } from '../arcade/Garden';
 import { ShelfScreen } from '../arcade/Shelf';
 import { Prizes } from '../arcade/Prizes';
 import { LightWheel } from '../arcade/Wheel';
@@ -28,10 +27,11 @@ import { Shoot } from '../arcade/Shoot';
 import { PinsGame } from '../arcade/PinsGame';
 import { Me } from '../screens/Me';
 import { Gifts } from '../screens/Gifts';
-import { FindGift } from '../components/Tray';
 import { Music } from '../components/Music';
 import { NetWord } from '../components/Net';
 import { startNet } from './net';
+import { Roof } from '../arcade/Roof';
+import { SetsScreen } from '../arcade/Sets';
 import { ClawFrame } from '../arcade/ClawFrame';
 import { ActStage } from '../arcade/act';
 import { Profile } from '../screens/Profile';
@@ -45,7 +45,10 @@ import { Local } from '../screens/Local';
 import { PlayMenu, QuickStart } from '../screens/PlayMenu';
 import { CodeOverlay } from '../components/Recovery';
 import { Story } from '../screens/Story';
-import { LevelsScreen, PassScreen } from '../screens/Trail';
+import { LevelsScreen, PassScreen, Taken } from '../screens/Trail';
+import { createPortal } from 'react-dom';
+import { useWallet } from './wallet';
+import { SerialKeeper } from '../online/serials';
 import { Friends } from '../screens/Friends';
 import { OnlineRuntime } from '../online/OnlineProvider';
 import { WalletProvider } from './wallet';
@@ -71,6 +74,12 @@ const Moved = ({ to }: { to: string }) => <Navigate to={to + useLocation().searc
  * All of Krazy. Hash routing: works on any static host and inside the installed PWA without
  * rewrites. Never part of the countdown build (see the countdown gate in vite.config.ts).
  */
+/** The month's secret, told wherever one is when it is found, but never over a board. */
+function SecretFound() {
+  const { secret, secretTold } = useWallet(), { pathname } = useLocation();
+  return secret && !/^\/(play|table|party)\//.test(pathname) ? createPortal(<Taken g={secret} title="מצאת את הפריט הסודי!" onClose={secretTold} />, document.body) : null;
+}
+
 export function FullApp() {
   useState(startAtHome);
   useState(startNet);
@@ -122,7 +131,8 @@ export function FullApp() {
       <Music />
       <NetWord />
       <ActStage />
-      <FindGift />
+      <SecretFound />
+      <SerialKeeper />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<PlayMenu />} />
@@ -150,14 +160,16 @@ export function FullApp() {
         <Route path="/achievements" element={<Achievements />} />
         <Route path="/play/:gameId" element={<Play />} />
         <Route path="/arcade" element={<Hall />} />
-        <Route path="/shelf" element={<Garden />} />
+        <Route path="/shelf" element={<ShelfScreen />} />
         <Route path="/camp/*" element={<Navigate to="/shelf" replace />} />
         <Route path="/garden/:id" element={<Navigate to="/friends" replace />} />
-        <Route path="/shelf/all" element={<ShelfScreen />} />
-        <Route path="/arcade/shelf" element={<Moved to="/shelf/all" />} />
+        <Route path="/shelf/all" element={<Moved to="/shelf" />} />
+        <Route path="/arcade/shelf" element={<Moved to="/shelf" />} />
         <Route path="/local" element={<Local />} />
         <Route path="/arcade/mine" element={<Hall />} />
         <Route path="/arcade/prizes" element={<Prizes />} />
+        <Route path="/arcade/sets" element={<SetsScreen />} />
+        <Route path="/arcade/roof" element={<Roof />} />
         <Route path="/arcade/wheel" element={<LightWheel />} />
         <Route path="/arcade/shoot" element={<Shoot />} />
         <Route path="/arcade/pins" element={<PinsGame />} />
