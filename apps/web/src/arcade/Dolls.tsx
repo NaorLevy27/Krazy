@@ -31,6 +31,15 @@ export function inOrder(dolls: readonly Doll[], order: readonly string[]): reado
   const at = new Map(order.map((id, i) => [id, i]));
   return [...dolls].sort((a, b) => (at.get(a.id) ?? -1) - (at.get(b.id) ?? -1) || b.at - a.at);
 }
+/** The first ones, for a small shelf. Whoever already walks beside the player isn't there twice. */
+export function firstDolls(dolls: readonly Doll[], order: readonly string[], buddy?: { readonly series: string; readonly i: number } | null, n = 3): readonly Doll[] {
+  const twin = (d: Doll) => {
+    if (d.kind !== 'story' || !buddy) return false;
+    const s = storyDoll(d.chapter!);
+    return s.series === buddy.series && s.i === buddy.i;
+  };
+  return inOrder(dolls, order).filter((d) => !twin(d)).slice(0, n);
+}
 const KINDS = [['all', 'הכול'], ['game', 'משחקים'], ['story', 'מסע'], ['set', 'סטים'], ['league', 'ליגה'], ['season', 'עונות'], ['skill', 'אתגרים']] as const;
 
 /** The shelf of dolls: every one there is, what it stands for, and when it was earned or what it still takes. */
