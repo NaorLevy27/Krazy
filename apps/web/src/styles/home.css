@@ -40,11 +40,6 @@
 @media (max-height: 740px) { .hx { gap: 6px; padding-bottom: calc(env(safe-area-inset-bottom) + 84px); } .hx__play { min-height: 84px; } .hx__play b { font-size: 44px; } .hx__day { min-height: 52px; } }
 .hx__row { display: grid; flex: none; grid-template-columns: 1.55fr 1fr; gap: 9px; }
 .hx__row .hx__go { margin-bottom: 6px; }
-.hx__quick { display: grid; align-content: center; justify-items: center; gap: 3px; min-width: 0; margin-bottom: 6px; padding: 6px 7px; background: linear-gradient(#12806a, #0d4554); box-shadow: inset 0 0 0 3px #6fe3c4, 0 7px 0 #08302f; text-align: center; }
-.hx__quick:active { transform: translateY(4px); box-shadow: inset 0 0 0 3px #6fe3c4, 0 3px 0 #08302f; }
-.hx__quick b { font-size: 16px; line-height: 1.15; }
-.hx__quick small { font-size: 13px; font-weight: 600; line-height: 1.2; }
-@media (max-height: 740px) { .hx__quick svg { width: 26px; height: 26px; } }
 
 /* After one of the day's three: which of the others is next. */
 .done__choose { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -53,3 +48,15 @@
 
 /* The shelf of dolls, on the wall behind the player. */
 .hx__dolls { position: absolute; z-index: 1; top: 8px; inset-inline-start: 0; display: flex; align-items: flex-end; min-height: 52px; padding: 0 5px 5px; border: 0; background: linear-gradient(#a86a3a, #7a4420) bottom / 100% 5px no-repeat; line-height: 0; }
+
+/* The mode beside the big button. Both keep their size whatever is written in them. */
+.hx__play { height: 116px; padding: 0 10px; }
+.hx__play small { overflow: hidden; max-width: 100%; font-size: 15px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.hx__row .hx__mode { grid-template-columns: none; align-content: center; justify-items: center; gap: 4px; height: 116px; min-width: 0; min-height: 0; margin-bottom: 6px; padding: 6px; text-align: center; }
+.hx__mode > i { font-size: 30px; }
+.hx__mode > b { font-size: 21px; }
+.hx__row .hx__mode > em { margin-top: 1px; font-size: 13.5px; }
+.mode.is-quick { background: linear-gradient(135deg, #12806a, #0d4554); box-shadow: inset 0 0 0 2px #6fe3c4; }
+.mode.is-free { background: linear-gradient(135deg, #6a3df0, #351a8f); box-shadow: inset 0 0 0 2px #b9a9ff; }
+.mode.is-train { background: linear-gradient(135deg, #4a5a86, #26304f); box-shadow: inset 0 0 0 2px #a9bbe8; }
+@media (max-height: 740px) { .hx__play, .hx__row .hx__mode { height: 84px; } .hx__mode > i { font-size: 21px; } .hx__mode > b { font-size: 17px; } .hx__row .hx__mode { gap: 2px; } .drw .mode { min-height: 70px; } }

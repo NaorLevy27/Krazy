@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { registry } from '../app/games';
 import { MODES, offered, setMode, useMode, useRooms, type Mode, type Side } from '../app/modes';
+import { sfx } from '../app/sound';
 import { store } from '../app/store';
 import { useWallet } from '../app/wallet';
 import { useOnline } from '../online/account';
@@ -17,20 +18,23 @@ import { useDialogFocus } from './useDialogFocus';
 import '../styles/modes.css';
 import '../styles/tray.css';
 
-/** What is there on one side: a name, one line, how long, and what it gives. */
-function Cards({ side }: { side: Side }) {
-  const navigate = useNavigate(), at = useMode(), up = useRooms(), { story, heat } = useWallet(), { social } = useOnline(), { flames } = usePartyNews();
+/** Where one stands in a mode says more than a description, when there is something to say. */
+export function useModeLine() {
+  const { story, heat } = useWallet(), { social } = useOnline(), { flames } = usePartyNews();
   const on = social?.friends.filter((f) => f.online).length ?? 0, here = story.next;
-  // Where one stands says more than a description, when there is something to say.
-  const line = (m: Mode) =>
+  return (m: Mode) =>
     m.id === 'story' ? (here ? `פרק ${here.chapter + 1}, תחנה ${here.station + 1} מתוך ${STATIONS}` : story.waits !== null ? `פרק ${story.waits + 1} נפתח ברמה ${STORY[story.waits]!.heat}, יש לך ${heatLevel(heat.total).level}` : 'הסיפור הושלם!')
     : m.id === 'ranked' && flames ? `הטוב מחמישה. הדירוג שלך: ${flames} 🔥`
     : m.id === 'together' && on ? (on === 1 ? 'חבר אחד מחובר עכשיו' : `${on} חברים מחוברים עכשיו`)
     : m.line;
+}
+/** What is there on one side: a name, one line, how long, and what it gives. A tap chooses it. */
+function Cards({ side, onPick }: { side: Side; onPick(): void }) {
+  const at = useMode(), up = useRooms(), line = useModeLine();
   return (
     <div className="modes">
       {MODES.filter((m) => m.side === side && offered(m, up)).map((m) => (
-        <button key={m.id} className={`mode is-${m.id} ${m.id === at.id ? 'is-last' : ''}`} onClick={() => (setMode(m.id), navigate(m.to))} aria-label={`${m.name}. ${line(m)}. ${m.time}. ${m.gain}`}>
+        <button key={m.id} className={`mode is-${m.id} ${m.id === at.id ? 'is-last' : ''}`} aria-pressed={m.id === at.id} onClick={() => (sfx.tap(), setMode(m.id), onPick())} aria-label={`${m.name}. ${line(m)}. ${m.time}. ${m.gain}`}>
           <i aria-hidden="true">{m.icon}</i>
           <b>{m.name}</b>
           <small>{line(m)}</small>
@@ -67,7 +71,7 @@ function Half() {
     </button>
   );
 }
-/** Behind the big button: alone or online, and under each what it has. It comes in from the side. */
+/** The ways to play, alone or online. Choosing one sets what the big button starts. It comes in from the side. */
 export function ModeDrawer({ open, onClose }: { open: boolean; onClose(): void }) {
   const panel = useRef<HTMLDivElement>(null), up = useRooms(), at = useMode(), [side, setSide] = useState<Side>(at.side);
   useDialogFocus(panel, open);
@@ -82,7 +86,7 @@ export function ModeDrawer({ open, onClose }: { open: boolean; onClose(): void }
       <div className="drw__scrim" onClick={onClose} />
       <div ref={panel} className="drw__panel" role="dialog" aria-modal="true" aria-label="מצבי משחק">
         <header>
-          <h2>שחק</h2>
+          <h2>מה משחקים?</h2>
           <button onClick={onClose} aria-label="סגירה">
             ✕
           </button>
@@ -96,7 +100,7 @@ export function ModeDrawer({ open, onClose }: { open: boolean; onClose(): void }
           ))}
         </div>
         {open && (side === 'solo' ? <Half /> : <NeedsNet what="משחקים עם אחרים" />)}
-        <Cards side={side} />
+        <Cards side={side} onPick={onClose} />
         {side === 'online' && !up && <p className="modes__soon">מדורג וחדרים נפתחים כשיש חיבור לרשת.</p>}
       </div>
     </div>,

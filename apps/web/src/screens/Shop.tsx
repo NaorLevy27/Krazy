@@ -132,7 +132,7 @@ export function Shop() {
 
       <button className="shopx__sets" onClick={() => navigate('/arcade/sets')}>
         <span aria-hidden="true">🧩</span>
-        <b>סטים: תלבושת, שלט, חפץ, שיר ובובה</b>
+        <b>סטים: תלבושת, שלט, חפץ, שיר ופסל</b>
         <i aria-hidden="true">‹</i>
       </button>
       <TabBar />

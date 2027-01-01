@@ -441,7 +441,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
                   look.sign || room.name || 'KRAZY'
                 )}
               </b>
-              <button className="rm__dolls" style={{ left: dollsFrom * T * S, width: (size.x0 + size.wide - 0.4 - dollsFrom) * T * S }} onClick={(e) => (e.stopPropagation(), !edit && setOpen({ dolls: true }))} aria-label={`${DOLLS_NAME}, ${dolls.length} בובות`}>
+              <button className="rm__dolls" style={{ left: dollsFrom * T * S, width: (size.x0 + size.wide - 0.4 - dollsFrom) * T * S }} onClick={(e) => (e.stopPropagation(), !edit && setOpen({ dolls: true }))} aria-label={`${DOLLS_NAME}, ${dolls.length} פסלים`}>
                 <span>
                   {dolls.slice(0, size.wide > 16 ? 7 : 4).map((d) => (
                     <DollPic key={d.id} d={d} size={36} />
@@ -546,7 +546,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
           </button>
           <button onClick={() => setOpen({ dolls: true })} aria-label={DOLLS_NAME}>
             <span aria-hidden="true">🏅</span>
-            בובות
+            פסלים
           </button>
           <button onClick={() => setSoon(true)} aria-label="המכונות הבאות">
             <span aria-hidden="true">🕹️</span>

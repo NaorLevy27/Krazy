@@ -1,4 +1,4 @@
-import { DOLL_TIER, GROUPS, LEAGUES, MASTERY, SET_DOLL_AT, setById, SKILL_DOLLS, storyDoll, STORY, type Doll } from '@krazy/economy';
+import { DOLL_TIER, GROUPS, LEAGUES, MASTERY, SET_DOLL_AT, setById, SKILL_DOLLS, STORY, type Doll } from '@krazy/economy';
 import { formatClock } from '@krazy/ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -12,7 +12,7 @@ import { serialText, useSerials } from '../online/serials';
 import { DollPic, dollName, skillOf } from './DollPic';
 
 /** What the shelf is called, wherever it is spoken of. */
-export const DOLLS_NAME = 'מדף הבובות';
+export const DOLLS_NAME = 'מדף הפסלים';
 const day = (at: number) => (at ? new Date(at).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 const monthOf = (d: Doll) => new Date(`${d.week!.key}T12:00`).toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
 const ofSet = (d: Doll, n: number) => `${n} פתרונות ברמת מאתגר ומעלה, במשחקי ${GROUPS.find((g) => g.id === setById(d.set!)!.group)!.name}`;
@@ -31,15 +31,8 @@ export function inOrder(dolls: readonly Doll[], order: readonly string[]): reado
   const at = new Map(order.map((id, i) => [id, i]));
   return [...dolls].sort((a, b) => (at.get(a.id) ?? -1) - (at.get(b.id) ?? -1) || b.at - a.at);
 }
-/** The first ones, for a small shelf. Whoever already walks beside the player isn't there twice. */
-export function firstDolls(dolls: readonly Doll[], order: readonly string[], buddy?: { readonly series: string; readonly i: number } | null, n = 3): readonly Doll[] {
-  const twin = (d: Doll) => {
-    if (d.kind !== 'story' || !buddy) return false;
-    const s = storyDoll(d.chapter!);
-    return s.series === buddy.series && s.i === buddy.i;
-  };
-  return inOrder(dolls, order).filter((d) => !twin(d)).slice(0, n);
-}
+/** The first ones, for a small shelf. */
+export const firstDolls = (dolls: readonly Doll[], order: readonly string[], n = 3): readonly Doll[] => inOrder(dolls, order).slice(0, n);
 const KINDS = [['all', 'הכול'], ['game', 'משחקים'], ['story', 'מסע'], ['set', 'סטים'], ['league', 'ליגה'], ['season', 'עונות'], ['skill', 'אתגרים']] as const;
 
 /** The shelf of dolls: every one there is, what it stands for, and when it was earned or what it still takes. */
@@ -62,26 +55,26 @@ export function DollShelf({ room, mine }: { room: RoomCard; mine: boolean }) {
     setHeld(null);
   };
   const empty = (4 - ((list.length + (sorting ? 0 : still.length)) % 4)) % 4, best = open?.game ? room.machines.find((m) => m.game === open.game)?.best : null;
-  const label = (d: Doll) => `${dollName(d)}, ${!d.tier ? 'עוד לא הושגה' : d.kind === 'story' ? 'בובת מסע' : `בובה ${DOLL_TIER[d.tier]}`}`;
+  const label = (d: Doll) => `${dollName(d)}, ${!d.tier ? 'עוד לא הושג' : d.kind === 'story' ? 'פסל מסע' : `פסל ${DOLL_TIER[d.tier]}`}`;
   return (
     <div className="dolls">
       <header>
         <h2>{mine ? DOLLS_NAME : `${DOLLS_NAME} של ${room.name || 'חבר'}`}</h2>
-        <small>{mine ? `${room.dolls.length} מתוך ${room.dolls.length + missing.length}. כל בובה על הישג, ואי אפשר לקנות` : room.dolls.length ? `${room.dolls.length} בובות, כל אחת על הישג` : 'עוד אין כאן בובות'}</small>
+        <small>{mine ? `${room.dolls.length} מתוך ${room.dolls.length + missing.length}. כל פסל על הישג, ואי אפשר לקנות` : room.dolls.length ? `${room.dolls.length} פסלים, כל אחד על הישג` : 'עוד אין כאן פסלים'}</small>
         {mine && room.dolls.length > 1 && (
           <button aria-pressed={sorting} onClick={() => (setSorting(!sorting), setHeld(null))}>
             {sorting ? '✓ סיימתי' : '↔ לסדר'}
           </button>
         )}
       </header>
-      <div className="dolls__kinds" role="tablist" aria-label="איזה בובות">
+      <div className="dolls__kinds" role="tablist" aria-label="איזה פסלים">
         {KINDS.map(([id, name]) => (
           <button key={id} role="tab" aria-selected={kind === id} onClick={() => setKind(id)}>
             {name}
           </button>
         ))}
       </div>
-      {sorting && <p>{held ? 'עכשיו נוגעים במקום החדש שלה' : 'נוגעים בבובה, ואז במקום החדש שלה'}</p>}
+      {sorting && <p>{held ? 'עכשיו נוגעים במקום החדש שלו' : 'נוגעים בפסל, ואז במקום החדש שלו'}</p>}
       <div className="dolls__shelf">
         {list.map((d) => (
           <button key={d.id} className={held === d.id ? 'is-held' : ''} onClick={() => tap(d)} aria-label={label(d)}>
@@ -101,14 +94,14 @@ export function DollShelf({ room, mine }: { room: RoomCard; mine: boolean }) {
           <span key={i} />
         ))}
       </div>
-      <Sheet open={open !== null} onClose={() => setOpen(null)} label="בובה">
+      <Sheet open={open !== null} onClose={() => setOpen(null)} label="פסל">
         {open && (
           <div className="dolls__one">
             <span className={open.tier ? '' : 'is-locked'}>
               <DollPic d={open} size={132} />
             </span>
             <h2>{dollName(open)}</h2>
-            <p className="dolls__tier">{!open.tier ? '🔒 עוד לא הושגה' : open.kind === 'season' ? 'גביע עונה, על הדירוג באונליין' : open.kind === 'league' ? 'בובת ליגה, אחת לכל חודש' : open.kind === 'story' ? `${storyDoll(open.chapter!).name} · בובת מסע` : `דרגה: ${DOLL_TIER[open.tier]}`}</p>
+            <p className="dolls__tier">{!open.tier ? '🔒 עוד לא הושג' : open.kind === 'season' ? 'גביע עונה, על הדירוג באונליין' : open.kind === 'league' ? 'פסל ליגה, אחד לכל חודש' : open.kind === 'story' ? 'פסל מסע' : `דרגה: ${DOLL_TIER[open.tier]}`}</p>
             <p>{open.tier ? what(open) : ask(open)}</p>
             {open.next !== null && mine && (
               <div className="dolls__way" role="img" aria-label={`${open.n} מתוך ${open.next}`}>
@@ -135,7 +128,7 @@ export function DollShelf({ room, mine }: { room: RoomCard; mine: boolean }) {
               )}
               {open.tier > 0 && open.at > 0 && (
                 <div>
-                  <dt>הושגה</dt>
+                  <dt>הושג</dt>
                   <dd>{day(open.at)}</dd>
                 </div>
               )}

@@ -19,7 +19,7 @@ describe('the quick game', () => {
   });
   it('races the ghost of one’s own record, where there is one', async () => {
     const q = { game: 'zip', d: 2 as const, ms: 41_000 };
-    expect(quickLine(q)).toContain('השיא שלי');
+    expect(quickLine(q)).toContain('שיא לשבור');
     await startQuick(q);
     expect(raceFor('zip', 2)).toMatchObject({ ms: 41_000, mine: true });
   });

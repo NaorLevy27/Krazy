@@ -1,4 +1,3 @@
-import { useBuddy } from '../arcade/Buddy';
 import { firstDolls } from '../arcade/Dolls';
 import { DollPic } from '../arcade/DollPic';
 import { useMyRoom } from '../app/room';
@@ -10,6 +9,7 @@ import { Opening } from '../arcade/Opening';
 import { useAvatar } from '../app/avatar';
 import { dailyGames } from '../app/daily';
 import { dailyPick, useDailyLevel, type DailyPick } from '../app/dailyLevel';
+import { useMode } from '../app/modes';
 import { pickQuick, quickLine, startQuick, type Quick } from '../app/quick';
 import { useRecords } from '../app/records';
 import { isBirthday, useSettings } from '../app/settings';
@@ -17,7 +17,7 @@ import { dateOf, useToday } from '../app/useToday';
 import { useWallet } from '../app/wallet';
 import { Confetti } from '../components/Confetti';
 import { GameIcon } from '../components/GameIcon';
-import { ModeDrawer } from '../components/Modes';
+import { ModeDrawer, useModeLine } from '../components/Modes';
 import { MuteButton } from '../components/Music';
 import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
@@ -25,25 +25,27 @@ import { Tray } from '../components/Tray';
 import { Face } from '../online/faces';
 import { wasWon } from '../session/stages';
 import { AvatarArt } from '../world/AvatarArt';
+import '../styles/modes.css';
 import '../styles/home.css';
 
-/** The big one opens the ways to play; beside it a quick game, alone, that starts at once. */
+/** The big one starts the mode that is set, and is always the same size in the same place. Beside it, the mode: a tap changes it. */
 function PlayRow({ quick, onQuick }: { quick: Quick; onQuick(): void }) {
   // Whoever comes back here to choose finds the choice open.
-  const [params, setParams] = useSearchParams(), [open, setOpen] = useState(() => params.has('play'));
+  const navigate = useNavigate(), [params, setParams] = useSearchParams(), [open, setOpen] = useState(() => params.has('play')), mode = useMode(), line = useModeLine();
   const close = () => (setOpen(false), params.has('play') && setParams({}, { replace: true }));
+  const says = mode.id === 'quick' ? quickLine(quick) : line(mode);
   return (
     <div className="hx__row">
       <div className="hx__go">
-        <button className="hx__play" data-point onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="שחק: לבחור איך">
+        <button className="hx__play" data-point onClick={() => (mode.id === 'quick' ? onQuick() : navigate(mode.to))} aria-label={`שחק: ${mode.name}. ${says}`}>
           <b>שחק</b>
-          <small>לבד או אונליין ‹</small>
+          <small>{says}</small>
         </button>
       </div>
-      <button className="hx__quick" onClick={onQuick} aria-label={`משחק מהיר: ${quickLine(quick)}`}>
-        <GameIcon id={quick.game} size={36} />
-        <b>⚡ משחק מהיר</b>
-        <small>{quickLine(quick)}</small>
+      <button className={`hx__mode mode is-${mode.id}`} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`המצב: ${mode.name}. להחלפה`}>
+        <i aria-hidden="true">{mode.icon}</i>
+        <b>{mode.name}</b>
+        <em>⇄ החלפה</em>
       </button>
       <ModeDrawer open={open} onClose={close} />
     </div>
@@ -52,7 +54,7 @@ function PlayRow({ quick, onQuick }: { quick: Quick; onQuick(): void }) {
 
 /**
  * Seven things and no more: who I am and how hot, the coins with the shop, the player with whoever
- * comes along, the button that plays with a quick game beside it, the day's games with the streak in
+ * comes along, the button that plays with the mode beside it, the day's games with the streak in
  * them, and a tray of what waits right now. They are always in the same places; all the rest is in the tabs.
  */
 export function Home() {
@@ -106,10 +108,10 @@ export function Home() {
 /** The dolls put first on the shelf. A tap opens all of them. */
 function HomeDolls() {
   const { dolls, look } = useMyRoom(), navigate = useNavigate();
-  const shown = firstDolls(dolls, look.order, useBuddy());
+  const shown = firstDolls(dolls, look.order);
   if (!shown.length) return null;
   return (
-    <button className="hx__dolls" onClick={() => navigate('/arcade/mine?dolls')} aria-label={`מדף הבובות: ${dolls.length}`}>
+    <button className="hx__dolls" onClick={() => navigate('/arcade/mine?dolls')} aria-label={`מדף הפסלים: ${dolls.length}`}>
       {shown.map((d) => (
         <DollPic key={d.id} d={d} size={36} />
       ))}

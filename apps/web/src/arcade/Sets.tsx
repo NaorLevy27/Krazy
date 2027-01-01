@@ -36,7 +36,7 @@ function about(set: ArcadeSet, p: SetPart): { readonly name: string; readonly wh
   if (p.kind === 'sign') return { name: `שלט ${set.name}`, what: 'לשלט השם', coins: ROOM_SIGNS.find((s) => s.id === p.id)!.price, tickets: goodTickets(ROOM_SIGNS.find((s) => s.id === p.id)!) };
   if (p.kind === 'item') return { name: DECOR.find((d) => d.id === p.id)!.name, what: 'לארקייד', coins: DECOR.find((d) => d.id === p.id)!.price, tickets: goodTickets(DECOR.find((d) => d.id === p.id)!) };
   if (p.kind === 'song') return { name: songById(p.id)!.name, what: 'שיר רקע', coins: SONG_COINS, tickets: SONG_TICKETS };
-  return { name: `בובת ${set.name}`, what: 'רק במשחק', coins: null, tickets: null };
+  return { name: `פסל ${set.name}`, what: 'רק במשחק', coins: null, tickets: null };
 }
 const groupOf = (set: ArcadeSet) => GROUPS.find((g) => g.id === set.group)!;
 

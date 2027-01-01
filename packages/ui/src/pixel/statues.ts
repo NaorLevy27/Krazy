@@ -91,13 +91,13 @@ const SHAPES: Readonly<Record<string, Carve>> = {
   // One of the heads that look out to sea.
   worldle: (c) => c.box(7, 1, 10, 3).box(6, 3, 12, 15).box(7, 18, 11, 6).box(5, 6, 1, 8).box(18, 6, 1, 8).cut(7, 6, 4, 2).cut(13, 6, 4, 2).box(11, 5, 2, 9).box(10, 12, 4, 2).cut(10, 14, 4).cut(9, 16, 6).cut(7, 19, 9),
   // The world, held up.
-  globle: (c) => c.ball(12, 9, 8).cut(4, 9, 16).cut(12, 1, 1, 16).dent(8, 6, 2.2, 1.6).dent(15.5, 12, 2.4, 1.6).box(5, 15, 3, 5).box(16, 15, 3, 5).box(6, 18, 12, 3).box(9, 20, 6, 2).box(6, 22, 12, 2),
+  globle: (c) => c.ball(12, 9, 8.2).dent(9, 6, 2.6, 2).dent(8, 11, 1.8, 2.4).dent(15.5, 9, 2.6, 3).cut(13, 4, 3).beam(3, 9, 6, 17, 1).beam(20, 9, 17, 17, 1).beam(2, 9, 5, 17, 1).beam(21, 9, 18, 17, 1).box(6, 17, 12, 2).box(10, 19, 4, 3).box(6, 22, 12, 2),
   // A gate between two lands.
   bordle: (c) => c.box(2, 2, 20, 22).gap(8, 12, 8, 12).hole(12, 12, 4, 4).cut(2, 5, 20).cut(6, 3, 12, 1).cut(4, 9, 2, 12).cut(18, 9, 2, 12).cut(11, 6, 2, 2),
   // Scales.
   magnitudle: (c) => c.box(11, 3, 2, 18).ball(12, 3, 2).box(3, 5, 18, 2).beam(4, 7, 2, 13, 1).beam(5, 7, 7, 13, 1).beam(18, 7, 16, 10, 1).beam(19, 7, 21, 10, 1).box(1, 14, 8, 2).box(2, 16, 6, 1).box(15, 11, 8, 2).box(16, 13, 6, 1).box(9, 20, 6, 2).box(6, 22, 12, 2).ball(5, 12.5, 2),
   // A disc thrower's target with the arrow in it.
-  dartle: (c) => c.ball(11.5, 12, 10).dent(11.5, 12, 7.6).ball(11.5, 12, 5.6).dent(11.5, 12, 3.4).ball(11.5, 12, 1.6).box(5, 20, 3, 4).box(15, 20, 3, 4).beam(12, 11, 19, 4, 1).beam(12, 12, 20, 4, 1).box(19, 1, 2, 4).box(20, 3, 3, 2),
+  dartle: (c) => c.ball(12, 12, 10.5).dent(12, 12, 8).ball(12, 12, 6).dent(12, 12, 3.4).ball(12, 12, 1.5).box(4, 20, 3, 4).box(17, 20, 3, 4).box(3, 22, 18, 2),
   // A tomb, and its keyhole.
   'escape-room': (c) => c.box(3, 8, 18, 16).box(5, 5, 14, 3).box(8, 2, 8, 3).cut(6, 9, 12, 15).box(7, 10, 10, 14).cut(12, 10, 1, 14).dent(12, 15, 2.2).cut(11, 16, 2, 4),
   // Twins.
@@ -108,9 +108,9 @@ const SHAPES: Readonly<Record<string, Carve>> = {
   sequence: (c) => c.ball(12, 17, 9, 7).hole(12, 13, 5, 6).beam(4, 4, 4, 15, 3).beam(17, 4, 17, 15, 3).box(2, 2, 4, 3).box(18, 2, 4, 3).box(4, 6, 16, 2).box(8, 8, 1, 10).box(11, 8, 2, 10).box(15, 8, 1, 10).cut(9, 20, 6),
   // The one who asks riddles.
   trivia: (c) => c.box(3, 2, 10, 12).box(5, 1, 6, 1).box(2, 5, 12, 9).cut(5, 5, 2, 2).cut(9, 5, 2, 2).cut(6, 10, 4).cut(3, 6, 1, 8).cut(12, 6, 1, 8).box(4, 14, 10, 10).box(11, 14, 11, 10).ball(18, 15, 4, 4).box(1, 21, 10, 3).cut(4, 22, 1, 2).cut(7, 22, 1, 2).cut(14, 19, 1, 5).cut(5, 15, 6).cut(5, 17, 6).box(21, 12, 2, 5),
-  // A beetle with something said on its back.
-  nachshir: (c) => c.ball(12, 14, 9, 9).ball(12, 5, 5, 3.6).cut(4, 10, 16).cut(12, 10, 1, 13).box(1, 9, 3, 2).box(20, 9, 3, 2).box(1, 15, 3, 2).box(20, 15, 3, 2).box(2, 20, 4, 2).box(18, 20, 4, 2).cut(7, 13, 3).cut(7, 16, 3).cut(14, 13, 3).cut(14, 16, 3).cut(10, 4).cut(13, 4).box(8, 1, 2, 2).box(14, 1, 2, 2),
-  'nachshir-english': (c) => c.ball(12, 9, 9, 8).box(4, 13, 16, 3).box(6, 16, 12, 2).box(7, 18, 2, 4).box(15, 18, 2, 4).box(11, 18, 2, 4).box(4, 22, 16, 2).cut(7, 7, 3, 3).cut(14, 7, 3, 3).cut(9, 12, 6).cut(5, 4, 14).cut(11, 1, 2, 3),
+  // An old lute, and the pipes of the other one: songs.
+  nachshir: (c) => c.ball(12, 16, 7.4, 7).box(10, 2, 4, 9).box(8, 1, 8, 3).cut(11, 4, 1, 10).cut(12, 4, 1, 1).cut(12, 6, 1, 1).cut(12, 8, 1, 1).dent(12, 15, 2.4).cut(8, 20, 8).box(7, 22, 10, 2).box(6, 1, 2, 1).box(16, 1, 2, 1),
+  'nachshir-en': (c) => c.box(2, 3, 4, 20).box(6, 3, 4, 17).box(10, 3, 4, 14).box(14, 3, 4, 11).box(18, 3, 4, 8).cut(5, 4, 1, 19).cut(9, 4, 1, 16).cut(13, 4, 1, 13).cut(17, 4, 1, 10).cut(2, 7, 20, 2).cut(3, 3, 2).cut(7, 3, 2).cut(11, 3, 2).cut(15, 3, 2).cut(19, 3, 2).box(10, 19, 12, 5).box(2, 22, 20, 2),
   // A ship, off somewhere.
   travle: (c) => c.box(11, 1, 2, 16).ball(12, 8, 8, 6).gap(3, 13, 18, 1).cut(5, 6, 14).cut(5, 10, 14).box(11, 13, 2, 3).box(2, 16, 20, 4).box(4, 20, 16, 2).box(6, 22, 12, 2).box(1, 12, 3, 5).box(20, 13, 3, 4).cut(6, 18).cut(9, 18).cut(12, 18).cut(15, 18).cut(18, 18),
   // A balloon with its basket.
@@ -120,7 +120,7 @@ const SHAPES: Readonly<Record<string, Carve>> = {
 
   /* ---------- the challenges ---------- */
   'skill:clean': (c) => c.beam(7, 2, 3, 8, 2).beam(3, 8, 3, 14, 2).beam(3, 14, 7, 20, 2).box(7, 2, 1, 20).box(2, 10, 18, 2).beam(19, 7, 22, 10, 1).beam(19, 8, 21, 10, 2).beam(21, 11, 19, 13, 1).box(20, 9, 2, 4).box(9, 12, 3, 10).box(5, 22, 11, 2).cut(10, 13, 1, 8),
-  'skill:hard': (c) => c.beam(12, 2, 3, 23, 2).ball(12, 23, 10, 20).gap(1, 1, 7, 7).gap(16, 1, 7, 7).gap(1, 8, 4, 4).gap(19, 8, 4, 4).cut(9, 9, 2).cut(11, 10, 2).cut(13, 9, 2).cut(8, 15, 1, 6).cut(14, 13, 1, 8).cut(17, 17, 1, 5).box(12, 1, 1, 3).box(13, 1, 4, 2),
+  'skill:hard': (c) => c.steps(3, 1, 2, 0.5).cut(11, 8, 3).cut(9, 9, 2).cut(14, 9, 2).cut(12, 12, 1, 5).cut(8, 15, 1, 6).cut(16, 14, 1, 7).cut(6, 20, 1, 3).box(12, 1, 1, 4).box(13, 1, 4, 2),
   'skill:streak': (c) => c.ball(12, 7, 5, 6).box(11, 1, 2, 3).box(15, 3, 2, 3).dent(12, 8.5, 2.2, 3).box(5, 12, 14, 2).box(6, 14, 12, 2).box(8, 16, 8, 2).box(10, 17, 4, 5).box(6, 22, 12, 2).cut(11, 17, 1, 5),
   'skill:daily': (c) => c.ball(12, 17, 11, 4).cut(4, 17, 2).cut(18, 17, 2).cut(8, 19, 2).cut(15, 19, 2).beam(6, 15, 15, 3, 2).box(13, 4, 3, 13).cut(13, 9, 1, 8).box(7, 20, 10, 2).box(5, 22, 14, 2),
   'skill:duel': (c) => c.ball(12, 10, 8, 8).box(4, 10, 16, 10).gap(8, 15, 8, 9).cut(6, 10, 5, 2).cut(13, 10, 5, 2).cut(11, 10, 2, 7).box(11, 10, 2, 5).box(10, 1, 4, 4).box(7, 2, 10, 2).cut(5, 7, 14).box(5, 20, 4, 4).box(15, 20, 4, 4),

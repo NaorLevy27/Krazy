@@ -2,8 +2,6 @@ import { localDay } from '@krazy/game-sdk';
 import type { LeagueWeek } from './league';
 import { MASTERY } from './mastery';
 import { readStory, STATIONS, STORY } from './story';
-import { TOURER_FROM } from './claw';
-import { STORY_SERIES } from './krazyks';
 import { SET_DOLL_AT, SET_DOLL_LEVEL, SETS, SIGN_PRICE } from './sets';
 import { GROUPS } from './tour';
 
@@ -30,7 +28,7 @@ export interface Doll {
   readonly n: number;
   readonly next: number | null;
 }
-export const DOLL_TIER = ['', 'רגילה', 'כסף', 'זהב', 'Krazy'] as const;
+export const DOLL_TIER = ['', 'ארד', 'כסף', 'זהב', 'Krazy'] as const;
 export interface SkillDoll {
   readonly id: DollSkill;
   readonly name: string;
@@ -129,8 +127,6 @@ export function allDolls({ results, duels, passed, weeks = [], places = {}, cups
   }
   return out;
 }
-/** Whoever told a chapter is the one on its doll. */
-export const storyDoll = (chapter: number) => ({ series: STORY_SERIES, i: TOURER_FROM + chapter, name: STORY[chapter]!.name });
 
 /* ---------- a player's own arcade ---------- */
 
