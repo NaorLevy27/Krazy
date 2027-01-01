@@ -16,15 +16,6 @@ export interface Round {
   readonly solved: boolean;
   /** Left before its end. */
   readonly cut?: boolean;
-  /** How far on the board, 0 to 1. */
-  readonly at?: number;
-  /** How clean, 0 to 1. */
-  readonly acc?: number;
-  /** Points, in a game that counts them. */
-  readonly score?: number;
-  /** The connection was gone; and the round that the other one got for that. */
-  readonly away?: boolean;
-  readonly walk?: boolean;
 }
 export const FULL = 100;
 const WELL = 80, FAST = 20;
@@ -32,7 +23,6 @@ const WELL = 80, FAST = 20;
 /** Games whose result is a count of points, and the most there is. */
 const MOST: Readonly<Record<string, number>> = { trivia: 10, magnitudle: 500 };
 export const countsAnswers = (gameId: string) => gameId in MOST;
-export const mostOf = (gameId: string) => MOST[gameId] ?? 0;
 
 /** A good time for a round: the game's own three-star time, else from its usual length. */
 export const goodTime = (meta: GameMeta, d: Difficulty) => meta.parMs?.[d] ?? meta.minutes * 60_000 * [0.5, 0.7, 0.9, 1.1, 1.4][d - 1]!;
@@ -59,25 +49,7 @@ export function roundOf(meta: GameMeta, d: Difficulty, r: Played, progress: numb
   const ms = Math.round(r.timeMs), whole = r.solved, share = accuracy(meta.id, r) * (whole || countsAnswers(meta.id) ? 1 : clamp(progress));
   // Time counts only for a game that was finished, and by how well: rushing through it gives little.
   const speed = whole ? Math.round(FAST * share * clamp(1 - ms / (2 * goodTime(meta, d)))) : 0;
-  return { base: Math.round(WELL * share) + speed, speed, ms, solved: whole, ...wellNow(meta.id, r), at: whole ? 1 : clamp(progress) };
-}
-/** How clean so far, and the points, of a board that is still open too. */
-export const wellNow = (gameId: string, r: Omit<Played, 'timeMs'>): Pick<Round, 'acc' | 'score'> => ({ acc: countsAnswers(gameId) || !(gameId in STEPS) ? 1 : accuracy(gameId, r), ...(countsAnswers(gameId) ? { score: r.score ?? 0 } : {}) });
-/**
- * What a round is compared by, the first thing first. In a race: solved, then how far, then how
- * clean, then the time. In a game of points: the points, then the time. Same as krazy.round_rank.
- */
-export function rankOf(gameId: string, r: Round): readonly number[] {
-  if (r.away) return [-1, 0, 0, 0];
-  if (r.walk) return [1, 1, 1, 0];
-  return countsAnswers(gameId) ? [r.score ?? 0, 0, 0, -r.ms] : [r.solved ? 1 : 0, r.solved ? 1 : (r.at ?? 0), r.solved ? 1 : (r.acc ?? 0), -r.ms];
-}
-/** Who took it, by their places in the list, and which of the four it was decided by. Null when nobody did. */
-export function firstOf(gameId: string, all: readonly Round[]): { readonly i: number; readonly by: 0 | 1 | 2 | 3 } | null {
-  const order = all.map((r, i) => ({ i, k: rankOf(gameId, r) })).sort((a, b) => b.k.map((v, n) => v - a.k[n]!).find((v) => v) ?? 0), [a, b] = order;
-  if (!a || !(a.k[0]! > 0 || a.k[1]! > 0)) return null;
-  const by = b ? a.k.findIndex((v, n) => v !== b.k[n]) : 0;
-  return by < 0 ? null : { i: a.i, by: by as 0 | 1 | 2 | 3 };
+  return { base: Math.round(WELL * share) + speed, speed, ms, solved: whole };
 }
 /** How well a round went, in percent. Rounds from before had no part for time and could pass eighty. */
 export const wellOf = (r: Round) => Math.round(clamp((r.base - r.speed) / WELL) * 100);
