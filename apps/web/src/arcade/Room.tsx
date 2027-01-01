@@ -431,9 +431,15 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
           <div ref={world} className="hw__world" style={{ width: COLS * T * S, height: (down0 + size.rows) * T * S }}>
             {!edit && hall?.signs}
             <div className="rm__area" style={{ top: down0 * T * S }}>
-              <b className={`rm__neon ${(look.sign || room.name).length > 8 ? 'is-long' : ''} ${look.frame !== 'plain' ? `sign is-sign-${look.frame}` : ''}`} dir="auto" style={{ left: (size.x0 + 0.4) * T * S, width: (signTo - size.x0 - 0.4) * T * S, '--neon': look.neon } as React.CSSProperties}>
-                {look.frame !== 'plain' && <i aria-hidden="true">{setById(look.frame)?.icon}</i>}
-                {look.sign || room.name || 'KRAZY'}
+              <b className={`rm__neon ${(look.sign || room.name).length > 8 ? 'is-long' : ''} ${look.frame !== 'plain' ? 'is-framed' : ''}`} dir="auto" style={{ left: (size.x0 + 0.4) * T * S, width: (signTo - size.x0 - 0.4) * T * S, '--neon': look.neon } as React.CSSProperties}>
+                {look.frame !== 'plain' ? (
+                  <span className={`sign is-sign-${look.frame}`}>
+                    <i aria-hidden="true">{setById(look.frame)?.icon}</i>
+                    {look.sign || room.name || 'KRAZY'}
+                  </span>
+                ) : (
+                  look.sign || room.name || 'KRAZY'
+                )}
               </b>
               <button className="rm__dolls" style={{ left: dollsFrom * T * S, width: (size.x0 + size.wide - 0.4 - dollsFrom) * T * S }} onClick={(e) => (e.stopPropagation(), !edit && setOpen({ dolls: true }))} aria-label={`${DOLLS_NAME}, ${dolls.length} בובות`}>
                 <span>
