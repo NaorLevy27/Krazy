@@ -25,7 +25,7 @@ const ask = (d: Doll): string =>
 /** The four looks of a doll and what each takes, for those that have them. */
 const steps = (d: Doll): readonly number[] => (d.kind === 'game' ? MASTERY.map((m) => m.at) : d.kind === 'set' ? SET_DOLL_AT : (skillOf(d)?.at ?? []));
 const door = (d: Doll): readonly [string, string] =>
-  d.kind === 'set' ? ['לסט', '/arcade/sets'] : d.kind === 'game' ? [`לשחק ${registry.get(d.game!).meta.name}`, `/stages/${d.game}`] : d.kind === 'story' ? ['למסע', '/story'] : d.kind === 'season' ? ['למדורג', '/find/ranked'] : d.kind === 'league' ? ['לליגה', '/friends'] : d.skill === 'daily' ? ['לאתגר היומי', '/daily'] : d.skill === 'duel' ? ['לשחק עם חבר', '/together'] : ['לכל המשחקים', '/games/free'];
+  d.kind === 'set' ? ['לכל המשחקים', '/games/free'] : d.kind === 'game' ? [`לשחק ${registry.get(d.game!).meta.name}`, `/stages/${d.game}`] : d.kind === 'story' ? ['למסע', '/story'] : d.kind === 'season' ? ['למדורג', '/find/ranked'] : d.kind === 'league' ? ['לליגה', '/friends'] : d.skill === 'daily' ? ['לאתגר היומי', '/daily'] : d.skill === 'duel' ? ['לשחק עם חבר', '/together'] : ['לכל המשחקים', '/games/free'];
 /** In the order the player gave; new ones first. */
 export function inOrder(dolls: readonly Doll[], order: readonly string[]): readonly Doll[] {
   const at = new Map(order.map((id, i) => [id, i]));
@@ -33,7 +33,7 @@ export function inOrder(dolls: readonly Doll[], order: readonly string[]): reado
 }
 /** The first ones, for a small shelf. */
 export const firstDolls = (dolls: readonly Doll[], order: readonly string[], n = 3): readonly Doll[] => inOrder(dolls, order).slice(0, n);
-const KINDS = [['all', 'הכול'], ['game', 'משחקים'], ['story', 'מסע'], ['set', 'סטים'], ['league', 'ליגה'], ['season', 'עונות'], ['skill', 'אתגרים']] as const;
+const KINDS = [['all', 'הכול'], ['game', 'משחקים'], ['story', 'מסע'], ['set', 'אוספים'], ['league', 'ליגה'], ['season', 'עונות'], ['skill', 'אתגרים']] as const;
 
 /** The shelf of dolls: every one there is, what it stands for, and when it was earned or what it still takes. */
 export function DollShelf({ room, mine }: { room: RoomCard; mine: boolean }) {

@@ -195,11 +195,11 @@ export const roomItem = (kind: GoodKind, id: string) => `room:${kind}:${id}`;
 /** Everything that can be got for the room, and the record that says it is owned. */
 export interface RoomGood { readonly kind: GoodKind; readonly id: string; readonly name: string; readonly price: number }
 export const ROOM_GOODS: readonly RoomGood[] = ([['item', DECOR], ['light', ROOM_LIGHTS], ['floor', ROOM_FLOORS], ['wall', ROOM_WALLS], ['sign', ROOM_SIGNS]] as const).flatMap(([kind, all]) => all.filter((x) => x.price > 0).map(({ id, name, price }) => ({ kind, id, name, price }))).sort((a, b) => a.price - b.price);
+/** What is simple is sold; all the rest is only in the claw machine. */
+export const SOLD_GOODS = (): readonly RoomGood[] => ROOM_GOODS.filter((g) => goodRarity(g) === 'common');
 /** At the counter, in tickets. */
 export const goodTickets = (g: Pick<RoomGood, 'price'>) => Math.ceil(g.price / 125) * 5;
-export const goodRarity = (g: Pick<RoomGood, 'price'>): 'common' | 'rare' | 'epic' | 'legendary' => (g.price <= 1_200 ? 'common' : g.price <= 2_500 ? 'rare' : g.price <= 5_000 ? 'epic' : 'legendary');
-/** One capsule in so many holds something for the arcade and not to wear. */
-export const GOOD_IN = 4;
+export const goodRarity = (g: Pick<RoomGood, 'price'>): 'common' | 'rare' | 'epic' | 'legendary' => (g.price <= 1_800 ? 'common' : g.price <= 2_500 ? 'rare' : g.price <= 5_000 ? 'epic' : 'legendary');
 /** A piece of a rarity for the room, that is not owned yet; null when there is none. */
 export function drawGood(rarity: ReturnType<typeof goodRarity>, owned: ReadonlySet<string>, rand: () => number): RoomGood | null {
   const pool = ROOM_GOODS.filter((g) => goodRarity(g) === rarity && !owned.has(roomItem(g.kind, g.id)));

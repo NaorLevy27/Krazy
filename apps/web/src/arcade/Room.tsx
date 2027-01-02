@@ -35,6 +35,8 @@ type FinishKind = keyof typeof FINISHES;
 /** Where in the look each of them is kept. */
 const KEY: Readonly<Record<FinishKind, 'floor' | 'wall' | 'light' | 'frame'>> = { floor: 'floor', wall: 'wall', light: 'light', sign: 'frame' };
 type Tab = 'things' | 'song' | FinishKind;
+/** Shown while rearranging: what is owned, and what is sold. All the rest is only counted. */
+const sold = (f: Finish) => goodRarity(f) === 'common';
 const TABS: readonly (readonly [Tab, string])[] = [['things', 'רהיטים'], ['floor', 'רצפה'], ['wall', 'קיר'], ['light', 'תאורה'], ['sign', 'שלט'], ['song', 'שיר']];
 const SPEED = 7.5, RUN = 13;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
@@ -347,7 +349,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
   };
   const owns = (kind: FinishKind, f: Finish) => f.price === 0 || wallet.purchases.some((p) => p.itemId === roomItem(kind, f.id));
   const finishes = (kind: FinishKind, all: readonly Finish[]) =>
-    all.filter((f) => !f.set || whole.includes(f.set)).map((f) => {
+    all.filter((f) => (f.set && !f.price ? whole.includes(f.set) : owns(kind, f) || sold(f))).map((f) => {
       const mineToo = owns(kind, f), on = look[KEY[kind]] === f.id;
       return (
         <button key={f.id} aria-pressed={on} onClick={() => (mineToo ? saveLook({ [KEY[kind]]: f.id }) : setAsk({ kind, ...f }))}>
@@ -358,6 +360,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
         </button>
       );
     });
+  const rareLeft = tab === 'song' ? 0 : tab === 'things' ? DECOR.filter((d) => !room.decor.includes(d.id) && !sold(d)).length : FINISHES[tab].filter((f: Finish) => f.price > 0 && !owns(tab, f) && !sold(f)).length;
   // The song of an arcade is heard in it: by its owner, and by whoever visits.
   useEffect(() => {
     setRoomSong(inMine || !mine ? look.song || null : null);
@@ -451,7 +454,7 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
           </header>
           <div className="rm__goods">
             {tab === 'things' ? (
-              DECOR.map((d) => {
+              DECOR.filter((d) => room.decor.includes(d.id) || sold(d)).map((d) => {
                 const own = room.decor.includes(d.id), out = own && !look.stored.includes(d.id);
                 return (
                   <button key={d.id} aria-pressed={out} onClick={() => (out ? show(`d:${d.id}`) : own ? saveLook({ stored: look.stored.filter((x) => x !== d.id) }) : setAsk({ kind: 'item', ...d }))}>
@@ -486,6 +489,13 @@ export function RoomView({ room, mine, onMachine, hall, world: given, roof = fal
               ))
             ) : (
               finishes(tab, FINISHES[tab])
+            )}
+            {rareLeft > 0 && (
+              <button className="rm__claw" onClick={() => navigate('/arcade/claw')}>
+                <i className="rm__song" aria-hidden="true">🕹️</i>
+                <b>עוד {rareLeft} נדירים</b>
+                <small>במנוף</small>
+              </button>
             )}
           </div>
         </section>

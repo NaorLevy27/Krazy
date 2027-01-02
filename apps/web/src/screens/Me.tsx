@@ -1,4 +1,4 @@
-import { ALWAYS_WORN, BEARDS, cleanAvatar, EYE_COLORS, EYES, FACES, HAIR_COLORS, HAIR_STYLES, MOUTHS, RARITIES, RARITY_NAME, SKIN_TONES, WEAR, wardrobe, wearId, type Avatar, type Choice, type WearItem, type WearSlot } from '@krazy/economy';
+import { ALWAYS_WORN, BEARDS, cleanAvatar, EYE_COLORS, EYES, FACES, HAIR_COLORS, HAIR_STYLES, isSimple, MOUTHS, priceOf, RARITIES, rarePool, RARITY_NAME, SKIN_TONES, WEAR, wardrobe, wearId, type Avatar, type Choice, type WearItem, type WearSlot } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -9,6 +9,8 @@ import { Coins } from '../components/Coin';
 import { WalletCoins } from '../components/WalletCoins';
 import { AvatarArt } from '../world/AvatarArt';
 
+/** Sold, and so worth showing before it is owned. What is rare is only seen once it is won. */
+const forSale = (w: WearItem) => isSimple(w) && (w.pack || w.price > 0);
 type Tab = 'packs' | 'hair' | 'face' | WearSlot;
 const TABS: readonly { id: Tab; label: string }[] = [
   { id: 'packs', label: '🎁 החנות' },
@@ -28,7 +30,7 @@ const TABS: readonly { id: Tab; label: string }[] = [
 const VIEW: Partial<Record<WearSlot | 'head', string>> = { head: '-17 -66 34 34', hat: '-22 -82 44 50', glasses: '-15 -62 30 30', shoes: '-15 -16 30 19', bottom: '-16 -24 32 28', top: '-18 -40 36 36', pet: '14 -20 26 22' };
 
 /**
- * The character: free choices of looks, clothes for stars, and packs with rarer things. A piece
+ * The character: free choices of looks, and simple clothes at a price. A piece
  * that isn't owned is tried on first; the button under the figure buys it.
  */
 export function Me() {
@@ -57,7 +59,7 @@ export function Me() {
     if (!ALWAYS_WORN.includes(w.slot)) set({ [w.slot]: null });
   };
   const buy = async (w: WearItem) => {
-    const r = await wallet.buyOnce(wearId(w.id), w.price);
+    const r = await wallet.buyOnce(wearId(w.id), priceOf(w));
     if (!r.ok) return;
     set({ [w.slot]: w.id });
     setTrying(null);
@@ -98,7 +100,9 @@ export function Me() {
       </div>
     </section>
   );
-  const items = WEAR.filter((w) => w.slot === tab && (!w.arcade || owned.has(w.id))).sort((a, b) => Number(owned.has(b.id)) - Number(owned.has(a.id)) || Number(!!a.pack) - Number(!!b.pack) || RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity) || a.price - b.price);
+  const items = WEAR.filter((w) => w.slot === tab && (forSale(w) || owned.has(w.id))).sort((a, b) => Number(owned.has(b.id)) - Number(owned.has(a.id)) || RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity) || priceOf(a) - priceOf(b));
+
+  const rare = rarePool(owned).filter((w) => w.slot === tab).length;
 
   return (
     <div className="page me">
@@ -126,15 +130,13 @@ export function Me() {
             <b>{trying.name}</b>
             <small>{RARITY_NAME[trying.rarity]}</small>
           </span>
-          {trying.pack ? (
-            <button onClick={() => go('packs')}>לחנות 🎁</button>
-          ) : wallet.coins >= trying.price ? (
+          {wallet.coins >= priceOf(trying) ? (
             <button onClick={() => void buy(trying)}>
-              לקנות <Coins n={trying.price} />
+              לקנות <Coins n={priceOf(trying)} />
             </button>
           ) : (
             <button onClick={() => navigate('/games/free')}>
-              חסרים <Coins n={trying.price - wallet.coins} /> · לשחק
+              חסרים <Coins n={priceOf(trying) - wallet.coins} /> · לשחק
             </button>
           )}
         </div>
@@ -175,15 +177,22 @@ export function Me() {
                   </svg>
                   <span>{w.name}</span>
                   <small className={has ? '' : 'is-price'}>
-                    {on ? 'עליי' : has ? 'שלי' : w.pack ? '🎁' : (
+                    {on ? 'עליי' : has ? 'שלי' : (
                       <>
-                        <Coins n={w.price} size={11} />
+                        <Coins n={priceOf(w)} size={11} />
                       </>
                     )}
                   </small>
                 </button>
               );
             })}
+            {rare > 0 && (
+              <button className="me__more" onClick={() => navigate('/arcade/claw')}>
+                <span aria-hidden="true">🕹️</span>
+                <b>{rare === 1 ? 'עוד אחד נדיר' : `עוד ${rare} נדירים`}</b>
+                <small>במנוף, במסע ובקרייזי פס</small>
+              </button>
+            )}
           </div>
         )}
       </div>

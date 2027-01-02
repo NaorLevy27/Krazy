@@ -2,14 +2,18 @@ import { GAME_TICKETS_FROM } from './tickets';
 import { createRng, localDay } from '@krazy/game-sdk';
 
 /*
- * The month's journey: the one monthly track there is. Thirty nodes, twenty-five points each, and
- * any finished game moves it. The tasks only hurry it along, and none asks for one certain game,
+ * The month's journey: the one monthly track there is. Thirty nodes, and
+ * any finished game moves it. The first ones come quickly; from the middle on each takes twice as
+ * much, and the rare prizes wait there. The tasks only hurry it along, and none asks for one certain game,
  * for a friend, for spending or for sharing. Everything is read from what was played, so nothing
  * is saved but the prizes that were taken and a task that was swapped. Points are never spent.
  */
 export const TOUR_STEPS = 30;
-export const TOUR_STEP = 25;
-export const TOUR_POINTS = TOUR_STEPS * TOUR_STEP;
+export const EASY_STEPS = 14, EASY_STEP = 25, TOUR_STEP = 50;
+/** Points that the first `n` nodes take together. */
+export const pointsTo = (n: number) => Math.min(n, EASY_STEPS) * EASY_STEP + Math.max(0, n - EASY_STEPS) * TOUR_STEP;
+export const TOUR_POINTS = pointsTo(TOUR_STEPS);
+const stepOf = (points: number) => Math.min(TOUR_STEPS, points < pointsTo(EASY_STEPS) ? Math.floor(points / EASY_STEP) : EASY_STEPS + Math.floor((points - pointsTo(EASY_STEPS)) / TOUR_STEP));
 /** A finished game, and as much again for solving it. */
 export const FINISHED = 5, SOLVED = 5;
 /** What a day of games pays in full; every game past it still pays a little. */
@@ -54,7 +58,7 @@ const isLastWeek = (tour: string, at: number) => at >= daysOn(tourEnd(tour), -7)
 
 export type TourPrize =
   | { readonly kind: 'coins' | 'tickets'; readonly n: number }
-  | { readonly kind: 'capsule'; readonly rarity: 'rare' | 'epic' }
+  | { readonly kind: 'capsule'; readonly rarity: 'rare' | 'epic' | 'legendary' }
   | { readonly kind: 'wear'; readonly id: string };
 export interface TourNode {
   /** One prize, or several to choose one of. */
@@ -64,21 +68,23 @@ export interface TourNode {
 }
 /** Nowhere else, and each comes back in later months: nobody misses one for good. */
 const HATS = ['ice-crown', 'chili-hat', 'jester', 'wreath', 'ufo', 'octopus'], AURAS = ['aurora', 'planets', 'sea-bubbles'], EXTRAS = ['crystal-wings', 'jetpack', 'tentacles'];
-const CAPSULE: Readonly<Record<number, 'rare' | 'epic'>> = { 4: 'rare', 10: 'rare', 18: 'rare', 24: 'epic', 27: 'epic' };
+const CAPSULE: Readonly<Record<number, 'rare' | 'epic'>> = { 10: 'rare', 24: 'rare' };
 export function tourNode(tour: string, step: number): TourNode {
   const m = monthNo(tour), wear = (id: string): TourPrize => ({ kind: 'wear', id });
   switch (step) {
     case 1:
       return { choice: [{ kind: 'coins', n: 500 }, { kind: 'tickets', n: 40 }] };
     case 7:
-      return { choice: [{ kind: 'capsule', rarity: 'rare' }, { kind: 'coins', n: 1_500 }, { kind: 'tickets', n: 60 }] };
+      return { choice: [{ kind: 'coins', n: 1_200 }, { kind: 'tickets', n: 60 }] };
     case 14:
       return { choice: [wear(HATS[m % 6]!), wear(AURAS[m % 3]!)] };
     case 21:
-      return { choice: [{ kind: 'capsule', rarity: 'epic' }, { kind: 'coins', n: 3_000 }, { kind: 'tickets', n: 170 }] };
+      return { choice: [{ kind: 'capsule', rarity: 'rare' }, { kind: 'coins', n: 3_000 }, { kind: 'tickets', n: 170 }] };
     case 30:
       return { choice: [wear(EXTRAS[m % 3]!), wear(HATS[(m + 3) % 6]!)], also: { kind: 'capsule', rarity: 'epic' } };
   }
+  // The first month began with one here, and it is kept for it.
+  if (step === 4 && m === 0) return { choice: [{ kind: 'capsule', rarity: 'rare' }] };
   if (CAPSULE[step]) return { choice: [{ kind: 'capsule', rarity: CAPSULE[step] }] };
   // A little more the further one is.
   return { choice: [step % 3 === 2 ? { kind: 'coins', n: 300 + 50 * Math.floor(step / 2.5) } : step % 3 === 0 ? { kind: 'tickets', n: 10 + step } : { kind: 'tickets', n: 18 + 2 * step }] };
@@ -208,6 +214,8 @@ export interface TourState {
   readonly boost: boolean;
   /** Points to the next node, or to the next coins from the bank; and about how many solved games that is. */
   readonly left: number;
+  /** All that this part takes. */
+  readonly need: number;
   readonly games: number;
 }
 export function tourState(tour: string, x: TourInput, taken: { has(id: string): boolean }, now: number): TourState {
@@ -234,17 +242,17 @@ export function tourState(tour: string, x: TourInput, taken: { has(id: string): 
       weekly.push({ task, done, week: w });
       if (done >= task.times) points += WEEKLY_POINTS;
     }
-  const step = Math.min(TOUR_STEPS, Math.floor(points / TOUR_STEP));
+  const step = stepOf(points);
   const open = Array.from({ length: step }, (_, i) => i + 1).filter((n) => !taken.has(nodeId(tour, n)));
   const bank = Array.from({ length: Math.max(0, Math.floor((points - TOUR_POINTS) / BANK_POINTS)) }, (_, i) => i + 1).filter((n) => !taken.has(bankId(tour, n)));
-  const left = TOUR_STEP - (points % TOUR_STEP), boost = isLastWeek(tour, now), tasks = dayTasks(today, part);
+  const size = step >= TOUR_STEPS ? BANK_POINTS : pointsTo(step + 1) - pointsTo(step), left = size - ((points - pointsTo(step)) % size), boost = isLastWeek(tour, now), tasks = dayTasks(today, part);
   // The day's first task comes with whatever is played next.
   let games = 0, had = day.get(today) ?? 0, need = left - (tasks.done[0] ? 0 : Math.round(DAILY_POINTS * times(now)));
   do {
     const n = Math.max(PAST_FULL, Math.min(FINISHED + SOLVED, FULL_A_DAY - had));
     (had += n), (need -= Math.round(n * times(now))), games++;
   } while (need > 0);
-  return { tour, points, step, open, bank, today: tasks, weekly, boost, left, games };
+  return { tour, points, step, open, bank, today: tasks, weekly, boost, left, need: size, games };
 }
 
 /* ---------- the week's box, together ---------- */

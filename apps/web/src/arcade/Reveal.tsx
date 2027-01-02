@@ -3,13 +3,14 @@ import { krazyBoxUrl } from '@krazy/ui';
 import { saveAvatar, useAvatar } from '../app/avatar';
 import { AvatarArt } from '../world/AvatarArt';
 import { BOX_COLOR, CAPSULE_COLOR } from './colors';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { buzz } from '../app/haptics';
 import { sfx } from '../app/sound';
 import type { Catch } from '../app/wallet';
 import { Coins } from '../components/Coin';
+import { putUp } from '../app/room';
 import { GoodPic } from './GoodPic';
 
 /** How long the light builds in the crack before the lid goes: a rare one is worth waiting for. */
@@ -20,7 +21,7 @@ type Stage = 'closed' | 'crack' | 'open';
  * A box opens. Closed, it tells nothing. A tap, and light comes through the crack; the lid flies
  * off, the whole screen glows in the colour of the rarity, and there it stands.
  */
-export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; action?: { label: ReactNode; go(): void } }) {
+export function Reveal({ c, onClose }: { c: Catch; onClose(): void }) {
   const avatar = useAvatar(), navigate = useNavigate();
   const { rarity, wear, piece, coins } = c.loot!, ball = c.from === 'ball', rank = RARITIES.indexOf(rarity);
   const [stage, setStage] = useState<Stage>('closed');
@@ -103,26 +104,16 @@ export function Reveal({ c, onClose, action }: { c: Catch; onClose(): void; acti
         {shown && (
           <>
             <h2>{name}</h2>
-            <p className="reveal__rarity">{RARITY_NAME[rarity]}</p>
-            {!wear && !piece && <p className="reveal__line">מה שכבר אצלך לא יוצא שוב. הפעם יצאו מטבעות</p>}
-            {piece && (
-              <button className="reveal__powder" onClick={() => (onClose(), navigate('/arcade/mine'))}>
-                לארקייד שלי, לסדר
+            {rarity !== 'common' && <p className="reveal__rarity">{RARITY_NAME[rarity]}</p>}
+            {!wear && !piece && rarity !== 'common' && <p className="reveal__line">הכול בנדירות הזו כבר אצלך, אז יצאו מטבעות</p>}
+            {(piece || wear) && (
+              <button className="k-btn k-btn--primary" autoFocus onClick={() => (wear ? saveAvatar({ ...avatar, [wear.slot]: wear.id }) : putUp(piece!), onClose(), piece && navigate('/arcade/mine'))}>
+                {wear ? 'ללבוש עכשיו' : 'להציב ולראות'}
               </button>
             )}
-            {wear && (
-              <button className="reveal__powder" onClick={() => (saveAvatar({ ...avatar, [wear.slot]: wear.id }), onClose())}>
-                ללבוש עכשיו
-              </button>
-            )}
-            <button className="k-btn k-btn--primary" onClick={onClose} autoFocus>
-              {wear ? 'לארון!' : 'יופי!'}
+            <button className={piece || wear ? 'reveal__more' : 'k-btn k-btn--primary'} onClick={onClose} autoFocus={!piece && !wear}>
+              {wear ? 'לשמור בארון' : piece ? 'לאחר כך' : 'יופי!'}
             </button>
-            {action && (
-              <button className="reveal__more" onClick={action.go}>
-                {action.label}
-              </button>
-            )}
           </>
         )}
       </div>

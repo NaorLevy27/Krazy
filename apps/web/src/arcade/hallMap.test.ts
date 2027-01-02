@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COLS, free, inWing, nearest, path, PEDESTALS, ROWS, solidMap, SPOTS } from './hallMap';
 
-const shut = solidMap({ neon: false, gold: false }), open = solidMap({ neon: true, gold: true });
+const shut = solidMap({ gold: false }), open = solidMap({ gold: true });
 
 describe('the hall', () => {
   it('every machine can be reached from every other, and stood at', () => {
@@ -12,7 +12,7 @@ describe('the hall', () => {
       }
   });
   it('a wing is closed until its level, and open after', () => {
-    for (const w of ['neon', 'gold'] as const) {
+    for (const w of ['gold'] as const) {
       const [x, y] = PEDESTALS[w][0]!;
       const inside = nearest(open, x, y + 2)!;
       expect(inWing(...inside)).toBe(w);

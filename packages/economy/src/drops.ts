@@ -1,5 +1,4 @@
 import { localDay } from '@krazy/game-sdk';
-import type { CapsuleRarity } from './claw';
 
 /*
  * A drop of heat: a little chili that comes after the day's challenge, and after the first match
@@ -17,15 +16,13 @@ export const DROP_ODDS: Readonly<Record<DropRarity, number>> = { common: 50, rar
 export interface DropPrize {
   readonly coins: number;
   readonly tickets?: number;
-  /** A piece for the character, of that rarity. */
-  readonly wear?: CapsuleRarity;
 }
 export const DROP_PRIZE: Readonly<Record<DropRarity, DropPrize>> = {
   common: { coins: 150 },
   rare: { coins: 300, tickets: 5 },
   epic: { coins: 500, tickets: 15 },
-  wonderful: { coins: 500, wear: 'rare' },
-  legendary: { coins: 1_000, wear: 'legendary' },
+  wonderful: { coins: 800, tickets: 30 },
+  legendary: { coins: 2_000, tickets: 60 },
 };
 export const dropId = (why: 'day' | 'duel', day: string) => `drop:${why}:${day}`;
 

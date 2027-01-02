@@ -1,4 +1,4 @@
-import { BOX_COINS, BOX_KIND, BOX_ODDS, CAPSULES, isTight, NEED, needFor, PULL_PRICE, pullPrice, RARITIES, RARITY_NAME, refillAt, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, type CapsuleRarity, type Target } from '@krazy/economy';
+import { BOX_COINS, BOX_KIND, BOX_ODDS, CAPSULES, isTight, NEED, needFor, PULL_PRICE, PULL_TICKETS, pullPrice, pullTickets, RARITIES, RARITY_NAME, refillAt, STOCK_BOXES, STOCK_CAPSULES, STOCK_HOURS, stockOf, stockRound, TIGHT_AFTER, type CapsuleRarity, type Target } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -7,7 +7,7 @@ import { useSettings } from '../app/settings';
 import { originOr } from '../app/places';
 import { motor, sfx } from '../app/sound';
 import { useWallet, type Catch } from '../app/wallet';
-import { Coins } from '../components/Coin';
+import { Coins, IconCoin } from '../components/Coin';
 import { Sheet } from '../components/Sheet';
 import { WalletCoins } from '../components/WalletCoins';
 import { HALF_X, HALF_Z, HOLE_X, HOLE_Z, Pit, SIDE, BALL, type Grab, type Load } from './pit';
@@ -23,8 +23,10 @@ export function ClawMachine() {
 }
 
 const COLOR = '#ff5ca8';
-/** Seconds to aim in, from the first move. */
+/** Seconds to aim in, from when the coins are in. */
 const AIM = 10;
+/** How long the coins take to fall in. */
+const COINS_IN = 1_050;
 const clock = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -82,6 +84,8 @@ function Machine() {
   const [busy, setBusy] = useState(false);
   const [say, setSay] = useState<string | null>(null);
   const [won, setWon] = useState<Catch | null>(null);
+  /** What is in the slot. Until something is, the claw moves freely and no clock runs; it is charged only when the claw closes on something. */
+  const [paid, setPaid] = useState<'coins' | 'tickets' | null>(null), [slot, setSlot] = useState<{ way: 'in' | 'back'; what: 'coins' | 'tickets' | 'free' } | null>(null), [hold, setHold] = useState(0);
   const [odds, setOdds] = useState(false);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -91,8 +95,8 @@ function Machine() {
   // A refill waits for the claw to finish what it is doing.
   const [round, setRound] = useState(() => stockRound(Date.now()));
   useEffect(() => {
-    if (!busy && !won && stockRound(now) !== round) setRound(stockRound(now));
-  }, [now, busy, won, round]);
+    if (!busy && !won && !paid && !slot && stockRound(now) !== round) setRound(stockRound(now));
+  }, [now, busy, won, paid, slot, round]);
   const stock = useMemo(() => stockOf(wallet.purchases, round * STOCK_HOURS * 3_600_000 + 1), [wallet.purchases, round]);
   const left = night ? 1 : stock.boxes + stock.capsules.length;
   const caught = useRef<Catch | null>(null), last = useRef('');
@@ -109,7 +113,18 @@ function Machine() {
   const [aim, setAim] = useState<number | null>(null);
   const time = useRef<number | null>(null);
   const waits = useRef(false);
-  waits.current = !can || odds || won !== null;
+  waits.current = odds || won !== null;
+  const inSlot = useRef(paid), slotTimer = useRef(0);
+  inSlot.current = paid;
+  const tix = price ? pullTickets(misses) : 0, byTickets = tix > 0 && wallet.tickets >= tix;
+  const shown = (way: 'in' | 'back', what: 'coins' | 'tickets' | 'free', then?: () => void) => {
+    setSlot({ way, what });
+    window.clearTimeout(slotTimer.current);
+    slotTimer.current = window.setTimeout(() => (setSlot(null), then?.()), motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 350 : COINS_IN);
+  };
+  const back = useRef(shown);
+  back.current = shown;
+  useEffect(() => () => window.clearTimeout(slotTimer.current), []);
 
   // What is in the machine as it is walked up to, and again whenever it is refilled.
   useEffect(() => {
@@ -149,8 +164,12 @@ function Machine() {
         // The claw is closing. What comes of it is settled and written down now.
         const w = live.current, tries = night ? (w.claw.night?.misses ?? 0) : w.claw.misses;
         const target: Target = !thing || thing.kind !== 'capsule' ? (night ? 'gold' : 'box') : (thing.rarity as CapsuleRarity);
-        setSay(thing ? (isTight(tries) ? 'המנוף מהודק: זה שלך!' : GRIP.find(([k]) => grip >= k)![1]) : 'רק אוויר. זה לא עלה כלום');
-        void w.pull(target, thing ? grip : 0, thing?.slot).then((c) => {
+        const sure = isTight(tries) && (target === 'box' || target === 'gold' || target === 'common'), by = inSlot.current ?? 'coins';
+        setSay(thing ? (sure ? 'המנוף מהודק: זה שלך!' : GRIP.find(([k]) => grip >= k)![1]) : 'רק אוויר. התשלום חוזר אליך');
+        if (!thing && !night) back.current('back', w.freePulls ? 'free' : by), sfx.coinBack();
+        setHold(0);
+        setPaid(null);
+        void w.pull(target, thing ? grip : 0, thing?.slot, by).then((c) => {
           if (c?.result === 'hold') caught.current = c;
           p.decide(c?.result ?? 'air', w.claw.pulls ? needFor(target, tries) : 0.01);
         });
@@ -173,11 +192,11 @@ function Machine() {
       if (p.phase === 'aim') {
         const b = p.below(), m: Mark = !b.thing ? 'none' : b.off < 0.45 ? 'good' : 'side';
         if (m !== said) setMark((said = m));
-        if (moving) setTip(null);
+        if (moving && inSlot.current) setTip(null);
       }
       if (small && n++ % 3 === 0) topView(small, p, said);
       if (p.phase !== 'aim' || !p.things.length) time.current = null;
-      else if (!waits.current && (moving || time.current !== null)) time.current = (time.current ?? AIM) - dt;
+      else if (!waits.current && time.current !== null) time.current -= dt;
       const s = time.current === null ? null : Math.max(0, Math.ceil(time.current));
       if (s !== shown) {
         if (s !== null && s <= 3) sfx.tick(), buzz(6);
@@ -196,20 +215,38 @@ function Machine() {
       view.dispose();
       pit.current = null;
       setBusy(false);
+      setPaid(null);
+      setHold(0);
     };
   }, [night, motion, round]);
 
+  const pay = (by: 'coins' | 'tickets') => {
+    const p = pit.current;
+    if (!p || busy || paid || slot || won || odds || p.phase !== 'aim' || !p.things.length || (by === 'tickets' ? !byTickets : !can)) return;
+    const what = price ? by : 'free';
+    buzz([10, 90, 10, 90, 14]);
+    if (motion === 'reduce') sfx.coinIn();
+    else [0, 220, 440].forEach((ms) => window.setTimeout(sfx.coinIn, ms + 160));
+    setSay(null);
+    setTip(null);
+    if (what === 'coins') setHold(price);
+    shown('in', what, () => {
+      time.current = AIM;
+      setPaid(by);
+    });
+  };
   const drop = () => {
     const p = pit.current;
-    if (!p || busy || !can || won || !p.things.length || !p.drop()) return;
+    if (!p || busy || !paid || won || !p.drop()) return;
     setBusy(true);
     setSay(null);
     setTip(null);
-    if (price) sfx.coinIn();
     buzz(14);
   };
-  const act = useRef(drop);
-  act.current = drop;
+  /** The one big button: first it pays, and then it lowers the claw. */
+  const go = () => (paid ? drop() : pay('coins'));
+  const act = useRef(go);
+  act.current = go;
   // Arrow keys and space, on a computer.
   useEffect(() => {
     const held = new Set<string>();
@@ -241,7 +278,7 @@ function Machine() {
           <IconBack />
         </button>
         <h1>{night ? '🌙 ליל הזהב' : 'מכונת המנוף'}</h1>
-        <WalletCoins />
+        <WalletCoins hold={hold} />
       </header>
       <div className="mach__glass is-deep">
         <canvas
@@ -257,11 +294,22 @@ function Machine() {
           onPointerUp={() => ((from.current = null), steer(0, 0))}
           onPointerCancel={() => ((from.current = null), steer(0, 0))}
         />
-        {!busy && !won && left > 0 && can && !failed && (
-          <span className={`mach__time ${aim !== null && aim <= 3 ? 'is-last' : ''}`} role="timer" aria-label={aim === null ? `${AIM} שניות לכוון, מהתזוזה הראשונה` : `נשארו ${aim} שניות`}>
+        {paid && !busy && (
+          <span className={`mach__time ${aim !== null && aim <= 3 ? 'is-last' : ''}`} role="timer" aria-label={`נשארו ${aim ?? AIM} שניות`}>
             <b dir="ltr">{aim ?? AIM}</b>
-            {aim === null && <small>שניות, מהתזוזה הראשונה</small>}
           </span>
+        )}
+        {slot && (
+          <div className={`slot is-${slot.way} is-of-${slot.what}`} aria-hidden="true">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span key={i} style={{ '--i': i } as React.CSSProperties}>
+                {slot.what === 'tickets' ? '🎟️' : slot.what === 'free' ? '🎁' : <IconCoin size={34} />}
+              </span>
+            ))}
+            <b>
+              <i />
+            </b>
+          </div>
         )}
         <canvas ref={above} className="mach__above" width={150} height={105} role="img" aria-label="הערמה ממבט מלמעלה" />
         {failed && <p className="mach__none">המכשיר לא הצליח להציג את המכונה. כדאי לסגור ולפתוח את האפליקציה.</p>}
@@ -273,12 +321,12 @@ function Machine() {
           </div>
         )}
       </div>
-      <p className={`mach__say ${tip && !busy ? 'is-tip' : aim !== null && !busy ? `is-${mark}` : ''}`} role="status">
+      <p className={`mach__say ${tip && !busy ? 'is-tip' : paid && !busy ? `is-${mark}` : ''}`} role="status">
         {busy ? (
           (say ?? 'יורד…')
         ) : tip ? (
           tip
-        ) : aim !== null ? (
+        ) : paid ? (
           MARK[mark]
         ) : (
           <>
@@ -292,17 +340,17 @@ function Machine() {
       </p>
       <div className="mach__pad is-stick" dir="ltr">
         <Stick onMove={steer} />
-        <button className={`mach__go ${isTight(misses) ? 'is-tight' : ''}`} onClick={drop} disabled={busy || !can || !left}>
-          <b>להוריד</b>
+        <button className={`mach__go ${isTight(misses) ? 'is-tight' : ''}`} onClick={go} disabled={busy || slot !== null || (!paid && !can) || !left}>
+          <b>{paid || busy ? 'להוריד' : slot?.way === 'in' ? 'נכנס…' : price ? 'לשלם ולשחק' : 'להתחיל'}</b>
           <small dir="rtl">
-            {isTight(misses) && left ? 'המנוף מהודק! ' : ''}
-            {night ? 'ליל הזהב' : price ? can ? <>{misses > 0 && 'חצי מחיר: '}<Coins n={price} /></> : <>חסרים <Coins n={price - wallet.coins} /></> : wallet.freePulls > 1 ? `${wallet.freePulls} משיכות חינם` : 'משיכה חינם'}
+            {isTight(misses) && left && !paid ? 'המנוף מהודק! ' : ''}
+            {paid || busy ? 'שולם ✓' : night ? 'ליל הזהב' : price ? can ? <>{misses > 0 && 'חצי מחיר: '}<Coins n={price} /></> : <>חסרים <Coins n={price - wallet.coins} /></> : wallet.freePulls > 1 ? `${wallet.freePulls} משיכות חינם` : 'משיכה חינם'}
           </small>
         </button>
       </div>
-      {!can && !busy && (
-        <button className="mach__play" onClick={() => navigate('/games/free')}>
-          לשחק ולהרוויח מטבעות ←
+      {price > 0 && (byTickets || !can) && (
+        <button className="mach__play" style={{ visibility: paid || busy || slot || !left ? 'hidden' : undefined }} onClick={() => (byTickets ? pay('tickets') : navigate('/games/free'))}>
+          {byTickets ? `או לשלם ${tix} 🎟️` : 'לשחק ולהרוויח מטבעות ←'}
         </button>
       )}
       <Sheet open={odds} onClose={() => setOdds(false)} label="הסיכויים">
@@ -315,20 +363,21 @@ function Machine() {
                 {RARITIES.map((r) => (
                   <span key={r} className={`is-${r}`}>
                     <b>{BOX_ODDS[r]}%</b>
-                    <small>{RARITY_NAME[r]}</small>
+                    <small>{r === 'common' ? 'מטבעות' : RARITY_NAME[r]}</small>
                   </span>
                 ))}
               </div>
               <p>
-                ב־{BOX_KIND.wear}% יש בגד או אביזר לדמות, ב־{BOX_KIND.piece}% משהו לארקייד, וב־{BOX_KIND.coins}% מטבעות: {RARITIES.map((r, i) => <span key={r}>{i > 0 && ', '}<Coins n={BOX_COINS[r]} size={12} /></span>)}, לפי הנדירות.
+                כשיוצא נדיר: ב־{BOX_KIND.wear}% משהו לדמות, וב־{BOX_KIND.piece}% משהו לארקייד. במטבעות מקבלים <Coins n={BOX_COINS.common} size={12} />.
               </p>
-              <p>מה שכבר אצלך לא יוצא שוב. אם באותה נדירות הכול כבר שלך, מקבלים מטבעות במקומו.</p>
-              <h3>קפסולה: משהו לדמות, לפי הצבע</h3>
+              <p>מה שכבר אצלך לא יוצא שוב. אם באותה נדירות הכול כבר שלך, מקבלים מטבעות: {RARITIES.slice(1).map((r, i) => <span key={r}>{i > 0 && ', '}<Coins n={BOX_COINS[r]} size={12} /></span>)}.</p>
+              <p>דברים רגילים לא יוצאים כאן. הם בחנות.</p>
+              <h3>קפסולה: הצבע מגלה כמה נדיר</h3>
               <div className="odds__row">
                 {(Object.keys(CAPSULES) as CapsuleRarity[]).map((r) => (
                   <span key={r} className={`is-${r}`}>
                     <b>{CAPSULES[r]}%</b>
-                    <small>{RARITY_NAME[r]}</small>
+                    <small>{r === 'common' ? 'מטבעות' : RARITY_NAME[r]}</small>
                   </span>
                 ))}
               </div>
@@ -337,19 +386,19 @@ function Machine() {
           {!night && <p>כל הקופסאות באותו צבע, והצבע לא אומר כלום על מה שבפנים. רק קפסולות צבועות לפי הנדירות.</p>}
           <h3>האחיזה: רק מיומנות</h3>
           <p>
-            אין הגרלה. האחיזה נקבעת לפי כמה קרוב למרכז ירדת, כמה ישר מונח מה שתפסת, וכמה המנוף היה יציב. לקופסה מספיקה אחיזה של {Math.round(NEED.box * 100)}%, ולקפסולה אגדית {Math.round(NEED.legendary * 100)}%, כי היא כבדה.
+            אין הגרלה. האחיזה נקבעת לפי כמה קרוב למרכז ירדת, כמה ישר מונח מה שתפסת, וכמה המנוף היה יציב. לקופסה מספיקה אחיזה של {Math.round(NEED.box * 100)}%, לקפסולה נדירה {Math.round(NEED.rare * 100)}%, לאפית {Math.round(NEED.epic * 100)}% ולאגדית {Math.round(NEED.legendary * 100)}%, כי הן כבדות.
           </p>
-          <p>יש {AIM} שניות לכוון, מהתזוזה הראשונה. כשהזמן נגמר המנוף יורד מעצמו.</p>
-          <p>ירדת על אוויר? זה לא עולה כלום. משהו החליק מהצבתות? המשיכה הבאה בחצי מחיר, <Coins n={PULL_PRICE / 2} /> במקום <Coins n={PULL_PRICE} />.</p>
-          <p>אחרי {TIGHT_AFTER} החלקות ברצף המנוף מתהדק, ומה שנוגעים בו נתפס.</p>
+          <p>לפני שמשלמים אפשר להזיז את המנוף ולבחור במה לכוון, בלי שעון. אחרי התשלום יש {AIM} שניות, וכשהזמן נגמר המנוף יורד מעצמו.</p>
+          <p>ירדת על אוויר? התשלום חוזר. יצאת לפני שהמנוף נסגר? לא שילמת. משהו החליק מהצבתות? המשיכה הבאה בחצי מחיר, <Coins n={PULL_PRICE / 2} /> במקום <Coins n={PULL_PRICE} />. אפשר לשלם גם בכרטיסים: {PULL_TICKETS} 🎟️.</p>
+          <p>אחרי {TIGHT_AFTER} החלקות ברצף המנוף מתהדק, וכל קופסה שנוגעים בה נתפסת. קפסולה צבעונית צריך לתפוס טוב גם אז.</p>
           {!night && (
             <p>
-              בכל {STOCK_HOURS} שעות עגולות המכונה מתמלאת, לפי השעון שמתחתיה: {STOCK_BOXES} קופסאות ו־{STOCK_CAPSULES} קפסולות.
+              בכל {STOCK_HOURS} שעות עגולות המכונה מתמלאת, לפי השעון שמתחתיה: {STOCK_BOXES} קופסאות ו{STOCK_CAPSULES === 1 ? 'קפסולה אחת' : `־${STOCK_CAPSULES} קפסולות`}.
             </p>
           )}
         </div>
       </Sheet>
-      {won && <Reveal c={won} onClose={after} action={night ? undefined : { label: <>עוד משיכה · {wallet.freePulls > 0 ? 'חינם' : <Coins n={pullPrice(misses)} size={14} />}</>, go: after }} />}
+      {won && <Reveal c={won} onClose={after} />}
     </div>
   );
 }

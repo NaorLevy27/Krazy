@@ -1,4 +1,4 @@
-import { LEAGUES, TOUR_STEP } from '@krazy/economy';
+import { LEAGUES } from '@krazy/economy';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toName } from '../app/labels';
@@ -64,7 +64,7 @@ export function Tray({ onPlay }: { /** Starts a quick game at once. */ onPlay():
           <span aria-hidden="true">🎁</span>
           <b>{howFar(pass)} לפרס הבא</b>
           <i className="hx__bar">
-            <i style={{ transform: `scaleX(${1 - pass.left / TOUR_STEP})` }} />
+            <i style={{ transform: `scaleX(${1 - pass.left / pass.need})` }} />
           </i>
         </button>
       )}

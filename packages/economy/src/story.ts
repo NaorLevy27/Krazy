@@ -91,8 +91,9 @@ export const TRIES = 2, SKIP_PRICE = 1_000;
 
 /** One prize a station; the last one brings more. */
 export function storyPrizes(chapter: number, station: number): readonly TourPrize[] {
-  if (station === STATIONS - 1) return [{ kind: 'capsule', rarity: 'epic' }, { kind: 'coins', n: 1_500 + 500 * chapter }];
-  if (station === 4) return [{ kind: 'capsule', rarity: chapter < 3 ? 'rare' : 'epic' }];
+  // Something rare waits only at the end of a chapter, and the later the better.
+  if (station === STATIONS - 1) return [{ kind: 'capsule', rarity: chapter < 3 ? 'rare' : chapter < 5 ? 'epic' : 'legendary' }, { kind: 'coins', n: 1_500 + 500 * chapter }];
+  if (station === 4) return [{ kind: 'tickets', n: 40 + 10 * chapter }];
   if (station === 2 || station === 7) return [{ kind: 'tickets', n: 15 + 5 * chapter }];
   return [{ kind: 'coins', n: 300 + 100 * chapter }];
 }

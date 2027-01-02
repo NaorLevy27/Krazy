@@ -52,7 +52,7 @@ export function setRooms(up: boolean): void {
 export const roomsUp = () => rooms;
 export const useRooms = (): boolean => useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => rooms);
 export const offered = (m: Mode, up: boolean) => up || m.id !== 'ranked';
-/** The mode that the big button at home starts. */
+/** The way that was played last. */
 export function setMode(id: ModeId): void {
   try {
     localStorage.setItem(KEY, id);

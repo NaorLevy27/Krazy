@@ -296,3 +296,16 @@
 .prz__pic { display: grid; place-items: center; height: 60px; }
 .prz__song { font-size: 42px; line-height: 1; }
 .opening__wear { display: block; margin: 0 auto; }
+
+/* The coin slot of the claw: what is paid falls in before the clock starts, and comes back out when the claw closed on air. */
+.slot { position: absolute; z-index: 3; bottom: 0; left: 50%; display: grid; justify-items: center; width: 150px; height: 190px; overflow: hidden; transform: translateX(-50%); pointer-events: none; animation: slotup 0.16s steps(3); }
+.slot > b { position: absolute; z-index: 2; bottom: 0; display: grid; place-items: start center; width: 132px; height: 58px; padding-top: 12px; background: linear-gradient(#c9d3e4, #7f8aa5); box-shadow: inset 0 0 0 4px #1a1046, inset 0 0 0 7px #eef3ff; }
+.slot > b i { width: 72px; height: 11px; background: #0b0626; box-shadow: 0 3px 0 #fff8; }
+.slot > span { position: absolute; z-index: 3; bottom: 34px; opacity: 0; font-size: 30px; line-height: 1; animation: slotin 0.5s calc(var(--i) * 0.11s) cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.slot.is-back > span { animation: slotout 0.62s calc(var(--i) * 0.08s) cubic-bezier(0.1, 0.7, 0.4, 1) both; }
+.slot.is-of-free > span:not(:first-child), .slot.is-of-tickets > span:nth-child(n + 4) { display: none; }
+@keyframes slotin { 0% { opacity: 0; transform: translateY(-150px) rotate(0); } 15% { opacity: 1; } 85% { opacity: 1; transform: translateY(-4px) rotate(300deg); } 100% { opacity: 0; transform: translateY(8px) rotate(360deg) scale(0.9, 0.2); } }
+@keyframes slotout { 0% { opacity: 0; transform: translateY(6px) scale(0.9, 0.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-140px) rotate(-320deg); } }
+@keyframes slotup { from { transform: translate(-50%, 60px); } }
+@media (prefers-reduced-motion: reduce) { .slot, .slot > span, .slot.is-back > span { animation: none; } .slot > span:first-child { opacity: 1; } }
+.hw__riddle { position: absolute; transform: translate(-50%, -100%); color: var(--gold); font: 400 34px/1 var(--font-arcade); text-shadow: 0 3px 0 #0b0626; pointer-events: none; }
