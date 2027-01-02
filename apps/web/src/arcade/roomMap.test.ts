@@ -20,7 +20,7 @@ describe('a player\'s own arcade', () => {
     }
   });
   it('is reached from the hall above, all the way to each machine', () => {
-    const s = sizeOf(9), ids = all.slice(0, 9), at = arrange(s, ids, {}), hall = solidMap({ neon: false, gold: false }), own = roomSolid(s, at), whole = new Uint8Array(hall.length + own.length);
+    const s = sizeOf(9), ids = all.slice(0, 9), at = arrange(s, ids, {}), hall = solidMap({ gold: false }), own = roomSolid(s, at), whole = new Uint8Array(hall.length + own.length);
     whole.set(hall), whole.set(own, hall.length);
     for (const id of ids) expect(path(whole, [12, 10], [frontOf(at[id]!)[0], frontOf(at[id]!)[1] + ROWS]).length, id).toBeGreaterThan(20);
   });

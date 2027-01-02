@@ -122,6 +122,7 @@ const FANFARE: Readonly<Record<string, readonly number[]>> = {
 
 export const sfx = {
   /** The claw machine, step by step. */
+  coinBack: () => (tone(1760, 60, 'square', 0.03), tone(1319, 140, 'square', 0.03, 0.06)),
   coinIn: () => (tone(1319, 60, 'square', 0.03), tone(1760, 160, 'square', 0.03, 0.06), noise(50, 5000, 0.05, 0.12)),
   bump: () => (noise(130, 420, 0.22), tone(92, 130, 'sine', 0.12)),
   clamp: () => (noise(45, 3800, 0.12), tone(330, 60, 'square', 0.03), tone(247, 90, 'square', 0.03, 0.05)),

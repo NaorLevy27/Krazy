@@ -28,13 +28,13 @@ export function useModeLine() {
     : m.id === 'together' && on ? (on === 1 ? 'חבר אחד מחובר עכשיו' : `${on} חברים מחוברים עכשיו`)
     : m.line;
 }
-/** What is there on one side: a name, one line, how long, and what it gives. A tap chooses it. */
-function Cards({ side, onPick }: { side: Side; onPick(): void }) {
-  const at = useMode(), up = useRooms(), line = useModeLine();
+/** What is there on one side: a name, one line, how long, and what it gives. A tap starts it. */
+function Cards({ side, onPick }: { side: Side; onPick(m: Mode): void }) {
+  const up = useRooms(), line = useModeLine();
   return (
     <div className="modes">
       {MODES.filter((m) => m.side === side && offered(m, up)).map((m) => (
-        <button key={m.id} className={`mode is-${m.id} ${m.id === at.id ? 'is-last' : ''}`} aria-pressed={m.id === at.id} onClick={() => (sfx.tap(), setMode(m.id), onPick())} aria-label={`${m.name}. ${line(m)}. ${m.time}. ${m.gain}`}>
+        <button key={m.id} className={`mode is-${m.id}`} onClick={() => (sfx.tap(), setMode(m.id), onPick(m))} aria-label={`${m.name}. ${line(m)}. ${m.time}. ${m.gain}`}>
           <i aria-hidden="true">{m.icon}</i>
           <b>{m.name}</b>
           <small>{line(m)}</small>
@@ -71,9 +71,9 @@ function Half() {
     </button>
   );
 }
-/** The ways to play, alone or online. Choosing one sets what the big button starts. It comes in from the side. */
-export function ModeDrawer({ open, onClose }: { open: boolean; onClose(): void }) {
-  const panel = useRef<HTMLDivElement>(null), up = useRooms(), at = useMode(), [side, setSide] = useState<Side>(at.side);
+/** The ways to play, alone or online. Choosing one starts it; the side it is on is the one that opens next time. */
+export function ModeDrawer({ open, onClose, onQuick }: { open: boolean; onClose(): void; onQuick(): void }) {
+  const navigate = useNavigate(), panel = useRef<HTMLDivElement>(null), up = useRooms(), at = useMode(), [side, setSide] = useState<Side>(at.side);
   useDialogFocus(panel, open);
   useEffect(() => {
     if (!open) return;
@@ -100,7 +100,7 @@ export function ModeDrawer({ open, onClose }: { open: boolean; onClose(): void }
           ))}
         </div>
         {open && (side === 'solo' ? <Half /> : <NeedsNet what="משחקים עם אחרים" />)}
-        <Cards side={side} onPick={onClose} />
+        <Cards side={side} onPick={(m) => (onClose(), m.id === 'quick' ? onQuick() : navigate(m.to))} />
         {side === 'online' && !up && <p className="modes__soon">מדורג וחדרים נפתחים כשיש חיבור לרשת.</p>}
       </div>
     </div>,

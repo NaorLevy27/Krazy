@@ -1,4 +1,4 @@
-import { BANK_COINS, BANK_POINTS, BOX_HEAT, BOX_PRIZE, boxId, COINS_PER_STAR, FINISHED, groupOf, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, levelStars, nodeId, shortcuts, SOLVED, STORY, TOP_LEVEL, TOUR_POINTS, TOUR_STEP, TOUR_STEPS, tourAt, tourDaysLeft, tourNode, tourEnd, tourStart, wearById, weekOf, type Skill, type TourPrize, type WeeklyTask } from '@krazy/economy';
+import { BANK_COINS, BANK_POINTS, BOX_HEAT, BOX_PRIZE, boxId, COINS_PER_STAR, FINISHED, groupOf, HEAT_ICON, HEAT_TITLES, heatAt, heatLevel, levelStars, nodeId, shortcuts, SOLVED, STORY, TOP_LEVEL, TOUR_POINTS, pointsTo, TOUR_STEPS, tourAt, tourDaysLeft, tourNode, tourEnd, tourStart, wearById, weekOf, type Skill, type TourPrize, type WeeklyTask } from '@krazy/economy';
 import { localDay } from '@krazy/game-sdk';
 import { IconBack } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -225,10 +225,10 @@ function Pass() {
             {over ? <>המסלול הושלם! מכאן כל {BANK_POINTS} נקודות הן <Coins n={BANK_COINS} /></> : <>{howFar(t)} · {tourNode(id, next).choice.length > 1 ? 'פרס לבחירה' : prizeName(tourNode(id, next).choice[0]!)}</>}
           </span>
           <i>
-            <i style={{ transform: `scaleX(${(TOUR_STEP - t.left) / TOUR_STEP})` }} />
+            <i style={{ transform: `scaleX(${(t.need - t.left) / t.need})` }} />
           </i>
           <small dir="ltr">
-            {TOUR_STEP - t.left}/{TOUR_STEP}
+            {t.need - t.left}/{t.need}
           </small>
         </p>
       )}
@@ -319,7 +319,7 @@ function Pass() {
                 </span>
               </p>
             )}
-            <p>{got ? 'את הפרס הזה כבר לקחת.' : canPick ? '' : `נפתח ב־${look * TOUR_STEP} נקודות. יש לך ${Math.min(t.points, TOUR_POINTS)}.`}</p>
+            <p>{got ? 'את הפרס הזה כבר לקחת.' : canPick ? '' : `נפתח ב־${pointsTo(look)} נקודות. יש לך ${Math.min(t.points, TOUR_POINTS)}.`}</p>
           </div>
         )}
       </Sheet>

@@ -32,6 +32,8 @@ export const BALLS = 3, POCKETS: readonly number[] = [1, 3, 0, 7, 0, 3, 1];
 export const funItem = (id: FunId) => `fun:${id}`;
 export const wonItem = (id: FunId, tickets: number) => `won:${id}:${Math.max(0, Math.min(200, Math.round(tickets)))}`;
 
+/** A match against someone: with a friend, ranked, or in a room. Practice against the phone is not one. */
+export const isMatch = (e: { readonly id: string; readonly base: number; readonly rival?: string }) => e.base > 0 && (e.id.startsWith('duel:') || (e.id.startsWith('party:') && e.rival !== 'bot'));
 /** Tickets from matches. */
 export const TICKETS = { won: 12, draw: 6, lost: 4 } as const;
 /** And a few from every finished game, up to so many a day. They took the place of chili powder. */
@@ -84,8 +86,8 @@ export const songItem = (id: string) => `song:${id}`;
 
 /** Tickets now: from matches and machines, less what the counter took. */
 /** For a few hours the counter took coins (version 8.9): what was bought then is paid for, and takes no tickets. */
-export function ticketsOf(purchases: readonly { readonly itemId: string; readonly coins?: number }[], duels: readonly { readonly id: string; readonly why: string; readonly base: number }[]): number {
-  let n = duels.reduce((s, e) => s + (e.id.startsWith('duel:') && e.base > 0 ? (TICKETS[e.why as keyof typeof TICKETS] ?? 0) : 0), 0);
+export function ticketsOf(purchases: readonly { readonly itemId: string; readonly coins?: number }[], duels: readonly { readonly id: string; readonly why: string; readonly base: number; readonly rival?: string }[]): number {
+  let n = duels.reduce((s, e) => s + (isMatch(e) ? (TICKETS[e.why as keyof typeof TICKETS] ?? 0) : 0), 0);
   for (const { itemId, coins } of purchases) {
     const [kind, a, b] = itemId.split(':');
     if (kind === 'won') n += Number(b) || 0;

@@ -9,15 +9,15 @@ import { Opening } from '../arcade/Opening';
 import { useAvatar } from '../app/avatar';
 import { dailyGames } from '../app/daily';
 import { dailyPick, useDailyLevel, type DailyPick } from '../app/dailyLevel';
-import { useMode } from '../app/modes';
-import { pickQuick, quickLine, startQuick, type Quick } from '../app/quick';
+import { pickQuick, startQuick } from '../app/quick';
 import { useRecords } from '../app/records';
 import { isBirthday, useSettings } from '../app/settings';
 import { dateOf, useToday } from '../app/useToday';
+import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
 import { Confetti } from '../components/Confetti';
 import { GameIcon } from '../components/GameIcon';
-import { ModeDrawer, useModeLine } from '../components/Modes';
+import { ModeDrawer } from '../components/Modes';
 import { MuteButton } from '../components/Music';
 import { Purse } from '../components/Purse';
 import { TabBar } from '../components/TabBar';
@@ -28,33 +28,27 @@ import { AvatarArt } from '../world/AvatarArt';
 import '../styles/modes.css';
 import '../styles/home.css';
 
-/** The big one starts the mode that is set, and is always the same size in the same place. Beside it, the mode: a tap changes it. */
-function PlayRow({ quick, onQuick }: { quick: Quick; onQuick(): void }) {
+/** One big button, always the same size in the same place. It opens the ways to play, and what is chosen there starts. */
+function PlayRow({ onQuick }: { onQuick(): void }) {
   // Whoever comes back here to choose finds the choice open.
-  const navigate = useNavigate(), [params, setParams] = useSearchParams(), [open, setOpen] = useState(() => params.has('play')), mode = useMode(), line = useModeLine();
+  const [params, setParams] = useSearchParams(), [open, setOpen] = useState(() => params.has('play'));
   const close = () => (setOpen(false), params.has('play') && setParams({}, { replace: true }));
-  const says = mode.id === 'quick' ? quickLine(quick) : line(mode);
   return (
-    <div className="hx__row">
+    <>
       <div className="hx__go">
-        <button className="hx__play" data-point onClick={() => (mode.id === 'quick' ? onQuick() : navigate(mode.to))} aria-label={`שחק: ${mode.name}. ${says}`}>
+        <button className="hx__play" data-point onClick={() => (sfx.tap(), setOpen(true))} aria-haspopup="dialog">
           <b>שחק</b>
-          <small>{says}</small>
+          <small>לבד, עם חברים או מדורג</small>
         </button>
       </div>
-      <button className={`hx__mode mode is-${mode.id}`} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`המצב: ${mode.name}. להחלפה`}>
-        <i aria-hidden="true">{mode.icon}</i>
-        <b>{mode.name}</b>
-        <em>⇄ החלפה</em>
-      </button>
-      <ModeDrawer open={open} onClose={close} />
-    </div>
+      <ModeDrawer open={open} onClose={close} onQuick={onQuick} />
+    </>
   );
 }
 
 /**
  * Seven things and no more: who I am and how hot, the coins with the shop, the player with whoever
- * comes along, the button that plays with the mode beside it, the day's games with the streak in
+ * comes along, the button that plays, the day's games with the streak in
  * them, and a tray of what waits right now. They are always in the same places; all the rest is in the tabs.
  */
 export function Home() {
@@ -94,7 +88,7 @@ export function Home() {
       </section>
 
       <Tray onPlay={play} />
-      <PlayRow quick={quick} onQuick={play} />
+      <PlayRow onQuick={play} />
       <Day />
 
       {isBirthday(birthday) && <Confetti pieces={28} balloons={3} />}

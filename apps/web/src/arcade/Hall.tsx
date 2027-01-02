@@ -1,4 +1,4 @@
-import { cleanAvatar, DEFAULT_AVATAR, FUN, heatLevel, LEAGUES, PULL_PRICE, SETS, SPARKS_FOR_NIGHT, wearById, WING_AT, WING_LEVEL, GOLD_COINS } from '@krazy/economy';
+import { cleanAvatar, DEFAULT_AVATAR, FUN, heatLevel, LEAGUES, PULL_PRICE, SPARKS_FOR_NIGHT, WING_AT, WING_LEVEL, GOLD_COINS } from '@krazy/economy';
 import { cabinet, HALL_COLORS, HALL_TILE as T, hallFloor, krazyBoxUrl, lowWall, machine, MACHINE, piece, PIECE, rug, walker, WALKER, type HallLight, type MachineId } from '@krazy/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -17,16 +17,16 @@ import { Tour } from '../components/Tour';
 import { useOnline, type Friend } from '../online/account';
 import { Face } from '../online/faces';
 import { lookOf } from '../world/AvatarArt';
-import { BACK, COLS, GATES, inWing, LOW_WALLS, OUT, path, PEDESTALS, PLANTS, ROWS, solidMap, spotById, SPOTS, type SpotId } from './hallMap';
+import { BACK, COLS, CORNER, GATES, inWing, LOW_WALLS, OUT, path, PEDESTALS, PLANTS, ROWS, SECRET_AT, solidMap, spotById, SPOTS, type SpotId } from './hallMap';
 import { GoldSheet, useGold } from './GoldWing';
-import { useSets } from './Sets';
+import { SecretSheet, useSecret } from './Secret';
 import { StageSheet, useEvent } from './Stage';
 import { RoomView, takeStood, useWorld, type HallPart, type World } from './Room';
 import { advance, calm, feetAt, foot, nearest, S, shadow, standing, type Walker } from './walk';
 import '../styles/world.css';
 import '../styles/sets.css';
 
-const ROUTE: Partial<Record<SpotId, string>> = { claw: '/arcade/claw', wheel: '/arcade/wheel', shoot: '/arcade/shoot', pins: '/arcade/pins', prizes: '/arcade/prizes', packs: '/shop', neon: '/arcade/sets', roof: '/arcade/roof' };
+const ROUTE: Partial<Record<SpotId, string>> = { claw: '/arcade/claw', wheel: '/arcade/wheel', shoot: '/arcade/shoot', pins: '/arcade/pins', prizes: '/arcade/prizes', packs: '/shop', roof: '/arcade/roof' };
 const HELLO = ['יאללה, למנוף!', 'היום זה היום של הקופסה הטובה', 'ראית מה על הבמה השבוע?', 'עוד משיכה אחת ודי. אולי שתיים', 'יום אחד כל המכונות כאן יהיו מזהב'];
 const DOCK: readonly { id: SpotId; icon: string; name: string }[] = [
   { id: 'claw', icon: '🕹️', name: 'מנוף' },
@@ -35,7 +35,7 @@ const DOCK: readonly { id: SpotId; icon: string; name: string }[] = [
   { id: 'pins', icon: '📍', name: 'פצ׳ינקו' },
   { id: 'prizes', icon: '🎟️', name: 'דלפק' },
   { id: 'stage', icon: '🎤', name: 'במה' },
-  { id: 'neon', icon: '🧩', name: 'סטים' },
+  { id: 'secret', icon: '🗝️', name: 'הסוד' },
 ];
 
 /** The one behind the counter. */
@@ -58,15 +58,15 @@ function useHall(at: World, back: boolean): HallPart {
   const level = heatLevel(wallet.heat.total).level;
   // Wings open with machines of one's own. Whoever had one open by level, before that, keeps it.
   const machines = useMemo(() => [...wallet.mastery.values()].filter((m) => m.rank > 0).length, [wallet.mastery]);
-  const wings = useMemo(() => ({ neon: machines >= WING_AT.neon || level >= WING_LEVEL.neon, gold: machines >= WING_AT.gold || level >= WING_LEVEL.gold }), [machines, level]), up = machines >= WING_AT.roof;
-  const light: HallLight = wings.gold ? 'gold' : wings.neon ? 'neon' : 'small';
-  const sets = useSets(), gold = useGold(), event = useEvent(), league = useLeague();
+  const wings = useMemo(() => ({ gold: machines >= WING_AT.gold || level >= WING_LEVEL.gold }), [machines, level]), up = machines >= WING_AT.roof;
+  const light: HallLight = wings.gold ? 'gold' : machines >= WING_AT.neon || level >= WING_LEVEL.neon ? 'neon' : 'small';
+  const secret = useSecret(), gold = useGold(), event = useEvent(), league = useLeague();
   const solid = useMemo(() => solidMap(wings), [wings]);
   const [night, setNight] = useState(false);
   const [met, setMet] = useState<Friend | null>(null);
   const tour = useTour('arcade', true);
   const ready = claw.sparks >= SPARKS_FOR_NIGHT, nightly = Boolean(claw.night);
-  const [sheet, setSheet] = useState<'league' | 'stage' | 'gold' | 'friends' | null>(null);
+  const [sheet, setSheet] = useState<'league' | 'stage' | 'gold' | 'friends' | 'secret' | null>(null);
   const away = useMemo(() => (social?.friends ?? []).filter((f) => !f.online).slice(0, 4), [social]);
   const here = useMemo(() => (social?.friends ?? []).filter((f) => f.online).slice(0, 5), [social]);
   const guests = useRef(new Map<string, Walker & { rest: number }>());
@@ -81,6 +81,7 @@ function useHall(at: World, back: boolean): HallPart {
     const c = HALL_COLORS[light];
     rug(g, 12 * T, 8.2 * T, 58, 26, '#5a1f6b', '#ff5ca8');
     rug(g, 18.5 * T, 12.6 * T, 60, 13, '#3b2390', '#8f6bff');
+    rug(g, 5 * T, 25 * T, 62, 34, '#14315f', '#5ce1e6');
     rug(g, 12 * T, 18.2 * T, 46, 14, '#3b2390', '#ffd23f');
     // Below, a ledge with a way through it, to one's own part.
     for (const [x, w] of [[0, OUT[0]], [OUT[1] + 1, COLS - OUT[1] - 1]] as const) (g.fillStyle = '#120a34'), g.fillRect(x * T, (ROWS - 1) * T, w * T, T), (g.fillStyle = c.trim), g.fillRect(x * T, (ROWS - 1) * T, w * T, 2);
@@ -122,7 +123,7 @@ function useHall(at: World, back: boolean): HallPart {
     (g.fillStyle = '#0b0626'), g.fillRect(14 * T, 31 * T - 2, 8 * T, 3 * T), (g.fillStyle = '#1d4796'), g.fillRect(14 * T + 2, 31 * T, 8 * T - 4, 3 * T - 6), (g.fillStyle = '#5ce1e6'), g.fillRect(14 * T + 2, 34 * T - 6, 8 * T - 4, 2);
     for (let i = 0; i < 4; i++) (g.fillStyle = '#ffd23f'), g.fillRect(14 * T + 7 + i * 30, 31 * T + 4, 24, 32), (g.fillStyle = '#120a34'), g.fillRect(14 * T + 9 + i * 30, 31 * T + 6, 20, 28);
     away.forEach((f, i) => g.drawImage(walker(lookOf(cleanAvatar(f.avatar as never, { has: () => true } as never)), { foot: 0 }, false), 0, 0, 20, 26, 14 * T + 9 + i * 30, 31 * T + 8, 20, 26));
-    for (const [x, y, w, h] of LOW_WALLS) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) lowWall(g, (x + i) * T, (y + j) * T, x < 12 ? '#2f6fd0' : '#c98f12', j === h - 1);
+    for (const [x, y, w, h] of LOW_WALLS) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) lowWall(g, (x + i) * T, (y + j) * T, '#c98f12', j === h - 1);
     return el;
   }, [light, league.l.league, up, away]);
 
@@ -137,15 +138,11 @@ function useHall(at: World, back: boolean): HallPart {
       { id: 'kiosk', x: 10 * T, foot: 18 * T },
       { id: nightly || ready ? 'nightOpen' : 'night', x: 3 * T, foot: BACK * T },
       ...PLANTS.map(([x, y]) => ({ id: 'plant' as const, x: x * T, foot: (y + 1) * T })),
-      ...(wings.neon ? [] : [{ id: 'gate' as const, x: GATES.neon[0] * T + 4, foot: (GATES.neon[1] + 2) * T }]),
       ...(wings.gold ? [] : [{ id: 'gateGold' as const, x: GATES.gold[0] * T + 4, foot: (GATES.gold[1] + 2) * T }]),
     ];
-    // A dummy in the clothes of each set, in full colour once the set is whole.
-    PEDESTALS.neon.forEach(([x, y], i) => {
-      const { set, parts } = sets[i]!, on = Object.fromEntries(set.wear.filter((w) => parts.some((p) => p.id === w && p.has)).map((w) => [wearById(w)!.slot, w]));
-      out.push({ id: 'pedestal', x: x * T, foot: (y + 1) * T });
-      out.push({ id: walker(lookOf({ ...DEFAULT_AVATAR, hair: 'bald', skin: '#8F86C8', top: 'tee-black', bottom: 'black', ...on }), { foot: 0 }, false), x: x * T + 8 - WALKER.cx, foot: (y + 1) * T + 0.1 });
-    });
+    // The month's secret, behind its rope.
+    out.push({ id: 'pedestal', x: SECRET_AT[0] * T, foot: (SECRET_AT[1] + 1) * T });
+    for (const [id, x, y] of CORNER) out.push({ id: piece(id), x: x * T, foot: (y + 1) * T, low: true });
     PEDESTALS.gold.forEach(([x, y], i) => {
       const m = gold[i];
       if (m) out.push({ id: cabinet(frameHue(m.game), m.golden ? 5 : m.rank), x: x * T, foot: (y + 1) * T, low: true });
@@ -154,7 +151,7 @@ function useHall(at: World, back: boolean): HallPart {
     event.games.forEach((id, i) => out.push({ id: cabinet(frameHue(id), event.done.includes(id) ? 3 : 1), x: 3 * T + i * 48, foot: 35 * T + 8, low: true }));
     for (const x of [14, 19]) out.push({ id: piece('sofa'), x: x * T, foot: 36 * T, low: true });
     return out;
-  }, [wings, nightly, ready, sets, gold, event.games, event.done]);
+  }, [wings, nightly, ready, gold, event.games, event.done]);
 
   const looks = useMemo(() => new Map(here.map((f) => [f.id, lookOf(cleanAvatar(f.avatar as never, { has: () => true } as never))])), [here]);
   // Friends who are in the app now walk about too.
@@ -192,7 +189,8 @@ function useHall(at: World, back: boolean): HallPart {
     if (id === 'night') return nightly ? leave('claw') : setNight(true);
     if (id === 'league' || id === 'stage' || id === 'friends') return sfx.tap(), setSheet(id);
     if (id === 'roof' && !up) return at.speak.current(`הפנטהאוז נפתח עם ${WING_AT.roof} מכונות. יש לך ${machines}`);
-    if ((id === 'neon' || id === 'gold') && !wings[id]) return at.speak.current(`האגף נפתח עם ${WING_AT[id]} מכונות. יש לך ${machines}`);
+    if (id === 'secret') return sfx.tap(), setSheet('secret');
+    if (id === 'gold' && !wings.gold) return at.speak.current(`האגף נפתח עם ${WING_AT[id]} מכונות. יש לך ${machines}`);
     if (id === 'gold') return sfx.tap(), setSheet('gold');
     leave(id);
   };
@@ -234,7 +232,7 @@ function useHall(at: World, back: boolean): HallPart {
     if (first.current) (first.current = false), !calm() && zoom(1.9, 1, 320);
   };
 
-  const name: Readonly<Record<SpotId, string>> = { claw: 'המנוף', wheel: FUN[0]!.name, shoot: FUN[1]!.name, pins: FUN[2]!.name, prizes: 'דלפק הפרסים', league: 'קיר הליגה', packs: 'חבילות', night: 'ליל הזהב', neon: 'אגף הסטים', gold: 'אגף הזהב', roof: 'פנטהאוז', stage: 'הבמה', friends: 'פינת החברים' };
+  const name: Readonly<Record<SpotId, string>> = { claw: 'המנוף', wheel: FUN[0]!.name, shoot: FUN[1]!.name, pins: FUN[2]!.name, prizes: 'דלפק הפרסים', league: 'קיר הליגה', packs: 'חנות', night: 'ליל הזהב', secret: 'הסוד של החודש', gold: 'אגף הזהב', roof: 'פנטהאוז', stage: 'הבמה', friends: 'פינת החברים' };
   const under: Readonly<Record<SpotId, React.ReactNode>> = {
     claw: freePulls > 0 ? (freePulls > 1 ? `${freePulls} משיכות חינם!` : 'משיכה חינם!') : <Coins n={PULL_PRICE} size={12} />,
     wheel: <Coins n={FUN[0]!.price} size={12} />,
@@ -245,9 +243,9 @@ function useHall(at: World, back: boolean): HallPart {
     roof: up ? 'למעלה' : `🔒 ${machines}/${WING_AT.roof}`,
     stage: event.taken ? 'נלקח ✓' : event.ready ? 'הפרס מחכה!' : `${event.done.length}/${event.games.length} השבוע`,
     friends: here.length ? `${here.length} כאן עכשיו` : 'לבקר ולשחק',
-    packs: 'חנות הדמות',
+    packs: 'לדמות ולארקייד',
     night: nightly ? 'פתוח עכשיו!' : ready ? 'אפשר לפתוח!' : `${claw.sparks}/${SPARKS_FOR_NIGHT} ✨`,
-    neon: wings.neon ? `${sets.filter((x) => x.whole).length}/${SETS.length} שלמים` : `🔒 ${machines}/${WING_AT.neon} מכונות`,
+    secret: secret.found ? 'נמצא ✓' : 'חידה',
     gold: wings.gold ? `${gold.filter((x) => x.golden).length} מזהב` : `🔒 ${machines}/${WING_AT.gold} מכונות`,
   };
 
@@ -279,6 +277,9 @@ function useHall(at: World, back: boolean): HallPart {
             </span>
           </button>
         ))}
+        <b className="hw__riddle" style={{ left: (SECRET_AT[0] + 0.5) * T * S, top: (SECRET_AT[1] - 0.9) * T * S }} aria-hidden="true">
+          {secret.found ? '🎁' : '?'}
+        </b>
         {[...event.games.map((g, i) => ({ g, x: 3 * T + i * 48, foot: 35 * T + 8 })), ...(wings.gold ? PEDESTALS.gold.flatMap(([x, y], i) => (gold[i] ? [{ g: gold[i]!.game, x: x * T, foot: (y + 1) * T }] : [])) : [])].map(({ g, x, foot: f }) => (
           <i key={`${g}${f}`} className="hw__screen" style={{ left: x * S, top: (f - 56) * S }} aria-hidden="true">
             <GameIcon id={g} size={40} />
@@ -351,6 +352,9 @@ function useHall(at: World, back: boolean): HallPart {
       </Sheet>
       <Sheet open={sheet === 'gold'} onClose={() => setSheet(null)} label="אגף הזהב">
         {sheet === 'gold' && <GoldSheet />}
+      </Sheet>
+      <Sheet open={sheet === 'secret'} onClose={() => setSheet(null)} label="הסוד של החודש">
+        {sheet === 'secret' && <SecretSheet />}
       </Sheet>
       <Sheet open={sheet === 'friends'} onClose={() => setSheet(null)} label="פינת החברים">
         <div className="evt">

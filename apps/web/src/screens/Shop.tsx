@@ -1,10 +1,12 @@
-import { counterWear, dayDeal, FIRST_BUY, LEGENDARY_IN, PACKS, packPool, packsSoFar, priceOf, RARITIES, RARITY_NAME, SAFE_PACKS, THEME_PACK, themeAt, wardrobe, wearById, wearId, weekShelf, weekNo, WEAR_TICKETS, WISH_CHANCE, type Found, type Pack, type WearItem } from '@krazy/economy';
+import { counterWear, dayDeal, FIRST_BUY, goodTickets, PACKS, packPool, priceOf, roomItem, SOLD_GOODS, wardrobe, wearById, wearId, weekShelf, weekNo, WEAR_TICKETS, type RoomGood, type WearItem } from '@krazy/economy';
 import { TabBar } from '../components/TabBar';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { saveAvatar, useAvatar } from '../app/avatar';
+import { putUp } from '../app/room';
 import { sfx } from '../app/sound';
 import { useWallet } from '../app/wallet';
+import { GoodPic } from '../arcade/GoodPic';
 import { Coins } from '../components/Coin';
 import { Opening, PackArt } from '../components/Packs';
 import { ScenesSheet } from '../components/Scenes';
@@ -13,66 +15,48 @@ import { WalletCoins } from '../components/WalletCoins';
 import { AvatarArt } from '../world/AvatarArt';
 import '../styles/shop.css';
 
-const WISH = 'krazy.wish';
-const readWish = () => {
-  try {
-    return localStorage.getItem(WISH);
-  } catch {
-    return null;
-  }
-};
+const PACK = PACKS[0]!;
+/** What is looked at: something to wear, or something for the arcade. */
+type Item = { readonly w: WearItem; readonly price: number; readonly g?: undefined } | { readonly g: RoomGood; readonly price: number; readonly w?: undefined };
+/** What kind of thing it is, for a name that does not say it. */
+const OF: Readonly<Record<RoomGood['kind'], string>> = { item: '', floor: 'רצפת ', wall: 'קיר ', light: 'תאורת ', sign: 'שלט ' };
 
-/** The character's shop on one screen: packs for luck, a shelf with prices, and what is still missing, for tickets. */
+/** The shop on one screen: simple things only, for the character and for the arcade, each at its price in coins or in tickets. What is rare is won. */
 export function Shop() {
   const navigate = useNavigate();
   const wallet = useWallet(), avatar = useAvatar();
-  const owned = useMemo(() => wardrobe(wallet.purchases), [wallet.purchases]);
-  const now = Date.now(), theme = themeAt(now), deal = dayDeal(now), shelf = weekShelf(now);
-  const [wish, setWish] = useState(readWish);
-  const [pack, setPack] = useState<Pack | null>(null);
-  const [opening, setOpening] = useState<{ pack: Pack; found: readonly Found[] } | null>(null);
-  const [item, setItem] = useState<{ w: WearItem; price: number | null } | null>(null);
+  const owned = useMemo(() => wardrobe(wallet.purchases), [wallet.purchases]), had = useMemo(() => new Set(wallet.purchases.map((p) => p.itemId)), [wallet.purchases]);
+  const now = Date.now(), deal = dayDeal(now), shelf = weekShelf(now);
+  const clothes = [...counterWear(owned)].sort((a, b) => priceOf(a) - priceOf(b)), goods = SOLD_GOODS().filter((g) => !had.has(roomItem(g.kind, g.id)));
+  const [pack, setPack] = useState(false);
+  const [opening, setOpening] = useState<readonly WearItem[] | null>(null);
+  const [item, setItem] = useState<Item | null>(null);
   const [views, setViews] = useState(false);
-  const [missing, setMissing] = useState(false);
+  const [all, setAll] = useState<'wear' | 'room' | null>(null);
   const [busy, setBusy] = useState(false);
-  const wished = wish && !owned.has(wish) ? wearById(wish) : undefined;
-  const { opened } = packsSoFar(wallet.purchases);
   const left = packPool(owned).length;
   // Whoever never bought anything here gets one piece within reach.
   const first = wearById(FIRST_BUY.id), newcomer = !owned.has(FIRST_BUY.id) && !wallet.purchases.some((p) => (p.coins ?? 0) > 0 && /^(wear|pack|cook|scene):/.test(p.itemId));
-  const choose = (id: string | null) => {
-    setWish(id);
-    try {
-      if (id) localStorage.setItem(WISH, id);
-      else localStorage.removeItem(WISH);
-    } catch {
-      // It lasts this visit.
-    }
-  };
-  const open = async (p: Pack) => {
+  const costOf = (w: WearItem) => (w.id === deal.w.id ? deal.price : newcomer && w.id === FIRST_BUY.id ? FIRST_BUY.price : priceOf(w));
+  const open = async () => {
     if (busy) return;
     setBusy(true);
-    const found = await wallet.openPack(p.id, wished?.id ?? null);
+    const found = await wallet.openPack(PACK.id);
     setBusy(false);
     if (!found) return;
-    setPack(null);
-    setOpening({ pack: p, found });
+    setPack(false);
+    setOpening(found);
   };
-  const buy = async (w: WearItem, price: number) => {
-    const r = await wallet.buyOnce(wearId(w.id), price);
-    if (!r.ok) return;
+  const id = item && (item.w ? wearId(item.w.id) : roomItem(item.g.kind, item.g.id)), tix = item ? (item.w ? WEAR_TICKETS : goodTickets(item.g)) : 0, mine = item !== null && (item.w ? owned.has(item.w.id) : had.has(id!));
+  /** What is got is worn, or stands in the arcade, at once. */
+  const got = (it: Item) => {
     sfx.win();
-    saveAvatar({ ...avatar, [w.slot]: w.id });
-    setItem(null);
+    if (it.w) saveAvatar({ ...avatar, [it.w.slot]: it.w.id }), setItem(null);
+    else putUp(it.g);
   };
-  const take = async (w: WearItem) => {
-    if (!(await wallet.takeForTickets(wearId(w.id), WEAR_TICKETS[w.rarity]))) return;
-    sfx.reveal(w.rarity);
-    saveAvatar({ ...avatar, [w.slot]: w.id });
-    setItem(null);
-  };
+  const buy = async (it: Item) => void ((await wallet.buyOnce(id!, it.price)).ok && got(it));
+  const take = async (it: Item) => void ((await wallet.takeForTickets(id!, tix)) && got(it));
   const daysLeft = 7 - ((Math.round((Date.UTC(new Date(now).getFullYear(), new Date(now).getMonth(), new Date(now).getDate()) - Date.UTC(2026, 11, 27)) / 86_400_000) - weekNo(now) * 7) % 7);
-  const packs: readonly { p: Pack; name: string }[] = [...PACKS.map((p) => ({ p, name: p.name })), { p: THEME_PACK, name: `${theme.icon} שבוע ${theme.name}` }];
 
   return (
     <div className="page page--tabs shopx">
@@ -81,19 +65,32 @@ export function Shop() {
         <WalletCoins />
       </header>
 
-      <section className="shopx__packs" aria-label="חבילות">
-        {packs.map(({ p, name }) => (
-          <button key={p.id} className={`is-${p.id}`} disabled={!left} onClick={() => setPack(p)}>
-            <PackArt id={p.id} />
-            <b>{name}</b>
-            <small>
-              {p.count} פריטים
-            </small>
-            <em className={wallet.coins >= p.price ? 'is-ok' : ''}>
-              <Coins n={p.price} size={13} />
-            </em>
-          </button>
-        ))}
+      <section className="shopx__packs" aria-label="מה יש בחנות">
+        <button disabled={!clothes.length} onClick={() => setAll('wear')}>
+          <Pic w={clothes.find((w) => w.slot === 'pet') ?? clothes.find((w) => w.slot === 'top') ?? first!} />
+          <b>לדמות</b>
+          <small>{clothes.length ? `${clothes.length} פריטים` : 'הכול שלך ✓'}</small>
+        </button>
+        <button disabled={!goods.length} onClick={() => setAll('room')}>
+          <span>
+            <GoodPic g={goods[0] ?? SOLD_GOODS()[0]!} size={52} />
+          </span>
+          <b>לארקייד</b>
+          <small>{goods.length ? `${goods.length} פריטים` : 'הכול שלך ✓'}</small>
+        </button>
+        <button disabled={!left} onClick={() => setPack(true)}>
+          <PackArt id={PACK.id} />
+          <b>{PACK.name}</b>
+          <small>{PACK.count} פריטים בהפתעה</small>
+          <em className={wallet.coins >= PACK.price ? 'is-ok' : ''}>
+            <Coins n={PACK.price} size={13} />
+          </em>
+        </button>
+        <button className="is-claw" onClick={() => navigate('/arcade/claw')}>
+          <span aria-hidden="true">🕹️</span>
+          <b>נדירים ואוספים</b>
+          <small>במכונת המנוף</small>
+        </button>
       </section>
 
       <h2>
@@ -103,16 +100,11 @@ export function Shop() {
         {newcomer && first && <Tile w={first} price={FIRST_BUY.price} was={priceOf(first)} first has={false} onOpen={() => setItem({ w: first, price: FIRST_BUY.price })} />}
         <Tile w={deal.w} price={deal.price} was={deal.was} has={owned.has(deal.w.id)} onOpen={() => setItem({ w: deal.w, price: deal.price })} />
         {(newcomer ? shelf.slice(0, 2) : shelf).map((w) => (
-          <Tile key={w.id} w={w} price={priceOf(w)} has={owned.has(w.id)} onOpen={() => setItem({ w, price: priceOf(w) })} />
+          <Tile key={w.id} w={w} price={costOf(w)} has={owned.has(w.id)} onOpen={() => setItem({ w, price: costOf(w) })} />
         ))}
       </section>
 
       <section className="shopx__low">
-        <button onClick={() => setMissing(true)}>
-          <span aria-hidden="true">⭐</span>
-          <b>{wished ? wished.name : 'משאלה'}</b>
-          <small>{wished ? 'יוצא יותר בחבילות' : 'לבחור פריט'}</small>
-        </button>
         <button onClick={() => navigate('/arcade/prizes')}>
           <span aria-hidden="true">🎟️</span>
           <b>הדלפק</b>
@@ -129,54 +121,47 @@ export function Shop() {
           <small>להתלבש</small>
         </button>
       </section>
-
-      <button className="shopx__sets" onClick={() => navigate('/arcade/sets')}>
-        <span aria-hidden="true">🧩</span>
-        <b>סטים: תלבושת, שלט, חפץ, שיר ופסל</b>
-        <i aria-hidden="true">‹</i>
-      </button>
       <TabBar />
 
       <ScenesSheet open={views} onClose={() => setViews(false)} />
-      <Sheet open={pack !== null} onClose={() => setPack(null)} label="חבילה">
-        {pack && (
-          <div className="packs__open">
-            <PackArt id={pack.id} big />
-            <h2>{pack.id === 'theme' ? `חבילת ${theme.name}` : pack.name}</h2>
-            <dl className="packs__odds" aria-label="הסיכויים לכל פריט">
-              {RARITIES.map((r) => (
-                <div key={r} className={`is-${r}`}>
-                  <dt>{RARITY_NAME[r]}</dt>
-                  <dd>{pack.odds[r]}%</dd>
-                </div>
-              ))}
-            </dl>
-            <p>
-              {pack.count} פריטים{pack.sure !== 'common' && `, אחד מהם בטוח ${RARITY_NAME[pack.sure]} ומעלה`}. {opened < SAFE_PACKS ? 'בחמש החבילות הראשונות אין כפילויות.' : 'כפילות הופכת לכרטיסים.'} אחרי {LEGENDARY_IN} חבילות בלי אגדי, הבאה מביאה אחד.
-              {wished && ` כשיוצאת הנדירות של ${wished.name}, ב־${WISH_CHANCE * 100}% זה יהיה הוא.`}
-            </p>
-            <button className="k-btn k-btn--primary fr-go" disabled={busy || wallet.coins < pack.price} onClick={() => void open(pack)}>
-              {wallet.coins < pack.price ? <>חסרים <Coins n={pack.price - wallet.coins} /></> : <>לפתוח ב־<Coins n={pack.price} /></>}
-            </button>
-            <small className="shopx__have">
-              יש לך <Coins n={wallet.coins} />
-            </small>
-          </div>
-        )}
+      <Sheet open={pack} onClose={() => setPack(false)} label="חבילה">
+        <div className="packs__open">
+          <PackArt id={PACK.id} big />
+          <h2>{PACK.name}</h2>
+          <p>{PACK.count} פריטים לדמות מאלה שבחנות, בהפתעה. אף פעם לא משהו שכבר יש לך. נדירים לא יוצאים כאן.</p>
+          <button className="k-btn k-btn--primary fr-go" disabled={busy || wallet.coins < PACK.price} onClick={() => void open()}>
+            {wallet.coins < PACK.price ? <>חסרים <Coins n={PACK.price - wallet.coins} /></> : <>לפתוח ב־<Coins n={PACK.price} /></>}
+          </button>
+          <small className="shopx__have">
+            יש לך <Coins n={wallet.coins} />
+          </small>
+        </div>
       </Sheet>
 
-      <Sheet open={missing && !item} onClose={() => setMissing(false)} label="מה חסר לי">
+      <Sheet open={all !== null && !item} onClose={() => setAll(null)} label={all === 'room' ? 'לארקייד' : 'לדמות'}>
         <div className="fr-pick">
-          <h2 className="levels__title">מה עוד חסר לך</h2>
-          <p className="levels__sub">נוגעים בפריט: אפשר לבקש אותו כמשאלה, או לקחת אותו בכרטיסים. יש לך {wallet.tickets} 🎟️</p>
-          <div className="shopx__all">
-            {[...counterWear(owned)].reverse().map((w) => (
-              <button key={w.id} className={`is-${w.rarity} ${wished?.id === w.id ? 'is-on' : ''}`} onClick={() => setItem({ w, price: null })}>
-                <Pic w={w} />
-                <small>{wished?.id === w.id ? '⭐' : `${WEAR_TICKETS[w.rarity]} 🎟️`}</small>
-              </button>
-            ))}
-            {!left && <p className="fr-empty">כל הפריטים שלך! 👑</p>}
+          <h2 className="levels__title">{all === 'room' ? 'לארקייד' : 'לדמות'}</h2>
+          <div className={`shopx__all ${all === 'room' ? 'is-room' : ''}`}>
+            {all === 'room'
+              ? goods.map((g) => (
+                  <button key={g.kind + g.id} className="is-common" onClick={() => setItem({ g, price: g.price })}>
+                    <span>
+                      <GoodPic g={g} size={52} />
+                    </span>
+                    <b>{OF[g.kind] + g.name}</b>
+                    <small>
+                      <Coins n={g.price} size={12} />
+                    </small>
+                  </button>
+                ))
+              : clothes.map((w) => (
+                  <button key={w.id} className="is-common" aria-label={w.name} onClick={() => setItem({ w, price: costOf(w) })}>
+                    <Pic w={w} />
+                    <small>
+                      <Coins n={costOf(w)} size={12} />
+                    </small>
+                  </button>
+                ))}
           </div>
         </div>
       </Sheet>
@@ -184,27 +169,34 @@ export function Shop() {
       <Sheet open={item !== null} onClose={() => setItem(null)} label="פריט">
         {item && (
           <div className="packs__open">
-            <span className={`shopx__big is-${item.w.rarity}`}>
-              <svg viewBox="-42 -86 84 92" aria-hidden="true">
-                <AvatarArt a={{ ...avatar, [item.w.slot]: item.w.id }} />
-              </svg>
+            <span className="shopx__big is-common">
+              {item.w ? (
+                <svg viewBox="-42 -86 84 92" aria-hidden="true">
+                  <AvatarArt a={{ ...avatar, [item.w.slot]: item.w.id }} />
+                </svg>
+              ) : (
+                <GoodPic g={item.g} size={130} />
+              )}
             </span>
-            <h2>{item.w.name}</h2>
-            <p>{RARITY_NAME[item.w.rarity]}</p>
-            {owned.has(item.w.id) ? (
-              <p>כבר בארון שלך.</p>
+            <h2>{item.w ? item.w.name : OF[item.g.kind] + item.g.name}</h2>
+            {mine ? (
+              item.w ? (
+                <p>כבר בארון שלך.</p>
+              ) : (
+                <>
+                  <p>כבר עומד בארקייד שלך ✓</p>
+                  <button className="k-btn k-btn--primary fr-go" onClick={() => navigate('/arcade/mine')}>
+                    לראות בארקייד
+                  </button>
+                </>
+              )
             ) : (
               <>
-                {item.price !== null && (
-                  <button className="k-btn k-btn--primary fr-go" disabled={wallet.coins < item.price} onClick={() => void buy(item.w, item.price!)}>
-                    {wallet.coins < item.price ? <>חסרים <Coins n={item.price - wallet.coins} /></> : <>לקנות ב־<Coins n={item.price} /></>}
-                  </button>
-                )}
-                <button className={`k-btn ${item.price === null ? 'k-btn--primary' : 'k-btn--secondary'} fr-go`} disabled={wallet.tickets < WEAR_TICKETS[item.w.rarity]} onClick={() => void take(item.w)}>
-                  {wallet.tickets < WEAR_TICKETS[item.w.rarity] ? `חסרים ${WEAR_TICKETS[item.w.rarity] - wallet.tickets} 🎟️` : `לקחת ב־${WEAR_TICKETS[item.w.rarity]} 🎟️`}
+                <button className="k-btn k-btn--primary fr-go" disabled={wallet.coins < item.price} onClick={() => void buy(item)}>
+                  {wallet.coins < item.price ? <>חסרים <Coins n={item.price - wallet.coins} /></> : <>לקנות ב־<Coins n={item.price} /></>}
                 </button>
-                <button className="reveal__more" onClick={() => (choose(wished?.id === item.w.id ? null : item.w.id), setItem(null), setMissing(false))}>
-                  {wished?.id === item.w.id ? 'לבטל את המשאלה' : '⭐ לבחור כמשאלה שלי'}
+                <button className="k-btn k-btn--secondary fr-go" disabled={wallet.tickets < tix} onClick={() => void take(item)}>
+                  {wallet.tickets < tix ? `חסרים ${tix - wallet.tickets} 🎟️` : `לקחת ב־${tix} 🎟️`}
                 </button>
               </>
             )}
@@ -214,7 +206,7 @@ export function Shop() {
           </div>
         )}
       </Sheet>
-      {opening && <Opening pack={opening.pack} found={opening.found} avatar={avatar} onClose={() => setOpening(null)} />}
+      {opening && <Opening pack={PACK} found={opening} avatar={avatar} onClose={() => setOpening(null)} />}
     </div>
   );
 }

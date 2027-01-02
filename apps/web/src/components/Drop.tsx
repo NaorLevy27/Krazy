@@ -106,7 +106,7 @@ function Drop({ id, onClose }: { id: string; onClose(): void }) {
   );
 }
 /** Used by the guide too: what each kind holds. */
-export const dropLine = () => DROP_ORDER.map((r) => `${RARITY_LABEL[r]}: ${DROP_PRIZE[r].coins} 🪙${DROP_PRIZE[r].tickets ? ` ו־${DROP_PRIZE[r].tickets} 🎟️` : ''}${DROP_PRIZE[r].wear ? ' ופריט לדמות' : ''}`).join(', ');
+export const dropLine = () => DROP_ORDER.map((r) => `${RARITY_LABEL[r]}: ${DROP_PRIZE[r].coins} 🪙${DROP_PRIZE[r].tickets ? ` ו־${DROP_PRIZE[r].tickets} 🎟️` : ''}`).join(', ');
 
 /** The little chili, in the colour of what it is now. */
 const Chili = ({ size }: { size: number }) => (

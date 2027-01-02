@@ -30,7 +30,6 @@ import { Music } from '../components/Music';
 import { NetWord } from '../components/Net';
 import { startNet } from './net';
 import { Roof } from '../arcade/Roof';
-import { SetsScreen } from '../arcade/Sets';
 import { ClawFrame } from '../arcade/ClawFrame';
 import { Profile } from '../screens/Profile';
 import { keepOrigin, startAtHome } from './places';
@@ -164,7 +163,7 @@ export function FullApp() {
         <Route path="/local" element={<Local />} />
         <Route path="/arcade/mine" element={<Hall />} />
         <Route path="/arcade/prizes" element={<Prizes />} />
-        <Route path="/arcade/sets" element={<SetsScreen />} />
+        <Route path="/arcade/sets" element={<Navigate to="/arcade" replace />} />
         <Route path="/arcade/roof" element={<Roof />} />
         <Route path="/arcade/wheel" element={<LightWheel />} />
         <Route path="/arcade/shoot" element={<Shoot />} />

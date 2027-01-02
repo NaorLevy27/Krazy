@@ -26,24 +26,27 @@ describe('coins', () => {
 });
 
 describe('the claw', () => {
-  it('a better grip is never worse, and after three tries with nothing it holds whatever it touches', () => {
+  it('a better grip is never worse, and after three tries with nothing it holds whatever box it touches, but a coloured capsule still has to be caught well', () => {
     for (const t of Object.keys(NEED) as Target[]) {
       expect(pull(t, 1, 0)).toBe('hold');
       expect(pull(t, NEED[t] - 0.01, 0)).toBe('slip');
       for (let m = 0; m < TIGHT_AFTER; m++) expect(needFor(t, m + 1)).toBeLessThan(needFor(t, m));
-      expect(pull(t, 0.05, TIGHT_AFTER)).toBe('hold');
+      const coloured = ['rare', 'epic', 'legendary'].includes(t);
+      expect(pull(t, 0.05, TIGHT_AFTER)).toBe(coloured ? 'slip' : 'hold');
+      if (coloured) expect(needFor(t, 9)).toBeGreaterThan(0.55);
       expect(pull(t, 0, TIGHT_AFTER)).toBe('air');
     }
-    expect(pull('legendary', 0.05, 0, true)).toBe('hold');
+    expect(pull('box', 0.05, 0, true)).toBe('hold');
+    expect(pull('legendary', 0.05, 0, true)).toBe('slip');
   });
   it('the stock is the same for everyone, runs out, and is filled every three hours', () => {
     const at = Date.UTC(2027, 0, 5, 9, 10), buy = (...ids: string[]) => ids.map((itemId, i) => ({ itemId, at: at + i }));
     const full = stockOf([], at);
     expect(full.boxes).toBe(STOCK_BOXES);
     expect(stockOf([], at + 3_600_000)).toEqual(full);
-    const some = buy('claw:s1:hold', 'krazyk:s1:0', 'claw:s1:slip', 'claw:s1:hold:free', capsuleItem(1), 'claw:s1:hold:night');
+    const some = buy('claw:s1:hold', 'krazyk:s1:0', 'claw:s1:slip', 'claw:s1:hold:free', capsuleItem(0), 'claw:s1:hold:night');
     expect(stockOf(some, at).boxes).toBe(STOCK_BOXES - 1);
-    expect(stockOf(some, at).capsules.map((c) => c.slot)).toEqual([0, 2]);
+    expect(stockOf(some, at).capsules.map((c) => c.slot)).toEqual([]);
     expect(stockOf(some, refillAt(at)).boxes).toBe(STOCK_BOXES);
     expect(refillAt(at) - at).toBeLessThanOrEqual(3 * 3_600_000);
   });
@@ -65,6 +68,13 @@ describe('a month in the arcade', () => {
     expect(median(runs(0, 56), (r) => r.legendary)).toBeGreaterThan(30);
     expect(median(runs(0, 56), (r) => r.legendary)).toBeLessThanOrEqual(56);
   });
+  it('rare things take work: a few a month for a casual player, and everything is months away for a regular one', () => {
+    const rare = [0, 1, 2].map((i) => mean(runs(i), (r) => r.rare));
+    expect(rare[0]!).toBeGreaterThan(4);
+    expect(rare[0]!).toBeLessThan(10);
+    expect(rare[1]!).toBeLessThan(30);
+    expect(mean(runs(1, 60), (r) => r.rare)).toBeLessThan(50);
+  });
   it('the arcade is not filled in a month, and the coins have where to go', () => {
     expect(mean(runs(1), (r) => r.things)).toBeLessThan(all * 0.9);
     expect(mean(runs(2), (r) => r.left / r.earned)).toBeLessThan(0.2);
@@ -78,6 +88,6 @@ describe('what a try costs', () => {
     expect(pullPrice(0)).toBe(PULL_PRICE);
     expect(pullPrice(1)).toBe(PULL_PRICE / 2);
     expect(pullPrice(3)).toBe(PULL_PRICE / 2);
-    expect(PULL_PRICE).toBeLessThanOrEqual(800);
+    expect(PULL_PRICE).toBeLessThanOrEqual(1_500);
   });
 });

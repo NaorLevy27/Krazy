@@ -44,9 +44,8 @@ import {
   openPack as drawPack,
   packById,
   packItem,
-  packsSoFar,
-  rollPack,
-  themeAt,
+  isMatch,
+  pullTickets,
   PACKS,
   PALETTE_PREFIX,
   paletteById,
@@ -80,7 +79,6 @@ import {
   rollDrop,
   type DayRow,
   type DropRarity,
-  type Found,
   MASTERY,
   masteries,
   masteryBonus,
@@ -92,7 +90,6 @@ import {
   type Pull,
   type ClawLog,
   clawLog,
-  doubleItem,
   FAREWELL_ID,
   farewellOf,
   gameTickets,
@@ -132,7 +129,7 @@ export interface Wallet {
   /** Tickets for the prize counter. */
   tickets: number;
   /** One try: paid and written down before the claw is even up, so a closed app changes nothing. Null when it can't be paid. */
-  pull(target: Target, grip: number, slot?: number): Promise<Catch | null>;
+  pull(target: Target, grip: number, slot?: number, pay?: 'coins' | 'tickets'): Promise<Catch | null>;
   /** Spends the sparks: the lights go down, and the glass opens. */
   openNight(): Promise<boolean>;
   /** Something small, once by its id. */
@@ -154,7 +151,7 @@ export interface Wallet {
   /** Buys a one-off piece of clothing: `itemId` once, for `price`. */
   buyOnce(itemId: string, price: number): Promise<BuyCheck>;
   /** Opens a pack for its price: the pieces found are owned at once. Null when it can't be bought. */
-  openPack(packId: string, wish: string | null): Promise<readonly Found[] | null>;
+  openPack(packId: string): Promise<readonly WearItem[] | null>;
   /** Days in a row, with what covers a missed one. */
   row: DayRow;
   /** Mends a row that just broke. */
@@ -324,12 +321,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   purse.current = tickets;
 
   const pull = useCallback(
-    async (target: Target, grip: number, slot = 0): Promise<Catch | null> => {
+    async (target: Target, grip: number, slot = 0, pay: 'coins' | 'tickets' = 'coins'): Promise<Catch | null> => {
       const s = clawNow();
       const night = target === 'gold' && s.night !== null;
       const free = !night && freeLeft(s, freeADay) > 0;
-      const price = night || free ? 0 : pullPrice(s.misses);
-      if (live.current < price) return null;
+      const tix = !night && !free && pay === 'tickets' ? pullTickets(s.misses) : 0;
+      const price = night || free || tix ? 0 : pullPrice(s.misses);
+      if (live.current < price || purse.current < tix) return null;
       // Closed on nothing: no coins, no free try and no miss. Nothing happened.
       const from = target === 'box' || target === 'gold' ? target : ('ball' as const);
       if (grip <= 0) return { result: 'air', from };
@@ -337,12 +335,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const at = Date.now(), first = !s.pulls && !night;
       const result = clawPull(target, grip, night ? s.night!.misses : s.misses, first);
       const caught = result === 'hold';
-      const paid = thing(clawItem(result, night ? 'night' : free ? 'free' : ''), price, at);
-      if (!caught) return await add(paid), { result, from };
+      const paid = thing(clawItem(result, night ? 'night' : free ? 'free' : ''), price, at), ticket = tix ? [thing(tixItem(tix, 'claw'), 0, at)] : [];
+      purse.current -= tix;
+      if (!caught) return await add(...ticket, paid), { result, from };
       // What is in it is settled now, and seen only when it opens.
       const wears = wardrobe(list.current), things = new Set(list.current.map((p) => p.itemId));
-      const loot = target === 'gold' ? openGold(wears, things, Math.random) : target === 'box' ? openLoot(wears, things, Math.random) : openBall(target, wears, Math.random);
+      const loot = target === 'gold' ? openGold(wears, things, Math.random) : target === 'box' ? openLoot(wears, things, Math.random) : openBall(target, wears, things, Math.random);
       await add(
+        ...ticket,
         paid,
         ...(from === 'ball' ? [thing(capsuleItem(slot), 0, at + 1)] : []),
         ...(loot.wear ? [thing(wearId(loot.wear.id), 0, at + 2, wearId(loot.wear.id))] : []),
@@ -419,14 +419,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [buyOnce],
   );
   const openPack = useCallback(
-    async (packId: string, wish: string | null): Promise<readonly Found[] | null> => {
+    async (packId: string): Promise<readonly WearItem[] | null> => {
       const pack = packById(packId);
       if (!pack || live.current < pack.price) return null;
-      const got = rollPack(pack, { owned: wardrobe(list.current), wish, theme: themeAt(Date.now()), ...packsSoFar(list.current) }, Math.random);
+      const got = drawPack(pack, wardrobe(list.current), Math.random);
       if (!got.length) return null;
       const at = Date.now();
       // The finds first, the price last: a phone that dies half way never pays for nothing.
-      await add(...got.map((f, i) => (f.tickets ? thing(doubleItem(f.tickets), 0, at + i) : thing(wearId(f.w.id), 0, at, wearId(f.w.id)))), thing(packItem(pack.id, got), pack.price, at));
+      await add(...got.map((x) => thing(wearId(x.id), 0, at, wearId(x.id))), thing(packItem(pack.id), pack.price, at));
       return got;
     },
     [add],
@@ -468,7 +468,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     },
     [add],
   );
-  const duels = useMemo(() => heatEvents.filter((e) => e.id.startsWith('duel:') && e.base > 0).map((e) => ({ at: e.at, won: e.why === 'won' })), [heatEvents]);
+  const duels = useMemo(() => heatEvents.filter((e) => isMatch(e)).map((e) => ({ at: e.at, won: e.why === 'won' })), [heatEvents]);
   const taken = useMemo(() => new Map(bonuses.map((b) => [b.id, b.at])), [bonuses]);
   const giving = useRef(new Set<string>());
 
@@ -625,8 +625,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       giving.current.add(id);
       const rng = createRng(`${id}:${results[0]?.seed ?? ''}`), rand = () => rng.next();
       const rarity = rollDrop(rand), prize = DROP_PRIZE[rarity];
-      const w = prize.wear ? openCapsule(prize.wear, wardrobe(list.current), rand) : null;
-      const g = await give(id, 'drop', { coins: prize.coins + (prize.wear && !w ? ALL_OWNED : 0), ...(prize.tickets ? { tickets: prize.tickets } : {}), wear: w ? [w] : [] });
+      const g = await give(id, 'drop', { coins: prize.coins, ...(prize.tickets ? { tickets: prize.tickets } : {}), wear: [] });
       return { ...g, rarity };
     },
     [drops, give, results],

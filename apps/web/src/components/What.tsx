@@ -6,9 +6,9 @@ import { Sheet } from './Sheet';
 
 /** Everything that is counted here: what it is, where it comes from, what it is for. One text for each, wherever it is met. */
 const THINGS = {
-  coins: { icon: '🪙', title: 'מטבעות', from: `מכל משחק שפותרים, ועוד ${coinsText(DAILY_BONUS * COINS_PER_STAR)} על שלושת היומיים (${coinsText(DAILY_BONUS_HARD * COINS_PER_STAR)} ברמת מאתגר).`, use: `משחק במכונות של האולם (משיכה במנוף עולה ${coinsText(PULL_PRICE)}) וחבילות לדמות. אף פעם לא נמכרים בכסף.` },
+  coins: { icon: '🪙', title: 'מטבעות', from: `מכל משחק שפותרים, ועוד ${coinsText(DAILY_BONUS * COINS_PER_STAR)} על שלושת היומיים (${coinsText(DAILY_BONUS_HARD * COINS_PER_STAR)} ברמת מאתגר).`, use: `משחק במכונות של האולם (משיכה במנוף עולה ${coinsText(PULL_PRICE)}) ודברים פשוטים בחנות, לדמות ולארקייד. אף פעם לא נמכרים בכסף.` },
   heat: { icon: '🌶️', title: 'חריפות', from: 'מכל משחק שמסיימים. רמה קשה נותנת יותר.', use: 'זו הרמה שלך. היא לא יורדת ולא מבזבזים אותה, והיא פותחת פרקים במסע.' },
-  tickets: { icon: '🎟️', title: 'כרטיסים', from: `קצת מכל משחק שמסיימים, ועוד מקרבות, ממכונות הכרטיסים באולם ומכפילויות בחבילות.`, use: 'בדלפק בוחרים איתם פרס מדויק, בלי מזל.' },
+  tickets: { icon: '🎟️', title: 'כרטיסים', from: `קצת מכל משחק שמסיימים, ועוד מקרבות, וממכונות הכרטיסים באולם.`, use: 'בדלפק ובחנות בוחרים איתם פרס מדויק, ואפשר לשלם בהם על משיכה במנוף.' },
   sparks: { icon: '✨', title: 'ניצוצות', from: 'ניצוץ בכל יום שמושכים במנוף, ושניים אם גם תפסת.', use: `${SPARKS_FOR_NIGHT} ניצוצות פותחים את ליל הזהב.` },
 } as const;
 export type Thing = keyof typeof THINGS;

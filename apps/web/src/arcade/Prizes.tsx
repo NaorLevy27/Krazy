@@ -1,5 +1,5 @@
 import { What } from '../components/What';
-import { counterWear, goodRarity, goodTickets, PERK_KIND, PERKS, RARITY_NAME, ROOM_GOODS, roomItem, SONG_TICKETS, songItem, WEAR_TICKETS, wardrobe, wearId, type Perk, type PerkKind, type WearItem } from '@krazy/economy';
+import { counterWear, goodRarity, goodTickets, PERK_KIND, PERKS, RARITY_NAME, SOLD_GOODS, roomItem, SONG_TICKETS, songItem, WEAR_TICKETS, wardrobe, wearId, type Perk, type PerkKind, type WearItem } from '@krazy/economy';
 import { IconBack } from '@krazy/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -11,6 +11,7 @@ import { useWallet } from '../app/wallet';
 import { Finish } from './Finish';
 import { AvatarArt } from '../world/AvatarArt';
 import { Sheet } from '../components/Sheet';
+import { putUp } from '../app/room';
 import { GoodPic } from './GoodPic';
 import { SONGS, songRarity } from '../app/songs';
 
@@ -97,19 +98,19 @@ export function Prizes() {
 function ForMe() {
   const { purchases, tickets, takeForTickets } = useWallet(), avatar = useAvatar(), [open, setOpen] = useState<WearItem | null>(null);
   const all = counterWear(wardrobe(purchases)), on = (w: WearItem) => ({ ...avatar, [w.slot]: w.id });
-  if (!all.length) return <p className="shf__empty">כל מה שיש כאן כבר בארון שלך 👑</p>;
-  const price = open ? WEAR_TICKETS[open.rarity] : 0;
+  if (!all.length) return <p className="shf__empty">כל הרגילים כבר בארון שלך 👑 הנדירים מחכים במנוף</p>;
+  const price = open ? WEAR_TICKETS : 0;
   return (
     <>
       <div className="prz__grid">
         {all.map((w) => (
-          <button key={w.id} className={`shf__one is-${w.rarity} ${tickets >= WEAR_TICKETS[w.rarity] ? 'is-mine' : ''}`} onClick={() => setOpen(w)}>
+          <button key={w.id} className={`shf__one is-${w.rarity} ${tickets >= WEAR_TICKETS ? 'is-mine' : ''}`} onClick={() => setOpen(w)}>
             <svg className="prz__wear" viewBox="-28 -76 56 80" aria-hidden="true">
               <AvatarArt a={on(w)} />
             </svg>
             <b>{w.name}</b>
             <small>
-              {RARITY_NAME[w.rarity]} · {WEAR_TICKETS[w.rarity]} 🎟️
+              {WEAR_TICKETS} 🎟️
             </small>
           </button>
         ))}
@@ -121,7 +122,6 @@ function ForMe() {
               <AvatarArt a={on(open)} wave />
             </svg>
             <h2>{open.name}</h2>
-            <p>{RARITY_NAME[open.rarity]}</p>
             <button className="k-btn k-btn--primary fr-go" disabled={tickets < price} onClick={() => void takeForTickets(wearId(open.id), price).then((ok) => ok && (sfx.reveal(open.rarity), saveAvatar(on(open)), setOpen(null)))}>
               {tickets < price ? `חסרים ${price - tickets} 🎟️` : `לקחת ב־${price} 🎟️`}
             </button>
@@ -136,19 +136,19 @@ function ForMe() {
 function ForRoom() {
   const navigate = useNavigate(), { purchases, tickets, takeForTickets } = useWallet(), has = new Set(purchases.map((p) => p.itemId));
   const all = [
-    ...SONGS.filter((s) => s.from?.kind === 'counter').map((s) => ({ item: songItem(s.id), name: s.name, price: SONG_TICKETS, rarity: songRarity(s), pic: <span className="prz__song">{s.icon}</span> })),
-    ...ROOM_GOODS.map((g) => ({ item: roomItem(g.kind, g.id), name: { item: '', floor: 'רצפת ', wall: 'קיר ', light: 'תאורת ', sign: 'שלט ' }[g.kind] + g.name, price: goodTickets(g), rarity: goodRarity(g), pic: <GoodPic g={g} size={54} /> })),
+    ...SONGS.filter((s) => s.from?.kind === 'counter').map((s) => ({ item: songItem(s.id), name: s.name, price: SONG_TICKETS, rarity: songRarity(s), put: null, pic: <span className="prz__song">{s.icon}</span> })),
+    ...SOLD_GOODS().map((g) => ({ item: roomItem(g.kind, g.id), name: { item: '', floor: 'רצפת ', wall: 'קיר ', light: 'תאורת ', sign: 'שלט ' }[g.kind] + g.name, price: goodTickets(g), rarity: goodRarity(g), put: g, pic: <GoodPic g={g} size={54} /> })),
   ].filter((x) => !has.has(x.item)).sort((a, b) => a.price - b.price);
   if (!all.length) return <p className="shf__empty">הכול כבר אצלך בארקייד.</p>;
   return (
     <>
       <div className="prz__grid">
         {all.map((x) => (
-          <button key={x.item} className={`shf__one is-${x.rarity} ${tickets >= x.price ? 'is-mine' : ''}`} disabled={tickets < x.price} onClick={() => void takeForTickets(x.item, x.price).then((ok) => ok && sfx.reveal('rare'))}>
+          <button key={x.item} className={`shf__one is-${x.rarity} ${tickets >= x.price ? 'is-mine' : ''}`} disabled={tickets < x.price} onClick={() => void takeForTickets(x.item, x.price).then((ok) => ok && (sfx.reveal('rare'), x.put && putUp(x.put)))}>
             <span className="prz__pic">{x.pic}</span>
             <b>{x.name}</b>
             <small>
-              {RARITY_NAME[x.rarity]} · {x.price} 🎟️
+              {x.price} 🎟️
             </small>
             <i>{tickets < x.price ? `חסרים ${x.price - tickets}` : 'לקחת'}</i>
           </button>

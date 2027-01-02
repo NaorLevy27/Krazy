@@ -25,4 +25,8 @@ describe('tickets', () => {
     expect(gameTickets(Array.from({ length: 30 }, (_, i) => play(at + i)))).toBe(12);
     expect(gameTickets([play(GAME_TICKETS_FROM - 1)])).toBe(0);
   });
+  it('a match in a room or with a friend pays like any other, and practice against a bot does not', () => {
+    const e = (id: string, rival: string) => ({ id, why: 'won', base: 40, rival });
+    expect(ticketsOf([], [e('party:1', 'u1'), e('duel:2', 'u1'), e('party:local-3', 'bot')])).toBe(24);
+  });
 });

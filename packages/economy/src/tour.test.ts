@@ -25,6 +25,14 @@ describe('the month’s journey', () => {
     // Everything that was in the trail and the season comes round within six months.
     expect(new Set(MONTHS.slice(0, 6).flatMap((m) => [14, 30].flatMap((n) => T.tourNode(m, n).choice.map((p) => 'id' in p && p.id)))).size).toBe(12);
   });
+  it('begins quickly and then takes work: the first fourteen cost what they did, and the rare prizes wait past them', () => {
+    expect(T.pointsTo(14)).toBe(350);
+    expect(T.pointsTo(30)).toBe(1_150);
+    for (const m of MONTHS) {
+      const rare = Array.from({ length: 30 }, (_, i) => i + 1).filter((n) => [...T.tourNode(m, n).choice, T.tourNode(m, n).also].some((p) => p?.kind === 'capsule'));
+      expect(rare).toEqual(m === '2027-01' ? [4, 10, 21, 24, 30] : [10, 21, 24, 30]);
+    }
+  });
   it('goes by the month, and the first takes in the end of December', () => {
     expect(T.tourAt(at('2026-12-29'))).toBe('2027-01');
     expect(T.tourAt(at('2027-02-01', 0))).toBe('2027-02');
@@ -82,12 +90,12 @@ describe('the month’s journey', () => {
   });
   it('tells what waits, how far the next is in games, and turns what is over into coins', () => {
     const now = at('2027-01-05', 20), first = T.tourState('2027-01', none, nothing, now);
-    expect(first).toMatchObject({ step: 0, left: 25, games: 2, open: [] });
+    expect(first).toMatchObject({ step: 0, left: 25, need: 25, games: 2, open: [] });
     const results = Array.from({ length: 31 }, (_, d) => Array.from({ length: 6 }, (_, i) => play(['wordle', 'zip', 'sudoku', 'trivia', 'pairs', 'globle'][i]!, at(`2027-01-${String(d + 1).padStart(2, '0')}`) + i, { rating: 3 }))).flat();
     const all = T.tourState('2027-01', { ...none, results }, new Set([T.nodeId('2027-01', 1)]), at('2027-02-03'));
     expect(all.step).toBe(30);
     expect(all.open[0]).toBe(2);
-    expect(all.bank.length).toBe(Math.floor((all.points - 750) / 25));
+    expect(all.bank.length).toBe(Math.floor((all.points - T.TOUR_POINTS) / 25));
   });
   it('the old powder of a month stops the day tickets took its place', () => {
     const d = Date.UTC(2026, 11, 30, 12);
@@ -120,13 +128,14 @@ function month(p: HeatPlayer, seed: string, tour: string): { points: number; don
   return { points: T.tourState(tour, { ...none, results, duels }, nothing, T.tourEnd(tour) - 1).points, done };
 }
 describe('a month of three players', () => {
-  it('three days a week finish it, also in the shortest month, without looking at a task', () => {
+  it('three days a week bring most of it, and whoever plays daily finishes, near the end of the month', () => {
     const threeDays: HeatPlayer = { ...HEAT_PLAYERS[0]!, name: '3 ימים', games: (d) => [4, 0, 4, 0, 4, 0, 0][d % 7]! };
     const lines = [threeDays, ...HEAT_PLAYERS].flatMap((p) => ['2027-02', '2027-03'].map((m) => {
       const runs = Array.from({ length: 30 }, (_, i) => month(p, `${i}`, m)), points = runs.map((r) => r.points).sort((a, b) => a - b), days = runs.flatMap((r) => (r.done ? [r.done] : [])).sort((a, b) => a - b);
       return { who: p.name, m, low: points[0]!, mid: points[15]!, high: points.at(-1)!, finished: days.length, day: days[Math.floor(days.length / 2)] ?? null };
     }));
     console.table(lines);
-    for (const l of lines.filter((x) => x.who === '3 ימים')) expect(l.finished).toBeGreaterThanOrEqual(27);
+    for (const l of lines.filter((x) => x.who === '3 ימים')) expect(l.mid).toBeGreaterThan(T.pointsTo(20));
+    for (const l of lines.filter((x) => x.who === 'קבוע')) expect(l.finished).toBeGreaterThanOrEqual(25), expect(l.day!).toBeGreaterThan(15);
   });
 });
